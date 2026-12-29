@@ -321,20 +321,11 @@ impl RCDResult {
         indices
     }
 
-    /// Sort a slice of global constraint indices in-place using VB6's unstable selection sort
+    /// Sort a slice of global constraint indices in-place using VB6's unstable exchange sort
     /// (stratum ascending). Equivalent to VB6's `SortTheConstraints`.
     fn vb6_sort_constraint_slice(&self, indices: &mut [usize]) {
-        let strata = &self.constraint_strata;
-        let n = indices.len();
-        for outer in 0..n {
-            for inner in (outer + 1)..n {
-                let s_outer = strata.get(indices[outer]).copied().unwrap_or(usize::MAX);
-                let s_inner = strata.get(indices[inner]).copied().unwrap_or(usize::MAX);
-                if s_inner < s_outer {
-                    indices.swap(outer, inner);
-                }
-            }
-        }
+        let stratum_of = |c: &usize| self.constraint_strata.get(*c).copied().unwrap_or(usize::MAX);
+        crate::vb6::sort::exchange_sort_by(indices, |a, b| stratum_of(a) < stratum_of(b));
     }
 
     /// Returns candidate indices sorted for tableau display: winner first (index 0),

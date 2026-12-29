@@ -2,3 +2,4 @@
 //! formatting), so the port can reproduce the original program's quirks.
 
 pub mod num;
+pub mod sort;
