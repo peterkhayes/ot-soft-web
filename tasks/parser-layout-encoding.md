@@ -31,3 +31,4 @@ The Rust parser is a typed rewrite. VB6 parses with `Chomp`/`Residue`/`Val` (`Ma
 
 - [ ] Each bullet reproduced, with a fixture in the synthetic corpus ([synthetic-corpus](synthetic-corpus.md))
 - [ ] Web upload passes bytes; Windows-1252 files round-trip IPA/accents
+- `tableau.rs` `second_row_is_violations` still parses integers; use `vb6::num` helpers (missed by parser-values).

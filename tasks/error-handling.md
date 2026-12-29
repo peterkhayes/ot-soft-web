@@ -42,3 +42,4 @@ The rule is **"can user input reach it?"**
 - [ ] JS wrapper + instance re-creation (or Worker)
 - [ ] Unit test: each mapped crash site returns its code; web test: a forced panic is recovered from
 - [ ] Document the rule in `rust/CLAUDE.md`
+- GLA exact proportions with fractional frequencies: VB6 shows a MsgBox and turns the option off; Rust turns it off and only logs (parser-values). Surface as a result warning.

@@ -26,3 +26,4 @@ Goal: code lives where a newcomer would look, and module boundaries help VB6 fid
 - [ ] Target layout written down here and in `rust/CLAUDE.md` / `web/CLAUDE.md`
 - [ ] Formatting separated from algorithms; shared VB6 printer/number helpers in one place
 - [ ] `rust/src/vb6/` (or equivalent) exists and is used by the sort/Val/Rnd tasks
+- `vb6::num::format_single` prints Singles Rust-style (`0.5`); VB6 `Str`/`Print #` gives `.5`/` .5` and E-notation at extremes. Port VB6 number formatting into `vb6/num.rs` as part of the shared-printer work.
