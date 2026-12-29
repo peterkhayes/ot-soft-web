@@ -34,3 +34,4 @@ Port the VB6 print routines line by line, including VB6 number formatting (`Prin
 
 - [ ] Section structure and formatting match VB6 for a seeded run
 - "Gen. #" should be VB6 `mNumberGenerated` (Rust has exact counts in `test_counts`), not `round(prob × trials)`. Web UI does not show the log-likelihood "Caution" line (from gla-statistics-fidelity).
+- Needs a literal VB6 `PrintTableaux.Main` text printer (none in Rust yet); NHG approximate tableaux need the same one (nhg-output-literal) — build it once in output/.
