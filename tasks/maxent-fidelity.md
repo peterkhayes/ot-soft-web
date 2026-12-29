@@ -16,7 +16,7 @@ Batch MaxEnt is deterministic, so with VB6's arithmetic it should match goldens 
   - VB6 evaluation rules: Single×Long → Double; `Exp`/`Log` return Double; the result is rounded to Single on assignment.
   - f32 `Exp(-H)` underflows to 0 once H > ~103 (reachable with weights capped at 50), which zeroes expected violations.
   - Emulate this: store f32, evaluate each expression in f64, round to f32 at each assignment, keep VB6's loop order. Emulate `SafeExp`'s overflow to 0 (argument > ~88.7).
-- **Slowing factor.** VB6 initializes it to 0; Rust (`maxent.rs:330`) uses 1.0. It is computed once in preliminaries, not every iteration.
+- **Slowing factor.** VB6 initializes it to 0; Rust (`maxent.rs`) uses 1.0. It is computed once in preliminaries, not every iteration.
 - **Edge cases.**
   - Expected violations = 0: VB6 hits `Stop` (~1134); Rust `continue`s.
   - `LogProbabilityOfData` would do `Log(0)` for an attested candidate predicted at 0; Rust silently skips it.
@@ -24,8 +24,8 @@ Batch MaxEnt is deterministic, so with VB6's arithmetic it should match goldens 
 
   Map these crashes to `OtError` per [error-handling](error-handling.md).
 - **History files.**
-  - `HistoryOfWeights`: VB6 formats with `Print #` on Singles; Rust uses `{:.4}` (`maxent.rs:358,442`).
-  - `HistoryOfOutputProbabilities`: VB6 uses `Trim(Str(Single))` (`.5`, `1.234568E-02`); Rust uses f64 `Display` (`maxent.rs:399`).
+  - `HistoryOfWeights`: VB6 formats with `Print #` on Singles; Rust uses `{:.4}` (`maxent.rs`).
+  - `HistoryOfOutputProbabilities`: VB6 uses `Trim(Str(Single))` (`.5`, `1.234568E-02`); Rust uses f64 `Display` (`maxent.rs`).
   - Both histories default **on** in VB6 `Form_Load`; Rust has them off.
 - **Missing option.** "Decimal places" (`txtDecimalPlaces`); Rust hardcodes 3. Blank → `Str()` at 7 significant digits. Useful for strict conformance.
 - **Iteration default.** `Form_Load` takes it from the ini value `gNumberOfDataPresentations`, which is shared with GLA/NHG cycles (0 if unset). Pick the default deliberately and document it; the manifest descriptions currently contradict each other ("0 iterations" vs "5 iterations (VB6 default)").

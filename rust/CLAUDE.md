@@ -6,10 +6,13 @@ Core data structures, parsing, and algorithms compiled to WebAssembly. No presen
 
 ```
 src/
-  lib.rs        WASM exports, stateful logger (ot_log! macro + thread-local buffer)
+  lib.rs        wasm-bindgen exports only (run_*/format_*), delegating to the modules below
+  options.rs    JS-facing option types (Nhg/Gla/MaxEnt/Ft/FredOptions, AxisMode) + schedule/a priori text helpers
+  log.rs        Stateful logger (ot_log! macro + thread-local buffer)
   tableau.rs    Data structures and tab-delimited file parsing
-  winners.rs    VB6 winner/rival model (DeduceWinners), CheckSubsetRelations, Cautionary Note, stringency report
+  winners.rs    VB6 winner/rival model (DeduceWinners), CheckSubsetRelations (computation only)
   apriori.rs    A priori rankings (partial orderings fed into RCD/LFCD)
+  classical.rs  Shared by RCD/BCD/LFCD: RCDResult, necessity, FRed options, mini-tableau/diagnostic data, VB6 sorted indices
   rcd.rs        Recursive Constraint Demotion
   bcd.rs        Biased Constraint Demotion (faithfulness delay + specificity)
   lfcd.rs       Low Faithfulness Constraint Demotion
@@ -18,13 +21,20 @@ src/
   nhg.rs        Noisy Harmonic Grammar
   gla.rs        Gradual Learning Algorithm (Stochastic OT + online MaxEnt)
   factorial_typology.rs  Factorial Typology (FastRCD, cross-classification, T-order)
-  hasse.rs      Hasse diagram DOT generation (FRed Hasse: fred_hasse_dot)
-  sorted_input.rs  Sorted input file (reorder constraints/candidates by ranking)
-  rng.rs        Shared Gaussian RNG (Box-Muller, matches VB6 Gaussian()) for GLA/NHG
-  schedule.rs   Multi-stage learning schedule (default or custom) for GLA/NHG
-  likelihood.rs Log likelihood with the VB6 0.001 zero-probability rule (GLA/NHG)
-  exemplars.rs  Training-exemplar selection for GLA/NHG (VB6 FrequencyThresholds cumulative intervals)
-  vb6/          VB6-emulation helpers (num.rs: Val, IsNumeric, CLng, Single formatting)
+  learning/     Shared by GLA/NHG/MaxEnt/FT runners
+    schedule.rs   Multi-stage learning schedule (default or custom)
+    exemplars.rs  Training-exemplar selection (VB6 FrequencyThresholds)
+    likelihood.rs Log likelihood with the VB6 0.001 zero-probability rule
+    rng.rs        Gaussian RNG (Box-Muller, matches VB6 Gaussian())
+    runner.rs     ChunkedRunner trait
+  output/       All report formatting (each file's doc names the VB6 module it mirrors)
+    mod.rs          BROKEN_BAR, ClassicalReportOptions
+    classical_text.rs / classical_html.rs   RCD/BCD/LFCD reports (PrintTableaux/PrintMiniTableaux)
+    classical_notes.rs   Cautionary note, constraint-set problem, stringency report
+    fred.rs, maxent.rs, nhg.rs, gla.rs, factorial_typology.rs   Per-algorithm reports
+    hasse.rs        Hasse diagram DOT generation
+    sorted_input.rs Sorted input file
+  vb6/          VB6-emulation helpers (num.rs: Val, IsNumeric, CLng, Single formatting; sort.rs: exchange sort)
 ```
 
 ## Testing
@@ -34,3 +44,9 @@ Tests live in each module's `#[cfg(test)]` section. Every new algorithm or publi
 ## Linting
 
 Run `make lint` to check Clippy linting. All warnings are treated as errors (`-D warnings`). New code must pass lint before committing.
+
+## Where things go
+
+- Computation never formats reports: add report text to `output/`, named after what it prints.
+- VB6 runtime quirks (number formatting, sorting, `Rnd`) go in `vb6/`, not inline in an algorithm.
+- Functions with more than 5 parameters take a small context/options struct.

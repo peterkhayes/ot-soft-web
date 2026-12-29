@@ -8,347 +8,50 @@
 //!
 //! ## Modules
 //!
-//! - `tableau`: Data structures and parsing for OT tableaux
-//! - `rcd`: Recursive Constraint Demotion algorithm
-//! - `bcd`: Biased Constraint Demotion algorithm
-//! - `lfcd`: Low Faithfulness Constraint Demotion algorithm
-//! - `maxent`: Batch Maximum Entropy (GIS optimizer)
-//! - `nhg`: Noisy Harmonic Grammar (online learner)
-//! - `gla`: Gradual Learning Algorithm (StochasticOT and online MaxEnt)
+//! - `lib` (this file): wasm-bindgen exports only; each delegates to the modules below
+//! - `options`: option types exposed to JavaScript, plus option-text helpers
+//! - `tableau`, `winners`, `apriori`: core model
+//! - `classical`, `rcd`, `bcd`, `lfcd`, `fred`: classical OT algorithms (shared result type in `classical`)
+//! - `maxent`, `nhg`, `gla`, `factorial_typology`: other algorithms
+//! - `learning`: schedules, exemplars, likelihood, RNG, runner trait shared by the learners
+//! - `output`: all report formatting (text/HTML/DOT), mirroring VB6 print modules
+//! - `vb6`: VB6-emulation helpers (number parsing/formatting, exchange sort)
+//! - `log`: stateful logger behind `ot_log!`
 
 use wasm_bindgen::prelude::*;
 
 /// Version string matching the original VB6 application.
 pub(crate) const VERSION_STRING: &str = "OTSoft 2.7, release date 2/1/2026";
 
-/// Options for the Noisy Harmonic Grammar algorithm.
-#[wasm_bindgen]
-pub struct NhgOptions {
-    pub cycles: usize,
-    pub initial_plasticity: f64,
-    pub final_plasticity: f64,
-    pub test_trials: usize,
-    pub noise_by_cell: bool,
-    pub post_mult_noise: bool,
-    pub noise_for_zero_cells: bool,
-    pub late_noise: bool,
-    pub exponential_nhg: bool,
-    pub demi_gaussians: bool,
-    pub negative_weights_ok: bool,
-    pub resolve_ties_by_skipping: bool,
-    /// Present data in exact proportions (shuffled-array selection instead of random sampling).
-    pub exact_proportions: bool,
-    /// Generate a history of weights at regular intervals during learning.
-    pub generate_history: bool,
-    /// Generate a full annotated history (input, generated, heard, deltas) on each mismatch.
-    pub generate_full_history: bool,
-    /// Custom learning schedule text. If empty, the default 4-stage geometric schedule is used.
-    /// Format: header row + data rows with columns: Trials PlastMark PlastFaith NoiseMark NoiseFaith
-    learning_schedule: String,
-}
-
-impl Default for NhgOptions {
-    fn default() -> Self { Self::new() }
-}
-
-#[wasm_bindgen]
-impl NhgOptions {
-    #[wasm_bindgen(constructor)]
-    pub fn new() -> Self {
-        Self {
-            cycles: 5000,
-            initial_plasticity: 2.0,
-            final_plasticity: 0.002,
-            test_trials: 2000,
-            noise_by_cell: false,
-            post_mult_noise: false,
-            noise_for_zero_cells: false,
-            late_noise: false,
-            exponential_nhg: false,
-            demi_gaussians: false,
-            negative_weights_ok: false,
-            resolve_ties_by_skipping: false,
-            exact_proportions: false,
-            generate_history: false,
-            generate_full_history: false,
-            learning_schedule: String::new(),
-        }
-    }
-
-    #[wasm_bindgen(getter)]
-    pub fn learning_schedule(&self) -> String {
-        self.learning_schedule.clone()
-    }
-
-    #[wasm_bindgen(setter)]
-    pub fn set_learning_schedule(&mut self, v: String) {
-        self.learning_schedule = v;
-    }
-}
-
-/// Options for the Gradual Learning Algorithm.
-#[wasm_bindgen]
-pub struct GlaOptions {
-    pub maxent_mode: bool,
-    pub cycles: usize,
-    pub initial_plasticity: f64,
-    pub final_plasticity: f64,
-    pub test_trials: usize,
-    pub negative_weights_ok: bool,
-    /// Gaussian prior for online MaxEnt (mu=0, per-constraint sigma)
-    pub gaussian_prior: bool,
-    pub sigma: f64,
-    /// Magri update rule: scale promotion plasticity by demoted/(promoted+1) (StochasticOT only)
-    pub magri_update_rule: bool,
-    /// Present data in exact proportions (shuffled-array selection instead of random sampling).
-    pub exact_proportions: bool,
-    /// Minimum gap enforced between a priori ranked constraints (StochasticOT only).
-    /// Default 20, matching VB6 txtValueThatImplementsAPrioriRankings default.
-    pub apriori_gap: f64,
-    /// Generate a history of ranking values at every mismatch during learning.
-    pub generate_history: bool,
-    /// Generate a full annotated history (trial, input, generated, heard, values) on each mismatch.
-    pub generate_full_history: bool,
-    /// Generate a history of candidate probabilities at every trial (MaxEnt mode only).
-    pub generate_candidate_prob_history: bool,
-    /// Custom learning schedule text. If empty, the default 4-stage geometric schedule is used.
-    /// Format: header row + data rows with columns: Trials PlastMark PlastFaith NoiseMark NoiseFaith
-    learning_schedule: String,
-    /// A priori rankings file text (tab-delimited constraint × constraint matrix).
-    /// Empty string = no a priori rankings. StochasticOT only.
-    apriori_text: String,
-}
-
-impl Default for GlaOptions {
-    fn default() -> Self { Self::new() }
-}
-
-#[wasm_bindgen]
-impl GlaOptions {
-    #[wasm_bindgen(constructor)]
-    pub fn new() -> Self {
-        Self {
-            maxent_mode: false,
-            cycles: 1_000_000,
-            initial_plasticity: 2.0,
-            final_plasticity: 0.001,
-            test_trials: 10000,
-            negative_weights_ok: false,
-            gaussian_prior: false,
-            sigma: 1.0,
-            magri_update_rule: false,
-            exact_proportions: false,
-            apriori_gap: 20.0,
-            generate_history: false,
-            generate_full_history: false,
-            generate_candidate_prob_history: false,
-            learning_schedule: String::new(),
-            apriori_text: String::new(),
-        }
-    }
-
-    #[wasm_bindgen(getter)]
-    pub fn learning_schedule(&self) -> String {
-        self.learning_schedule.clone()
-    }
-
-    #[wasm_bindgen(setter)]
-    pub fn set_learning_schedule(&mut self, v: String) {
-        self.learning_schedule = v;
-    }
-
-    #[wasm_bindgen(getter)]
-    pub fn apriori_text(&self) -> String {
-        self.apriori_text.clone()
-    }
-
-    #[wasm_bindgen(setter)]
-    pub fn set_apriori_text(&mut self, v: String) {
-        self.apriori_text = v;
-    }
-}
-
-/// Options for the Maximum Entropy algorithm.
-#[wasm_bindgen]
-pub struct MaxEntOptions {
-    pub iterations: usize,
-    pub weight_min: f64,
-    pub weight_max: f64,
-    /// Gaussian prior regularization (L2, mu=0)
-    pub use_prior: bool,
-    pub sigma_squared: f64,
-    /// Generate a history of weights at every GIS iteration.
-    pub generate_history: bool,
-    /// Generate a history of output probabilities at every GIS iteration.
-    pub generate_output_prob_history: bool,
-    /// Sort constraints by weight (descending) in output. VB6 default: false.
-    pub sort_by_weight: bool,
-}
-
-impl Default for MaxEntOptions {
-    fn default() -> Self { Self::new() }
-}
-
-#[wasm_bindgen]
-impl MaxEntOptions {
-    #[wasm_bindgen(constructor)]
-    pub fn new() -> Self {
-        Self {
-            iterations: 5,  // VB6 default: txtPrecision = "5"
-            weight_min: 0.0,
-            weight_max: 50.0,
-            use_prior: false,
-            sigma_squared: 1.0,
-            generate_history: false,
-            generate_output_prob_history: false,
-            sort_by_weight: false,
-        }
-    }
-}
-
-/// Options controlling factorial typology output.
-#[wasm_bindgen]
-pub struct FtOptions {
-    pub include_full_listing: bool,
-}
-
-impl Default for FtOptions {
-    fn default() -> Self { Self::new() }
-}
-
-#[wasm_bindgen]
-impl FtOptions {
-    #[wasm_bindgen(constructor)]
-    pub fn new() -> Self {
-        Self { include_full_listing: false }
-    }
-}
-
-/// Options controlling the FRed (ranking argumentation) section of output.
-/// Used by RCD, BCD, and LFCD format functions.
-#[wasm_bindgen]
-pub struct FredOptions {
-    pub include_fred: bool,
-    pub use_mib: bool,
-    pub show_details: bool,
-    pub include_mini_tableaux: bool,
-    pub diagnostics: bool,
-}
-
-impl Default for FredOptions {
-    fn default() -> Self { Self::new() }
-}
-
-#[wasm_bindgen]
-impl FredOptions {
-    #[wasm_bindgen(constructor)]
-    pub fn new() -> Self {
-        Self {
-            include_fred: true,
-            use_mib: false,
-            show_details: false, // Default off for shorter output; VB6 defaulted to on
-            include_mini_tableaux: true,
-            diagnostics: false,
-        }
-    }
-}
-
-// ── Stateful logger ─────────────────────────────────────────────────────────
-//
-// Every `ot_log!` call writes to the browser console (WASM) or stderr (native)
-// AND appends to a thread-local buffer. Callers manage the buffer lifecycle via
-// `clear_log()` / `get_log()`.
-
-use std::cell::RefCell;
-
-thread_local! {
-    static LOG_BUFFER: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
-}
-
-fn log_buffer_push(msg: String) {
-    LOG_BUFFER.with(|buf| buf.borrow_mut().push(msg));
-}
-
-/// Clear the log buffer. Call before an algorithm run to start fresh.
-#[wasm_bindgen]
-pub fn clear_log() {
-    LOG_BUFFER.with(|buf| buf.borrow_mut().clear());
-}
-
-/// Retrieve the captured log as a newline-separated string.
-#[wasm_bindgen]
-pub fn get_log() -> String {
-    LOG_BUFFER.with(|buf| buf.borrow().join("\n"))
-}
-
-/// Log a message to the browser console (WASM) or stderr (native),
-/// and capture it in the log buffer for later retrieval via `get_log()`.
-#[macro_export]
-macro_rules! ot_log {
-    ($($arg:tt)*) => {
-        {
-            let msg = format!($($arg)*);
-            $crate::log_buffer_push(msg.clone());
-            #[cfg(target_arch = "wasm32")]
-            {
-                use wasm_bindgen::prelude::*;
-                #[wasm_bindgen]
-                extern "C" {
-                    #[wasm_bindgen(js_namespace = console)]
-                    fn log(s: &str);
-                }
-                log(&msg);
-            }
-            #[cfg(not(target_arch = "wasm32"))]
-            {
-                eprintln!("{}", msg);
-            }
-        }
-    };
-}
-
+mod options;
+mod log;
 mod vb6;
-mod exemplars;
 mod tableau;
 mod rcd;
 mod bcd;
 mod lfcd;
 mod fred;
+mod classical;
+mod output;
 mod apriori;
 mod maxent;
-mod rng;
-mod likelihood;
 mod nhg;
 mod gla;
 mod factorial_typology;
-mod hasse;
-mod sorted_input;
 mod winners;
-pub mod schedule;
+pub mod learning;
 
 // Re-export public types
+pub use options::{AxisMode, FredOptions, FtOptions, GlaOptions, MaxEntOptions, NhgOptions};
+use options::{build_gla_schedule, build_nhg_schedule, parse_apriori_text, parse_gla_apriori};
 pub use tableau::{Tableau, Constraint, Candidate, InputForm};
-pub use rcd::RCDResult;
+pub use classical::RCDResult;
 pub use fred::FRedResult;
 pub use maxent::MaxEntResult;
 pub use nhg::NhgResult;
 pub use gla::GlaResult;
 pub use factorial_typology::FactorialTypologyResult;
 
-/// Controls tableau axis orientation in HTML output.
-///
-/// Mirrors VB6's "Options for crowded tableaux" radio buttons.
-#[wasm_bindgen]
-#[derive(Clone, Copy, PartialEq, Eq, Default)]
-pub enum AxisMode {
-    /// Constraints on vertical axis, candidates horizontal (VB6 default).
-    #[default]
-    SwitchAll,
-    /// Auto-switch per form when constraint labels are too wide.
-    SwitchWhereNeeded,
-    /// Traditional layout: constraints as columns, candidates as rows.
-    NeverSwitch,
-}
 
 /// Initialize the module
 #[wasm_bindgen(start)]
@@ -393,7 +96,16 @@ pub fn format_rcd_output(
         tableau.run_rcd_with_apriori(&apriori)
     };
     result.apply_fred_options(&tableau, fred_opts);
-    Ok(result.format_output_with_options(&tableau, filename, "Recursive Constraint Demotion", &apriori, true, fred_opts.diagnostics))
+    Ok(result.format_output_with_options(
+        &tableau,
+        filename,
+        &output::ClassicalReportOptions {
+            algorithm_name: "Recursive Constraint Demotion",
+            apriori: &apriori,
+            diagnostics: fred_opts.diagnostics,
+        },
+        true,
+    ))
 }
 
 /// Run FRed (Fusional Reduction Algorithm) on a tableau.
@@ -463,15 +175,6 @@ pub fn format_nhg_output(text: &str, filename: &str, opts: &NhgOptions) -> Resul
     Ok(result.format_output(&tableau, filename))
 }
 
-fn build_nhg_schedule(opts: &NhgOptions) -> Result<schedule::LearningSchedule, String> {
-    if opts.learning_schedule.trim().is_empty() {
-        Ok(schedule::LearningSchedule::default_4stage(
-            opts.cycles, opts.initial_plasticity, opts.final_plasticity,
-        ))
-    } else {
-        schedule::LearningSchedule::parse(&opts.learning_schedule)
-    }
-}
 
 /// Format RCD results as an HTML document for download.
 /// `apriori_text`: contents of an a priori rankings file, or empty string for none.
@@ -491,7 +194,16 @@ pub fn format_rcd_html_output(
         tableau.run_rcd_with_apriori(&apriori)
     };
     result.apply_fred_options(&tableau, fred_opts);
-    Ok(result.format_html_output_full(&tableau, filename, "Recursive Constraint Demotion", axis_mode, &apriori, fred_opts.diagnostics))
+    Ok(result.format_html_output_full(
+        &tableau,
+        filename,
+        &output::ClassicalReportOptions {
+            algorithm_name: "Recursive Constraint Demotion",
+            apriori: &apriori,
+            diagnostics: fred_opts.diagnostics,
+        },
+        axis_mode,
+    ))
 }
 
 /// Format BCD results as an HTML document for download.
@@ -530,10 +242,12 @@ pub fn format_lfcd_html_output(
     Ok(result.format_html_output_full(
         &tableau,
         filename,
-        "Low Faithfulness Constraint Demotion",
+        &output::ClassicalReportOptions {
+            algorithm_name: "Low Faithfulness Constraint Demotion",
+            apriori: &apriori,
+            diagnostics: fred_opts.diagnostics,
+        },
         axis_mode,
-        &apriori,
-        fred_opts.diagnostics,
     ))
 }
 
@@ -556,7 +270,7 @@ pub fn format_bcd_output(
 #[wasm_bindgen]
 pub fn format_stringency_relations_output(text: &str) -> Result<String, String> {
     let tableau = Tableau::parse(text)?;
-    Ok(winners::format_stringency_relations(&tableau))
+    Ok(output::classical_notes::format_stringency_relations(&tableau))
 }
 
 /// Run Low Faithfulness Constraint Demotion on a parsed tableau.
@@ -592,10 +306,12 @@ pub fn format_lfcd_output(
     Ok(result.format_output_with_options(
         &tableau,
         filename,
-        "Low Faithfulness Constraint Demotion",
-        &apriori,
+        &output::ClassicalReportOptions {
+            algorithm_name: "Low Faithfulness Constraint Demotion",
+            apriori: &apriori,
+            diagnostics: fred_opts.diagnostics,
+        },
         false, // LFCD omits the A Priori Rankings section (VB6 behaviour)
-        fred_opts.diagnostics,
     ))
 }
 
@@ -623,7 +339,7 @@ pub fn format_sorted_input_file(
         "bcd-specific" => tableau.run_bcd(true),
         _ => return Err(format!("Unknown algorithm: {algorithm}")),
     };
-    Ok(sorted_input::format_sorted_input(&tableau, &result))
+    Ok(output::sorted_input::format_sorted_input(&tableau, &result))
 }
 
 /// Run the Gradual Learning Algorithm (GLA) on a tableau.
@@ -665,35 +381,15 @@ pub fn format_gla_multiple_runs_output(
     Ok(tableau.format_collate_runs_output(run_count as usize, &sched, &apriori, opts))
 }
 
-/// Parse an a priori rankings file. Returns an empty Vec if the text is blank.
-pub(crate) fn parse_apriori_text(tableau: &Tableau, apriori_text: &str) -> Result<Vec<Vec<bool>>, String> {
-    if apriori_text.trim().is_empty() {
-        return Ok(Vec::new());
-    }
-    let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-    apriori::parse_apriori(apriori_text, &abbrevs)
-}
 
-pub(crate) fn parse_gla_apriori(tableau: &Tableau, opts: &GlaOptions) -> Result<Vec<Vec<bool>>, String> {
-    parse_apriori_text(tableau, &opts.apriori_text())
-}
 
-pub(crate) fn build_gla_schedule(opts: &GlaOptions) -> Result<schedule::LearningSchedule, String> {
-    if opts.learning_schedule.trim().is_empty() {
-        Ok(schedule::LearningSchedule::default_4stage(
-            opts.cycles, opts.initial_plasticity, opts.final_plasticity,
-        ))
-    } else {
-        schedule::LearningSchedule::parse(&opts.learning_schedule)
-    }
-}
 
 /// Validate a learning schedule text and return a formatted description, or an error message.
 ///
 /// Useful for the web UI to give feedback before running the full algorithm.
 #[wasm_bindgen]
 pub fn validate_learning_schedule(text: &str) -> Result<String, String> {
-    let sched = schedule::LearningSchedule::parse(text)?;
+    let sched = learning::schedule::LearningSchedule::parse(text)?;
     Ok(format!(
         "Valid: {} stage(s), {} total cycles",
         sched.stages.len(),
@@ -821,7 +517,7 @@ pub fn gla_hasse_dot(text: &str, ranking_values: Vec<f64>) -> Result<String, Str
         ));
     }
     let abbrevs: Vec<&str> = abbrev_strings.iter().map(|s| s.as_str()).collect();
-    Ok(hasse::gla_hasse_dot(&ranking_values, &abbrevs))
+    Ok(output::hasse::gla_hasse_dot(&ranking_values, &abbrevs))
 }
 
 /// Generate a GraphViz DOT string for a FRed Hasse diagram.
@@ -840,20 +536,5 @@ pub fn fred_hasse_dot(text: &str, apriori_text: &str, use_mib: bool) -> Result<S
     };
     let valhalla: Vec<&str> = fred_result.valhalla.iter().map(|s| s.as_str()).collect();
     let abbrevs: Vec<&str> = fred_result.constraint_abbrevs.iter().map(|s| s.as_str()).collect();
-    Ok(hasse::fred_hasse_dot(&valhalla, &abbrevs))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_log_buffer_capture_and_clear() {
-        clear_log();
-        ot_log!("hello {}", 42);
-        ot_log!("world");
-        assert_eq!(get_log(), "hello 42\nworld");
-        clear_log();
-        assert_eq!(get_log(), "");
-    }
+    Ok(output::hasse::fred_hasse_dot(&valhalla, &abbrevs))
 }

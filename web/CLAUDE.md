@@ -12,7 +12,7 @@ web/
 ├── vitest.config.ts        # Vitest 4 browser mode (provider: playwright() from @vitest/browser-playwright)
 ├── src/
 │   ├── main.tsx            # Entry point
-│   ├── App.tsx             # Layout, WASM init, framework routing
+│   ├── App.tsx             # Page layout, WASM init, tableau state, framework routing
 │   ├── constants.ts        # TINY_EXAMPLE tableau
 │   ├── types.ts            # Shared types (ResultState<T> generic)
 │   ├── utils.ts            # Shared helpers (makeOutputFilename, isAtDefaults)
@@ -25,6 +25,9 @@ web/
 │   │   ├── useChunkedRunner.ts  # Chunked WASM computation with progress (chimes via sound.ts)
 │   │   └── useLocalStorage.ts   # Persistent settings state
 │   └── components/
+│       ├── Header.tsx / Footer.tsx  # Page masthead and footer
+│       ├── ExpandableSection.tsx    # Collapses tall panels behind an Expand toggle
+│       ├── TableauAnalysisPanel.tsx # Tableau display + axis-mode / sort-by-harmony options
 │       ├── FrameworkPanel.tsx   # Framework selector (Classical/MaxEnt/SOT/NHG)
 │       ├── InputPanel.tsx       # File upload + example button
 │       ├── TableauPanel.tsx     # Tableau table display

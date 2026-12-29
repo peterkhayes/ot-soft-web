@@ -1,91 +1,24 @@
 import '../style.css'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { Tableau } from '../pkg/ot_soft.js'
-import { AxisMode, format_sorted_input_file, parse_tableau } from '../pkg/ot_soft.js'
+import { AxisMode } from '../pkg/ot_soft.js'
+import ExpandableSection from './components/ExpandableSection.tsx'
 import FactorialTypologyPanel from './components/FactorialTypologyPanel.tsx'
+import Footer from './components/Footer.tsx'
 import type { Framework } from './components/FrameworkPanel.tsx'
 import FrameworkPanel from './components/FrameworkPanel.tsx'
 import GlaPanel from './components/GlaPanel.tsx'
+import Header from './components/Header.tsx'
 import InputPanel from './components/InputPanel.tsx'
 import MaxEntPanel from './components/MaxEntPanel.tsx'
 import NhgPanel from './components/NhgPanel.tsx'
 import RcdPanel from './components/RcdPanel.tsx'
-import TableauPanel from './components/TableauPanel.tsx'
+import TableauAnalysisPanel from './components/TableauAnalysisPanel.tsx'
 import { useLocalStorageValue } from './hooks/useLocalStorage.ts'
 
 const NOT_IMPLEMENTED: Record<string, string> = {}
-
-const COLLAPSED_MAX_HEIGHT = 900
-const COLLAPSED_MAX_HEIGHT_MOBILE = 1350
-const MOBILE_BREAKPOINT = 768
-
-function ExpandableSection({ children }: { children: React.ReactNode }) {
-  const [expanded, setExpanded] = useState(false)
-  const [overflows, setOverflows] = useState(false)
-  const bodyRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const el = bodyRef.current
-    if (!el) return
-    const ro = new ResizeObserver(() => {
-      const maxHeight =
-        window.innerWidth <= MOBILE_BREAKPOINT ? COLLAPSED_MAX_HEIGHT_MOBILE : COLLAPSED_MAX_HEIGHT
-      setOverflows(el.scrollHeight > maxHeight + 100)
-    })
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  return (
-    <div className="expandable-section">
-      <div
-        ref={bodyRef}
-        className={`expandable-body${!expanded ? ' expandable-body--collapsed' : ''}${overflows ? ' expandable-body--overflows' : ''}`}
-      >
-        {children}
-      </div>
-      {overflows && (
-        <div className="expand-bar">
-          <button className="expand-toggle" onClick={() => setExpanded((e) => !e)}>
-            {expanded ? (
-              <>
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  aria-hidden="true"
-                >
-                  <polyline points="18 15 12 9 6 15" />
-                </svg>
-                Collapse
-              </>
-            ) : (
-              <>
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  aria-hidden="true"
-                >
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-                Expand
-              </>
-            )}
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
 
 function App() {
   const [wasmReady, setWasmReady] = useState(false)
@@ -114,18 +47,6 @@ function App() {
     'otsoft:params:sort-by-harmony',
     true, // VB6 default: checked
   )
-
-  // Compute sorted tableau when sort-by-harmony is enabled.
-  // Uses RCD to determine constraint ranking order, matching VB6 default behavior.
-  const sortedTableau = useMemo(() => {
-    if (!sortByHarmony || !currentTableauText) return null
-    try {
-      const sortedText = format_sorted_input_file(currentTableauText, '', 'rcd')
-      return parse_tableau(sortedText)
-    } catch {
-      return null
-    }
-  }, [sortByHarmony, currentTableauText])
 
   // loadCountRef is used as a React key on algorithm panels to force a full remount
   // (resetting their internal state) whenever a new tableau is loaded.
@@ -225,55 +146,15 @@ function App() {
 
             {(currentTableau || parseError) && (
               <ExpandableSection>
-                <section className="output-panel">
-                  <div className="panel-header">
-                    <h2>Tableau Analysis</h2>
-                    <span className="panel-number">02</span>
-                  </div>
-                  {!parseError && (
-                    <div className="options-two-col">
-                      <div className="axis-mode-options">
-                        <span className="axis-mode-label">Axis layout</span>
-                        {(
-                          [
-                            [AxisMode.SwitchAll, 'Switch all'],
-                            [AxisMode.SwitchWhereNeeded, 'Switch where needed'],
-                            [AxisMode.NeverSwitch, 'Never switch'],
-                          ] as const
-                        ).map(([value, label]) => (
-                          <label key={value} className="axis-mode-option">
-                            <input
-                              type="radio"
-                              name="axis-mode"
-                              value={value}
-                              checked={axisMode === value}
-                              onChange={() => setAxisMode(value)}
-                            />
-                            {label}
-                          </label>
-                        ))}
-                      </div>
-                      <div className="axis-mode-options">
-                        <span className="axis-mode-label">Display</span>
-                        <label className="axis-mode-option">
-                          <input
-                            type="checkbox"
-                            checked={sortByHarmony}
-                            onChange={(e) => setSortByHarmony(e.target.checked)}
-                          />
-                          Sort candidates by harmony
-                        </label>
-                      </div>
-                    </div>
-                  )}
-                  {parseError ? (
-                    <div className="tableau-container">
-                      {'Error parsing tableau:\n\n' + parseError}
-                    </div>
-                  ) : (
-                    <TableauPanel tableau={sortedTableau ?? currentTableau!} axisMode={axisMode} />
-                  )}
-                </section>
+                <TableauAnalysisPanel
+                  tableau={currentTableau}
+                  tableauText={currentTableauText}
+                  parseError={parseError}
+                  axisMode={axisMode}
+                  onAxisModeChange={setAxisMode}
+                  sortByHarmony={sortByHarmony}
+                  onSortByHarmonyChange={setSortByHarmony}
+                />
               </ExpandableSection>
             )}
 
@@ -357,35 +238,6 @@ function App() {
         <Footer />
       </div>
     </>
-  )
-}
-
-function Header() {
-  return (
-    <header className="masthead">
-      <div className="header-ornament"></div>
-      <h1 className="site-title">OTSoft Web</h1>
-      <p className="site-subtitle">Optimality Theory Software</p>
-      <div className="header-divider"></div>
-    </header>
-  )
-}
-
-function Footer() {
-  return (
-    <footer className="site-footer">
-      <div className="footer-divider"></div>
-      <p>
-        OTSoft &middot; Version 2.7 &middot;{' '}
-        <a
-          href="https://github.com/peterkhayes/ot-soft-web/blob/main/README.md"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          About
-        </a>
-      </p>
-    </footer>
   )
 }
 

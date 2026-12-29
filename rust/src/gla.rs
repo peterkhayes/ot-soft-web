@@ -14,11 +14,10 @@
 //! GLATestGrammar, GenerateMaxEntPredictions.
 
 use wasm_bindgen::prelude::*;
-use crate::exemplars::{ExemplarSelector, Precision};
-use crate::rng::{Rng, GaussianMode};
-use crate::schedule::LearningSchedule;
-use crate::vb6::num::format_single;
-use crate::likelihood::{calculate_log_likelihood, ZERO_PROBABILITY_CAUTION};
+use crate::learning::exemplars::{ExemplarSelector, Precision};
+use crate::learning::rng::{Rng, GaussianMode};
+use crate::learning::schedule::LearningSchedule;
+use crate::learning::likelihood::calculate_log_likelihood;
 use crate::tableau::Tableau;
 
 // ─── OT Evaluation (Stochastic OT) ──────────────────────────────────────────
@@ -232,46 +231,46 @@ fn adjust_apriori_down(rv: &mut [f64], apriori: &[Vec<bool>], gap: f64) {
 #[derive(Debug, Clone)]
 pub struct GlaResult {
     /// Final ranking values (StochasticOT) or weights (MaxEnt)
-    ranking_values: Vec<f64>,
+    pub(crate) ranking_values: Vec<f64>,
     /// Predicted probabilities from testing: test_probs[form_idx][cand_idx]
-    test_probs: Vec<Vec<f64>>,
+    pub(crate) test_probs: Vec<Vec<f64>>,
     /// Log likelihood of training data under the tested grammar
-    log_likelihood: f64,
+    pub(crate) log_likelihood: f64,
     /// Whether this is MaxEnt mode (false = StochasticOT)
-    maxent_mode: bool,
+    pub(crate) maxent_mode: bool,
     /// Pre-formatted schedule description for output
-    schedule_description: String,
+    pub(crate) schedule_description: String,
     /// Parameters stored for output formatting
-    test_trials: usize,
+    pub(crate) test_trials: usize,
     /// Gaussian prior parameters (MaxEnt mode only)
-    gaussian_prior: bool,
-    sigma: f64,
+    pub(crate) gaussian_prior: bool,
+    pub(crate) sigma: f64,
     /// Whether the Magri update rule was active (StochasticOT only)
-    magri_update_rule: bool,
+    pub(crate) magri_update_rule: bool,
     /// Whether negative weights were permitted
-    negative_weights_ok: bool,
+    pub(crate) negative_weights_ok: bool,
     /// Sum of squared error between input and generated proportions
-    error_term: f64,
+    pub(crate) error_term: f64,
     /// VB6 mTotalNumberOfRivals: sum over forms of (candidates + 1)
-    total_rivals: usize,
+    pub(crate) total_rivals: usize,
     /// Whether an attested candidate was predicted at probability 0 (replaced by .001)
-    zero_probability_warning: bool,
+    pub(crate) zero_probability_warning: bool,
     /// Learning tokens actually sampled per candidate (VB6 mActualFrequencyShare)
-    actual_frequency_share: Vec<Vec<usize>>,
+    pub(crate) actual_frequency_share: Vec<Vec<usize>>,
     /// Learning time in seconds
-    learning_time_secs: f64,
+    pub(crate) learning_time_secs: f64,
     /// A priori ranking table used during learning (empty if none).
-    apriori: Vec<Vec<bool>>,
+    pub(crate) apriori: Vec<Vec<bool>>,
     /// Minimum gap enforced between a priori ranked constraints.
-    apriori_gap: f64,
+    pub(crate) apriori_gap: f64,
     /// Optional history of ranking values/weights recorded during learning.
-    history: Option<String>,
+    pub(crate) history: Option<String>,
     /// Optional full (annotated) history: trial, input, generated, heard, values.
-    full_history: Option<String>,
+    pub(crate) full_history: Option<String>,
     /// Optional history of candidate probabilities at every trial (MaxEnt only).
-    candidate_prob_history: Option<String>,
+    pub(crate) candidate_prob_history: Option<String>,
     /// Which constraints are active (cause the winner to defeat a rival).
-    active_constraints: Vec<bool>,
+    pub(crate) active_constraints: Vec<bool>,
 }
 
 impl GlaResult {
@@ -349,353 +348,8 @@ impl GlaResult {
         self.active_constraints.get(constraint_index).copied().unwrap_or(false)
     }
 
-    /// Format results as text output for download.
-    /// Reproduces the structure of OTSoft's GLA text output.
-    pub fn format_output(&self, tableau: &Tableau, filename: &str) -> String {
-        let mut out = String::new();
-        let mode_name = if self.maxent_mode {
-            "GLA-MaxEnt"
-        } else {
-            "GLA-Stochastic OT"
-        };
-        let value_label = if self.maxent_mode { "Weights" } else { "Ranking Values" };
 
-        // Header
-        out.push_str(&format!(
-            "Result of Applying {} to {}\n\n\n",
-            mode_name, filename
-        ));
 
-        let now = chrono::Local::now();
-        out.push_str(&format!(
-            "{}\n\n",
-            now.format("%-m-%-d-%Y, %-I:%M %p")
-                .to_string()
-                .to_lowercase()
-        ));
-        out.push_str(crate::VERSION_STRING);
-        out.push_str("\n\n\n");
-
-        // Parameters
-        out.push_str("Parameters:\n");
-        out.push_str(&self.schedule_description);
-        out.push_str(&format!("   Times to test grammar: {}\n", self.test_trials));
-        if self.maxent_mode && self.gaussian_prior {
-            out.push_str(&format!("   Sigma: {}\n", self.sigma));
-            out.push_str("   A Gaussian prior for MaxEnt learning was in effect.\n");
-        }
-        if !self.maxent_mode && self.magri_update_rule {
-            out.push_str("   The Magri update rule was employed.\n");
-        }
-        if !self.apriori.is_empty() {
-            out.push_str(&format!(
-                "   A priori rankings in effect (minimum gap: {}).\n",
-                self.apriori_gap
-            ));
-        }
-        out.push_str("\n\n");
-
-        // Section 1: Ranking Values / Weights Found (original constraint order)
-        // VB6 PrintGLAResults: uses FourDecPlaces (##,##0.0000)
-        out.push_str(&format!("1. {} Found\n\n", value_label));
-        for (c_idx, constraint) in tableau.constraints.iter().enumerate() {
-            out.push_str(&format!(
-                "   {:<42}{:.4}\n",
-                constraint.full_name(),
-                self.ranking_values[c_idx]
-            ));
-        }
-        out.push('\n');
-        out.push_str(&format!(
-            "   Log likelihood of data: {:.6}\n",
-            self.log_likelihood
-        ));
-        if self.zero_probability_warning {
-            out.push_str(&format!("   {ZERO_PROBABILITY_CAUTION}\n"));
-        }
-        out.push_str("\n\n");
-
-        // Section 2: Matchup to Input Frequencies
-        // Reproduces VB6 GLATestGrammar print section.
-        // VB6 shows proportions (0–1) with 4 decimal places, plus raw counts.
-        out.push_str("2. Matchup to Input Frequencies\n\n");
-        for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency).sum();
-            out.push_str(&format!("/{}/\n", form.input));
-
-            let max_cand_width = form.candidates.iter()
-                .map(|c| c.form.len())
-                .max()
-                .unwrap_or(0)
-                .max(2);
-
-            // Column headers depend on mode
-            // VB6 StochasticOT: "Input Fr. Gen Fr.  Input #     Gen. #"
-            // VB6 MaxEnt:       "Input Fr.  P     Input #"
-            if self.maxent_mode {
-                out.push_str(&format!(
-                    "  {:<width$}  {:>10}  {:>10}  {:>8}\n",
-                    "", "Input Fr.", "Prob", "Input #",
-                    width = max_cand_width
-                ));
-            } else {
-                out.push_str(&format!(
-                    "  {:<width$}  {:>10}  {:>10}  {:>8}  {:>8}\n",
-                    "", "Input Fr.", "Gen Fr.", "Input #", "Gen. #",
-                    width = max_cand_width
-                ));
-            }
-
-            for (cand_idx, cand) in form.candidates.iter().enumerate() {
-                let obs_prop = if total_freq > 0.0 {
-                    cand.frequency / total_freq
-                } else {
-                    0.0
-                };
-                let gen_prop = self.test_probs
-                    .get(form_idx)
-                    .and_then(|f| f.get(cand_idx))
-                    .copied()
-                    .unwrap_or(0.0);
-                let actual_share = self.actual_frequency_share.get(form_idx).and_then(|f| f.get(cand_idx)).copied().unwrap_or(0);
-                let actual_per_input: usize = self.actual_frequency_share.get(form_idx).map_or(0, |f| f.iter().sum());
-                let marker = if cand.frequency > 0.0 { ">" } else { " " };
-
-                if self.maxent_mode {
-                    out.push_str(&format!(
-                        "  {}{:<width$}  {:>10.4}  {:>10.4}  {:>8}\n",
-                        marker, cand.form, obs_prop, gen_prop, actual_share,
-                        width = max_cand_width
-                    ));
-                } else {
-                    // Generated number = proportion × test_trials
-                    let gen_count = (gen_prop * self.test_trials as f64).round() as usize;
-                    // VB6 also prints actual share / actual per input (4 places) as a 5th column.
-                    let share_col = if actual_per_input > 0 {
-                        format!("  {:>10.4}", actual_share as f64 / actual_per_input as f64)
-                    } else {
-                        String::new()
-                    };
-                    out.push_str(&format!(
-                        "  {}{:<width$}  {:>10.4}  {:>10.4}  {:>8}  {:>8}{}\n",
-                        marker, cand.form, obs_prop, gen_prop, actual_share, gen_count, share_col,
-                        width = max_cand_width
-                    ));
-                }
-            }
-            out.push('\n');
-        }
-
-        let mut section_num = 2;
-
-        // Section 3 (Stochastic OT only): Testing the Grammar: Details
-        // Reproduces VB6 boersma.frm:GLATestGrammar (lines 4167-4177).
-        if !self.maxent_mode {
-            section_num += 1;
-            out.push_str(&format!("{}. Testing the Grammar: Details\n\n", section_num));
-            out.push_str(&format!(
-                "The grammar was tested for {} cycles.\n",
-                self.test_trials
-            ));
-            if self.total_rivals > 0 {
-                out.push_str(&format!(
-                    "Average error per candidate: {:.3} percent\n",
-                    100.0 * self.error_term / self.total_rivals as f64
-                ));
-            }
-            out.push_str(&format!(
-                "Learning time: {:.3} minutes\n",
-                self.learning_time_secs / 60.0
-            ));
-            if self.negative_weights_ok {
-                out.push_str("Negative weights were permitted.\n");
-            } else {
-                out.push_str("Negative weights were not permitted.\n");
-            }
-            out.push_str("\n\n");
-        }
-
-        // Sorted ranking values / weights
-        // VB6 PrintGLAResults: uses FourDecPlaces (##,##0.0000)
-        section_num += 1;
-        out.push_str(&format!("{}. {} (sorted)\n\n", section_num, value_label));
-        let sorted = crate::tableau::sorted_indices_descending(&self.ranking_values);
-        for &c_idx in &sorted {
-            out.push_str(&format!(
-                "   {:<42}{:.4}\n",
-                tableau.constraints[c_idx].full_name(),
-                self.ranking_values[c_idx]
-            ));
-        }
-
-        // Pairwise ranking probabilities (Stochastic OT only)
-        if !self.maxent_mode {
-            section_num += 1;
-            out.push_str("\n\n");
-            out.push_str(&self.format_pairwise_probabilities(tableau, section_num));
-        }
-
-        // Active Constraints
-        // Reproduces VB6 boersma.frm:PrintActiveConstraints.
-        // Lists constraints in sorted order with "Active" or "Inactive" status.
-        {
-            section_num += 1;
-            let sorted = crate::tableau::sorted_indices_descending(&self.ranking_values);
-            let name_width = tableau.constraints.iter()
-                .map(|c| c.full_name().len())
-                .max()
-                .unwrap_or(10)
-                .max(10);
-            out.push_str(&format!("\n\n{section_num}. Active Constraints\n\n"));
-            out.push_str("A constraint is active if it causes the winning candidate to defeat a rival\nin at least one competition.\n\n");
-            out.push_str(&format!("   {:<width$}  Status\n", "Constraint", width = name_width));
-            for &c_idx in &sorted {
-                let status = if self.active_constraints.get(c_idx).copied().unwrap_or(false) {
-                    "Active"
-                } else {
-                    "Inactive"
-                };
-                out.push_str(&format!(
-                    "   {:<width$}  {}\n",
-                    tableau.constraints[c_idx].full_name(),
-                    status,
-                    width = name_width
-                ));
-            }
-        }
-
-        // A priori rankings (if any)
-        // Reproduces VB6 Main.frm:PrintOutTheAprioriRankings
-        if !self.apriori.is_empty() {
-            let nc = tableau.constraints.len();
-            let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-
-            section_num += 1;
-            out.push_str(&format!("\n\n{section_num}. A Priori Rankings\n\n"));
-            out.push_str("In the following table, \"yes\" means that the constraint of the indicated\n");
-            out.push_str("row was marked a priori to dominate the constraint in the given column.\n\n");
-
-            // Print the table: rows = dominators, columns = dominated
-            // VB6 switches axes: table[i][j]=true → row=j, col=i shows "yes"
-            let col_width = abbrevs.iter().map(|a| a.len()).max().unwrap_or(3).max(3);
-            let row_label_width = col_width + 2;
-
-            // Header row
-            out.push_str(&format!("{:width$}", "", width = row_label_width));
-            for abbrev in &abbrevs {
-                out.push_str(&format!("  {:>width$}", abbrev, width = col_width));
-            }
-            out.push('\n');
-
-            // Data rows
-            for (row_i, row_abbrev) in abbrevs.iter().enumerate() {
-                out.push_str(&format!("{:<width$}", row_abbrev, width = row_label_width));
-                for col_j in 0..nc {
-                    // VB6 switches axes: table[col_j][row_i] = true means col_j >> row_i
-                    // so "yes" appears at (row=row_i, col=col_j) when col_j dominates row_i
-                    let cell = if self.apriori[col_j][row_i] { "yes" } else { "" };
-                    out.push_str(&format!("  {:>width$}", cell, width = col_width));
-                }
-                out.push('\n');
-            }
-
-            out.push_str(&format!(
-                "\n   An a priori ranking was implemented as a minimal difference\n   in ranking values of {}.\n",
-                self.apriori_gap
-            ));
-        }
-
-        out
-    }
-
-    /// Format pairwise ranking probability matrix.
-    ///
-    /// Produces the table from VB6 `boersma.frm:PrintPairwiseRankingProbabilities()`:
-    /// rows/columns are constraints sorted by descending ranking value, upper
-    /// triangle shows P(row >> col) from the full 481-entry lookup table, lower
-    /// triangle is empty (shaded in VB6).
-    ///
-    /// Only meaningful in Stochastic OT mode (not MaxEnt).
-    pub fn pairwise_probabilities_json(&self, tableau: &Tableau) -> String {
-        let sorted = crate::tableau::sorted_indices_descending(&self.ranking_values);
-        let n = sorted.len();
-        let headers: Vec<String> =
-            sorted.iter().map(|&i| tableau.constraints[i].abbrev()).collect();
-
-        let matrix: Vec<Vec<String>> = (0..n.saturating_sub(1))
-            .map(|i| {
-                (1..n)
-                    .map(|j| {
-                        if j <= i {
-                            String::new()
-                        } else {
-                            let diff =
-                                self.ranking_values[sorted[i]] - self.ranking_values[sorted[j]];
-                            crate::hasse::lookup_gla_probability_full(diff).to_string()
-                        }
-                    })
-                    .collect()
-            })
-            .collect();
-
-        // Build JSON manually to avoid adding serde_json as a production dependency.
-        let json_str = |s: &str| -> String { format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"")) };
-        let headers_json: Vec<String> = headers.iter().map(|h| json_str(h)).collect();
-        let matrix_json: Vec<String> = matrix
-            .iter()
-            .map(|row| {
-                let cells: Vec<String> = row.iter().map(|c| json_str(c)).collect();
-                format!("[{}]", cells.join(","))
-            })
-            .collect();
-        format!(
-            "{{\"headers\":[{}],\"matrix\":[{}]}}",
-            headers_json.join(","),
-            matrix_json.join(",")
-        )
-    }
-
-    /// Only meaningful in Stochastic OT mode (not MaxEnt).
-    pub fn format_pairwise_probabilities(&self, tableau: &Tableau, section_num: usize) -> String {
-        let sorted = crate::tableau::sorted_indices_descending(&self.ranking_values);
-        let n = sorted.len();
-        let abbrevs: Vec<String> = sorted.iter().map(|&i| tableau.constraints[i].abbrev()).collect();
-
-        let mut out = String::new();
-        out.push_str(&format!("{section_num}. Ranking Value to Ranking Probability Conversion\n\n"));
-        out.push_str("The computed ranking values imply the pairwise ranking probabilities given below.\n");
-        out.push_str("In the table, the probability given is that of the constraint in the row headings\n");
-        out.push_str("outranking the constraint in the column headings.\n\n");
-
-        // Determine column width: max abbreviation length, at least 8 for probability strings
-        let col_width = abbrevs.iter().map(|a| a.len()).max().unwrap_or(4).max(8);
-
-        // Column headers (skip first column since it's the row label area)
-        let label_width = col_width + 2; // row label column
-        out.push_str(&format!("{:width$}", "", width = label_width));
-        for abbrev in &abbrevs[1..] {
-            out.push_str(&format!("  {:>width$}", abbrev, width = col_width));
-        }
-        out.push('\n');
-
-        // Data rows
-        for (i, row_abbrev) in abbrevs[..n - 1].iter().enumerate() {
-            out.push_str(&format!("{:<width$}", row_abbrev, width = label_width));
-            for j in 1..n {
-                if j <= i {
-                    // Lower triangle: shaded/empty
-                    out.push_str(&format!("  {:>width$}", "", width = col_width));
-                } else {
-                    let diff = self.ranking_values[sorted[i]] - self.ranking_values[sorted[j]];
-                    let prob = crate::hasse::lookup_gla_probability_full(diff);
-                    out.push_str(&format!("  {:>width$}", prob, width = col_width));
-                }
-            }
-            out.push('\n');
-        }
-
-        out
-    }
 }
 
 // ─── Main GLA Algorithm ───────────────────────────────────────────────────────
@@ -731,30 +385,6 @@ fn collate_run_opts(opts: &crate::GlaOptions) -> crate::GlaOptions {
         generate_candidate_prob_history: false,
         learning_schedule: String::new(),
         apriori_text: String::new(),
-    }
-}
-
-/// Append G and O records for one GLA run to `out`.
-///
-/// G records: `G\t{run_idx}\t{constraint_abbrev}\t{ranking_value}`
-/// O records: `O\t{run_idx}\t{form_idx}\t{input}\t{rival_idx}\t{rival_form}\t{freq}\t{pct_gen}`
-/// VB6 skips candidate 0 (the winner), so O records start from rival index 1.
-fn append_collate_run(tableau: &Tableau, run_idx: usize, result: &GlaResult, out: &mut String) {
-    // G records: constraint ranking values / weights
-    for (ci, constraint) in tableau.constraints.iter().enumerate() {
-        out.push_str(&format!("G\t{}\t{}\t{:.3}\n", run_idx, constraint.abbrev(), result.ranking_values[ci]));
-    }
-
-    // O records: rival candidates with predicted probabilities.
-    for (fi, form) in tableau.forms.iter().enumerate() {
-        for ri in 1..form.candidates.len() {
-            let cand = &form.candidates[ri];
-            let pct_gen = result.test_probs.get(fi).and_then(|f| f.get(ri)).copied().unwrap_or(0.0) * 100.0;
-            out.push_str(&format!(
-                "O\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\n",
-                run_idx, fi + 1, form.input, ri, cand.form, format_single(cand.frequency), pct_gen,
-            ));
-        }
     }
 }
 
@@ -835,55 +465,85 @@ fn init_history_buffers(
     HistoryBuffers { history, full_history, cand_prob }
 }
 
-/// Update ranking values after a mismatch (generated != observed).
-///
-/// MaxEnt: likelihood-based gradient + optional Gaussian prior.
-/// StochasticOT: ±plasticity with optional Magri update rule.
-#[allow(clippy::too_many_arguments)]
-fn update_ranking_values(
-    ranking_values: &mut [f64],
-    gen_cand: &crate::tableau::Candidate,
-    obs_cand: &crate::tableau::Candidate,
-    is_faith: &[bool],
-    plast_mark: f64,
-    plast_faith: f64,
+/// Markedness/faithfulness plasticities in effect for the current schedule stage.
+#[derive(Clone, Copy)]
+struct Plasticity {
+    mark: f64,
+    faith: f64,
+}
+
+impl Plasticity {
+    fn for_constraint(&self, is_faith: bool) -> f64 {
+        if is_faith { self.faith } else { self.mark }
+    }
+}
+
+/// Everything the ranking-value update and its history logging need to know
+/// about the learner's configuration and the current stage.
+struct UpdateRule<'a> {
+    /// Per constraint: true if it is a faithfulness constraint.
+    is_faith: &'a [bool],
+    plasticity: Plasticity,
     maxent_mode: bool,
     gaussian_prior: bool,
     sigma: f64,
     negative_weights_ok: bool,
     magri_update_rule: bool,
-    nc: usize,
+}
+
+/// One trial on which the generated form differed from the observed form.
+#[derive(Clone, Copy)]
+struct Mismatch {
+    trial_number: usize,
+    /// Index of the selected input form.
+    form: usize,
+    /// Candidate the grammar generated.
+    generated: usize,
+    /// Candidate that was observed (selected from the training data).
+    observed: usize,
+}
+
+/// Update ranking values after a mismatch (generated != observed).
+///
+/// MaxEnt: likelihood-based gradient + optional Gaussian prior.
+/// StochasticOT: ±plasticity with optional Magri update rule.
+fn update_ranking_values(
+    ranking_values: &mut [f64],
+    gen_cand: &crate::tableau::Candidate,
+    obs_cand: &crate::tableau::Candidate,
+    rule: &UpdateRule,
 ) {
-    if maxent_mode {
+    let nc = ranking_values.len();
+    if rule.maxent_mode {
         // MaxEnt update: reproduces VB6 RankingValueAdjustment (MaxEnt branch).
         // PriorBasedChange = plasticity * (weight - mu) / sigma² / 2  (mu=0)
         // The "/2" is "out of the blue" per the VB6 author's comment; reproduced for fidelity.
-        let sigma_sq = sigma * sigma;
+        let sigma_sq = rule.sigma * rule.sigma;
         for (c, rv) in ranking_values.iter_mut().enumerate() {
-            let plast = if is_faith[c] { plast_faith } else { plast_mark };
+            let plast = rule.plasticity.for_constraint(rule.is_faith[c]);
             let gen_v = gen_cand.violations[c] as f64;
             let obs_v = obs_cand.violations[c] as f64;
             let likelihood_change = plast * (obs_v - gen_v);
-            let prior_change = if gaussian_prior {
+            let prior_change = if rule.gaussian_prior {
                 plast * *rv / sigma_sq / 2.0
             } else {
                 0.0
             };
             *rv -= likelihood_change + prior_change;
-            if !negative_weights_ok && *rv < 0.0 {
+            if !rule.negative_weights_ok && *rv < 0.0 {
                 *rv = 0.0;
             }
         }
     } else {
         // StochasticOT update: ±plasticity per constraint.
         // Magri update rule: promotion scaled by demoted/promoted ratio.
-        let promo_scale = if magri_update_rule {
+        let promo_scale = if rule.magri_update_rule {
             magri_promotion_amount(gen_cand, obs_cand, nc)
         } else {
             1.0
         };
         for (c, rv) in ranking_values.iter_mut().enumerate() {
-            let plast = if is_faith[c] { plast_faith } else { plast_mark };
+            let plast = rule.plasticity.for_constraint(rule.is_faith[c]);
             if gen_cand.violations[c] > obs_cand.violations[c] {
                 *rv += plast * promo_scale;
             } else if gen_cand.violations[c] < obs_cand.violations[c] {
@@ -894,22 +554,15 @@ fn update_ranking_values(
 }
 
 /// Record mismatch to history buffer and full history buffer.
-#[allow(clippy::too_many_arguments)]
 fn record_mismatch_histories(
     bufs: &mut HistoryBuffers,
     tableau: &Tableau,
     ranking_values: &[f64],
-    trial_number: usize,
-    sel_form: usize,
-    generated: usize,
-    sel_cand: usize,
-    is_faith: &[bool],
-    plast_mark: f64,
-    plast_faith: f64,
-    maxent_mode: bool,
-    nc: usize,
+    mismatch: Mismatch,
+    rule: &UpdateRule,
 ) {
     use std::fmt::Write;
+    let Mismatch { trial_number, form: sel_form, generated, observed: sel_cand } = mismatch;
 
     if let Some(ref mut buf) = bufs.history {
         write!(buf, "{}", trial_number).unwrap();
@@ -921,17 +574,17 @@ fn record_mismatch_histories(
 
     if let Some(ref mut buf) = bufs.full_history {
         // VB6 StochasticOT: per-constraint delta + value written first
-        if !maxent_mode {
+        if !rule.maxent_mode {
             let gen_cand = &tableau.forms[sel_form].candidates[generated];
             let obs_cand = &tableau.forms[sel_form].candidates[sel_cand];
-            for c in 0..nc {
+            for (c, rv) in ranking_values.iter().enumerate() {
                 let gen_v = gen_cand.violations[c];
                 let obs_v = obs_cand.violations[c];
-                let plast = if is_faith[c] { plast_faith } else { plast_mark };
+                let plast = rule.plasticity.for_constraint(rule.is_faith[c]);
                 if gen_v > obs_v {
-                    write!(buf, "\t{plast}\t{:.4}", ranking_values[c]).unwrap();
+                    write!(buf, "\t{plast}\t{:.4}", rv).unwrap();
                 } else if gen_v < obs_v {
-                    write!(buf, "\t-{plast}\t{:.4}", ranking_values[c]).unwrap();
+                    write!(buf, "\t-{plast}\t{:.4}", rv).unwrap();
                 } else {
                     buf.push_str("\t\t");
                 }
@@ -1023,7 +676,7 @@ impl Tableau {
         let mut out = String::new();
         for run_idx in 1..=run_count {
             let result = self.run_gla_with_schedule(schedule, apriori, &run_opts);
-            append_collate_run(self, run_idx, &result, &mut out);
+            crate::output::gla::append_collate_run(self, run_idx, &result, &mut out);
         }
         out
     }
@@ -1053,17 +706,6 @@ impl Tableau {
 //
 // Stateful GLA runner for chunked execution. Holds all algorithm state between
 // `run_chunk` calls so the JS main thread can yield for UI updates.
-
-/// Trait documenting the chunked runner contract.
-/// Not exported via wasm_bindgen, but mirrored by a TypeScript interface.
-/// Implemented by each algorithm's runner struct for consistency.
-#[allow(dead_code)]
-pub(crate) trait ChunkedRunner {
-    /// Advance up to `max_work` units of work. Returns true when done.
-    fn run_chunk(&mut self, max_work: usize) -> bool;
-    /// Progress as [completed, total].
-    fn progress(&self) -> [f64; 2];
-}
 
 /// Execution phase of the GLA runner.
 enum GlaPhase {
@@ -1127,8 +769,8 @@ impl GlaRunner {
     #[wasm_bindgen(constructor)]
     pub fn new(text: &str, opts: &crate::GlaOptions) -> Result<GlaRunner, String> {
         let tableau = Tableau::parse(text)?;
-        let schedule = crate::build_gla_schedule(opts)?;
-        let apriori = crate::parse_gla_apriori(&tableau, opts)?;
+        let schedule = crate::options::build_gla_schedule(opts)?;
+        let apriori = crate::options::parse_gla_apriori(&tableau, opts)?;
         Ok(Self::from_parts(tableau, schedule, apriori, opts))
     }
 
@@ -1244,7 +886,6 @@ impl GlaRunner {
             return self.maybe_start_testing();
         }
 
-        let nc = self.ranking_values.len();
         let mut work_done = 0;
 
         while work_done < max_trials {
@@ -1289,24 +930,29 @@ impl GlaRunner {
 
             // Update weights and record histories on mismatch
             if generated != sel_cand {
+                let rule = UpdateRule {
+                    is_faith: &self.is_faith,
+                    plasticity: Plasticity { mark: stage.plast_mark, faith: stage.plast_faith },
+                    maxent_mode: self.maxent_mode,
+                    gaussian_prior: self.gaussian_prior,
+                    sigma: self.sigma,
+                    negative_weights_ok: self.negative_weights_ok,
+                    magri_update_rule: self.magri_update_rule,
+                };
                 update_ranking_values(
                     &mut self.ranking_values,
                     &self.tableau.forms[sel_form].candidates[generated],
                     &self.tableau.forms[sel_form].candidates[sel_cand],
-                    &self.is_faith,
-                    stage.plast_mark,
-                    stage.plast_faith,
-                    self.maxent_mode,
-                    self.gaussian_prior,
-                    self.sigma,
-                    self.negative_weights_ok,
-                    self.magri_update_rule,
-                    nc,
+                    &rule,
                 );
+                let mismatch = Mismatch {
+                    trial_number: self.trial_number,
+                    form: sel_form,
+                    generated,
+                    observed: sel_cand,
+                };
                 record_mismatch_histories(
-                    &mut self.bufs, &self.tableau, &self.ranking_values, self.trial_number,
-                    sel_form, generated, sel_cand, &self.is_faith,
-                    stage.plast_mark, stage.plast_faith, self.maxent_mode, nc,
+                    &mut self.bufs, &self.tableau, &self.ranking_values, mismatch, &rule,
                 );
             }
 
@@ -1405,7 +1051,7 @@ impl GlaRunner {
     }
 }
 
-impl ChunkedRunner for GlaRunner {
+impl crate::learning::runner::ChunkedRunner for GlaRunner {
     fn run_chunk(&mut self, max_work: usize) -> bool {
         GlaRunner::run_chunk(self, max_work)
     }
@@ -1439,8 +1085,8 @@ impl GlaMultipleRunsRunner {
     #[wasm_bindgen(constructor)]
     pub fn new(text: &str, run_count: u32, opts: &crate::GlaOptions) -> Result<GlaMultipleRunsRunner, String> {
         let tableau = Tableau::parse(text)?;
-        let schedule = crate::build_gla_schedule(opts)?;
-        let apriori = crate::parse_gla_apriori(&tableau, opts)?;
+        let schedule = crate::options::build_gla_schedule(opts)?;
+        let apriori = crate::options::parse_gla_apriori(&tableau, opts)?;
         let run_opts = collate_run_opts(opts);
         let run_count = run_count as usize;
 
@@ -1460,7 +1106,7 @@ impl GlaMultipleRunsRunner {
         let end = (self.runs_completed + max_runs).min(self.run_count);
         for run_idx in (self.runs_completed + 1)..=end {
             let result = self.tableau.run_gla_with_schedule(&self.schedule, &self.apriori, &self.run_opts);
-            append_collate_run(&self.tableau, run_idx, &result, &mut self.output);
+            crate::output::gla::append_collate_run(&self.tableau, run_idx, &result, &mut self.output);
         }
         self.runs_completed = end;
         self.runs_completed >= self.run_count
@@ -1477,7 +1123,7 @@ impl GlaMultipleRunsRunner {
     }
 }
 
-impl ChunkedRunner for GlaMultipleRunsRunner {
+impl crate::learning::runner::ChunkedRunner for GlaMultipleRunsRunner {
     fn run_chunk(&mut self, max_work: usize) -> bool {
         GlaMultipleRunsRunner::run_chunk(self, max_work)
     }
@@ -1492,7 +1138,7 @@ impl ChunkedRunner for GlaMultipleRunsRunner {
 
 #[cfg(test)]
 mod tests {
-    use crate::schedule::LearningSchedule;
+    use crate::learning::schedule::LearningSchedule;
     use crate::tableau::Tableau;
 
     fn load_tiny() -> String {
@@ -2033,7 +1679,7 @@ mod tests {
         let gap = 20.0;
         // Use 0 cycles so we only get initialization, not learning
         let result = tableau.run_gla_with_schedule(
-            &crate::schedule::LearningSchedule::default_4stage(0, 2.0, 0.001),
+            &crate::learning::schedule::LearningSchedule::default_4stage(0, 2.0, 0.001),
             &apriori,
             &crate::GlaOptions { test_trials: 0, apriori_gap: gap, ..Default::default() },
         );

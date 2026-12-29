@@ -10,7 +10,6 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 ### Cross-cutting
 - [Use VB6 exchange sort at every VB6 sort site](tasks/vb6-exchange-sort.md)
-- [Audit module/file structure (separate formatting; home for VB6 helpers)](tasks/structure-audit.md)
 - [Port input layout and Windows-1252 encoding rules](tasks/parser-layout-encoding.md)
 
 ### Classical OT

@@ -10,10 +10,9 @@
 //! Reproduces VB6 NoisyHarmonicGrammar.frm.
 
 use wasm_bindgen::prelude::*;
-use crate::exemplars::{ExemplarSelector, Precision};
-use crate::rng::{Rng, GaussianMode};
-use crate::schedule::LearningSchedule;
-use crate::vb6::num::format_single;
+use crate::learning::exemplars::{ExemplarSelector, Precision};
+use crate::learning::rng::{Rng, GaussianMode};
+use crate::learning::schedule::LearningSchedule;
 use crate::tableau::Tableau;
 
 // ─── Form generation ─────────────────────────────────────────────────────────
@@ -259,26 +258,26 @@ fn generate_form(
 #[derive(Debug, Clone)]
 pub struct NhgResult {
     /// Final constraint weights (in original constraint order)
-    weights: Vec<f64>,
+    pub(crate) weights: Vec<f64>,
     /// Predicted probabilities from testing: test_probs[form_idx][cand_idx]
-    test_probs: Vec<Vec<f64>>,
+    pub(crate) test_probs: Vec<Vec<f64>>,
     /// Raw win counts from testing: test_counts[form_idx][cand_idx]
-    test_counts: Vec<Vec<usize>>,
+    pub(crate) test_counts: Vec<Vec<usize>>,
     /// Log likelihood of training data under the tested grammar
-    log_likelihood: f64,
+    pub(crate) log_likelihood: f64,
     /// Pre-formatted schedule description for output
-    schedule_description: String,
+    pub(crate) schedule_description: String,
     /// Parameters used (stored for output formatting)
-    test_trials: usize,
-    exponential_nhg: bool,
+    pub(crate) test_trials: usize,
+    pub(crate) exponential_nhg: bool,
     /// Optional history of weights recorded during learning.
-    history: Option<String>,
+    pub(crate) history: Option<String>,
     /// Optional full (annotated) history: input, generated, heard, then delta+value per constraint.
-    full_history: Option<String>,
+    pub(crate) full_history: Option<String>,
     /// True if any candidate with positive frequency was assigned zero probability during testing.
-    zero_prediction_warning: bool,
+    pub(crate) zero_prediction_warning: bool,
     /// True if during training, tie-skipping hit 100 consecutive ties and force-exited the loop.
-    infinity_warning: bool,
+    pub(crate) infinity_warning: bool,
 }
 
 #[wasm_bindgen]
@@ -321,139 +320,6 @@ impl NhgResult {
 
     pub fn infinity_warning(&self) -> bool {
         self.infinity_warning
-    }
-
-    /// Format results as text output for download.
-    /// Reproduces the structure of OTSoft's NHG text output.
-    pub fn format_output(&self, tableau: &Tableau, filename: &str) -> String {
-        let mut out = String::new();
-
-        // Header
-        out.push_str(&format!(
-            "Result of Applying Noisy Harmonic Grammar to {}\n\n\n",
-            filename
-        ));
-
-        let now = chrono::Local::now();
-        out.push_str(&format!(
-            "{}\n\n",
-            now.format("%-m-%-d-%Y, %-I:%M %p")
-                .to_string()
-                .to_lowercase()
-        ));
-        out.push_str(crate::VERSION_STRING);
-        out.push_str("\n\n\n");
-
-        // Parameters
-        out.push_str("Parameters:\n");
-        out.push_str(&self.schedule_description);
-        out.push_str(&format!("   Times to test grammar: {}\n", self.test_trials));
-        if self.exponential_nhg {
-            out.push_str("   Exponential NHG: yes\n");
-        }
-        out.push_str("\n\n");
-
-        // Section 1: Weights Found (in original constraint order, matching VB6)
-        out.push_str("1. Weights Found\n\n");
-        for (c_idx, constraint) in tableau.constraints.iter().enumerate() {
-            let w = self.weights[c_idx];
-            if self.exponential_nhg {
-                out.push_str(&format!(
-                    "   {:<42}{:.3}    exp: {:.3}\n",
-                    constraint.full_name(),
-                    w,
-                    w.exp()
-                ));
-            } else {
-                out.push_str(&format!(
-                    "   {:<42}{:.3}\n",
-                    constraint.full_name(),
-                    w
-                ));
-            }
-        }
-        out.push('\n');
-        out.push_str(&format!(
-            "   Log likelihood of data: {:.6}\n",
-            self.log_likelihood
-        ));
-        if self.zero_prediction_warning {
-            out.push_str("   Caution:  at least one candidate with positive frequency was assigned zero probability; since zero has no log this was approximated as .001.\n");
-        }
-        if self.infinity_warning {
-            out.push_str("\n   Caution: at some point in setting the weights, the program went into an endless loop of harmony ties and force-exited this loop.\n");
-            out.push_str("   The results of this event on learning are unpredictable.\n");
-        }
-        out.push_str("\n\n");
-
-        // Section 2: Matchup to Input Frequencies
-        out.push_str("2. Matchup to Input Frequencies\n\n");
-
-        for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency).sum();
-
-            out.push_str(&format!("/{}/\n", form.input));
-
-            // Header row
-            let max_cand_width = form.candidates.iter()
-                .map(|c| c.form.len())
-                .max()
-                .unwrap_or(0)
-                .max(2);
-
-            // VB6 format: "Input Fr. Gen Fr.  Input #     Gen. #"
-            out.push_str(&format!(
-                "  {:<width$}  {:>10}  {:>10}  {:>8}  {:>8}\n",
-                "", "Input Fr.", "Gen Fr.", "Input #", "Gen. #",
-                width = max_cand_width
-            ));
-
-            for (cand_idx, cand) in form.candidates.iter().enumerate() {
-                let obs_prop = if total_freq > 0.0 {
-                    cand.frequency / total_freq
-                } else {
-                    0.0
-                };
-                let gen_prop = self.test_probs
-                    .get(form_idx)
-                    .and_then(|f| f.get(cand_idx))
-                    .copied()
-                    .unwrap_or(0.0);
-                let gen_count = (gen_prop * self.test_trials as f64).round() as usize;
-
-                let marker = if cand.frequency > 0.0 { ">" } else { " " };
-                // VB6: blank Input # when candidate has zero input frequency
-                let input_count_str = if cand.frequency > 0.0 {
-                    format!("{:>8}", format_single(cand.frequency))
-                } else {
-                    "        ".to_string()
-                };
-                out.push_str(&format!(
-                    "  {}{:<width$}  {:>10.3}  {:>10.3}  {}  {:>8}\n",
-                    marker,
-                    cand.form,
-                    obs_prop,
-                    gen_prop,
-                    input_count_str,
-                    gen_count,
-                    width = max_cand_width
-                ));
-            }
-            out.push('\n');
-        }
-
-        // Constraint violation tableaux (if desired — matches VB6 optional include)
-        out.push_str("3. Constraint Weights (sorted)\n\n");
-        let sorted = crate::tableau::sorted_indices_descending(&self.weights);
-        for &c_idx in &sorted {
-            out.push_str(&format!(
-                "   {:<42}{:.3}\n",
-                tableau.constraints[c_idx].full_name(),
-                self.weights[c_idx]
-            ));
-        }
-
-        out
     }
 }
 
@@ -665,7 +531,7 @@ impl NhgRunner {
     }
 }
 
-impl crate::gla::ChunkedRunner for NhgRunner {
+impl crate::learning::runner::ChunkedRunner for NhgRunner {
     fn run_chunk(&mut self, max_work: usize) -> bool {
         NhgRunner::run_chunk(self, max_work)
     }
@@ -830,8 +696,8 @@ impl NhgRunner {
             }
         }).collect();
 
-        let crate::likelihood::LogLikelihood { value: log_likelihood, includes_zero_probability: zero_prediction_warning } =
-            crate::likelihood::calculate_log_likelihood(&self.tableau, &test_probs);
+        let crate::learning::likelihood::LogLikelihood { value: log_likelihood, includes_zero_probability: zero_prediction_warning } =
+            crate::learning::likelihood::calculate_log_likelihood(&self.tableau, &test_probs);
 
         self.phase = NhgPhase::Done;
         self.result = Some(NhgResult {
@@ -962,7 +828,7 @@ mod tests {
         let schedule_text = "Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n\
                              250\t2\t0.5\t2\t2\n\
                              250\t0.2\t0.05\t2\t2\n";
-        let schedule = crate::schedule::LearningSchedule::parse(schedule_text).unwrap();
+        let schedule = crate::learning::schedule::LearningSchedule::parse(schedule_text).unwrap();
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, ..Default::default() },
@@ -981,7 +847,7 @@ mod tests {
         let schedule_text = "Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n\
                              250\t2\t0.5\t2\t2\n\
                              250\t0.2\t0.05\t2\t2\n";
-        let schedule = crate::schedule::LearningSchedule::parse(schedule_text).unwrap();
+        let schedule = crate::learning::schedule::LearningSchedule::parse(schedule_text).unwrap();
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, ..Default::default() },
@@ -1001,7 +867,7 @@ mod tests {
         assert!(result.history().is_none(), "history should be None when not requested");
 
         // Now with generate_history=true
-        let schedule = crate::schedule::LearningSchedule::default_4stage(1000, 2.0, 0.002);
+        let schedule = crate::learning::schedule::LearningSchedule::default_4stage(1000, 2.0, 0.002);
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, generate_history: true, ..Default::default() },
@@ -1029,7 +895,7 @@ mod tests {
     fn test_nhg_full_history_generation() {
         let text = load_tiny_example();
         let tableau = Tableau::parse(&text).unwrap();
-        let schedule = crate::schedule::LearningSchedule::default_4stage(500, 2.0, 0.002);
+        let schedule = crate::learning::schedule::LearningSchedule::default_4stage(500, 2.0, 0.002);
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, generate_full_history: true, ..Default::default() },

@@ -7,7 +7,7 @@
 //! Source: BCD.bas (programmed by Bruce Tesar)
 //! Reference: Prince & Tesar (2004)
 
-use crate::rcd::RCDResult;
+use crate::classical::RCDResult;
 use crate::tableau::Tableau;
 
 /// Precompute violation subset relationships between constraints.
@@ -247,20 +247,32 @@ fn mark_demotable_and_active(
     (demotable, active)
 }
 
+/// Read-only inputs to `rank_bcd_stratum` for one iteration of the BCD loop.
+#[derive(Clone, Copy)]
+struct StratumInputs<'a> {
+    tableau: &'a Tableau,
+    current_stratum: usize,
+    demotable: &'a [bool],
+    active: &'a [bool],
+    is_faithfulness: &'a [bool],
+    violation_subsets: &'a [Vec<bool>],
+    specific_bcd: bool,
+    still_informative: &'a [Vec<bool>],
+}
+
 /// Apply the faithfulness delay and subset search to assign constraints to the current stratum.
 /// Returns the tie_flag for this iteration.
-#[allow(clippy::too_many_arguments)]
-fn rank_bcd_stratum(
-    tableau: &Tableau,
-    strata: &mut [usize],
-    current_stratum: usize,
-    demotable: &[bool],
-    active: &[bool],
-    is_faithfulness: &[bool],
-    violation_subsets: &[Vec<bool>],
-    specific_bcd: bool,
-    still_informative: &[Vec<bool>],
-) -> bool {
+fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs) -> bool {
+    let StratumInputs {
+        tableau,
+        current_stratum,
+        demotable,
+        active,
+        is_faithfulness,
+        violation_subsets,
+        specific_bcd,
+        still_informative,
+    } = inputs;
     let nc = strata.len();
     let mut tie_flag = false;
 
@@ -484,8 +496,17 @@ impl Tableau {
             let (demotable, active) = mark_demotable_and_active(self, &strata, &still_informative);
 
             tie_flag = rank_bcd_stratum(
-                self, &mut strata, current_stratum, &demotable, &active,
-                &is_faithfulness, &violation_subsets, specific_bcd, &still_informative,
+                &mut strata,
+                StratumInputs {
+                    tableau: self,
+                    current_stratum,
+                    demotable: &demotable,
+                    active: &active,
+                    is_faithfulness: &is_faithfulness,
+                    violation_subsets: &violation_subsets,
+                    specific_bcd,
+                    still_informative: &still_informative,
+                },
             );
 
             self.log_results_so_far(&strata, current_stratum);
@@ -622,11 +643,11 @@ mod tests {
 
     #[test]
     fn test_bcd_log_capture() {
-        crate::clear_log();
+        crate::log::clear_log();
         let tiny = load_tiny_example();
         let tableau = Tableau::parse(&tiny).unwrap();
         let _result = tableau.run_bcd(false);
-        let log = crate::get_log();
+        let log = crate::log::get_log();
 
         // Header
         assert!(log.contains("Application of Biased Constraint Demotion"), "Should have BCD header");
