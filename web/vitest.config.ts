@@ -11,6 +11,9 @@ export default defineConfig({
     browser: {
       enabled: true,
       provider: playwright(),
+      // Always headless: Vitest defaults to a visible browser outside CI, which pops windows
+      // (and crash dialogs) on the developer's desktop while agents run tests.
+      headless: true,
       instances: [{ browser: 'chromium' }],
     },
     testTimeout: 180_000, // GLA tests run ~2 million cycles in-browser
