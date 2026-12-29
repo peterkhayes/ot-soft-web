@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import type { GlaResult, Tableau } from '../../pkg/ot_soft.js'
+import { useDownload } from '../contexts/downloadContext.ts'
+import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
+import { useLocalStorage } from '../hooks/useLocalStorage.ts'
+import { isAtDefaults, makeOutputFilename } from '../utils.ts'
 import {
   gla_hasse_dot,
   gla_pairwise_probabilities_json,
   GlaMultipleRunsRunner,
   GlaOptions,
   GlaRunner,
-} from '../../pkg/ot_soft.js'
-import { useDownload } from '../contexts/downloadContext.ts'
-import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
-import { useLocalStorage } from '../hooks/useLocalStorage.ts'
-import { isAtDefaults, makeOutputFilename } from '../utils.ts'
+} from '../wasm.ts'
 import { glaDefaults } from '../wasmDefaults.ts'
 import DownloadMenu from './DownloadMenu.tsx'
 import GlaAprioriOptions from './gla/GlaAprioriOptions.tsx'
@@ -127,6 +127,7 @@ function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
         forms,
         logLikelihood: r.log_likelihood(),
         maxentMode: r.is_maxent_mode(),
+        warnings: r.warnings(),
         hasseDot,
         pairwiseData,
         history: r.history() ?? undefined,

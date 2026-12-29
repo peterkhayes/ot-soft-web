@@ -1,6 +1,9 @@
 import { useState } from 'react'
 
 import type { Tableau } from '../../pkg/ot_soft.js'
+import { useDownload } from '../contexts/downloadContext.ts'
+import { useLocalStorage } from '../hooks/useLocalStorage.ts'
+import { isAtDefaults, makeOutputFilename } from '../utils.ts'
 import {
   AxisMode,
   clear_log,
@@ -18,10 +21,7 @@ import {
   run_bcd,
   run_lfcd,
   run_rcd,
-} from '../../pkg/ot_soft.js'
-import { useDownload } from '../contexts/downloadContext.ts'
-import { useLocalStorage } from '../hooks/useLocalStorage.ts'
-import { isAtDefaults, makeOutputFilename } from '../utils.ts'
+} from '../wasm.ts'
 import { rcdDefaults } from '../wasmDefaults.ts'
 import DownloadMenu from './DownloadMenu.tsx'
 import RcdOptions from './rcd/RcdOptions.tsx'

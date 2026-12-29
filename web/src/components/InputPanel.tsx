@@ -1,8 +1,8 @@
 import { useCallback, useRef, useState } from 'react'
 
 import type { Tableau } from '../../pkg/ot_soft.js'
-import { parse_tableau } from '../../pkg/ot_soft.js'
 import { TINY_EXAMPLE } from '../constants.ts'
+import { parse_tableau } from '../wasm.ts'
 
 interface InputPanelProps {
   onTableauLoaded: (tableau: Tableau, text: string, filename: string) => void

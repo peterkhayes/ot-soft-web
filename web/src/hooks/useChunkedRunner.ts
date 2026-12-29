@@ -1,6 +1,7 @@
 import { useCallback, useReducer, useRef } from 'react'
 
 import { playCompletionSound } from '../sound.ts'
+import { handleWasmError } from '../wasm.ts'
 
 /** Only chime for runs that took long enough for the user to look away. */
 const COMPLETION_SOUND_THRESHOLD_MS = 3_000
@@ -72,7 +73,7 @@ export function useChunkedRunner<R extends ChunkedRunner, T>(
     try {
       runner = createRunner()
     } catch (e) {
-      dispatch({ type: 'error', error: String(e) })
+      dispatch({ type: 'error', error: String(handleWasmError(e)) })
       return
     }
     runnerRef.current = runner
@@ -103,7 +104,7 @@ export function useChunkedRunner<R extends ChunkedRunner, T>(
       } catch (e) {
         runner.free()
         runnerRef.current = null
-        dispatch({ type: 'error', error: String(e) })
+        dispatch({ type: 'error', error: String(handleWasmError(e)) })
       }
     }
 

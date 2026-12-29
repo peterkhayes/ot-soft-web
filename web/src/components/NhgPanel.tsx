@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react'
 
 import type { Tableau } from '../../pkg/ot_soft.js'
-import { NhgOptions, NhgRunner } from '../../pkg/ot_soft.js'
 import { useDownload } from '../contexts/downloadContext.ts'
 import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
 import { useLocalStorage } from '../hooks/useLocalStorage.ts'
 import { isAtDefaults, makeOutputFilename } from '../utils.ts'
+import { NhgOptions, NhgRunner } from '../wasm.ts'
 import { nhgDefaults } from '../wasmDefaults.ts'
 import DownloadMenu from './DownloadMenu.tsx'
 import NhgNoiseOptions from './nhg/NhgNoiseOptions.tsx'

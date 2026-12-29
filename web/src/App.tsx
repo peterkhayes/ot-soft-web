@@ -1,9 +1,8 @@
 import '../style.css'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Tableau } from '../pkg/ot_soft.js'
-import { AxisMode } from '../pkg/ot_soft.js'
 import ExpandableSection from './components/ExpandableSection.tsx'
 import FactorialTypologyPanel from './components/FactorialTypologyPanel.tsx'
 import Footer from './components/Footer.tsx'
@@ -17,13 +16,21 @@ import NhgPanel from './components/NhgPanel.tsx'
 import RcdPanel from './components/RcdPanel.tsx'
 import TableauAnalysisPanel from './components/TableauAnalysisPanel.tsx'
 import { useLocalStorageValue } from './hooks/useLocalStorage.ts'
+import {
+  AxisMode,
+  dismissInternalError,
+  initWasm,
+  parse_tableau,
+  useInternalError,
+  useWasmGeneration,
+} from './wasm.ts'
 
 const NOT_IMPLEMENTED: Record<string, string> = {}
 
 function App() {
   const [wasmReady, setWasmReady] = useState(false)
   const [wasmError, setWasmError] = useState<string | null>(null)
-  const [currentTableau, setCurrentTableau] = useState<Tableau | null>(null)
+  const [loadedTableau, setCurrentTableau] = useState<Tableau | null>(null)
   const [currentTableauText, setCurrentTableauText] = useState<string | null>(null)
   const [currentInputFilename, setCurrentInputFilename] = useState<string | null>(null)
   const [parseError, setParseError] = useState<string | null>(null)
@@ -52,11 +59,22 @@ function App() {
   // (resetting their internal state) whenever a new tableau is loaded.
   const loadCountRef = useRef(0)
 
+  // After a Rust panic the WASM module is re-created (generation bumps). Objects from the dead
+  // instance are unusable, so re-parse the tableau and remount the panels.
+  const generation = useWasmGeneration()
+  const internalError = useInternalError()
+  const currentTableau = useMemo(
+    () =>
+      generation > 0 && loadedTableau && currentTableauText !== null
+        ? parse_tableau(currentTableauText)
+        : loadedTableau,
+    [generation, loadedTableau, currentTableauText],
+  )
+
   useEffect(() => {
-    async function initWasm() {
+    async function loadWasm() {
       try {
-        const wasm = await import('../pkg/ot_soft.js')
-        await wasm.default()
+        await initWasm()
         setWasmReady(true)
         console.log('OTSoft WebAssembly module loaded successfully')
       } catch (err) {
@@ -64,7 +82,7 @@ function App() {
         setWasmError('Error loading WebAssembly module. Check console for details.')
       }
     }
-    initWasm()
+    loadWasm()
   }, [])
 
   function handleTableauLoaded(tableau: Tableau, text: string, filename: string) {
@@ -135,6 +153,19 @@ function App() {
         <Header />
         <main>
           <div className="content">
+            {internalError && (
+              <div
+                className="status-message"
+                role="alert"
+                style={{ background: '#ffe8e8', borderLeftColor: '#e74c3c' }}
+              >
+                <span>{internalError}</span>
+                <button type="button" onClick={dismissInternalError}>
+                  Dismiss
+                </button>
+              </div>
+            )}
+
             <ExpandableSection>
               <InputPanel
                 onTableauLoaded={handleTableauLoaded}
@@ -167,7 +198,7 @@ function App() {
             {currentTableau && !parseError && framework === 'classical-ot' && (
               <ExpandableSection>
                 <RcdPanel
-                  key={loadCountRef.current}
+                  key={`${loadCountRef.current}-${generation}`}
                   tableau={currentTableau}
                   tableauText={currentTableauText!}
                   inputFilename={currentInputFilename}
@@ -179,7 +210,7 @@ function App() {
             {currentTableau && !parseError && framework === 'classical-ot' && (
               <ExpandableSection>
                 <FactorialTypologyPanel
-                  key={loadCountRef.current}
+                  key={`${loadCountRef.current}-${generation}`}
                   tableau={currentTableau}
                   tableauText={currentTableauText!}
                   inputFilename={currentInputFilename}
@@ -190,7 +221,7 @@ function App() {
             {currentTableau && !parseError && framework === 'maxent' && (
               <ExpandableSection>
                 <MaxEntPanel
-                  key={loadCountRef.current}
+                  key={`${loadCountRef.current}-${generation}`}
                   tableau={currentTableau}
                   tableauText={currentTableauText!}
                   inputFilename={currentInputFilename}
@@ -201,7 +232,7 @@ function App() {
             {currentTableau && !parseError && framework === 'nhg' && (
               <ExpandableSection>
                 <NhgPanel
-                  key={loadCountRef.current}
+                  key={`${loadCountRef.current}-${generation}`}
                   tableau={currentTableau}
                   tableauText={currentTableauText!}
                   inputFilename={currentInputFilename}
@@ -212,7 +243,7 @@ function App() {
             {currentTableau && !parseError && framework === 'stochastic-ot' && (
               <ExpandableSection>
                 <GlaPanel
-                  key={loadCountRef.current}
+                  key={`${loadCountRef.current}-${generation}`}
                   tableau={currentTableau}
                   tableauText={currentTableauText!}
                   inputFilename={currentInputFilename}

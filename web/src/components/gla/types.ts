@@ -9,6 +9,8 @@ export interface GlaResultState {
   }[]
   logLikelihood: number
   maxentMode: boolean
+  /** VB6 MsgBox-and-continue notices from Rust (not errors). */
+  warnings: string[]
   hasseDot?: string
   pairwiseData?: { headers: string[]; matrix: string[][] }
   history?: string

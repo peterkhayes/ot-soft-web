@@ -1,11 +1,11 @@
 import { useCallback } from 'react'
 
 import type { Tableau } from '../../pkg/ot_soft.js'
-import { format_maxent_output, MaxEntOptions, MaxEntRunner } from '../../pkg/ot_soft.js'
 import { useDownload } from '../contexts/downloadContext.ts'
 import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
 import { useLocalStorage } from '../hooks/useLocalStorage.ts'
 import { isAtDefaults, makeOutputFilename } from '../utils.ts'
+import { format_maxent_output, MaxEntOptions, MaxEntRunner } from '../wasm.ts'
 import { maxentDefaults } from '../wasmDefaults.ts'
 import DownloadMenu, { type DownloadMenuItem } from './DownloadMenu.tsx'
 import MaxEntOptionsComponent from './maxent/MaxEntOptions.tsx'

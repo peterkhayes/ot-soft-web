@@ -1,5 +1,5 @@
 import type { Candidate, Constraint, InputForm, Tableau } from '../../pkg/ot_soft.js'
-import { AxisMode } from '../../pkg/ot_soft.js'
+import { AxisMode } from '../wasm.ts'
 
 interface TableauPanelProps {
   tableau: Tableau
