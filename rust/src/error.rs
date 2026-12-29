@@ -67,6 +67,19 @@ pub enum OtError {
     /// MaxEnt: a constraint's expected violations are zero, so VB6 hits `Stop`
     /// (`MyMaxEnt.frm:1134`).
     MaxEntZeroExpectedViolations { constraint: String },
+    /// MaxEnt: no candidate has a positive frequency; VB6 shows a MsgBox and ends the
+    /// program (`CalculateObservedProportions`).
+    MaxEntNoData,
+    /// MaxEnt: `Log(0)` in `LogProbabilityOfData` for an attested candidate predicted at
+    /// exactly 0 (VB6 runtime error 5).
+    MaxEntLogOfZero { input: String, candidate: String },
+    /// MaxEnt: a probability denominator (`Z` / the score sum) is exactly 0 (VB6 error 11).
+    MaxEntDivisionByZero { input: String },
+    /// MaxEnt: `Exp` or a `Single` assignment overflows outside `SafeExp` (VB6 error 6).
+    MaxEntOverflow { input: String },
+    /// MaxEnt: the Gaussian-prior Newton loop passes 100000 iterations, where VB6 hits
+    /// `Stop` (`MyMaxEnt.frm:1299`).
+    MaxEntNewtonDidNotConverge { constraint: String },
 }
 
 impl OtError {
@@ -90,6 +103,11 @@ impl OtError {
             OtError::InvalidArgument { .. } => "invalid_argument",
             OtError::GlaExactProportions => "gla_exact_proportions",
             OtError::MaxEntZeroExpectedViolations { .. } => "maxent_zero_expected_violations",
+            OtError::MaxEntNoData => "maxent_no_data",
+            OtError::MaxEntLogOfZero { .. } => "maxent_log_of_zero",
+            OtError::MaxEntDivisionByZero { .. } => "maxent_division_by_zero",
+            OtError::MaxEntOverflow { .. } => "maxent_overflow",
+            OtError::MaxEntNewtonDidNotConverge { .. } => "maxent_newton_did_not_converge",
         }
     }
 
@@ -165,6 +183,31 @@ impl fmt::Display for OtError {
                 f,
                 "MaxEnt cannot run: constraint '{constraint}' has zero expected violations \
                  (no candidate of any attested input violates it), which stops the original OTSoft."
+            ),
+            OtError::MaxEntNoData => write!(
+                f,
+                "MaxEnt cannot run: the total frequency of the forms in the data is zero, \
+                 which makes learning impossible."
+            ),
+            OtError::MaxEntLogOfZero { input, candidate } => write!(
+                f,
+                "MaxEnt: the grammar predicts probability 0 for the attested candidate {candidate} \
+                 of input {input}, so its log probability is undefined (the original OTSoft crashes here)."
+            ),
+            OtError::MaxEntDivisionByZero { input } => write!(
+                f,
+                "MaxEnt: every candidate of input {input} has harmony so high that its probabilities \
+                 underflow to zero (the original OTSoft crashes with a division by zero)."
+            ),
+            OtError::MaxEntOverflow { input } => write!(
+                f,
+                "MaxEnt: exponentiating the harmonies of input {input} overflows \
+                 (the original OTSoft crashes here). Try a higher minimum weight."
+            ),
+            OtError::MaxEntNewtonDidNotConverge { constraint } => write!(
+                f,
+                "MaxEnt: the Gaussian-prior update for constraint {constraint} did not converge \
+                 after 100000 iterations (the original OTSoft stops here)."
             ),
         }
     }

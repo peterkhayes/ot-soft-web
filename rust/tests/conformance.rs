@@ -489,6 +489,9 @@ fn build_maxent_options(params: &serde_json::Value) -> MaxEntOptions {
     if let Some(v) = params.get("sigma_squared").and_then(|v| v.as_f64()) {
         opts.sigma_squared = v;
     }
+    if let Some(v) = params.get("decimal_places").and_then(|v| v.as_i64()) {
+        opts.decimal_places = v as i32;
+    }
     opts
 }
 

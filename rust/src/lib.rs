@@ -153,7 +153,7 @@ pub fn run_bcd(text: &str, specific: bool) -> Result<RCDResult, OtError> {
 pub fn run_maxent(text: &str, opts: &MaxEntOptions) -> Result<MaxEntResult, OtError> {
     let tableau = Tableau::parse(text)?;
     tableau.validate_maxent_options(opts)?;
-    Ok(tableau.run_maxent(opts))
+    tableau.run_maxent(opts)
 }
 
 /// Format MaxEnt results as text for download
@@ -161,7 +161,7 @@ pub fn run_maxent(text: &str, opts: &MaxEntOptions) -> Result<MaxEntResult, OtEr
 pub fn format_maxent_output(text: &str, filename: &str, opts: &MaxEntOptions) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     tableau.validate_maxent_options(opts)?;
-    let result = tableau.run_maxent(opts);
+    let result = tableau.run_maxent(opts)?;
     Ok(result.format_output(&tableau, filename, opts.sort_by_weight))
 }
 

@@ -567,8 +567,8 @@ impl NhgRunner {
 }
 
 impl crate::learning::runner::ChunkedRunner for NhgRunner {
-    fn run_chunk(&mut self, max_work: usize) -> bool {
-        NhgRunner::run_chunk(self, max_work)
+    fn run_chunk(&mut self, max_work: usize) -> Result<bool, crate::error::OtError> {
+        Ok(NhgRunner::run_chunk(self, max_work))
     }
     fn progress(&self) -> [f64; 2] {
         let p = NhgRunner::progress(self);
