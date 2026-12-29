@@ -15,7 +15,7 @@ The FastRCD core and pattern order match VB6. The output details don't:
 - **"(actual)".** Rust (`:933`) uses an invented rule (`ci==last && cand[0].freq>0`). VB6 (`:1198`) prints it when the compacted index equals `mNumberOfRivals` after losers are restored, regardless of frequency.
 - **T-order row order.** Rust iterates in order of first appearance in patterns (`:216`); VB6 uses candidate order. Fixture: C1,C2; form A `a1[1,0] a2[0,1]`; form B `b1[0,1] b2[1,0]`.
 - **Missing text:**
-  - "Candidates with duplicate violations" section and the amalgamation prompt (`:575`). This shifts section numbering, which Rust hard-codes (`lib.rs:717`).
+  - "Candidates with duplicate violations" section and the amalgamation prompt (`:575`). This shifts section numbering, which Rust hard-codes (`lib.rs`, `format_factorial_typology_output`).
   - Single-winner `input --> output` paragraphs (`:2078`).
 - **Invented text.** "No t-order implications were found." / "No derivable output patterns…". VB6 prints a header-only table.
 - **Number of grammars.** VB6 `Factorial` returns a Single printed with `Str()`:

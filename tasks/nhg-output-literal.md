@@ -9,7 +9,7 @@ depends_on: [nhg-noise-literal, vb6-exchange-sort]
 
 ## Description
 
-`NhgResult::format_output` (`nhg.rs:326-462`) was redesigned compared with VB6 `PrintNHGResults` / `NHGTestGrammar` / `PrintFinalDetails`:
+`NhgResult::format_output` (`output/nhg.rs`) was redesigned compared with VB6 `PrintNHGResults` / `NHGTestGrammar` / `PrintFinalDetails`:
 
 - Rust adds a "Parameters:" block and a "Constraint Weights (sorted)" section. VB6 explicitly dropped sorting in Dec 2025.
 - Weight lines are reordered: VB6 prints the weight first (`FillStringTo(..,10)`).

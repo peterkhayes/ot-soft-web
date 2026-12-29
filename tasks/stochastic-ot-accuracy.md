@@ -25,7 +25,7 @@ Fixes: [gla-statistics-fidelity](done/gla-statistics-fidelity.md) (done), [gla-l
 
 **Fixed in gla-statistics-fidelity (Dec 2026):**
 
-- Log likelihood now uses VB6's 0.001 rule via the shared `likelihood.rs` (also used by NHG), and prints VB6's "Caution:  there were attested values assigned zero probability..." line after the log likelihood.
+- Log likelihood now uses VB6's 0.001 rule via the shared `learning/likelihood.rs` (also used by NHG), and prints VB6's "Caution:  there were attested values assigned zero probability..." line after the log likelihood.
 - Evaluation noise is a fixed SD of 2 for learning and testing; the schedule's noise columns are parsed but unused.
 - Average error denominator is candidates + forms (`mTotalNumberOfRivals`).
 - Active constraints are accumulated during the noisy testing evaluations (VB6 `mActive`); with no testing (MaxEnt or 0 test trials) none are active, as in VB6.

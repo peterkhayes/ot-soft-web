@@ -11,7 +11,7 @@ depends_on: [parser-values]
 
 The Rust parser is a typed rewrite. VB6 parses with `Chomp`/`Residue`/`Val` (`Main.frm` file-reading routines). Divergences:
 
-- **Blank constraint names.** Rust filters blank header cells (`tableau.rs:158`) but reads violations by position (`tableau.rs:261`), so the header `\t\t\tA\t\tC` gives C the blank column's values. VB6 keeps an empty-named constraint. Two trailing header tabs also add an empty constraint in VB6 (`Residue` drops only one).
+- **Blank constraint names.** Rust filters blank header cells (`tableau.rs`) but reads violations by position (`tableau.rs:261`), so the header `\t\t\tA\t\tC` gives C the blank column's values. VB6 keeps an empty-named constraint. Two trailing header tabs also add an empty constraint in VB6 (`Residue` drops only one).
 - **Abbreviation row.** VB6 errors only when there are *more* abbreviations than names, and fills missing ones from the names (`Main.frm:221`, `:312`). Rust errors on any mismatch (and `test_parse_mismatched_headers` enforces this).
 - **Skipped rows.** Rust skips rows with fewer than 3 cells or an empty candidate (`tableau.rs:222/231`). VB6 adds the rival anyway. An input-only line followed by candidates attaches those candidates to the *previous* input in Rust.
 - **Extra violation columns.** VB6 errors ("more columns of constraint violations than … constraints", `Main.frm:266`); Rust ignores them.

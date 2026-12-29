@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: infra
 priority: medium
 depends_on: []
@@ -23,9 +23,9 @@ Goal: code lives where a newcomer would look, and module boundaries help VB6 fid
 - Do this before the big output-port tasks so they land in the right place.
 
 ## Acceptance Criteria
-- [ ] Target layout written down here and in `rust/CLAUDE.md` / `web/CLAUDE.md`
-- [ ] Formatting separated from algorithms; shared VB6 printer/number helpers in one place
-- [ ] `rust/src/vb6/` (or equivalent) exists and is used by the sort/Val/Rnd tasks
+- [x] Target layout written down here and in `rust/CLAUDE.md` / `web/CLAUDE.md`
+- [x] Formatting separated from algorithms; shared VB6 printer/number helpers in one place
+- [x] `rust/src/vb6/` (or equivalent) exists and is used by the sort/Val/Rnd tasks
 - `vb6::num::format_single` prints Singles Rust-style (`0.5`); VB6 `Str`/`Print #` gives `.5`/` .5` and E-notation at extremes. Port VB6 number formatting into `vb6/num.rs` as part of the shared-printer work.
 
 ## Target layout
@@ -41,8 +41,14 @@ rust/src/
   rcd.rs bcd.rs lfcd.rs fred.rs factorial_typology.rs maxent.rs nhg.rs gla.rs     algorithms (computation only)
   learning/         schedule.rs, exemplars.rs, likelihood.rs, rng.rs (shared GLA/NHG support)
   output/           all report formatting; each file names the VB6 module it mirrors
-    classical_text.rs classical_html.rs classical_diagnostics.rs mini_tableau.rs winner_notes.rs
+    classical_text.rs classical_html.rs classical_notes.rs (cautionary note, constraint-set problem, stringency report)
     fred.rs factorial_typology.rs maxent.rs nhg.rs gla.rs hasse.rs sorted_input.rs
 ```
 Formatting stays as `impl Result { ... }` blocks inside `output/` (no behavior change); fields touched by formatters become `pub(crate)`.
 No single shared tableau printer emerged: text/HTML classical tableaux are the only users of the PrintTableaux logic; FT/GLA/NHG/MaxEnt print different layouts. Left for the output-port tasks.
+
+## Outcome
+- Done as laid out above. Mini-tableau and diagnostic formatters live inside `output/classical_text.rs` / `classical_html.rs` (no separate files).
+- Long parameter lists replaced by small structs: `UpdateRule`/`Mismatch` (gla.rs), `StratumInputs` (bcd.rs), `FaithfulnessContext` (lfcd.rs), `ClassicalReportOptions` (output/mod.rs).
+- Web: `ExpandableSection`, `Header`, `Footer`, `TableauAnalysisPanel` moved out of `App.tsx` into `components/`.
+- Still open for the output-port tasks: a shared tableau printer (PrintTableaux.bas) and VB6 `Str`/`Print #`/`Format` number formatting in `vb6/num.rs`; `vb6/rnd.rs`.

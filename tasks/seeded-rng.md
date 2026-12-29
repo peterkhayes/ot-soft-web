@@ -17,7 +17,7 @@ depends_on: [gla-learning-fidelity, automation-hardening]
 
 ## Plan
 
-1. **`VbRnd` in `rng.rs`:** a bit-exact LCG plus a `Randomize(Single)` emulation. Unit-test against known VB6 sequences (published `Rnd` outputs).
+1. **`VbRnd` in `vb6/rnd.rs` (the Gaussian helper stays in `learning/rng.rs`):** a bit-exact LCG plus a `Randomize(Single)` emulation. Unit-test against known VB6 sequences (published `Rnd` outputs).
 2. **Gaussian.** Port `Gaussian()` exactly: polar Box–Muller, fresh v2 with v1 cached, cache persisting across learning and testing.
 3. **RNG call order.** Reproduce VB6's call order (see [gla-learning-fidelity](gla-learning-fidelity.md)): noise before exemplar, cumulative-interval sampling, biased shuffle, one noisy grammar per test trial.
 4. **Seed recovery tool** (a make target). Given a VB6 FullHistory file (which logs input, generated and heard forms per trial), simulate the first ~20 trials for every candidate state and report the match. Brute force runs in seconds in Rust.
