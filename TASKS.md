@@ -33,6 +33,9 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 ## Testing and data
 
 - [Harden Windows VB6 automation for bulk collection](tasks/automation-hardening.md)
+- [Run VB6 OTSoft on GitHub Actions Windows runners](tasks/vb6-ci-windows-runner.md)
+- [Run VB6 OTSoft in a local Windows 11 ARM VM (fallback)](tasks/vb6-local-vm.md)
+- [Run VB6 OTSoft under Wine on macOS (exploratory)](tasks/vb6-wine.md)
 - [Synthetic conformance corpus](tasks/synthetic-corpus.md)
 - [Collect remaining VB6 golden files](tasks/golden-files.md)
 - [Emulate VB6 `Rnd` and replay VB6 runs exactly](tasks/seeded-rng.md)

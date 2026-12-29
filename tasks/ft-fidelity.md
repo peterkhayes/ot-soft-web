@@ -37,3 +37,4 @@ The FastRCD core and pattern order match VB6. The output details don't:
 ## Acceptance Criteria
 
 - [ ] Fixtures for each bullet match VB6 (strict whitespace)
+- FT uses `mMoreThanOneWinner` to suppress the pointing finger; Rust FT still marks index 0 (from winner-rival-model).

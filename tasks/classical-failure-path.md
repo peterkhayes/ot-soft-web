@@ -17,3 +17,4 @@ depends_on: [winner-rival-model]
 ## Acceptance Criteria
 
 - [ ] Fixture: 3-way cycle C1>>C2>>C3>>C1 across three forms, plus an always-satisfied C0 (fails at stratum ≥2), with diagnostics on and off, matches VB6
+- VB6 still prints the A Priori Rankings section after `SkipHooeyPoint` (subset-problem path); Rust omits it (from winner-rival-model).

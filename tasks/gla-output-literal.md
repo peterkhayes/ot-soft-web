@@ -33,3 +33,4 @@ Port the VB6 print routines line by line, including VB6 number formatting (`Prin
 ## Acceptance Criteria
 
 - [ ] Section structure and formatting match VB6 for a seeded run
+- "Gen. #" should be VB6 `mNumberGenerated` (Rust has exact counts in `test_counts`), not `round(prob × trials)`. Web UI does not show the log-likelihood "Caution" line (from gla-statistics-fidelity).
