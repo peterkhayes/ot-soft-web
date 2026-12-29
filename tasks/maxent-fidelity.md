@@ -31,6 +31,12 @@ Batch MaxEnt is deterministic, so with VB6's arithmetic it should match goldens 
 - **Iteration default.** `Form_Load` takes it from the ini value `gNumberOfDataPresentations`, which is shared with GLA/NHG cycles (0 if unset). Pick the default deliberately and document it; the manifest descriptions currently contradict each other ("0 iterations" vs "5 iterations (VB6 default)").
 - Resolve `TinyIllustrativeFile_maxent_defaults` output-structure mismatch ([conformance-maxent-output](conformance-maxent-output.md)).
 
+- **Harness opt-outs** (`TinyIllustrativeFile_maxent_defaults` in `conformance/manifest.json`; remove when fixed):
+  - [ ] Whitespace: VB6 pads the matchup/tableau columns wide; Rust uses two-space separation.
+  - [ ] Floats: VB6 prints Singles at 7 significant digits (`-2.772589`); Rust prints full f64 (`-2.772588722239781`).
+  - [ ] Blank lines: Rust emits 2 extra blank lines.
+
+
 ## Acceptance Criteria
 
 - [ ] Weights after 1, 2, 5, 10, 100 and 1000 iterations match VB6 to all printed digits on the synthetic MaxEnt set

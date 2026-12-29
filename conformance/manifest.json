@@ -47,7 +47,9 @@
     {
       "id": "TinyIllustrativeFile_rcd_apriori",
       "description": "RCD with a priori rankings (*NoOns >> Max)",
-      "ignore_sections": ["Status of Proposed Constraints"],
+      "ignore_sections": [
+        "Status of Proposed Constraints"
+      ],
       "ignore_sections_reason": "VB6 marks all constraints as unnecessary; Rust correctly finds *NoOns necessary (suspected VB6 bug at Main.frm:5974)",
       "input_file": "examples/TinyIllustrativeFile.txt",
       "apriori_file": "examples/TinyIllustrativeFile_apriori.txt",
@@ -130,7 +132,13 @@
         "use_prior": false,
         "sigma_squared": 1.0
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/maxent_defaults.txt"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/maxent_defaults.txt",
+      "normalize": [
+        "whitespace",
+        "floats",
+        "blank_lines"
+      ],
+      "normalize_reason": "MaxEnt: VB6 pads columns differently and prints Singles at 7 digits while Rust prints full f64 (see tasks/maxent-fidelity.md); blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
     },
     {
       "id": "TinyIllustrativeFile_ft_defaults",
@@ -141,7 +149,13 @@
       "params": {
         "include_full_listing": false
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_defaults.txt"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_defaults.txt",
+      "normalize": [
+        "whitespace",
+        "tabbed_listing",
+        "blank_lines"
+      ],
+      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
     },
     {
       "id": "TinyIllustrativeFile_ft_full_listing",
@@ -152,7 +166,13 @@
       "params": {
         "include_full_listing": true
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_full_listing.txt"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_full_listing.txt",
+      "normalize": [
+        "whitespace",
+        "tabbed_listing",
+        "blank_lines"
+      ],
+      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
     },
     {
       "id": "TinyIllustrativeFile_ft_apriori",
@@ -163,7 +183,13 @@
       "params": {
         "include_full_listing": false
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_apriori.txt"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_apriori.txt",
+      "normalize": [
+        "whitespace",
+        "tabbed_listing",
+        "blank_lines"
+      ],
+      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
     },
     {
       "id": "ilokano_rcd_defaults",
@@ -177,7 +203,11 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_defaults.txt"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_defaults.txt",
+      "normalize": [
+        "whitespace"
+      ],
+      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
     },
     {
       "id": "ilokano_rcd_no_fred",
@@ -191,7 +221,11 @@
         "show_details": false,
         "include_mini_tableaux": false
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_no_fred.txt"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_no_fred.txt",
+      "normalize": [
+        "whitespace"
+      ],
+      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
     },
     {
       "id": "ilokano_rcd_mib",
@@ -205,7 +239,11 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_mib.txt"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_mib.txt",
+      "normalize": [
+        "whitespace"
+      ],
+      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
     },
     {
       "id": "ilokano_bcd_defaults",
@@ -220,7 +258,11 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/bcd_defaults.txt"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/bcd_defaults.txt",
+      "normalize": [
+        "whitespace"
+      ],
+      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
     },
     {
       "id": "ilokano_lfcd_defaults",
@@ -234,7 +276,11 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/lfcd_defaults.txt"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/lfcd_defaults.txt",
+      "normalize": [
+        "whitespace"
+      ],
+      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
     },
     {
       "id": "ilokano_lfcd_mib",
@@ -248,7 +294,11 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/lfcd_mib.txt"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/lfcd_mib.txt",
+      "normalize": [
+        "whitespace"
+      ],
+      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
     },
     {
       "id": "ilokano_maxent_defaults",
@@ -263,7 +313,13 @@
         "use_prior": false,
         "sigma_squared": 1.0
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/maxent_defaults.txt"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/maxent_defaults.txt",
+      "normalize": [
+        "whitespace",
+        "floats",
+        "blank_lines"
+      ],
+      "normalize_reason": "MaxEnt: VB6 pads columns differently and prints Singles at 7 digits while Rust prints full f64 (see tasks/maxent-fidelity.md); blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
     },
     {
       "id": "ilokano_ft_defaults",
@@ -274,7 +330,13 @@
       "params": {
         "include_full_listing": false
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/ft_defaults.txt"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/ft_defaults.txt",
+      "normalize": [
+        "whitespace",
+        "tabbed_listing",
+        "blank_lines"
+      ],
+      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
     },
     {
       "id": "ilokano_ft_full_listing",
@@ -285,7 +347,13 @@
       "params": {
         "include_full_listing": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/ft_full_listing.txt"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/ft_full_listing.txt",
+      "normalize": [
+        "whitespace",
+        "tabbed_listing",
+        "blank_lines"
+      ],
+      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
     },
     {
       "id": "TinyIllustrativeFile_rcd_defaults_html",
@@ -300,7 +368,12 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/rcd_defaults.htm"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/rcd_defaults.htm",
+      "normalize": [
+        "html_shading",
+        "html_colons"
+      ],
+      "normalize_reason": "HTML: VB6 omits classes on unbordered header cells and uses cl9 (shaded) in mini-tableaux where Rust uses cl10; VB6 writes '/a/:' header text (see tasks/html-shading-options.md)"
     },
     {
       "id": "TinyIllustrativeFile_bcd_defaults_html",
@@ -316,7 +389,12 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/bcd_defaults.htm"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/bcd_defaults.htm",
+      "normalize": [
+        "html_shading",
+        "html_colons"
+      ],
+      "normalize_reason": "HTML: VB6 omits classes on unbordered header cells and uses cl9 (shaded) in mini-tableaux where Rust uses cl10; VB6 writes '/a/:' header text (see tasks/html-shading-options.md)"
     },
     {
       "id": "TinyIllustrativeFile_lfcd_defaults_html",
@@ -331,7 +409,12 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/lfcd_defaults.htm"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/lfcd_defaults.htm",
+      "normalize": [
+        "html_shading",
+        "html_colons"
+      ],
+      "normalize_reason": "HTML: VB6 omits classes on unbordered header cells and uses cl9 (shaded) in mini-tableaux where Rust uses cl10; VB6 writes '/a/:' header text (see tasks/html-shading-options.md)"
     },
     {
       "id": "ilokano_rcd_defaults_html",
@@ -346,7 +429,12 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_defaults.htm"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_defaults.htm",
+      "normalize": [
+        "html_shading",
+        "html_colons"
+      ],
+      "normalize_reason": "HTML: VB6 omits classes on unbordered header cells and uses cl9 (shaded) in mini-tableaux where Rust uses cl10; VB6 writes '/a/:' header text (see tasks/html-shading-options.md)"
     },
     {
       "id": "anttila_rcd_defaults",
@@ -447,7 +535,13 @@
         "use_prior": false,
         "sigma_squared": 1.0
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/maxent_defaults.txt"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/maxent_defaults.txt",
+      "normalize": [
+        "whitespace",
+        "floats",
+        "blank_lines"
+      ],
+      "normalize_reason": "MaxEnt: VB6 pads columns differently and prints Singles at 7 digits while Rust prints full f64 (see tasks/maxent-fidelity.md); blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
     },
     {
       "id": "anttila_ft_defaults",
@@ -458,7 +552,13 @@
       "params": {
         "include_full_listing": false
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_defaults.txt"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_defaults.txt",
+      "normalize": [
+        "whitespace",
+        "tabbed_listing",
+        "blank_lines"
+      ],
+      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
     },
     {
       "id": "anttila_ft_full_listing",
@@ -469,7 +569,13 @@
       "params": {
         "include_full_listing": true
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_full_listing.txt"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_full_listing.txt",
+      "normalize": [
+        "whitespace",
+        "tabbed_listing",
+        "blank_lines"
+      ],
+      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
     }
   ]
 }

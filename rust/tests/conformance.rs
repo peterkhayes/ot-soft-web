@@ -3,8 +3,12 @@
 //! Golden files are collected by running VB6 OTSoft on Windows — see
 //! `conformance/CLAUDE.md` for instructions.
 //!
-//! Tests skip gracefully when golden files are missing, so `cargo test` always
-//! passes even before any golden files have been collected.
+//! Comparison is **strict by default**: only VB6 run-specific values (dates,
+//! version strings, learning time) and CRLF are normalized. A case may relax
+//! specific aspects via `"normalize": [...]`, which must be accompanied by a
+//! `"normalize_reason"` describing the actual divergence.
+//!
+//! Missing golden files skip the case unless `REQUIRE_GOLDEN=1` is set.
 //!
 //! ## HTML conformance
 //!
@@ -45,6 +49,38 @@ struct TestCase {
     /// The entire section (up to the next numbered section or EOF) is removed from both outputs.
     #[serde(default)]
     ignore_sections: Vec<String>,
+    /// Leniencies applied on top of strict comparison. Requires `normalize_reason`.
+    #[serde(default)]
+    normalize: Vec<Leniency>,
+    /// Why the leniencies in `normalize` are needed (the actual divergence).
+    #[serde(default)]
+    normalize_reason: Option<String>,
+}
+
+/// A documented relaxation of strict comparison.
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+enum Leniency {
+    /// Text: tabs become spaces, runs of spaces collapse, trailing space trimmed.
+    Whitespace,
+    /// Text: ignore blank-line count/placement (drops all blank lines).
+    BlankLines,
+    /// Text: round floats with 5+ decimals to 4 places.
+    Floats,
+    /// Text: treat U+FFFD (lossy Latin-1 read of `¦`) as `¦`.
+    BrokenBar,
+    /// Text: drop VB6-only "For a tabbed listing..." line and the path line after it.
+    TabbedListing,
+    /// HTML: merge shading classes (cl4/cl8 = border; cl9/cl10/none = no border).
+    HtmlShading,
+    /// HTML: ignore trailing colons in cell text.
+    HtmlColons,
+}
+
+impl TestCase {
+    fn lenient(&self, l: Leniency) -> bool {
+        self.normalize.contains(&l)
+    }
 }
 
 #[derive(Debug, Deserialize, Default, PartialEq)]
@@ -65,74 +101,72 @@ fn repo_root() -> PathBuf {
         .to_path_buf()
 }
 
+/// Decode a golden file: UTF-8 if valid, otherwise Latin-1 (VB6 writes ANSI
+/// bytes such as 0xA6 for `¦`).
+fn decode_golden(bytes: &[u8]) -> String {
+    match std::str::from_utf8(bytes) {
+        Ok(s) => s.to_string(),
+        Err(_) => bytes.iter().map(|&b| b as char).collect(),
+    }
+}
+
+/// Maximum number of diff lines reported per case.
+const MAX_DIFF_LINES: usize = 60;
+
 /// Normalize output text for comparison.
 ///
-/// These normalizations absorb known differences between VB6 and Rust output
-/// that don't reflect logical errors. Some (like date/version stripping) are
-/// permanent; others (like whitespace collapsing) can be tightened over time.
-fn normalize(text: &str) -> String {
+/// Strict baseline: only CRLF and VB6 run-specific values (date, version,
+/// learning time) are normalized. Everything else is opt-in per case.
+fn normalize(text: &str, case: &TestCase) -> String {
     let text = text.replace('\r', "");
 
-    // Strip date/time lines:
-    //   VB6:  "2-16-2026, 8:39 p.m."
-    //   Rust: "2-24-2026, 1:53 pm"
+    // VB6: "2-16-2026, 8:39 p.m."  Rust: "2-24-2026, 1:53 pm"
     let date_re = Regex::new(r"(?m)^\d{1,2}-\d{1,2}-\d{4},\s+\d{1,2}:\d{2}\s+[ap]\.?m\.?\s*$")
         .unwrap();
     let text = date_re.replace_all(&text, "<DATE>");
 
-    // Strip OTSoft version lines like "OTSoft 2.7, release date 2/1/2026"
-    // or "OTSoft version 2.7, release date 2/1/2026" (FT output uses "version" prefix).
+    // "OTSoft 2.7, release date 2/1/2026" / "OTSoft version 2.7, ..." (FT).
     let version_re = Regex::new(r"(?m)^OTSoft\s+(?:version\s+)?\d+\.\d+.*$").unwrap();
     let text = version_re.replace_all(&text, "<VERSION>");
 
-    // Normalize the broken-bar separator: VB6 uses ¦ (U+00A6) or its
-    // Latin-1 lossy replacement (U+FFFD), Rust uses the same ¦. Normalize
-    // any remaining replacement chars to ¦.
-    let text = text.replace('\u{FFFD}', "\u{00A6}");
-
-    // Treat tabs as spaces — VB6 and Rust may differ in tab vs space usage
-    let text = text.replace('\t', " ");
-
-    // Collapse runs of spaces into a single space (per line, after trimming).
-    // This absorbs column-alignment differences between VB6 and Rust.
-    let space_re = Regex::new(r" {2,}").unwrap();
-
-    // Round floating-point numbers to 4 decimal places to absorb minor
-    // precision differences between VB6 and Rust FP arithmetic.
-    let float_re = Regex::new(r"\d+\.\d{5,}").unwrap();
-
-    let text: String = text
-        .lines()
-        .map(|line| {
-            let line = line.trim_end();
-            let line = space_re.replace_all(line, " ");
-            // Round long floats to 4 decimal places
-            float_re
-                .replace_all(&line, |caps: &regex::Captures| {
-                    let s = &caps[0];
-                    match s.parse::<f64>() {
-                        Ok(v) => format!("{v:.4}"),
-                        Err(_) => s.to_string(),
-                    }
-                })
-                .into_owned()
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-
-    // Strip VB6-only "For a tabbed listing of the t-order found here, see the file"
-    // lines (plus the file-path line that follows). Rust does not emit these.
-    let tabbed_re = Regex::new(r"(?m)^For a tabbed listing[^\n]*\n[^\n]*\n").unwrap();
-    let text = tabbed_re.replace_all(&text, "");
-
-    // Normalize learning time lines: VB6 and Rust will have different timings.
     let learning_time_re = Regex::new(r"(?m)^Learning time:\s+\S+\s+minutes$").unwrap();
-    let text = learning_time_re.replace_all(&text, "Learning time: <TIME> minutes");
+    let mut text = learning_time_re
+        .replace_all(&text, "Learning time: <TIME> minutes")
+        .into_owned();
 
-    // Collapse runs of 3+ blank lines into exactly 2 blank lines.
-    // VB6 and Rust may differ in spacing between sections.
-    let blank_re = Regex::new(r"\n{4,}").unwrap();
-    blank_re.replace_all(&text, "\n\n\n").into_owned()
+    if case.lenient(Leniency::BrokenBar) {
+        text = text.replace('\u{FFFD}', "\u{00A6}");
+    }
+    if case.lenient(Leniency::TabbedListing) {
+        let tabbed_re = Regex::new(r"(?m)^For a tabbed listing[^\n]*\n[^\n]*\n").unwrap();
+        text = tabbed_re.replace_all(&text, "").into_owned();
+    }
+    if case.lenient(Leniency::Whitespace) {
+        let space_re = Regex::new(r" {2,}").unwrap();
+        text = text
+            .replace('\t', " ")
+            .lines()
+            .map(|l| space_re.replace_all(l.trim_end(), " ").into_owned())
+            .collect::<Vec<_>>()
+            .join("\n");
+    }
+    if case.lenient(Leniency::Floats) {
+        let float_re = Regex::new(r"\d+\.\d{5,}").unwrap();
+        text = float_re
+            .replace_all(&text, |caps: &regex::Captures| match caps[0].parse::<f64>() {
+                Ok(v) => format!("{v:.4}"),
+                Err(_) => caps[0].to_string(),
+            })
+            .into_owned();
+    }
+    if case.lenient(Leniency::BlankLines) {
+        text = text
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .collect::<Vec<_>>()
+            .join("\n");
+    }
+    text
 }
 
 /// Strip entire numbered sections whose headers contain any of the given substrings.
@@ -201,7 +235,6 @@ fn extract_html_tables(html: &str) -> Vec<TableGrid> {
             let row_html = &row_cap[1];
             let mut cells = Vec::new();
 
-            // Find positions of all <td / <th openings
             let starts: Vec<usize> = cell_start_re.find_iter(row_html)
                 .map(|m| m.start())
                 .collect();
@@ -210,12 +243,10 @@ fn extract_html_tables(html: &str) -> Vec<TableGrid> {
                 let end = starts.get(i + 1).copied().unwrap_or(row_html.len());
                 let cell_html = &row_html[start..end];
 
-                // Look for cl4/cl8/cl9/cl10 anywhere in the cell region
                 let class = class_re
                     .captures(cell_html)
                     .map(|c| c[1].to_string());
 
-                // Strip the opening tag, closing tag, and any nested tags
                 let text = tag_re.replace_all(cell_html, "");
                 let text = decode_html_entities(&text);
                 let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -248,114 +279,115 @@ fn decode_html_entities(s: &str) -> String {
      .replace("&#9758;", "☞")
 }
 
-/// Normalize a cell's CSS class for comparison.
-///
-/// VB6 inconsistently applies classes — it omits cl10/cl9 on cells that
-/// have default styling, but Rust marks all cells explicitly. The
-/// semantically meaningful distinction is the stratum border:
-///   - cl4, cl8 → has stratum border (right)
-///   - cl9, cl10, None → no border
-///
-/// We normalize to just "border" or None for comparison.
-fn normalize_class(class: &Option<String>) -> Option<&'static str> {
-    match class.as_deref() {
-        Some("cl4") | Some("cl8") => Some("border"),
-        _ => None, // cl9, cl10, None are all equivalent
-    }
-}
-
-/// Compare two sets of HTML tableaux, returning a description of the first
-/// difference found, or `None` if they match.
-fn compare_html_tables(
-    expected: &[TableGrid],
-    actual: &[TableGrid],
-    case_id: &str,
-) -> Option<String> {
-    if expected.len() != actual.len() {
-        return Some(format!(
-            "{case_id}: table count mismatch — expected {}, actual {}",
-            expected.len(),
-            actual.len(),
-        ));
-    }
-
-    for (t_idx, (exp_table, act_table)) in expected.iter().zip(actual.iter()).enumerate() {
-        if exp_table.len() != act_table.len() {
-            return Some(format!(
-                "{case_id}: table {t_idx} row count — expected {}, actual {}",
-                exp_table.len(),
-                act_table.len(),
-            ));
-        }
-
-        for (r_idx, (exp_row, act_row)) in exp_table.iter().zip(act_table.iter()).enumerate() {
-            if exp_row.len() != act_row.len() {
-                return Some(format!(
-                    "{case_id}: table {t_idx} row {r_idx} cell count — expected {}, actual {}",
-                    exp_row.len(),
-                    act_row.len(),
-                ));
-            }
-
-            for (c_idx, (exp_cell, act_cell)) in exp_row.iter().zip(act_row.iter()).enumerate() {
-                if normalize_class(&exp_cell.class) != normalize_class(&act_cell.class) {
-                    return Some(format!(
-                        "{case_id}: table {t_idx} row {r_idx} cell {c_idx} class mismatch\n\
-                         \x20 expected: {:?} (text: {:?})\n\
-                         \x20 actual:   {:?} (text: {:?})",
-                        exp_cell.class, exp_cell.text,
-                        act_cell.class, act_cell.text,
-                    ));
-                }
-                // Normalize trailing colons/spaces: VB6 writes "/a/: " while
-                // Rust writes "/a/" in form header cells.
-                let exp_text = exp_cell.text.trim_end_matches(':').trim();
-                let act_text = act_cell.text.trim_end_matches(':').trim();
-                if exp_text != act_text {
-                    return Some(format!(
-                        "{case_id}: table {t_idx} row {r_idx} cell {c_idx} text mismatch\n\
-                         \x20 expected: {:?}\n\
-                         \x20 actual:   {:?}",
-                        exp_cell.text, act_cell.text,
-                    ));
-                }
-            }
+/// Render grids as one line per row, for diffing. Each cell is
+/// `[class] text`; with `HtmlShading` leniency the class collapses to
+/// `border` / `-`; with `HtmlColons` trailing colons are dropped.
+fn html_grid_lines(tables: &[TableGrid], case: &TestCase) -> Vec<String> {
+    let mut lines = Vec::new();
+    for (t, table) in tables.iter().enumerate() {
+        for (r, row) in table.iter().enumerate() {
+            let cells: Vec<String> = row
+                .iter()
+                .map(|c| {
+                    let class = match (case.lenient(Leniency::HtmlShading), c.class.as_deref()) {
+                        (true, Some("cl4" | "cl8")) => "border".to_string(),
+                        (true, _) => "-".to_string(),
+                        (false, Some(cl)) => cl.to_string(),
+                        (false, None) => "-".to_string(),
+                    };
+                    let text = if case.lenient(Leniency::HtmlColons) {
+                        c.text.trim_end_matches(':').trim()
+                    } else {
+                        c.text.as_str()
+                    };
+                    format!("[{class}] {text:?}")
+                })
+                .collect();
+            lines.push(format!("T{t} R{r}: {}", cells.join(" | ")));
         }
     }
-
-    None
+    lines
 }
 
-/// Compare normalized text outputs and return a diff description if they differ.
-fn text_diff(expected: &str, actual: &str, case_id: &str) -> Option<String> {
-    if expected == actual {
+// ── Diff ────────────────────────────────────────────────────────────────────
+
+/// Line-level diff ops via LCS (common prefix/suffix trimmed first).
+/// Falls back to a positional diff if the middle is huge.
+fn diff_lines(expected: &[String], actual: &[String]) -> Vec<String> {
+    let pre = expected.iter().zip(actual).take_while(|(e, a)| e == a).count();
+    let (e, a) = (&expected[pre..], &actual[pre..]);
+    let suf = e.iter().rev().zip(a.iter().rev()).take_while(|(x, y)| x == y).count();
+    let (e, a) = (&e[..e.len() - suf], &a[..a.len() - suf]);
+
+    let mut out = Vec::new();
+    if e.len().saturating_mul(a.len()) > 25_000_000 {
+        out.extend(e.iter().map(|l| format!("- {l}")));
+        out.extend(a.iter().map(|l| format!("+ {l}")));
+        return out;
+    }
+    // lcs[i][j] = LCS length of e[i..], a[j..]
+    let mut lcs = vec![vec![0u32; a.len() + 1]; e.len() + 1];
+    for i in (0..e.len()).rev() {
+        for j in (0..a.len()).rev() {
+            lcs[i][j] = if e[i] == a[j] {
+                lcs[i + 1][j + 1] + 1
+            } else {
+                lcs[i + 1][j].max(lcs[i][j + 1])
+            };
+        }
+    }
+    let (mut i, mut j) = (0, 0);
+    while i < e.len() || j < a.len() {
+        if i < e.len() && j < a.len() && e[i] == a[j] {
+            i += 1;
+            j += 1;
+        } else if j >= a.len() || (i < e.len() && lcs[i + 1][j] >= lcs[i][j + 1]) {
+            out.push(format!("- {}", e[i]));
+            i += 1;
+        } else {
+            out.push(format!("+ {}", a[j]));
+            j += 1;
+        }
+    }
+    out
+}
+
+/// Report all differing lines (`-` golden, `+` Rust), capped at `MAX_DIFF_LINES`.
+fn line_diff(expected: &[String], actual: &[String], case_id: &str) -> Option<String> {
+    let ops = diff_lines(expected, actual);
+    if ops.is_empty() {
         return None;
     }
-
-    let expected_lines: Vec<&str> = expected.lines().collect();
-    let actual_lines: Vec<&str> = actual.lines().collect();
-    let mut diff = format!(
-        "{case_id}: output mismatch ({} expected lines, {} actual lines)\n",
-        expected_lines.len(),
-        actual_lines.len()
+    let mut msg = format!(
+        "{case_id}: output mismatch ({} golden lines, {} actual lines, {} differing)\n",
+        expected.len(),
+        actual.len(),
+        ops.len()
     );
-    // Show first differing line
-    for (i, (e, a)) in expected_lines.iter().zip(actual_lines.iter()).enumerate() {
-        if e != a {
-            diff.push_str(&format!("  first diff at line {}:\n", i + 1));
-            diff.push_str(&format!("  expected: {e:?}\n"));
-            diff.push_str(&format!("  actual:   {a:?}\n"));
-            break;
-        }
+    for op in ops.iter().take(MAX_DIFF_LINES) {
+        msg.push_str(&format!("  {op:?}\n"));
     }
-    if expected_lines.len() != actual_lines.len() {
-        diff.push_str(&format!(
-            "  line count: expected {}, actual {}\n",
-            expected_lines.len(),
-            actual_lines.len()
-        ));
+    if ops.len() > MAX_DIFF_LINES {
+        msg.push_str(&format!("  ... {} more differing lines\n", ops.len() - MAX_DIFF_LINES));
     }
-    Some(diff)
+    Some(msg)
+}
+
+fn text_lines(s: &str) -> Vec<String> {
+    s.split('\n').map(str::to_string).collect()
+}
+
+/// Compare a golden against Rust output for one case.
+fn compare_case(case: &TestCase, golden: &str, rust: &str) -> Option<String> {
+    if case.format == OutputFormat::Html {
+        let exp = html_grid_lines(&extract_html_tables(golden), case);
+        let act = html_grid_lines(&extract_html_tables(rust), case);
+        line_diff(&exp, &act, &case.id)
+    } else {
+        let exp = strip_sections(&normalize(golden, case), &case.ignore_sections);
+        let act = strip_sections(&normalize(rust, case), &case.ignore_sections);
+        line_diff(&text_lines(&exp), &text_lines(&act), &case.id)
+    }
 }
 
 // ── Dispatch: run algorithm and format output ───────────────────────────────
@@ -469,12 +501,14 @@ fn build_ft_options(params: &serde_json::Value) -> FtOptions {
     opts
 }
 
+
 // ── Test ────────────────────────────────────────────────────────────────────
 
 #[test]
 fn conformance_tests() {
     let root = repo_root();
     let manifest_path = root.join("conformance/manifest.json");
+    let require_golden = std::env::var("REQUIRE_GOLDEN").is_ok_and(|v| !v.is_empty() && v != "0");
 
     let manifest_text = match fs::read_to_string(&manifest_path) {
         Ok(t) => t,
@@ -492,6 +526,10 @@ fn conformance_tests() {
     let mut failures: Vec<String> = Vec::new();
 
     for case in &manifest.cases {
+        if !case.normalize.is_empty() && case.normalize_reason.is_none() {
+            failures.push(format!("{}: `normalize` requires `normalize_reason`", case.id));
+            continue;
+        }
         if let Some(reason) = &case.skip {
             eprintln!("conformance: [SKIP] {} — {reason}", case.id);
             skipped += 1;
@@ -501,41 +539,23 @@ fn conformance_tests() {
         let golden_path = root.join(&case.golden_file);
         let golden_bytes = match fs::read(&golden_path) {
             Ok(b) => b,
+            Err(_) if require_golden => {
+                failures.push(format!("{}: golden file missing (REQUIRE_GOLDEN=1)", case.id));
+                continue;
+            }
             Err(_) => {
                 eprintln!("conformance: [SKIP] {} — golden file missing", case.id);
                 skipped += 1;
                 continue;
             }
         };
-        // VB6 outputs may be Latin-1 encoded; read lossily
-        let golden_text = String::from_utf8_lossy(&golden_bytes);
-
-        let rust_output = match run_case(case, &root) {
-            Ok(s) => s,
-            Err(e) => {
-                failures.push(format!("{}: Rust error: {e}", case.id));
-                ran += 1;
-                continue;
-            }
-        };
-
-        let diff_msg = if case.format == OutputFormat::Html {
-            // HTML conformance: compare extracted cell grids semantically.
-            let expected_tables = extract_html_tables(&golden_text);
-            let actual_tables = extract_html_tables(&rust_output);
-            compare_html_tables(&expected_tables, &actual_tables, &case.id)
-        } else {
-            // Text conformance: normalized byte comparison
-            let expected = strip_sections(&normalize(&golden_text), &case.ignore_sections);
-            let actual = strip_sections(&normalize(&rust_output), &case.ignore_sections);
-            text_diff(&expected, &actual, &case.id)
-        };
-
-        if let Some(diff) = diff_msg {
-            failures.push(diff);
-        }
+        let golden_text = decode_golden(&golden_bytes);
 
         ran += 1;
+        match run_case(case, &root) {
+            Ok(out) => failures.extend(compare_case(case, &golden_text, &out)),
+            Err(e) => failures.push(format!("{}: Rust error: {e}", case.id)),
+        }
     }
 
     eprintln!(
@@ -959,5 +979,18 @@ mod html_extraction_tests {
         // Winner: cl8 on first violation cell, cl9 on second
         assert_eq!(table[1][1].class, Some("cl8".into()));
         assert_eq!(table[1][2].class, Some("cl9".into()));
+    }
+}
+
+#[cfg(test)]
+mod diff_tests {
+    use super::*;
+
+    #[test]
+    fn diff_reports_all_changed_lines() {
+        let e = text_lines("a\nb\nc\nd");
+        let a = text_lines("a\nB\nc\nD");
+        assert_eq!(diff_lines(&e, &a), vec!["- b", "+ B", "- d", "+ D"]);
+        assert!(diff_lines(&e, &e).is_empty());
     }
 }

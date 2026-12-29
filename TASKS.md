@@ -5,7 +5,6 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 ## Foundation
 
 - [Error-handling strategy (Rust/WASM ↔ JS)](tasks/error-handling.md)
-- [Make the conformance harness strict](tasks/harness-strict.md)
 
 ## Fidelity bugs
 

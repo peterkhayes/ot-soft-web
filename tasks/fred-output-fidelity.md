@@ -26,6 +26,14 @@ depends_on: [winner-rival-model, error-handling]
   - VB6 `RCD.bas` has no `Option Explicit`, so `mNumberOfConstraints` is implicitly 0 and `mFaithfulness` stays all-False (`RCD.bas:83`). VB6 therefore lists every constraint as "Markedness still unranked". Reproduce this.
 - **FRed static state.** VB6's `Static CheckSet` and `mFailureFlag` are never reset per session. Not reproduced, by design (collect goldens in fresh sessions). Note it in docs.
 
+- **Harness opt-outs** (`ilokano_(rcd|bcd|lfcd)_*` in `conformance/manifest.json`; remove when fixed):
+  - [ ] Continuation lines of "Not necessary (but included to show Faithfulness violations / of a winning candidate)" are indented to the longest constraint name in VB6 (22 spaces for Ilokano) but at a fixed 14 spaces in Rust.
+- **HTML class opt-outs** (`*_html` cases, `html_shading` + `html_colons`; remove when fixed):
+  - [ ] VB6 puts no class on unbordered header cells; Rust writes `cl10`.
+  - [ ] Mini-tableaux: VB6 uses `cl9` (no background) for unbordered violation cells where Rust uses `cl10` (white).
+  - [ ] VB6 header cells read `/a/:` (trailing colon); Rust writes `/a/`.
+
+
 ## Acceptance Criteria
 
 - [ ] Fixtures (6+ minimal pairs; no loser-preferrers; all pairs with 2+ W's; BCD-specific identical faith columns) match VB6 or return the mapped error
