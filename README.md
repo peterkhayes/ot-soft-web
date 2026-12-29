@@ -29,11 +29,9 @@ This produces a division of labor as follows:
 
 ### Status
 
-At present, the port is not complete. It has most of the core OTSoft functionality, but is missing many features. It also has not been properly validated for correctness.
+At present, the port is mostly complete, but poorly-tested. It has basically all of OTSoft's functionality in theory - plus a few extra options the AI decided to add! But it's not clear if that functionality produces identical results to the original implementation. Doing this will require gathering a corpus of test data.
 
-It remains to be seen if the development approach will succeed, but it has been an interesting journey so far, and I hope to continue as my Claude Code token limits allow.
-
-Once complete, development can move to a workflow where new changes made by Bruce Hayes (or collaborators) are pulled into this repo; Claude can then analyze the diff and implement the changes.
+Once validated, development can move to a workflow where new changes made by Bruce Hayes (or collaborators) are pulled into this repo; Claude can then analyze the diff and implement the changes.
 
 ### Risks
 
