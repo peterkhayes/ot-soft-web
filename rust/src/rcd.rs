@@ -110,78 +110,65 @@ impl Tableau {
         }
     }
 
-    /// Log a "Results so far" summary matching VB6's PrintResultsOfRankingSoFar.
-    pub(crate) fn log_results_so_far(&self, strata: &[usize], current_stratum: usize) {
+    /// Log a "Results so far" summary (VB6 `Main.frm` `PrintResultsOfRankingSoFar`, 7208-7270).
+    ///
+    /// `faithfulness` is the algorithm's own faithfulness classification: BCD and LFCD
+    /// compute it; RCD leaves it all-False (see `run_rcd_internal`).
+    pub(crate) fn log_results_so_far(
+        &self,
+        strata: &[usize],
+        current_stratum: usize,
+        faithfulness: &[bool],
+    ) {
+        let abbrev = |c_idx: usize| self.constraints[c_idx].abbrev();
+        let continuation = "                               ";
         crate::ot_log!("");
         crate::ot_log!("Results so far:");
-        // Already-ranked strata
+        crate::ot_log!("");
+        // Already ranked, sorted by stratum.
         for s in 1..current_stratum {
             let mut first = true;
-            for (c_idx, &c_stratum) in strata.iter().enumerate() {
-                if c_stratum == s {
-                    if first {
-                        crate::ot_log!(
-                            "  Stratum {} (already ranked):  {}",
-                            s,
-                            self.constraints[c_idx].abbrev()
-                        );
-                        first = false;
-                    } else {
-                        crate::ot_log!(
-                            "                               {}",
-                            self.constraints[c_idx].abbrev()
-                        );
-                    }
-                }
-            }
-        }
-        // Newly ranked
-        let mut first = true;
-        for (c_idx, &c_stratum) in strata.iter().enumerate() {
-            if c_stratum == current_stratum {
+            for (c_idx, _) in strata.iter().enumerate().filter(|(_, &st)| st == s) {
                 if first {
-                    crate::ot_log!(
-                        "  Stratum {} (newly ranked):    {}",
-                        current_stratum,
-                        self.constraints[c_idx].abbrev()
-                    );
+                    crate::ot_log!("  Stratum {} (already ranked):  {}", s, abbrev(c_idx));
                     first = false;
                 } else {
-                    crate::ot_log!(
-                        "                               {}",
-                        self.constraints[c_idx].abbrev()
-                    );
+                    crate::ot_log!("{}{}", continuation, abbrev(c_idx));
                 }
             }
         }
-        // Unranked markedness
-        crate::ot_log!("  Markedness constraints still unranked:");
-        let unranked_mark: Vec<_> = self
-            .constraints
+        // Ranked in the current stratum.
+        let mut first = true;
+        for (c_idx, _) in strata
             .iter()
             .enumerate()
-            .filter(|(i, c)| strata[*i] == 0 && !c.is_faithfulness())
-            .collect();
-        if unranked_mark.is_empty() {
-            crate::ot_log!("    (none)");
-        } else {
-            for (_, c) in &unranked_mark {
-                crate::ot_log!("    {}", c.abbrev());
+            .filter(|(_, &st)| st == current_stratum)
+        {
+            if first {
+                crate::ot_log!(
+                    "  Stratum {} (newly ranked):    {}",
+                    current_stratum,
+                    abbrev(c_idx)
+                );
+                first = false;
+            } else {
+                crate::ot_log!("{}{}", continuation, abbrev(c_idx));
             }
         }
-        // Unranked faithfulness
-        crate::ot_log!("  Faithfulness constraints still unranked:");
-        let unranked_faith: Vec<_> = self
-            .constraints
-            .iter()
-            .enumerate()
-            .filter(|(i, c)| strata[*i] == 0 && c.is_faithfulness())
-            .collect();
-        if unranked_faith.is_empty() {
-            crate::ot_log!("    (none)");
-        } else {
-            for (_, c) in &unranked_faith {
-                crate::ot_log!("    {}", c.abbrev());
+        crate::ot_log!("");
+        for (heading, want_faith) in [
+            ("  Markedness constraints still unranked:", false),
+            ("  Faithfulness constraints still unranked:", true),
+        ] {
+            crate::ot_log!("{}", heading);
+            let unranked: Vec<usize> = (0..strata.len())
+                .filter(|&c_idx| strata[c_idx] == 0 && faithfulness[c_idx] == want_faith)
+                .collect();
+            if unranked.is_empty() {
+                crate::ot_log!("    (none)");
+            }
+            for c_idx in unranked {
+                crate::ot_log!("    {}", abbrev(c_idx));
             }
         }
     }
@@ -208,14 +195,20 @@ impl Tableau {
             }
         }
 
-        crate::ot_log!("****** Application of Constraint Demotion ******");
-        crate::ot_log!("Starting RCD with {} pairs", informative_pairs.len());
+        // VB6 RecursiveConstraintDemotion.bas:66-70 (the "Input file:" line needs a path the
+        // library does not have). RCD never classifies faithfulness constraints: VB6 line 83
+        // loops to `mNumberOfConstraints`, which is implicitly 0 (no `Option Explicit`), so
+        // `mFaithfulness` stays all-False and every constraint reports as Markedness.
+        let faithfulness = vec![false; num_constraints];
+        crate::ot_log!("******Application of Constraint Demotion******");
+        crate::ot_log!("");
 
         // RCD main loop
         loop {
             current_stratum += 1;
             crate::ot_log!("");
-            crate::ot_log!("****** Now doing Stratum #{} ******", current_stratum);
+            crate::ot_log!("******Now doing Stratum #{}******", current_stratum);
+            crate::ot_log!("");
 
             // Find constraints that are "demotable" (prefer a loser in any informative pair)
             let mut demotable = vec![false; num_constraints];
@@ -231,9 +224,12 @@ impl Tableau {
 
                     if loser.violations[c_idx] < winner.violations[c_idx] {
                         demotable[c_idx] = true;
-                        crate::ot_log!("  {} is excluded from stratum; prefers loser *[{}] for /{}/ over winner [{}].",
+                        crate::ot_log!(
+                            "  {} is excluded from stratum; prefers loser *[{}] for /{}/.",
                             self.constraints[c_idx].abbrev(),
-                            loser.form, self.forms[form_idx].input, winner.form);
+                            loser.form,
+                            self.forms[form_idx].input
+                        );
                     }
                 }
             }
@@ -245,6 +241,7 @@ impl Tableau {
             {
                 crate::ot_log!("  Search found no unranked constraints that prefer losers.");
             }
+            crate::ot_log!("");
 
             // ENFORCE A PRIORI RANKINGS
             if !apriori.is_empty() {
@@ -254,8 +251,11 @@ impl Tableau {
                         for inner in 0..num_constraints {
                             if apriori[outer][inner] && !demotable[inner] {
                                 crate::ot_log!(
-                                    "  {} is excluded from stratum; dominated a priori by {}.",
-                                    self.constraints[inner].abbrev(),
+                                    "  {} is excluded from stratum.",
+                                    self.constraints[inner].abbrev()
+                                );
+                                crate::ot_log!(
+                                    "    It is dominated a priori by {}, which has yet to be ranked.",
                                     self.constraints[outer].abbrev()
                                 );
                                 found_apriori = true;
@@ -269,6 +269,7 @@ impl Tableau {
                 if !found_apriori {
                     crate::ot_log!("  Search found no constraints that must be demoted due to an a priori ranking.");
                 }
+                crate::ot_log!("");
             }
 
             // All non-demotable, unranked constraints go into current stratum
@@ -278,29 +279,20 @@ impl Tableau {
                     constraint_strata[c_idx] = current_stratum;
                     added_any = true;
                     crate::ot_log!(
-                        "  {} favors no losers, joins stratum #{}.",
-                        self.constraints[c_idx].abbrev(),
-                        current_stratum
+                        "  {} favors no losers, joins new stratum.",
+                        self.constraints[c_idx].abbrev()
                     );
                 }
             }
-
-            self.log_results_so_far(&constraint_strata, current_stratum);
-            crate::ot_log!(
-                "After stratum {}: {} pairs remaining",
-                current_stratum,
-                informative_pairs.len()
-            );
 
             // Check if all constraints are ranked
             let all_ranked = constraint_strata.iter().all(|&s| s != 0);
 
             // If all constraints ranked, we're done (success even if pairs remain - those are ties)
             if all_ranked {
+                self.log_results_so_far(&constraint_strata, current_stratum, &faithfulness);
                 crate::ot_log!("");
                 crate::ot_log!("Ranking is complete and yields successful grammar.");
-                crate::ot_log!("RCD SUCCEEDED: all constraints ranked in {} strata ({} pairs unresolved - ties)",
-                    current_stratum, informative_pairs.len());
 
                 // Create initial result
                 let mut result = RCDResult {
@@ -324,13 +316,12 @@ impl Tableau {
             // If no constraints added but some still unranked, algorithm failed
             if !added_any {
                 crate::ot_log!("");
-                crate::ot_log!(
-                    "Ranking has failed. This constraint set cannot derive only winners."
-                );
-                crate::ot_log!(
-                    "RCD FAILED: no constraints added to stratum {}",
-                    current_stratum
-                );
+                crate::ot_log!("Ranking has failed.  ");
+                if apriori.is_empty() {
+                    crate::ot_log!("This constraint set cannot derive only winners.");
+                } else {
+                    crate::ot_log!("At least under the a priori rankings specified, this constraint set cannot derive only winners.");
+                }
                 // VB6 RecursiveConstraintDemotion.bas:229-241, 247-248: unrankable constraints get a
                 // pseudo-stratum and NumberOfStrata = CurrentStratum.
                 RCDResult::assign_pseudo_stratum(&mut constraint_strata, current_stratum);
@@ -365,6 +356,7 @@ impl Tableau {
                 }
                 true // Keep this pair
             });
+            self.log_results_so_far(&constraint_strata, current_stratum, &faithfulness);
 
             // Safety check: avoid infinite loop
             if current_stratum > num_constraints {
@@ -495,11 +487,11 @@ mod tests {
         );
         // Constraints joining
         assert!(
-            log.contains("*NoOns favors no losers, joins stratum #1"),
+            log.contains("*NoOns favors no losers, joins new stratum."),
             "should log *NoOns joining"
         );
         assert!(
-            log.contains("*Coda favors no losers, joins stratum #1"),
+            log.contains("*Coda favors no losers, joins new stratum."),
             "should log *Coda joining"
         );
         // Results summary
@@ -513,6 +505,12 @@ mod tests {
             log.contains("Ranking is complete and yields successful grammar."),
             "should log success"
         );
+        // VB6 RCD never classifies faithfulness (RecursiveConstraintDemotion.bas:83), so the
+        // summary lists every unranked constraint as markedness; necessity reruns and FRed
+        // are not part of the log.
+        assert!(log.contains("Faithfulness constraints still unranked:\n    (none)"));
+        assert!(log.contains("  Markedness constraints still unranked:\n    Max\n    Dep"));
+        assert!(!log.contains("FRed") && !log.contains("RCD SUCCEEDED"));
     }
 
     /// Build a contradictory tableau where C1 >> C2 and C2 >> C1 are both required.

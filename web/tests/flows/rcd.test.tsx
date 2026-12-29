@@ -217,8 +217,8 @@ test('RCD: download log file', async () => {
 
   expect(downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileHowIRanked.txt')
-  expect(downloads[0].content).toContain('Starting RCD')
-  expect(downloads[0].content).toContain('SUCCEEDED')
+  expect(downloads[0].content).toContain('Application of Constraint Demotion')
+  expect(downloads[0].content).toContain('Ranking is complete and yields successful grammar.')
 })
 
 test('RCD: a priori rankings file upload', async () => {

@@ -479,7 +479,7 @@ impl Tableau {
                 }
             }
 
-            self.log_results_so_far(&strata, current_stratum);
+            self.log_results_so_far(&strata, current_stratum, &is_faithfulness);
             crate::ot_log!(
                 "After stratum {}: {} pairs remaining",
                 current_stratum,
