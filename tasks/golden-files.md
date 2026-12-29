@@ -1,4 +1,5 @@
 ---
+| New: NHG with include-tableaux on (axes switched and not, candidate sorting on and off) on TinyIllustrativeFile and Ilokano | Empty winner row and all candidates as rivals with appended generated proportions; `abbrev (weight)` labels via `Str(ThreeDecPlaces(w))` (assumed to print `3`, `1.5`, unverified; a thousands separator or `-0.000` also assumed) ([nhg-output-literal](done/nhg-output-literal.md)) |
 status: open
 type: testing
 priority: high
