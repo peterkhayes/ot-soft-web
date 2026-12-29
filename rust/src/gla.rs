@@ -14,10 +14,10 @@
 //! GLATestGrammar, GenerateMaxEntPredictions.
 
 use wasm_bindgen::prelude::*;
-use crate::exemplars::{ExemplarSelector, Precision};
-use crate::rng::{Rng, GaussianMode};
-use crate::schedule::LearningSchedule;
-use crate::likelihood::calculate_log_likelihood;
+use crate::learning::exemplars::{ExemplarSelector, Precision};
+use crate::learning::rng::{Rng, GaussianMode};
+use crate::learning::schedule::LearningSchedule;
+use crate::learning::likelihood::calculate_log_likelihood;
 use crate::tableau::Tableau;
 
 // ─── OT Evaluation (Stochastic OT) ──────────────────────────────────────────
@@ -684,17 +684,6 @@ impl Tableau {
 // Stateful GLA runner for chunked execution. Holds all algorithm state between
 // `run_chunk` calls so the JS main thread can yield for UI updates.
 
-/// Trait documenting the chunked runner contract.
-/// Not exported via wasm_bindgen, but mirrored by a TypeScript interface.
-/// Implemented by each algorithm's runner struct for consistency.
-#[allow(dead_code)]
-pub(crate) trait ChunkedRunner {
-    /// Advance up to `max_work` units of work. Returns true when done.
-    fn run_chunk(&mut self, max_work: usize) -> bool;
-    /// Progress as [completed, total].
-    fn progress(&self) -> [f64; 2];
-}
-
 /// Execution phase of the GLA runner.
 enum GlaPhase {
     /// Learning phase: processing training trials.
@@ -1035,7 +1024,7 @@ impl GlaRunner {
     }
 }
 
-impl ChunkedRunner for GlaRunner {
+impl crate::learning::runner::ChunkedRunner for GlaRunner {
     fn run_chunk(&mut self, max_work: usize) -> bool {
         GlaRunner::run_chunk(self, max_work)
     }
@@ -1107,7 +1096,7 @@ impl GlaMultipleRunsRunner {
     }
 }
 
-impl ChunkedRunner for GlaMultipleRunsRunner {
+impl crate::learning::runner::ChunkedRunner for GlaMultipleRunsRunner {
     fn run_chunk(&mut self, max_work: usize) -> bool {
         GlaMultipleRunsRunner::run_chunk(self, max_work)
     }
@@ -1122,7 +1111,7 @@ impl ChunkedRunner for GlaMultipleRunsRunner {
 
 #[cfg(test)]
 mod tests {
-    use crate::schedule::LearningSchedule;
+    use crate::learning::schedule::LearningSchedule;
     use crate::tableau::Tableau;
 
     fn load_tiny() -> String {
@@ -1663,7 +1652,7 @@ mod tests {
         let gap = 20.0;
         // Use 0 cycles so we only get initialization, not learning
         let result = tableau.run_gla_with_schedule(
-            &crate::schedule::LearningSchedule::default_4stage(0, 2.0, 0.001),
+            &crate::learning::schedule::LearningSchedule::default_4stage(0, 2.0, 0.001),
             &apriori,
             &crate::GlaOptions { test_trials: 0, apriori_gap: gap, ..Default::default() },
         );

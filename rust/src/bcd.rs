@@ -622,11 +622,11 @@ mod tests {
 
     #[test]
     fn test_bcd_log_capture() {
-        crate::clear_log();
+        crate::log::clear_log();
         let tiny = load_tiny_example();
         let tableau = Tableau::parse(&tiny).unwrap();
         let _result = tableau.run_bcd(false);
-        let log = crate::get_log();
+        let log = crate::log::get_log();
 
         // Header
         assert!(log.contains("Application of Biased Constraint Demotion"), "Should have BCD header");

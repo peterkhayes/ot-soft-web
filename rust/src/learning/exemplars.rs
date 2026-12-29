@@ -8,7 +8,7 @@
 //! pool is used instead, which requires whole-number frequencies; as in VB6,
 //! exact mode is silently disabled when any frequency is fractional.
 
-use crate::rng::Rng;
+use crate::learning::rng::Rng;
 use crate::tableau::Tableau;
 use crate::vb6::num::to_single;
 

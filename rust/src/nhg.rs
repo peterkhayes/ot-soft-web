@@ -10,9 +10,9 @@
 //! Reproduces VB6 NoisyHarmonicGrammar.frm.
 
 use wasm_bindgen::prelude::*;
-use crate::exemplars::{ExemplarSelector, Precision};
-use crate::rng::{Rng, GaussianMode};
-use crate::schedule::LearningSchedule;
+use crate::learning::exemplars::{ExemplarSelector, Precision};
+use crate::learning::rng::{Rng, GaussianMode};
+use crate::learning::schedule::LearningSchedule;
 use crate::tableau::Tableau;
 
 // ─── Form generation ─────────────────────────────────────────────────────────
@@ -531,7 +531,7 @@ impl NhgRunner {
     }
 }
 
-impl crate::gla::ChunkedRunner for NhgRunner {
+impl crate::learning::runner::ChunkedRunner for NhgRunner {
     fn run_chunk(&mut self, max_work: usize) -> bool {
         NhgRunner::run_chunk(self, max_work)
     }
@@ -696,8 +696,8 @@ impl NhgRunner {
             }
         }).collect();
 
-        let crate::likelihood::LogLikelihood { value: log_likelihood, includes_zero_probability: zero_prediction_warning } =
-            crate::likelihood::calculate_log_likelihood(&self.tableau, &test_probs);
+        let crate::learning::likelihood::LogLikelihood { value: log_likelihood, includes_zero_probability: zero_prediction_warning } =
+            crate::learning::likelihood::calculate_log_likelihood(&self.tableau, &test_probs);
 
         self.phase = NhgPhase::Done;
         self.result = Some(NhgResult {
@@ -828,7 +828,7 @@ mod tests {
         let schedule_text = "Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n\
                              250\t2\t0.5\t2\t2\n\
                              250\t0.2\t0.05\t2\t2\n";
-        let schedule = crate::schedule::LearningSchedule::parse(schedule_text).unwrap();
+        let schedule = crate::learning::schedule::LearningSchedule::parse(schedule_text).unwrap();
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, ..Default::default() },
@@ -847,7 +847,7 @@ mod tests {
         let schedule_text = "Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n\
                              250\t2\t0.5\t2\t2\n\
                              250\t0.2\t0.05\t2\t2\n";
-        let schedule = crate::schedule::LearningSchedule::parse(schedule_text).unwrap();
+        let schedule = crate::learning::schedule::LearningSchedule::parse(schedule_text).unwrap();
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, ..Default::default() },
@@ -867,7 +867,7 @@ mod tests {
         assert!(result.history().is_none(), "history should be None when not requested");
 
         // Now with generate_history=true
-        let schedule = crate::schedule::LearningSchedule::default_4stage(1000, 2.0, 0.002);
+        let schedule = crate::learning::schedule::LearningSchedule::default_4stage(1000, 2.0, 0.002);
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, generate_history: true, ..Default::default() },
@@ -895,7 +895,7 @@ mod tests {
     fn test_nhg_full_history_generation() {
         let text = load_tiny_example();
         let tableau = Tableau::parse(&text).unwrap();
-        let schedule = crate::schedule::LearningSchedule::default_4stage(500, 2.0, 0.002);
+        let schedule = crate::learning::schedule::LearningSchedule::default_4stage(500, 2.0, 0.002);
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, generate_full_history: true, ..Default::default() },

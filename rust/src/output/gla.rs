@@ -5,7 +5,7 @@
 use wasm_bindgen::prelude::*;
 use crate::gla::GlaResult;
 use crate::tableau::Tableau;
-use crate::likelihood::ZERO_PROBABILITY_CAUTION;
+use crate::learning::likelihood::ZERO_PROBABILITY_CAUTION;
 use crate::vb6::num::format_single;
 
 #[wasm_bindgen]

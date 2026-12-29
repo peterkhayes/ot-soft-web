@@ -365,7 +365,7 @@ impl MaxEntRunner {
     }
 }
 
-impl crate::gla::ChunkedRunner for MaxEntRunner {
+impl crate::learning::runner::ChunkedRunner for MaxEntRunner {
     fn run_chunk(&mut self, max_work: usize) -> bool {
         MaxEntRunner::run_chunk(self, max_work)
     }

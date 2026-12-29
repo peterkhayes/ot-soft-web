@@ -509,7 +509,7 @@ impl FtRunner {
     }
 }
 
-impl crate::gla::ChunkedRunner for FtRunner {
+impl crate::learning::runner::ChunkedRunner for FtRunner {
     fn run_chunk(&mut self, max_work: usize) -> bool {
         FtRunner::run_chunk(self, max_work)
     }

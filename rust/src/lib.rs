@@ -253,62 +253,8 @@ impl FredOptions {
     }
 }
 
-// ── Stateful logger ─────────────────────────────────────────────────────────
-//
-// Every `ot_log!` call writes to the browser console (WASM) or stderr (native)
-// AND appends to a thread-local buffer. Callers manage the buffer lifecycle via
-// `clear_log()` / `get_log()`.
-
-use std::cell::RefCell;
-
-thread_local! {
-    static LOG_BUFFER: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
-}
-
-fn log_buffer_push(msg: String) {
-    LOG_BUFFER.with(|buf| buf.borrow_mut().push(msg));
-}
-
-/// Clear the log buffer. Call before an algorithm run to start fresh.
-#[wasm_bindgen]
-pub fn clear_log() {
-    LOG_BUFFER.with(|buf| buf.borrow_mut().clear());
-}
-
-/// Retrieve the captured log as a newline-separated string.
-#[wasm_bindgen]
-pub fn get_log() -> String {
-    LOG_BUFFER.with(|buf| buf.borrow().join("\n"))
-}
-
-/// Log a message to the browser console (WASM) or stderr (native),
-/// and capture it in the log buffer for later retrieval via `get_log()`.
-#[macro_export]
-macro_rules! ot_log {
-    ($($arg:tt)*) => {
-        {
-            let msg = format!($($arg)*);
-            $crate::log_buffer_push(msg.clone());
-            #[cfg(target_arch = "wasm32")]
-            {
-                use wasm_bindgen::prelude::*;
-                #[wasm_bindgen]
-                extern "C" {
-                    #[wasm_bindgen(js_namespace = console)]
-                    fn log(s: &str);
-                }
-                log(&msg);
-            }
-            #[cfg(not(target_arch = "wasm32"))]
-            {
-                eprintln!("{}", msg);
-            }
-        }
-    };
-}
-
+mod log;
 mod vb6;
-mod exemplars;
 mod tableau;
 mod rcd;
 mod bcd;
@@ -318,13 +264,11 @@ mod classical;
 mod output;
 mod apriori;
 mod maxent;
-mod rng;
-mod likelihood;
 mod nhg;
 mod gla;
 mod factorial_typology;
 mod winners;
-pub mod schedule;
+pub mod learning;
 
 // Re-export public types
 pub use tableau::{Tableau, Constraint, Candidate, InputForm};
@@ -463,13 +407,13 @@ pub fn format_nhg_output(text: &str, filename: &str, opts: &NhgOptions) -> Resul
     Ok(result.format_output(&tableau, filename))
 }
 
-fn build_nhg_schedule(opts: &NhgOptions) -> Result<schedule::LearningSchedule, String> {
+fn build_nhg_schedule(opts: &NhgOptions) -> Result<learning::schedule::LearningSchedule, String> {
     if opts.learning_schedule.trim().is_empty() {
-        Ok(schedule::LearningSchedule::default_4stage(
+        Ok(learning::schedule::LearningSchedule::default_4stage(
             opts.cycles, opts.initial_plasticity, opts.final_plasticity,
         ))
     } else {
-        schedule::LearningSchedule::parse(&opts.learning_schedule)
+        learning::schedule::LearningSchedule::parse(&opts.learning_schedule)
     }
 }
 
@@ -678,13 +622,13 @@ pub(crate) fn parse_gla_apriori(tableau: &Tableau, opts: &GlaOptions) -> Result<
     parse_apriori_text(tableau, &opts.apriori_text())
 }
 
-pub(crate) fn build_gla_schedule(opts: &GlaOptions) -> Result<schedule::LearningSchedule, String> {
+pub(crate) fn build_gla_schedule(opts: &GlaOptions) -> Result<learning::schedule::LearningSchedule, String> {
     if opts.learning_schedule.trim().is_empty() {
-        Ok(schedule::LearningSchedule::default_4stage(
+        Ok(learning::schedule::LearningSchedule::default_4stage(
             opts.cycles, opts.initial_plasticity, opts.final_plasticity,
         ))
     } else {
-        schedule::LearningSchedule::parse(&opts.learning_schedule)
+        learning::schedule::LearningSchedule::parse(&opts.learning_schedule)
     }
 }
 
@@ -693,7 +637,7 @@ pub(crate) fn build_gla_schedule(opts: &GlaOptions) -> Result<schedule::Learning
 /// Useful for the web UI to give feedback before running the full algorithm.
 #[wasm_bindgen]
 pub fn validate_learning_schedule(text: &str) -> Result<String, String> {
-    let sched = schedule::LearningSchedule::parse(text)?;
+    let sched = learning::schedule::LearningSchedule::parse(text)?;
     Ok(format!(
         "Valid: {} stage(s), {} total cycles",
         sched.stages.len(),
@@ -841,19 +785,4 @@ pub fn fred_hasse_dot(text: &str, apriori_text: &str, use_mib: bool) -> Result<S
     let valhalla: Vec<&str> = fred_result.valhalla.iter().map(|s| s.as_str()).collect();
     let abbrevs: Vec<&str> = fred_result.constraint_abbrevs.iter().map(|s| s.as_str()).collect();
     Ok(output::hasse::fred_hasse_dot(&valhalla, &abbrevs))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_log_buffer_capture_and_clear() {
-        clear_log();
-        ot_log!("hello {}", 42);
-        ot_log!("world");
-        assert_eq!(get_log(), "hello 42\nworld");
-        clear_log();
-        assert_eq!(get_log(), "");
-    }
 }
