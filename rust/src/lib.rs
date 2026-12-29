@@ -8,13 +8,15 @@
 //!
 //! ## Modules
 //!
-//! - `tableau`: Data structures and parsing for OT tableaux
-//! - `rcd`: Recursive Constraint Demotion algorithm
-//! - `bcd`: Biased Constraint Demotion algorithm
-//! - `lfcd`: Low Faithfulness Constraint Demotion algorithm
-//! - `maxent`: Batch Maximum Entropy (GIS optimizer)
-//! - `nhg`: Noisy Harmonic Grammar (online learner)
-//! - `gla`: Gradual Learning Algorithm (StochasticOT and online MaxEnt)
+//! - `lib` (this file): wasm-bindgen exports only; each delegates to the modules below
+//! - `options`: option types exposed to JavaScript, plus option-text helpers
+//! - `tableau`, `winners`, `apriori`: core model
+//! - `classical`, `rcd`, `bcd`, `lfcd`, `fred`: classical OT algorithms (shared result type in `classical`)
+//! - `maxent`, `nhg`, `gla`, `factorial_typology`: other algorithms
+//! - `learning`: schedules, exemplars, likelihood, RNG, runner trait shared by the learners
+//! - `output`: all report formatting (text/HTML/DOT), mirroring VB6 print modules
+//! - `vb6`: VB6-emulation helpers (number parsing/formatting, exchange sort)
+//! - `log`: stateful logger behind `ot_log!`
 
 use wasm_bindgen::prelude::*;
 
