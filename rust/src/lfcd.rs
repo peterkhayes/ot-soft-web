@@ -426,7 +426,8 @@ impl Tableau {
                 crate::ot_log!("Ranking is complete and yields successful grammar.");
                 crate::ot_log!("LFCD SUCCEEDED with {} strata", current_stratum);
                 let mut result = RCDResult::new(strata, current_stratum, true);
-                result.compute_extra_analyses(self, apriori, false);
+                // Golden shows a priori inactive for LFCD necessity (tasks/classical-apriori-fixes.md).
+                result.compute_extra_analyses(self, &[], false);
                 return result;
             } else if !some_are_non_demotable {
                 crate::ot_log!("");

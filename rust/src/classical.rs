@@ -261,40 +261,20 @@ impl RCDResult {
     }
 
 
-    /// Check if mass deletion of unnecessary constraints still allows RCD to succeed
+    /// Check if mass deletion of unnecessary constraints still allows RCD to succeed.
+    ///
+    /// Mirrors VB6 `FindUnnecessaryConstraints` (Main.frm:5995-6024): zero out every
+    /// constraint not marked `Necessary`; if a winner and rival then become identical,
+    /// mass deletion is impossible (6010-6024); otherwise the result is whether RCD
+    /// (with a priori rankings if active) converges on the remainder.
     pub(crate) fn check_mass_deletion(&self, tableau: &Tableau, apriori: &[Vec<bool>]) -> bool {
-        use crate::tableau::{InputForm, Candidate};
-
-        // Create a modified tableau with all unnecessary constraints removed
-        let forms = tableau.forms.iter().map(|form| {
-            let candidates = form.candidates.iter().map(|cand| {
-                let mut violations = cand.violations.clone();
-                for (c_idx, necessity) in self.constraint_necessity.iter().enumerate() {
-                    if *necessity != ConstraintNecessity::Necessary {
-                        violations[c_idx] = 0;
-                    }
-                }
-                Candidate {
-                    form: cand.form.clone(),
-                    frequency: cand.frequency,
-                    violations,
-                }
-            }).collect();
-
-            InputForm {
-                input: form.input.clone(),
-                candidates,
-            }
-        }).collect();
-
-        let modified_tableau = Tableau {
-            constraints: tableau.constraints.clone(),
-            forms,
-        };
-
-        // Run RCD on modified tableau (without computing extra analyses to avoid recursion)
-        let test_result = modified_tableau.run_rcd_internal(false, apriori);
-        test_result.success
+        let modified_tableau = tableau.clone_with_constraints_zeroed(|c_idx| {
+            self.constraint_necessity[c_idx] != ConstraintNecessity::Necessary
+        });
+        if modified_tableau.has_identical_winner_rival_pair() {
+            return false;
+        }
+        modified_tableau.run_rcd_internal(false, apriori).success
     }
 
 
@@ -457,8 +437,8 @@ impl Tableau {
         for (c_idx, nec) in necessity.iter_mut().enumerate() {
             // Test if constraint is necessary
             if !self.is_constraint_necessary(c_idx, apriori) {
-                // Constraint is unnecessary - check if violated by any winner
-                if self.is_violated_by_winner(c_idx) {
+                // Unnecessary: VB6 (Main.frm:6033) shows it for Faithfulness only, if winner-violated
+                if self.constraints[c_idx].is_faithfulness() && self.is_violated_by_winner(c_idx) {
                     *nec = ConstraintNecessity::UnnecessaryButShownForFaithfulness;
                 } else {
                     *nec = ConstraintNecessity::CompletelyUnnecessary;
@@ -469,36 +449,34 @@ impl Tableau {
         necessity
     }
 
-    /// Test if a constraint is necessary by running RCD without it.
+    /// Test if a constraint is necessary, mirroring VB6 `FindUnnecessaryConstraints`.
     ///
-    /// Mirrors VB6's `FindUnnecessaryConstraints`:
-    /// 1. First check if removing this constraint makes any winner-rival pair
-    ///    identical (same violations on all constraints). If so, the constraint
-    ///    is necessary and we skip the RCD check (VB6 lines 5942–5957).
-    /// 2. Otherwise, run RCD without the constraint; if RCD fails the constraint
-    ///    is necessary.
+    /// 1. If zeroing the constraint makes any winner-rival pair identical, it is
+    ///    necessary (Main.frm:5942-5957).
+    /// 2. With a priori rankings active, VB6 writes the RCD verdict to
+    ///    `TrulyNeeded(OuterConstraintIndex)` (Main.frm:5974-5977), an index never set
+    ///    in this loop (always 0), so `TrulyNeeded(ConstraintUnderAssessment)` stays
+    ///    False: the constraint counts as unnecessary. Reproduced deliberately.
+    /// 3. Otherwise, run RCD without the constraint; if RCD fails it is necessary.
     pub(crate) fn is_constraint_necessary(&self, constraint_idx: usize, apriori: &[Vec<bool>]) -> bool {
-        let nc = self.constraints.len();
-
-        // Step 1: check for any winner-rival pair that becomes identical after zeroing
-        for form in &self.forms {
-            let winner = &form.candidates[form.winner_index()];
-            for rival in form.rival_indices().into_iter().map(|i| &form.candidates[i]) {
-                let identical = (0..nc).all(|c_idx| {
-                    let w_v = if c_idx == constraint_idx { 0 } else { winner.violations[c_idx] };
-                    let r_v = if c_idx == constraint_idx { 0 } else { rival.violations[c_idx] };
-                    w_v == r_v
-                });
-                if identical {
-                    return true;
-                }
-            }
+        let zeroed = self.clone_with_constraint_removed(constraint_idx);
+        if zeroed.has_identical_winner_rival_pair() {
+            return true;
         }
+        if !apriori.is_empty() {
+            return false;
+        }
+        !zeroed.run_rcd_internal(false, apriori).success
+    }
 
-        // Step 2: run RCD without the constraint
-        let modified_tableau = self.clone_with_constraint_removed(constraint_idx);
-        let test_result = modified_tableau.run_rcd_internal(false, apriori);
-        !test_result.success
+    /// True if some rival has exactly the winner's violations on every constraint
+    /// (Main.frm:5942-5957, 6010-6024).
+    pub(crate) fn has_identical_winner_rival_pair(&self) -> bool {
+        self.forms.iter().any(|form| {
+            let winner = &form.candidates[form.winner_index()];
+            form.rival_indices().into_iter()
+                .any(|i| form.candidates[i].violations == winner.violations)
+        })
     }
 
     /// Check if any winner violates this constraint
@@ -513,28 +491,53 @@ impl Tableau {
 
     /// Clone the tableau with a constraint's violations set to zero
     pub(crate) fn clone_with_constraint_removed(&self, constraint_idx: usize) -> Tableau {
-        use crate::tableau::{InputForm, Candidate};
+        self.clone_with_constraints_zeroed(|c_idx| c_idx == constraint_idx)
+    }
 
-        let forms = self.forms.iter().map(|form| {
-            let candidates = form.candidates.iter().map(|cand| {
-                let mut violations = cand.violations.clone();
-                violations[constraint_idx] = 0;
-                Candidate {
-                    form: cand.form.clone(),
-                    frequency: cand.frequency,
-                    violations,
-                }
-            }).collect();
-
-            InputForm {
-                input: form.input.clone(),
-                candidates,
-            }
-        }).collect();
-
-        Tableau {
+    /// Clone the tableau with the violations of every constraint selected by `zero` set to zero.
+    pub(crate) fn clone_with_constraints_zeroed(&self, zero: impl Fn(usize) -> bool) -> Tableau {
+        let mut cloned = Tableau {
             constraints: self.constraints.clone(),
-            forms,
+            forms: self.forms.clone(),
+        };
+        for cand in cloned.forms.iter_mut().flat_map(|f| f.candidates.iter_mut()) {
+            for (c_idx, v) in cand.violations.iter_mut().enumerate() {
+                if zero(c_idx) {
+                    *v = 0;
+                }
+            }
         }
+        cloned
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tableau(text: &str) -> Tableau {
+        Tableau::parse(&text.replace('|', "\t")).expect("parse")
+    }
+
+    #[test]
+    fn mass_deletion_fails_when_winner_and_rival_become_identical() {
+        // Main.frm:6010-6024: each constraint is individually deletable, but not both.
+        let t = tableau("|||C1|C2\n|||C1|C2\nin|w|1|0|0\n|l||1|1\n");
+        let result = t.run_rcd();
+        assert_eq!(
+            result.constraint_necessity,
+            vec![ConstraintNecessity::CompletelyUnnecessary; 2]
+        );
+        assert!(!result.check_mass_deletion(&t, &[]));
+    }
+
+    #[test]
+    fn faithfulness_label_requires_faithfulness_constraint() {
+        // Main.frm:6033: markedness constraints are never "shown for Faithfulness".
+        let t = tableau("|||*A|*B|*C\n|||*A|*B|*C\nin|w|1|1|0|0\n|l||0|1|1\n");
+        let result = t.run_rcd();
+        assert!(!result
+            .constraint_necessity
+            .contains(&ConstraintNecessity::UnnecessaryButShownForFaithfulness));
     }
 }
