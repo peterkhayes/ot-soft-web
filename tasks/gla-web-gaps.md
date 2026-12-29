@@ -11,4 +11,4 @@ depends_on: []
 - [ ] A priori rankings UI is shown only in Stochastic OT mode; VB6 (and the Rust port since gla-learning-fidelity) applies them in MaxEnt mode too.
 - [x] `MostRecentRankingValues` uses VB6 `Print` formatting (done in gla-output-literal).
 - [ ] GLA `InitialRankings` and NHG `InitialWeightsMode` (options.rs) are the same four VB6 choices, ported twice in parallel, with near-duplicate file parsers (learning/initial_rankings.rs vs nhg.rs) and web radio groups. Unify into one enum + parser + component if VB6 semantics match.
-- [ ] NHG training counts increment on every selection; VB6 skips the count in the rare no-interval-match case (from nhg-output-literal).
+- [ ] NHG training counts increment on every selection; VB6 skips the count in the rare no-interval-match case (from [nhg-output-literal](done/nhg-output-literal.md)).

@@ -5,7 +5,7 @@ import { useDownload } from '../contexts/downloadContext.ts'
 import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
 import { useLocalStorage } from '../hooks/useLocalStorage.ts'
 import { isAtDefaults, makeOutputFilename } from '../utils.ts'
-import { InitialWeightsMode, NhgOptions, NhgRunner } from '../wasm.ts'
+import { AxisMode, InitialWeightsMode, NhgOptions, NhgRunner } from '../wasm.ts'
 import { nhgDefaults } from '../wasmDefaults.ts'
 import DownloadMenu from './DownloadMenu.tsx'
 import NhgInitialWeightsOptions from './nhg/NhgInitialWeightsOptions.tsx'
@@ -21,9 +21,11 @@ interface NhgPanelProps {
   tableau: Tableau
   tableauText: string
   inputFilename: string | null
+  axisMode: AxisMode
+  sortByHarmony: boolean
 }
 
-function NhgPanel({ tableau, tableauText, inputFilename }: NhgPanelProps) {
+function NhgPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony }: NhgPanelProps) {
   const [params, setParams] = useLocalStorage<NhgParams>('otsoft:params:nhg', nhgDefaults())
 
   const [scheduleError, setScheduleError] = useState<string | null>(null)
@@ -56,6 +58,9 @@ function NhgPanel({ tableau, tableauText, inputFilename }: NhgPanelProps) {
     opts.exact_proportions = params.exactProportions
     opts.generate_history = params.generateHistory
     opts.generate_full_history = params.generateFullHistory
+    opts.include_tableaux = params.includeTableaux
+    opts.axis_mode = axisMode
+    opts.sort_candidates_by_harmony = sortByHarmony
     opts.initial_weights_mode = params.initialWeightsMode
     opts.initial_weight_mark = params.initialWeightMark
     opts.initial_weight_faith = params.initialWeightFaith
@@ -67,7 +72,7 @@ function NhgPanel({ tableau, tableauText, inputFilename }: NhgPanelProps) {
       opts.learning_schedule = params.customSchedule
     }
     return opts
-  }, [params, previousWeightsText])
+  }, [params, previousWeightsText, axisMode, sortByHarmony])
 
   const createRunner = useCallback(() => {
     setScheduleError(null)

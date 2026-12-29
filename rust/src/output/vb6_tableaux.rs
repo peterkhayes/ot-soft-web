@@ -49,8 +49,6 @@ pub(crate) enum TableauStyle {
     /// and explanatory paragraphs, no pointing finger.
     Gla,
     /// Any other algorithm (NHG, classical): no header; pointing finger, extra spacing columns.
-    /// Not yet constructed outside tests: NHG will use it (see tasks/nhg-output-literal.md).
-    #[allow(dead_code)]
     Other,
 }
 

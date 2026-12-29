@@ -13,7 +13,7 @@ use crate::error::OtError;
 use crate::learning::exemplars::{ExemplarSelector, Precision};
 use crate::learning::rng::{GaussianMode, Rng};
 use crate::learning::schedule::LearningSchedule;
-use crate::options::InitialWeightsMode;
+use crate::options::{AxisMode, InitialWeightsMode};
 use crate::tableau::Tableau;
 use crate::vb6::num::{print_single, to_single};
 use wasm_bindgen::prelude::*;
@@ -379,6 +379,10 @@ pub(crate) struct NhgReportParams {
     pub(crate) reported_learning_trials: usize,
     /// `gCyclesToTest`.
     pub(crate) test_trials: usize,
+    /// `mnuIncludeTableaux.Checked`.
+    pub(crate) include_tableaux: bool,
+    pub(crate) axis_mode: AxisMode,
+    pub(crate) sort_candidates_by_harmony: bool,
 }
 
 /// Result of running the Noisy Harmonic Grammar algorithm
@@ -789,6 +793,9 @@ impl NhgRunner {
             schedule: schedule.clone(),
             reported_learning_trials,
             test_trials: opts.test_trials,
+            include_tableaux: opts.include_tableaux,
+            axis_mode: opts.axis_mode,
+            sort_candidates_by_harmony: opts.sort_candidates_by_harmony,
         };
 
         Ok(NhgRunner {

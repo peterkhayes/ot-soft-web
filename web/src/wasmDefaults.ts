@@ -134,6 +134,7 @@ export interface NhgDefaults {
   exactProportions: boolean
   generateHistory: boolean
   generateFullHistory: boolean
+  includeTableaux: boolean
   initialWeightsMode: InitialWeightsMode
   initialWeightMark: number
   initialWeightFaith: number
@@ -163,6 +164,7 @@ export function nhgDefaults(): NhgDefaults {
       exactProportions: d.exact_proportions,
       generateHistory: d.generate_history,
       generateFullHistory: d.generate_full_history,
+      includeTableaux: d.include_tableaux,
       initialWeightsMode: d.initial_weights_mode,
       initialWeightMark: d.initial_weight_mark,
       initialWeightFaith: d.initial_weight_faith,

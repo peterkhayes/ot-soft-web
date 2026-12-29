@@ -2,15 +2,19 @@
 //! (`PrintAHeader`, `PrintNHGResults`, `NHGTestGrammar`, `PrintFinalDetails`) and the two
 //! auxiliary files it writes (`TabbedOutput.txt`, `MostRecentWeights.txt`).
 //!
-//! Not yet ported: the approximate tableaux (`PrepareApproximateTableaux`), which VB6 prints
-//! between the matchup and the final details when the user ticks "include tableaux".
+//! `PrepareApproximateTableaux` is printed between the matchup and the final details when the
+//! user ticks "include tableaux"; the shared printer is `vb6_tableaux.rs`.
 
 use super::text_print::{
     fill_string_to, int8, nice_date_time, para, three_dec_places, SectionCounter,
 };
+use super::vb6_tableaux::{
+    approximate_form, print_tableaux, pseudostrata, ApproximateCandidate, TableauStyle,
+    TableauxForm, TableauxInput, TableauxOptions,
+};
 use crate::nhg::{input_proportions, NhgResult};
 use crate::tableau::Tableau;
-use crate::vb6::num::{print_double, print_long, print_single, str_single};
+use crate::vb6::num::{print_double, print_long, print_single, str_double, str_single};
 use crate::vb6::sort::descending_slot_order;
 use wasm_bindgen::prelude::*;
 
@@ -111,6 +115,74 @@ impl NhgResult {
             }
         }
         out
+    }
+
+    /// `Str(ThreeDecPlaces(weight))` of `PrepareApproximateTableaux`, trimmed. `ThreeDecPlaces`
+    /// returns a string, which `Str` reads back as a number, so the weight loses its trailing
+    /// zeros (`3.000` becomes `3`) and any thousands separator.
+    fn weight_label(weight: f32) -> String {
+        let rounded: f64 = three_dec_places(weight)
+            .replace(',', "")
+            .parse()
+            .unwrap_or(0.0);
+        // A weight that rounds to negative zero reads back as plain zero.
+        str_double(rounded + 0.0).trim().to_string()
+    }
+
+    /// `LocalAbbrev`: each abbreviation amplified by its weight, `abbrev (weight)`.
+    fn weight_amplified_abbrevs(&self, tableau: &Tableau) -> Vec<String> {
+        tableau
+            .constraints
+            .iter()
+            .zip(&self.weights)
+            .map(|(c, &w)| format!("{} ({})", c.abbrev(), Self::weight_label(w as f32)))
+            .collect()
+    }
+
+    /// `PrepareApproximateTableaux` ending in its `PrintTableaux.Main` call (draft file only),
+    /// when the user asked for tableaux. VB6 prints no "Tableaux" header for NHG.
+    fn format_approximate_tableaux(&self, tableau: &Tableau) -> String {
+        if !self.params.include_tableaux {
+            return String::new();
+        }
+        // Weights are `Single`s in VB6; the strata and the slot order come from them.
+        let weights: Vec<f64> = self.weights.iter().map(|&w| f64::from(w as f32)).collect();
+        let order = descending_slot_order(&weights);
+        let strata = pseudostrata(&weights);
+        let abbrevs = self.weight_amplified_abbrevs(tableau);
+        let constraint_count = tableau.constraints.len();
+        let forms: Vec<TableauxForm> = tableau
+            .forms
+            .iter()
+            .zip(&self.test_probs)
+            .map(|(form, probs)| {
+                let candidates: Vec<ApproximateCandidate> = form
+                    .candidates
+                    .iter()
+                    .zip(probs)
+                    .map(|(cand, &generated)| ApproximateCandidate {
+                        form: &cand.form,
+                        violations: &cand.violations,
+                        generated_proportion: generated as f32,
+                    })
+                    .collect();
+                approximate_form(&form.input, &candidates, &order, constraint_count)
+            })
+            .collect();
+        print_tableaux(
+            TableauxInput {
+                abbrevs: &abbrevs,
+                strata: &strata,
+                forms: &forms,
+            },
+            TableauxOptions {
+                style: TableauStyle::Other,
+                axis_mode: self.params.axis_mode,
+                sort_candidates_by_harmony: self.params.sort_candidates_by_harmony,
+                exclamation_points: false,
+            },
+            &mut SectionCounter::default(),
+        )
     }
 
     /// Cautions at the top of `PrintFinalDetails`.
@@ -430,6 +502,7 @@ impl NhgResult {
         let mut out = Self::format_header(filename, chrono::Local::now().naive_local());
         out.push_str(&self.format_weights_found(tableau, &mut sections));
         out.push_str(&self.format_matchup(tableau, &mut sections));
+        out.push_str(&self.format_approximate_tableaux(tableau));
         out.push_str(&self.format_final_details(tableau, &mut sections));
         out
     }
@@ -585,6 +658,29 @@ mod tests {
             ),
             "{details}"
         );
+    }
+
+    #[test]
+    fn approximate_tableaux_follow_vb6_with_an_empty_winner() {
+        let (tableau, result) = untrained_result(|o| {
+            o.include_tableaux = true;
+            o.axis_mode = crate::AxisMode::NeverSwitch;
+        });
+        assert_eq!(result.format_approximate_tableaux(&tableau), "\n/tat/: \n     *Coda (3)|Max (1.5)\n>             |         \n ta           |   1     \n tat    1     |         \n\n");
+    }
+
+    #[test]
+    fn approximate_tableaux_are_opt_in() {
+        let (tableau, result) = untrained_result(|_| {});
+        assert_eq!(result.format_approximate_tableaux(&tableau), "");
+    }
+
+    #[test]
+    fn weight_labels_read_the_formatted_weight_back_as_a_number() {
+        assert_eq!(NhgResult::weight_label(3.0), "3");
+        assert_eq!(NhgResult::weight_label(1.2345), "1.235");
+        assert_eq!(NhgResult::weight_label(-0.0001), "0");
+        assert_eq!(NhgResult::weight_label(1234.5), "1234.5");
     }
 
     #[test]

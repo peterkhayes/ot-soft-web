@@ -17,6 +17,7 @@ function NhgScheduleOptions({
 }: NhgScheduleOptionsProps) {
   const {
     exactProportions,
+    includeTableaux,
     useCustomSchedule,
     customSchedule,
     generateHistory,
@@ -40,6 +41,14 @@ function NhgScheduleOptions({
             }
           />
           Present data in exact proportions
+        </label>
+        <label className="nhg-checkbox">
+          <input
+            type="checkbox"
+            checked={includeTableaux}
+            onChange={(e) => setParams({ includeTableaux: e.target.checked })}
+          />
+          Include tableaux in output
         </label>
         <label className="nhg-checkbox">
           <input
