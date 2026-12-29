@@ -3,12 +3,23 @@
 //! Box-Muller transform matching the VB6 `Gaussian()` function.
 //! Uses `getrandom` for a WASM-compatible (js) and native-compatible uniform source.
 
+/// Number of distinct values VB6 `Rnd()` produces (its LCG state is 24 bits).
+const VB6_RND_STEPS: f64 = 16_777_216.0;
+
 /// Uniform sample in [0, 1) from a cryptographic source.
+///
+/// Uses the top 53 bits, so the result is exact and strictly below 1.0 (dividing all 64 bits
+/// by 2^64 can round up to 1.0).
 pub fn getrandom_uniform() -> f64 {
     let mut bytes = [0u8; 8];
     getrandom::getrandom(&mut bytes).expect("getrandom failed");
-    let n = u64::from_le_bytes(bytes);
-    (n as f64) * (1.0 / 18_446_744_073_709_551_616.0_f64)
+    let n = u64::from_le_bytes(bytes) >> 11;
+    (n as f64) / 9_007_199_254_740_992.0 // 2^53
+}
+
+/// Map a uniform `u` in [0, 1) onto VB6 `Rnd()`'s grid of multiples of 2^-24.
+fn to_vb6_rnd_grid(u: f64) -> f64 {
+    (u * VB6_RND_STEPS).floor() / VB6_RND_STEPS
 }
 
 /// Controls how `gaussian()` maps its output.
@@ -53,9 +64,12 @@ impl Rng {
         self.scripted.extend(values.iter().copied());
     }
 
-    /// Uniform sample in [0, 1).
+    /// VB6 `Rnd()`: uniform in [0, 1) on VB6's 24-bit grid (multiples of 2^-24), so the
+    /// value is exact as a `Single` and never reaches 1.0. (Rounding an f64 draw to `Single`
+    /// instead can give exactly 1.0, which VB6 never returns; see the GLA MaxEnt sampler.)
+    /// The sequence itself is not VB6's LCG yet (seeded-rng).
     pub fn uniform(&mut self) -> f64 {
-        getrandom_uniform()
+        to_vb6_rnd_grid(getrandom_uniform())
     }
 
     /// Standard normal deviate (σ=1). Scale by noise_sigma at call site.
@@ -86,6 +100,24 @@ impl Rng {
         match self.mode {
             GaussianMode::Standard => val,
             GaussianMode::DemiGaussian => val.abs(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vb6_rnd_grid_stays_below_one_and_is_exact_as_single() {
+        // The largest f64 below 1.0 must not round up to 1.0 (which VB6 Rnd never returns).
+        let top = to_vb6_rnd_grid(1.0 - f64::EPSILON / 2.0);
+        assert_eq!(top, 1.0 - 1.0 / VB6_RND_STEPS);
+        assert_eq!(f64::from(top as f32), top);
+        assert_eq!(to_vb6_rnd_grid(0.0), 0.0);
+        for _ in 0..1000 {
+            let u = getrandom_uniform();
+            assert!((0.0..1.0).contains(&u));
         }
     }
 }
