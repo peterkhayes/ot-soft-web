@@ -49,6 +49,9 @@ jobs:
         run: npx playwright install --with-deps chromium
         working-directory: web
 
+      - name: Rust format check
+        run: make fmt CHECK=1
+
       - name: Rust lint
         run: make lint
 

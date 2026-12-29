@@ -32,6 +32,7 @@ Always use `make` targets rather than invoking `cargo`, `npm`, or other tools di
 | `make test` | Run Rust tests (quiet by default) |
 | `make lint` | Clippy lint (warnings = errors) |
 | `make check` | Rust type-check only |
+| `make fmt` | Format Rust code (rustfmt) |
 | `make web-test` | Run web tests (quiet by default) |
 | `make web-check` | TypeScript type-check |
 | `make web-lint` | ESLint the web frontend |
@@ -48,4 +49,4 @@ Flags can be passed as `VAR=1`:
 | `VERBOSE` | `test`, `web-test` | Show full output |
 | `FIX` | `lint`, `web-lint` | Auto-fix issues |
 | `UPDATE` | `web-test` | Update inline snapshots |
-| `CHECK` | `web-fmt` | Check only, no writes |
+| `CHECK` | `fmt`, `web-fmt` | Check only, no writes |

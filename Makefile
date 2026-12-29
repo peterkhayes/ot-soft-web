@@ -79,6 +79,7 @@ web-check: ## Type-check web frontend without building
 	@echo "✓ Web check complete"
 
 precommit: ## Run all checks (Rust + web lint, tests, build)
+	@$(MAKE) fmt CHECK=1
 	@$(MAKE) lint
 	@$(MAKE) test
 	@$(MAKE) build
@@ -108,10 +109,16 @@ else
 	@echo "✓ Lint complete"
 endif
 
-fmt: ## Format Rust code
+fmt: ## Format Rust code (CHECK=1 to check only)
+ifdef CHECK
+	@echo "Checking Rust formatting..."
+	@cd rust && cargo fmt --check
+	@echo "✓ Rust format check complete"
+else
 	@echo "Formatting Rust code..."
 	@cd rust && cargo fmt
 	@echo "✓ Format complete"
+endif
 
 conformance-test: ## Run conformance tests against VB6 golden files
 	@echo "Running conformance tests..."
