@@ -831,16 +831,11 @@ fn compute_error_term(tableau: &Tableau, test_probs: &[Vec<f64>]) -> (f64, usize
 }
 
 impl Tableau {
-    /// Run the Gradual Learning Algorithm using the default 4-stage schedule.
-    ///
-    /// This is a convenience wrapper around `run_gla_with_schedule`.
+    /// Run the Gradual Learning Algorithm with the schedule `opts` describes
+    /// (its custom `learning_schedule`, else the default 4-stage schedule).
     /// Reproduces VB6 boersma.frm:GLACore and related subroutines.
     pub fn run_gla(&self, opts: &crate::GlaOptions) -> Result<GlaResult, OtError> {
-        let schedule = LearningSchedule::default_4stage(
-            opts.cycles,
-            opts.initial_plasticity,
-            opts.final_plasticity,
-        );
+        let schedule = crate::options::build_gla_schedule(opts)?;
         let apriori = parse_apriori_from_opts(self, opts)?;
         self.run_gla_with_schedule(&schedule, &apriori, opts)
     }

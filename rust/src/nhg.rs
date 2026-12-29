@@ -595,16 +595,11 @@ impl Tableau {
 // ─── Main NHG algorithm ───────────────────────────────────────────────────────
 
 impl Tableau {
-    /// Run the Noisy Harmonic Grammar algorithm using the default 4-stage schedule.
-    ///
-    /// This is a convenience wrapper around `run_nhg_with_schedule`.
+    /// Run the Noisy Harmonic Grammar algorithm with the schedule `opts` describes
+    /// (its custom `learning_schedule`, else the default 4-stage schedule).
     /// Reproduces VB6 NoisyHarmonicGrammar.frm:NoisyHarmonicGrammarCore and NHGTestGrammar.
     pub fn run_nhg(&self, opts: &crate::NhgOptions) -> Result<NhgResult, OtError> {
-        let schedule = LearningSchedule::default_4stage(
-            opts.cycles,
-            opts.initial_plasticity,
-            opts.final_plasticity,
-        );
+        let schedule = crate::options::build_nhg_schedule(opts)?;
         self.run_nhg_with_schedule(&schedule, opts)
     }
 
@@ -1801,6 +1796,9 @@ mod tests {
             cycles: 8,
             test_trials: 0,
             generate_full_history: true,
+            // One stage at plasticity 2: with the default 4-stage schedule a first mismatch after
+            // stage 1 would show a smaller plasticity (made this test flaky).
+            learning_schedule: "Trials\tPlastMark\tPlastFaith\n8\t2\t2\n".to_string(),
             ..Default::default()
         };
         let history = tableau.run_nhg(&opts).unwrap().full_history().unwrap();
