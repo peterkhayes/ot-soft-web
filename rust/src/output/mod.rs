@@ -14,6 +14,7 @@ pub mod hasse;
 pub mod maxent;
 pub mod nhg;
 pub mod sorted_input;
+pub(crate) mod text_print;
 
 /// Settings shared by the text and HTML classical reports (RCD, BCD, LFCD).
 #[derive(Clone, Copy)]

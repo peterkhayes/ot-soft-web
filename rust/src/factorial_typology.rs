@@ -191,6 +191,79 @@ fn fast_rcd(
     }
 }
 
+// ─── Pre-filter and candidate order ──────────────────────────────────────────
+
+/// Candidates of `form` that some ranking derives when competing only against
+/// the candidates still in play. As in VB6 (`FindPossibleOutcomes`), candidates
+/// are tested in order and a permanent loser is dropped before the next test.
+/// This matters only for candidates with identical violations.
+fn prefilter_form(form: &crate::tableau::InputForm, nc: usize, apriori: &[Vec<bool>]) -> Vec<usize> {
+    let mut remaining: Vec<usize> = (0..form.candidates.len()).collect();
+    let mut position = 0;
+    while position < remaining.len() {
+        let winner_v: &[i32] = &form.candidates[remaining[position]].violations;
+        let rivals: Vec<Vec<i32>> = remaining
+            .iter()
+            .enumerate()
+            .filter(|(p, _)| *p != position)
+            .map(|(_, &c)| form.candidates[c].violations.clone())
+            .collect();
+        if fast_rcd(&[winner_v], &[rivals], nc, apriori) {
+            position += 1;
+        } else {
+            remaining.remove(position);
+        }
+    }
+    remaining
+}
+
+/// Two candidates of one input with identical violation profiles (VB6
+/// `HuntForDuplicateViolations`). Indices are 0-based; `first < second`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DuplicateViolations {
+    pub form: usize,
+    pub first: usize,
+    pub second: usize,
+}
+
+/// All duplicate-violation pairs, in the order VB6 reports them.
+pub(crate) fn find_duplicate_violations(tableau: &Tableau) -> Vec<DuplicateViolations> {
+    tableau
+        .forms
+        .iter()
+        .enumerate()
+        .flat_map(|(form, f)| {
+            let n = f.candidates.len();
+            (0..n).flat_map(move |first| {
+                (first + 1..n)
+                    .filter(move |&second| f.candidates[first].violations == f.candidates[second].violations)
+                    .map(move |second| DuplicateViolations { form, first, second })
+            })
+        })
+        .collect()
+}
+
+impl FactorialTypologyResult {
+    /// Candidate indices of a form in VB6's post-`RestoreLosers` order:
+    /// derivable candidates in file order, then the permanent losers.
+    pub(crate) fn restored_candidate_order(&self, form_idx: usize) -> Vec<usize> {
+        let derivable = &self.candidate_derivable[form_idx];
+        let (mut order, losers): (Vec<usize>, Vec<usize>) =
+            (0..derivable.len()).partition(|&c| derivable[c]);
+        order.extend(losers);
+        order
+    }
+
+    /// 1-based position of a candidate in [`Self::restored_candidate_order`]
+    /// (VB6's compacted Valhalla index).
+    pub(crate) fn compacted_index(&self, form_idx: usize, cand_idx: usize) -> usize {
+        self.restored_candidate_order(form_idx)
+            .iter()
+            .position(|&c| c == cand_idx)
+            .map_or(0, |p| p + 1)
+    }
+}
+
 // ─── T-Order ─────────────────────────────────────────────────────────────────
 
 fn compute_torder(patterns: &[Vec<usize>], nf: usize) -> Vec<TOrderEntry> {
@@ -222,6 +295,8 @@ fn compute_torder(patterns: &[Vec<usize>], nf: usize) -> Vec<TOrderEntry> {
                 ft_candidates.push(c);
             }
         }
+        // VB6 walks candidates in (compacted) candidate order, not first-appearance order.
+        ft_candidates.sort_unstable();
 
         for implicator_cand in ft_candidates {
             for implicated_form in 0..nf {
@@ -290,33 +365,11 @@ impl Tableau {
         // ── Step 1: Pre-filter ────────────────────────────────────────────────
         // For each form, find which candidates can be derived in isolation.
 
-        let mut possible: Vec<Vec<usize>> = Vec::with_capacity(nf);
-
-        for form in &self.forms {
-            let ncands = form.candidates.len();
-            let mut form_possible = Vec::new();
-
-            for cand_idx in 0..ncands {
-                // Build winner/rival views for this single-form test
-                let winner_v: &[i32] = &form.candidates[cand_idx].violations;
-                let rivals: Vec<Vec<i32>> = form
-                    .candidates
-                    .iter()
-                    .enumerate()
-                    .filter(|(j, _)| *j != cand_idx)
-                    .map(|(_, c)| c.violations.clone())
-                    .collect();
-
-                let winner_slice: &[&[i32]] = &[winner_v];
-                let rival_slice: &[Vec<Vec<i32>>] = &[rivals];
-
-                if fast_rcd(winner_slice, rival_slice, nc, apriori) {
-                    form_possible.push(cand_idx);
-                }
-            }
-
-            possible.push(form_possible);
-        }
+        let possible: Vec<Vec<usize>> = self
+            .forms
+            .iter()
+            .map(|form| prefilter_form(form, nc, apriori))
+            .collect();
 
         // ── Step 2: Initialize Valhalla for first form ────────────────────────
         let mut patterns: Vec<Vec<usize>> = possible[0]
@@ -402,16 +455,11 @@ impl Tableau {
     }
 }
 
-/// Compute n! returning None if overflow would occur (n > 20)
-pub(crate) fn factorial(n: usize) -> Option<u64> {
-    if n > 20 {
-        return None;
-    }
-    let mut result = 1u64;
-    for i in 2..=(n as u64) {
-        result = result.checked_mul(i)?;
-    }
-    Some(result)
+/// VB6 `Module1.Factorial`: n! accumulated in `Single` precision; `None` where VB6
+/// returns -1 (the product overflows `Single`, from 35! on).
+pub(crate) fn factorial(n: usize) -> Option<f32> {
+    let product = (2..=n).fold(1.0_f32, |acc, i| acc * i as f32);
+    product.is_finite().then_some(product)
 }
 
 // ─── Chunked FT Runner ────────────────────────────────────────────────────────
@@ -534,20 +582,7 @@ impl FtRunner {
 
         let form_idx = self.pre_filter_form_idx;
         let nc = self.tableau.constraints.len();
-        let form = &self.tableau.forms[form_idx];
-        let mut form_possible = Vec::new();
-
-        for cand_idx in 0..form.candidates.len() {
-            let winner_v: &[i32] = &form.candidates[cand_idx].violations;
-            let rivals: Vec<Vec<i32>> = form.candidates.iter().enumerate()
-                .filter(|(j, _)| *j != cand_idx)
-                .map(|(_, c)| c.violations.clone())
-                .collect();
-            if fast_rcd(&[winner_v], &[rivals], nc, &self.apriori) {
-                form_possible.push(cand_idx);
-            }
-        }
-
+        let form_possible = prefilter_form(&self.tableau.forms[form_idx], nc, &self.apriori);
         self.possible.push(form_possible);
         self.pre_filter_form_idx += 1;
 
@@ -824,5 +859,31 @@ mod tests {
             let count: usize = count_str.parse().expect("count should be integer");
             assert!(count >= 1);
         }
+    }
+
+    /// Two inputs whose first candidates are never derivable or reversed, to
+    /// exercise VB6 candidate-order quirks.
+    const ORDER_FIXTURE: &str = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nA\ta1\t\t1\t\n\ta2\t\t\t1\nB\tb1\t\t\t1\n\tb2\t\t1\t\n";
+
+    #[test]
+    fn test_torder_rows_follow_candidate_order() {
+        let tableau = Tableau::parse(ORDER_FIXTURE).expect("parse failed");
+        let result = tableau.run_factorial_typology(&[]);
+        let implicators: Vec<(usize, usize)> =
+            result.torder.iter().map(|e| (e.implicator_form, e.implicator_candidate)).collect();
+        assert_eq!(implicators, vec![(0, 0), (0, 1), (1, 0), (1, 1)]);
+    }
+
+    #[test]
+    fn test_report_marks_first_derivable_candidate() {
+        // x1 is harmonically bounded by x2, so ">" goes on x2 (compacted index 1).
+        let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nX\tx1\t\t1\t1\n\tx2\t\t\t1\n";
+        let tableau = Tableau::parse(text).expect("parse failed");
+        let result = tableau.run_factorial_typology(&[]);
+        let report = result.format_report(&tableau, "t.txt", &[], false);
+        assert!(report.contains("\n/X/   >x2 \n"), "{report}");
+        assert!(report.contains("   [x1]:  "), "{report}");
+        assert!(report.contains("For the following input-output pairs"), "{report}");
+        assert!(report.contains("X --> x2\n\n"), "{report}");
     }
 }

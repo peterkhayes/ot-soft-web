@@ -418,14 +418,7 @@ pub fn format_factorial_typology_output(
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
     let result = tableau.run_factorial_typology(&apriori);
-    let mut out = result.format_output(&tableau, filename, &apriori, opts.include_full_listing);
-    if opts.include_full_listing {
-        // Section number for "Complete Listing": after Constraints(1), optional A Priori(2),
-        // Summary Info, List of Winners, T-orders — add 1 if apriori present.
-        let full_listing_section = if apriori.is_empty() { 5 } else { 6 };
-        out.push_str(&result.format_full_listing(&tableau, &apriori, full_listing_section));
-    }
-    Ok(out)
+    Ok(result.format_report(&tableau, filename, &apriori, opts.include_full_listing))
 }
 
 /// Format factorial typology results as a tab-delimited FTSum file.

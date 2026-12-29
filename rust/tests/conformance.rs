@@ -69,8 +69,6 @@ enum Leniency {
     Floats,
     /// Text: treat U+FFFD (lossy Latin-1 read of `¦`) as `¦`.
     BrokenBar,
-    /// Text: drop VB6-only "For a tabbed listing..." line and the path line after it.
-    TabbedListing,
     /// HTML: merge shading classes (cl4/cl8 = border; cl9/cl10/none = no border).
     HtmlShading,
     /// HTML: ignore trailing colons in cell text.
@@ -115,7 +113,7 @@ const MAX_DIFF_LINES: usize = 60;
 
 /// Normalize output text for comparison.
 ///
-/// Strict baseline: only CRLF and VB6 run-specific values (date, version,
+/// Strict baseline: only CRLF and VB6 run-specific values (date, version, FT output path,
 /// learning time) are normalized. Everything else is opt-in per case.
 fn normalize(text: &str, case: &TestCase) -> String {
     let text = text.replace('\r', "");
@@ -129,6 +127,10 @@ fn normalize(text: &str, case: &TestCase) -> String {
     let version_re = Regex::new(r"(?m)^OTSoft\s+(?:version\s+)?\d+\.\d+.*$").unwrap();
     let text = version_re.replace_all(&text, "<VERSION>");
 
+    // FT: the machine-specific output path VB6 prints after "For a tabbed listing...".
+    let tabbed_path_re = Regex::new(r"(?m)^(For a tabbed listing[^\n]*\n)[^\n]*$").unwrap();
+    let text = tabbed_path_re.replace_all(&text, "${1}<OUTPUT PATH>");
+
     let learning_time_re = Regex::new(r"(?m)^Learning time:\s+\S+\s+minutes$").unwrap();
     let mut text = learning_time_re
         .replace_all(&text, "Learning time: <TIME> minutes")
@@ -136,10 +138,6 @@ fn normalize(text: &str, case: &TestCase) -> String {
 
     if case.lenient(Leniency::BrokenBar) {
         text = text.replace('\u{FFFD}', "\u{00A6}");
-    }
-    if case.lenient(Leniency::TabbedListing) {
-        let tabbed_re = Regex::new(r"(?m)^For a tabbed listing[^\n]*\n[^\n]*\n").unwrap();
-        text = tabbed_re.replace_all(&text, "").into_owned();
     }
     if case.lenient(Leniency::Whitespace) {
         let space_re = Regex::new(r" {2,}").unwrap();

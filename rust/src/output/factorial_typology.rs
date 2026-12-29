@@ -1,572 +1,316 @@
 //! Factorial typology reports: the main text report, complete listing,
-//! FTSum and CompactSum files. Mirrors VB6 `FactorialTypology.bas` output.
+//! FTSum and CompactSum files. Mirrors VB6 `FactorialTypology.bas` output
+//! (text file only), including its quirks.
 
-use crate::factorial_typology::{factorial, FactorialTypologyResult};
+use super::text_print::{para, text_table, SectionCounter};
+use crate::factorial_typology::{factorial, find_duplicate_violations, FactorialTypologyResult};
 use crate::tableau::Tableau;
+use crate::vb6::num::str_single;
+
+/// Output patterns per row block of the summary table.
+const PATTERNS_PER_BLOCK: usize = 4;
+/// Extra width VB6 adds to the first summary column (`Len(input) + 4`).
+const SUMMARY_INPUT_COLUMN_PADDING: usize = 4;
+/// Width of "Output #" plus the space slot VB6 reserves per column.
+const OUTPUT_LABEL_WIDTH: usize = 8;
+/// Candidate names in "List of Winners" are padded to this width plus one.
+const WINNER_NAME_PAD: usize = 11;
+/// Constraint names in the grammar listing are padded to this width.
+const GRAMMAR_NAME_WIDTH: usize = 36;
+/// The pointing finger of the text file.
+const POINTING_FINGER: &str = ">";
+
+fn len(s: &str) -> usize {
+    s.chars().count()
+}
+
+fn spaces(n: usize) -> String {
+    " ".repeat(n)
+}
 
 impl FactorialTypologyResult {
-    /// Generate formatted text output for factorial typology results.
-    ///
-    /// Matches VB6 FactorialTypology.bas output format exactly.
+    /// The whole text report: header, summary, winners, t-orders and, if
+    /// requested, the complete listing. Section numbers are assigned in one
+    /// place so optional sections (a priori, duplicate violations) shift them.
     ///
     /// `apriori` is the parsed a priori rankings table (empty slice = none).
-    /// `include_full_listing` controls the "Summary results appear at end of file" note
-    /// and should match whether `format_full_listing` will be appended.
-    pub fn format_output(
+    pub fn format_report(
         &self,
         tableau: &Tableau,
         filename: &str,
         apriori: &[Vec<bool>],
         include_full_listing: bool,
     ) -> String {
-        let mut out = String::new();
-        let nf = tableau.forms.len();
-        let nc = tableau.constraints.len();
-        let np = self.patterns.len();
-        let has_apriori = !apriori.is_empty();
-
-        // Section counter (incremented before each PrintLevel1Header call)
-        let mut section = 0usize;
-
-        // ── Header ────────────────────────────────────────────────────────────
-        // VB6: PrintTopLevelHeader (no filename), then PrintPara for date/version/source
-        out.push_str("Results of Factorial Typology Search\n\n");
-
-        let now = chrono::Local::now();
-        out.push_str(&format!(
-            "{}\n\n",
-            now.format("%-m-%-d-%Y, %-I:%M %p")
-                .to_string()
-                .to_lowercase()
-        ));
-        out.push_str(crate::VERSION_STRING);
-        out.push_str("\n\n");
-        out.push_str(&format!("Source file:  {}\n\n\n", filename));
-
-        // ── 1. Constraints ────────────────────────────────────────────────────
-        // VB6: PrintLevel1Header("Constraints") then s.PrintTable with 3-col table
-        section += 1;
-        out.push_str(&format!("\n{}. Constraints\n\n", section));
-
-        // VB6 table col widths: max(header, data) per column.
-        // Col 1: number labels ("N."), col 2: full names, col 3: abbreviations.
-        let num_digits = nc.to_string().len();
-        let col1_w = num_digits + 1; // e.g. "1." = 2, "10." = 3
-        let max_full_name = tableau
-            .constraints
-            .iter()
-            .map(|c| c.full_name().len())
-            .max()
-            .unwrap_or(0)
-            .max("Full Name".len());
-        let max_abbrev = tableau
-            .constraints
-            .iter()
-            .map(|c| c.abbrev().len())
-            .max()
-            .unwrap_or(0)
-            .max("Abbr.".len());
-
-        // Header row: empty col1, then "Full Name" and "Abbr." headers
-        out.push_str(&format!(
-            "{:<cw$}  {:<fw$}  {:<aw$}\n",
-            "",
-            "Full Name",
-            "Abbr.",
-            cw = col1_w,
-            fw = max_full_name,
-            aw = max_abbrev,
-        ));
-        // Data rows
-        for (c_idx, constraint) in tableau.constraints.iter().enumerate() {
-            let label = format!("{}.", c_idx + 1);
-            out.push_str(&format!(
-                "{:<cw$}  {:<fw$}  {:<aw$}\n",
-                label,
-                constraint.full_name(),
-                constraint.abbrev(),
-                cw = col1_w,
-                fw = max_full_name,
-                aw = max_abbrev,
-            ));
-        }
-        // s.PrintTable adds 1 trailing blank line
-        out.push('\n');
-
-        // ── Post-constraints: a priori section or "All rankings were considered." ──
-        if has_apriori {
-            // VB6: Form1.PrintOutTheAprioriRankings — uses PrintLevel1Header then table
-            section += 1;
-            out.push_str(&format!("\n{}. A Priori Rankings\n\n", section));
-            out.push_str(
-                "In the following table, \"yes\" means that the constraint of the indicated row \n\
-                 was marked a priori to dominate the constraint in the given column.\n\n",
-            );
-
-            // Build the apriori table. Due to a VB6 bug, all data cells are always blank.
-            // Col 1: row labels (abbrevs), col 2..N: column headers (abbrevs), cells = "".
-            let abbrevs: Vec<String> =
-                tableau.constraints.iter().map(|c| c.abbrev()).collect();
-            // Col widths: col1 = max abbrev length; each data col = that col's abbrev length.
-            let col1_abbrev_w = abbrevs.iter().map(|a| a.len()).max().unwrap_or(0);
-            // Header row
-            out.push_str(&format!("{:<w$}", "", w = col1_abbrev_w));
-            for abbrev in &abbrevs {
-                out.push_str(&format!("  {:<w$}", abbrev, w = abbrev.len()));
-            }
-            out.push('\n');
-            // Data rows (all blank — VB6 bug)
-            for row_abbrev in &abbrevs {
-                out.push_str(&format!("{:<w$}", row_abbrev, w = col1_abbrev_w));
-                for abbrev in &abbrevs {
-                    out.push_str(&format!("  {:<w$}", "", w = abbrev.len()));
-                }
-                out.push('\n');
-            }
-            out.push_str("\n\n\n");
-        } else {
-            // VB6: PrintPara("All rankings were considered.") then Print #mTmpFile,
-            out.push_str("All rankings were considered.\n");
-        }
-
-        // VB6: if full listing, print "Summary results appear at end of file." note
+        let mut sections = SectionCounter::default();
+        let mut out = self.format_output(tableau, filename, apriori, include_full_listing, &mut sections);
         if include_full_listing {
-            out.push_str(
-                "\n\nSummary results appear at end of file.  \n\
-                 Immediately below are reports on individual patterns generated.\n",
-            );
+            out.push_str(&self.format_full_listing(tableau, apriori, &mut sections));
         }
-
-        // ── N. Summary Information ────────────────────────────────────────────
-        section += 1;
-        out.push_str(&format!("\n\n\n{}. Summary Information\n\n", section));
-
-        let max_grammars = factorial(nc);
-        match max_grammars {
-            Some(n) => out.push_str(&format!(
-                "With {} constraints, the number of logically possible grammars is {}.\n",
-                nc, n
-            )),
-            None => out.push_str(&format!(
-                "With {} constraints, the number of logically possible grammars is too large to compute.\n",
-                nc
-            )),
-        }
-
-        out.push_str(&format!("\nThere were {} different output patterns.\n", np));
-
-        if np == 0 {
-            out.push_str("No derivable output patterns were found.\n");
-            return out;
-        }
-
-        // Pattern table — 4 patterns per block
-        out.push_str("\nForms marked as winners in the input file are marked with >.\n\n");
-
-        // First col width: "/" + max_input + "/" padded to max_input + 3
-        let max_input_width = tableau
-            .forms
-            .iter()
-            .map(|f| f.input.len())
-            .max()
-            .unwrap_or(0);
-        let first_col_width = max_input_width + 4;
-
-        let block_size = 4;
-        let mut block_start = 0;
-        while block_start < np {
-            let block_end = (block_start + block_size).min(np);
-            let block = &self.patterns[block_start..block_end];
-
-            // Per-column widths: max(header len, max candidate name) + 2
-            let col_widths: Vec<usize> = block
-                .iter()
-                .enumerate()
-                .map(|(bi, _)| {
-                    let header_len = format!("Output #{}", block_start + bi + 1).len();
-                    let max_cand = block[bi]
-                        .iter()
-                        .enumerate()
-                        .map(|(fi, &ci)| tableau.forms[fi].candidates[ci].form.len())
-                        .max()
-                        .unwrap_or(0);
-                    header_len.max(max_cand) + 2
-                })
-                .collect();
-
-            // Column headers
-            out.push_str(&" ".repeat(first_col_width));
-            for (bi, _) in block.iter().enumerate() {
-                let header = format!("Output #{}", block_start + bi + 1);
-                if bi + 1 < block.len() {
-                    out.push_str(&format!("{:<width$}", header, width = col_widths[bi]));
-                } else {
-                    out.push_str(&header);
-                }
-            }
-            out.push('\n');
-
-            // One row per input form
-            for form_idx in 0..nf {
-                let form = &tableau.forms[form_idx];
-                let input_display = format!("/{}/", form.input);
-                out.push_str(&format!(
-                    "{:<width$}",
-                    input_display,
-                    width = first_col_width
-                ));
-
-                for (bi, pattern) in block.iter().enumerate() {
-                    let cand_idx = pattern[form_idx];
-                    let cand_name = &form.candidates[cand_idx].form;
-                    // VB6: marks ">" when Valhalla index == 1 (the first/winner candidate).
-                    // After InstallTheWinnersAsMereCandidates, position 1 = the first-listed
-                    // candidate (index 0 in Rust). This is a known VB6 bug (comment in source:
-                    // "This needs fixed: show winners if frequency > 0") — we reproduce it.
-                    let marker = if cand_idx == 0 { ">" } else { " " };
-                    let cell = format!("{}{}", marker, cand_name);
-                    if bi + 1 < block.len() {
-                        out.push_str(&format!("{:<width$}", cell, width = col_widths[bi]));
-                    } else {
-                        out.push_str(&cell);
-                    }
-                }
-                out.push('\n');
-            }
-
-            out.push('\n');
-            block_start += block_size;
-        }
-
-        // ── N. List of Winners ─────────────────────────────────────────────────
-        // VB6: PrintLevel1Header("List of Winners"), then per-form / per-candidate output
-        section += 1;
-        out.push_str(&format!("\n{}. List of Winners\n\n", section));
-        out.push_str(
-            "The following specifies for each candidate whether there is at least one ranking that derives it:\n\n",
-        );
-
-        for (form_idx, form) in tableau.forms.iter().enumerate() {
-            // VB6: Print "/input/:  " (with 2 trailing spaces)
-            out.push_str(&format!("/{}/:\n", form.input));
-
-            // VB6 iterates candidates in two passes: derivable (yes) first, then
-            // non-derivable (no), each group in original file order.
-            let print_candidate = |out: &mut String, cand: &crate::tableau::Candidate, derivable: bool| {
-                let status = if derivable { "yes" } else { "no" };
-                // VB6: "   [rival]:  " + spaces from Len(rival) to 10 + yes/no
-                let spaces = 11usize.saturating_sub(cand.form.len());
-                out.push_str(&format!(
-                    "   [{}]:  {}{}\n",
-                    cand.form,
-                    " ".repeat(spaces),
-                    status,
-                ));
-            };
-            // Derivable candidates first
-            for (cand_idx, cand) in form.candidates.iter().enumerate() {
-                if self.candidate_derivable[form_idx][cand_idx] {
-                    print_candidate(&mut out, cand, true);
-                }
-            }
-            // Non-derivable candidates second
-            for (cand_idx, cand) in form.candidates.iter().enumerate() {
-                if !self.candidate_derivable[form_idx][cand_idx] {
-                    print_candidate(&mut out, cand, false);
-                }
-            }
-            // VB6: no blank line between forms in this section
-        }
-
-        // ── N. T-orders ────────────────────────────────────────────────────────
-        // VB6 section title is "T-orders" (lowercase s) and uses "factorical" (typo)
-        section += 1;
-        out.push_str(&format!("\n{}. T-orders\n\n", section));
-        out.push_str("The t-order is the set of implications in a factorical typology.\n\n");
-
-        // Always-winning candidates (only one derivable candidate for that form):
-        // VB6 uses col headers "Input" and "Output" with raw names (no slashes/brackets)
-        let mut always_winners: Vec<(usize, usize)> = Vec::new();
-        for form_idx in 0..nf {
-            let winning_cands: Vec<usize> = tableau.forms[form_idx]
-                .candidates
-                .iter()
-                .enumerate()
-                .filter(|(ci, _)| self.candidate_derivable[form_idx][*ci])
-                .map(|(ci, _)| ci)
-                .collect();
-            if winning_cands.len() == 1 {
-                always_winners.push((form_idx, winning_cands[0]));
-            }
-        }
-
-        if !always_winners.is_empty() {
-            out.push_str("For the following input-output pairs, no other candidate ever wins, so they are not reported separately in the t-order:\n\n");
-            // VB6 table: col "Input" and "Output", raw names without slashes/brackets
-            let col1_w = always_winners
-                .iter()
-                .map(|(fi, _)| tableau.forms[*fi].input.len())
-                .max()
-                .unwrap_or(0)
-                .max("Input".len());
-            let col2_w = always_winners
-                .iter()
-                .map(|(fi, ci)| tableau.forms[*fi].candidates[*ci].form.len())
-                .max()
-                .unwrap_or(0)
-                .max("Output".len());
-            out.push_str(&format!(
-                "{:<cw$}  {:<ow$}\n",
-                "Input",
-                "Output",
-                cw = col1_w,
-                ow = col2_w,
-            ));
-            for (form_idx, cand_idx) in &always_winners {
-                let form = &tableau.forms[*form_idx];
-                out.push_str(&format!(
-                    "{:<cw$}  {:<ow$}\n",
-                    form.input,
-                    form.candidates[*cand_idx].form,
-                    cw = col1_w,
-                    ow = col2_w,
-                ));
-            }
-            out.push('\n');
-        }
-
-        // T-order implication table (VB6: s.PrintTable with 4 cols, dynamic widths)
-        if self.torder.is_empty() {
-            out.push_str("No t-order implications were found.\n");
-        } else {
-            let col1_w = self
-                .torder
-                .iter()
-                .map(|e| format!("/{}/", tableau.forms[e.implicator_form].input).len())
-                .max()
-                .unwrap_or(0)
-                .max("If this input".len());
-            let col2_w = self
-                .torder
-                .iter()
-                .map(|e| {
-                    let f = &tableau.forms[e.implicator_form];
-                    format!("[{}]", f.candidates[e.implicator_candidate].form).len()
-                })
-                .max()
-                .unwrap_or(0)
-                .max("has this output".len());
-            let col3_w = self
-                .torder
-                .iter()
-                .map(|e| format!("/{}/", tableau.forms[e.implicated_form].input).len())
-                .max()
-                .unwrap_or(0)
-                .max("then this input".len());
-            let col4_w = self
-                .torder
-                .iter()
-                .map(|e| {
-                    let f = &tableau.forms[e.implicated_form];
-                    format!("[{}]", f.candidates[e.implicated_candidate].form).len()
-                })
-                .max()
-                .unwrap_or(0)
-                .max("has this output".len());
-
-            out.push_str(&format!(
-                "{:<c1$}  {:<c2$}  {:<c3$}  {:<c4$}\n",
-                "If this input",
-                "has this output",
-                "then this input",
-                "has this output",
-                c1 = col1_w,
-                c2 = col2_w,
-                c3 = col3_w,
-                c4 = col4_w,
-            ));
-            for entry in &self.torder {
-                let imp_form = &tableau.forms[entry.implicator_form];
-                let imp_cand = &imp_form.candidates[entry.implicator_candidate];
-                let ted_form = &tableau.forms[entry.implicated_form];
-                let ted_cand = &ted_form.candidates[entry.implicated_candidate];
-                out.push_str(&format!(
-                    "{:<c1$}  {:<c2$}  {:<c3$}  {:<c4$}\n",
-                    format!("/{}/", imp_form.input),
-                    format!("[{}]", imp_cand.form),
-                    format!("/{}/", ted_form.input),
-                    format!("[{}]", ted_cand.form),
-                    c1 = col1_w,
-                    c2 = col2_w,
-                    c3 = col3_w,
-                    c4 = col4_w,
-                ));
-            }
-        }
-
-        // Non-implicators: VB6 includes ALL candidates (not just derivable ones)
-        // that are not implicators, using raw names without slashes/brackets.
-        let implicator_set: Vec<(usize, usize)> = self
-            .torder
-            .iter()
-            .map(|e| (e.implicator_form, e.implicator_candidate))
-            .collect();
-
-        let non_implicators: Vec<(usize, usize)> = (0..nf)
-            .flat_map(|fi| {
-                let imp_set_ref = &implicator_set;
-                tableau.forms[fi]
-                    .candidates
-                    .iter()
-                    .enumerate()
-                    .filter(move |(ci, _)| !imp_set_ref.contains(&(fi, *ci)))
-                    .map(move |(ci, _)| (fi, ci))
-                    .collect::<Vec<_>>()
-            })
-            .collect();
-
-        if !non_implicators.is_empty() {
-            out.push_str("\nNothing is implicated by these input-output pairs:\n\n");
-            // VB6 table: col "Input" and "Candidate", raw names without slashes/brackets
-            let col1_w = non_implicators
-                .iter()
-                .map(|(fi, _)| tableau.forms[*fi].input.len())
-                .max()
-                .unwrap_or(0)
-                .max("Input".len());
-            let col2_w = non_implicators
-                .iter()
-                .map(|(fi, ci)| tableau.forms[*fi].candidates[*ci].form.len())
-                .max()
-                .unwrap_or(0)
-                .max("Candidate".len());
-            out.push_str(&format!(
-                "{:<cw$}  {:<ow$}\n",
-                "Input",
-                "Candidate",
-                cw = col1_w,
-                ow = col2_w,
-            ));
-            // VB6 prints non-implicators sorted per form: derivable (yes) first,
-            // then non-derivable (no), each group in original file order.
-            let print_ni_row = |out: &mut String, form_idx: usize, cand_idx: usize| {
-                let form = &tableau.forms[form_idx];
-                out.push_str(&format!(
-                    "{:<cw$}  {:<ow$}\n",
-                    form.input,
-                    form.candidates[cand_idx].form,
-                    cw = col1_w,
-                    ow = col2_w,
-                ));
-            };
-            // Two passes per form (derivable first, then non-derivable)
-            for fi in 0..nf {
-                for &(f, ci) in &non_implicators {
-                    if f == fi && self.candidate_derivable[fi][ci] {
-                        print_ni_row(&mut out, fi, ci);
-                    }
-                }
-                for &(f, ci) in &non_implicators {
-                    if f == fi && !self.candidate_derivable[fi][ci] {
-                        print_ni_row(&mut out, fi, ci);
-                    }
-                }
-            }
-            // VB6 adds 2 blank lines after the non-implicators table
-            out.push_str("\n\n");
-        }
-
         out
     }
 
-    /// Append the complete listing section: for each pattern, run RCD and show the grammar.
-    ///
-    /// `section_num` is the 1-based section number for the heading (e.g. 5 or 6 depending
-    /// on whether an a priori section was included).
-    pub fn format_full_listing(
+    /// Everything before the complete listing (VB6 `Main` header through `TOrder`).
+    fn format_output(
+        &self,
+        tableau: &Tableau,
+        filename: &str,
+        apriori: &[Vec<bool>],
+        include_full_listing: bool,
+        sections: &mut SectionCounter,
+    ) -> String {
+        let mut out = String::new();
+
+        // PrintOutputFileHeaderForFactorialTypology
+        out.push_str("Results of Factorial Typology Search\n\n");
+        let now = chrono::Local::now();
+        out.push_str(&para(
+            &now.format("%-m-%-d-%Y, %-I:%M %p").to_string().to_lowercase(),
+        ));
+        out.push_str(&para(crate::VERSION_STRING));
+        out.push_str(&para(&format!("Source file:  {}", filename)));
+
+        out.push_str(&sections.next_header("Constraints"));
+        out.push_str(&constraints_table(tableau));
+
+        if apriori.is_empty() {
+            out.push_str(&para("All rankings were considered."));
+        } else {
+            out.push_str(&sections.next_header("A Priori Rankings"));
+            out.push_str(&para(
+                "In the following table, \"yes\" means that the constraint of the indicated row PARAwas marked a priori to dominate the constraint in the given column.",
+            ));
+            out.push_str(&apriori_table(tableau));
+        }
+        out.push('\n');
+        if include_full_listing {
+            out.push_str(&para(
+                "Summary results appear at end of file.  PARAImmediately below are reports on individual patterns generated.",
+            ));
+        }
+
+        out.push_str(&duplicate_violations_section(tableau, sections));
+        out.push_str(&self.summary_section(tableau, sections));
+        out.push_str(&self.winners_section(tableau, sections));
+        out.push_str(&self.torder_section(tableau, filename, sections));
+        out
+    }
+
+    /// `PrintOutSummaryInformationForFactorialTypology`, up to the winners list.
+    fn summary_section(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+        let nc = tableau.constraints.len();
+        let np = self.patterns.len();
+        let show_finger = !crate::winners::deduce_winners(tableau).more_than_one_winner;
+
+        let mut out = String::from("\n");
+        out.push_str(&sections.next_header("Summary Information"));
+        let grammars = match factorial(nc) {
+            Some(n) => format!("is {}", str_single(n).trim()),
+            None => "is too large to compute".to_string(),
+        };
+        out.push_str(&para(&format!(
+            "With {} constraints, the number of logically possible grammars {}.",
+            nc, grammars
+        )));
+        out.push_str(&para(&format!("There were {} different output patterns.", np)));
+        if show_finger {
+            out.push_str(&format!(
+                "Forms marked as winners in the input file are marked with {}.\n",
+                POINTING_FINGER
+            ));
+        }
+        out.push('\n');
+
+        // VB6 quirk: the first column is widened only when an input is longer
+        // than the (already padded) running width.
+        let first_width = tableau.forms.iter().fold(0, |w, f| {
+            if len(&f.input) > w { len(&f.input) + SUMMARY_INPUT_COLUMN_PADDING } else { w }
+        });
+
+        for (block_idx, block) in self.patterns.chunks(PATTERNS_PER_BLOCK).enumerate() {
+            let first_pattern = block_idx * PATTERNS_PER_BLOCK;
+            let widths: Vec<usize> = (0..block.len())
+                .map(|k| {
+                    let label = len(&(first_pattern + k + 1).to_string()) + OUTPUT_LABEL_WIDTH;
+                    tableau
+                        .forms
+                        .iter()
+                        .enumerate()
+                        .map(|(fi, f)| {
+                            let name = len(&f.candidates[block[k][fi]].form);
+                            if fi > 0 { name.max(label) } else { name }
+                        })
+                        .max()
+                        .unwrap_or(0)
+                })
+                .collect();
+
+            out.push_str(&spaces(first_width));
+            for (k, width) in widths.iter().enumerate() {
+                let number = (first_pattern + k + 1).to_string();
+                out.push_str(&format!("  Output #{}", number));
+                if k + 1 < block.len() {
+                    out.push_str(&spaces((width + 1).saturating_sub(OUTPUT_LABEL_WIDTH + len(&number))));
+                }
+            }
+            out.push('\n');
+
+            for (fi, form) in tableau.forms.iter().enumerate() {
+                out.push_str(&format!("/{}/", form.input));
+                out.push_str(&spaces((first_width + 1).saturating_sub(len(&form.input) + 2)));
+                for (k, pattern) in block.iter().enumerate() {
+                    let cand_idx = pattern[fi];
+                    let name = &form.candidates[cand_idx].form;
+                    let finger = if show_finger && self.compacted_index(fi, cand_idx) == 1 {
+                        POINTING_FINGER
+                    } else {
+                        " "
+                    };
+                    out.push_str(&format!("{}{} ", finger, name));
+                    if k + 1 < block.len() {
+                        out.push_str(&spaces((widths[k] + 1).saturating_sub(len(name))));
+                    }
+                }
+                out.push('\n');
+            }
+            out.push('\n');
+        }
+        out
+    }
+
+    /// "List of Winners": every candidate, derivable ones first.
+    fn winners_section(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+        let mut out = sections.next_header("List of Winners");
+        out.push_str(&para(
+            "The following specifies for each candidate whether there is at least one ranking that derives it:",
+        ));
+        for (fi, form) in tableau.forms.iter().enumerate() {
+            out.push_str(&format!("/{}/:  \n", form.input));
+            for ci in self.restored_candidate_order(fi) {
+                let name = &form.candidates[ci].form;
+                let status = if self.candidate_derivable[fi][ci] { "yes" } else { "no" };
+                out.push_str(&format!(
+                    "   [{}]:  {}{}\n",
+                    name,
+                    spaces(WINNER_NAME_PAD.saturating_sub(len(name))),
+                    status
+                ));
+            }
+        }
+        out
+    }
+
+    /// `TOrder`: single winners, implications, non-implicators, tabbed-file note.
+    fn torder_section(&self, tableau: &Tableau, filename: &str, sections: &mut SectionCounter) -> String {
+        let nf = tableau.forms.len();
+        let mut out = sections.next_header("T-orders");
+        out.push_str(&para("The t-order is the set of implications in a factorical typology."));
+
+        let derivable_count = |fi: usize| self.candidate_derivable[fi].iter().filter(|&&d| d).count();
+        let single_winners: Vec<usize> = (0..nf).filter(|&fi| derivable_count(fi) == 1).collect();
+        if !single_winners.is_empty() {
+            out.push_str(&para(
+                "For the following input-output pairs, no other candidate ever wins, so they are not reported separately in the t-order:",
+            ));
+            let mut rows = vec![vec!["Input".to_string(), "Output".to_string()]];
+            for &fi in &single_winners {
+                let form = &tableau.forms[fi];
+                let winner = &form.candidates[self.restored_candidate_order(fi)[0]].form;
+                out.push_str(&para(&format!("{} --> {}", form.input, winner)));
+                rows.push(vec![form.input.clone(), winner.clone()]);
+            }
+            out.push_str(&text_table(&rows));
+        }
+
+        let mut rows = vec![["If this input", "has this output", "then this input", "has this output"]
+            .map(String::from)
+            .to_vec()];
+        for entry in &self.torder {
+            let implicator = &tableau.forms[entry.implicator_form];
+            let implicated = &tableau.forms[entry.implicated_form];
+            rows.push(vec![
+                format!("/{}/", implicator.input),
+                format!("[{}]", implicator.candidates[entry.implicator_candidate].form),
+                format!("/{}/", implicated.input),
+                format!("[{}]", implicated.candidates[entry.implicated_candidate].form),
+            ]);
+        }
+        out.push_str(&text_table(&rows));
+
+        let is_implicator = |fi: usize, ci: usize| {
+            self.torder.iter().any(|e| e.implicator_form == fi && e.implicator_candidate == ci)
+        };
+        let mut rows = vec![vec!["Input".to_string(), "Candidate".to_string()]];
+        for (fi, form) in tableau.forms.iter().enumerate() {
+            for ci in self.restored_candidate_order(fi) {
+                if !is_implicator(fi, ci) {
+                    rows.push(vec![form.input.clone(), form.candidates[ci].form.clone()]);
+                }
+            }
+        }
+        if rows.len() > 1 {
+            out.push_str(&para("Nothing is implicated by these input-output pairs:"));
+            out.push_str(&text_table(&rows));
+        }
+
+        // VB6 prints gOutputFilePath + gFileName + "." (a machine-specific path).
+        let stem = filename.rsplit_once('.').map_or(filename, |(s, _)| s);
+        out.push_str(&para(&format!(
+            "For a tabbed listing of the t-order found here, see the file PARAFilesFor{stem}\\{stem}."
+        )));
+        out
+    }
+
+    /// The complete listing: for each pattern, run RCD and show the grammar.
+    fn format_full_listing(
         &self,
         tableau: &Tableau,
         apriori: &[Vec<bool>],
-        section_num: usize,
+        sections: &mut SectionCounter,
     ) -> String {
-        let nc = tableau.constraints.len();
-        let np = self.patterns.len();
-
-        if np == 0 {
-            return String::new();
-        }
-
-        let mut out = String::new();
-
-        // VB6: PrintLevel1Header adds "\n" before + "N. text\n" + "\n" after
-        out.push_str(&format!(
-            "\n{}. Complete Listing of Output Patterns\n\n",
-            section_num
-        ));
-
-        // Width for aligning input column (VB6 uses raw input length, not "/input/" length)
-        let max_input_width = tableau.forms.iter().map(|f| f.input.len()).max().unwrap_or(0);
+        let mut out = sections.next_header("Complete Listing of Output Patterns");
+        let first_width = tableau.forms.iter().map(|f| len(&f.input)).max().unwrap_or(0);
 
         for (pat_idx, pattern) in self.patterns.iter().enumerate() {
             if pat_idx > 0 {
                 out.push_str("\n\n------------------------------------------------------------------------------\n");
             }
-
-            // VB6: PrintPara("OUTPUT SET #N:") adds blank line after
-            out.push_str(&format!("OUTPUT SET #{}:\n\n", pat_idx + 1));
-
-            // VB6: "These are the winning outputs.  PARA> specifies..." splits at PARA
-            // into two PrintPara calls: first prints the part before PARA + blank line,
-            // second prints "> specifies..." + blank line.
-            out.push_str(
-                "These are the winning outputs.  \n\
-                 > specifies outputs marked as winning candidates in the input file.\n\n",
-            );
+            out.push_str(&para(&format!("OUTPUT SET #{}:", pat_idx + 1)));
+            out.push_str(&para(&format!(
+                "These are the winning outputs.  PARA{} specifies outputs marked as winning candidates in the input file.",
+                POINTING_FINGER
+            )));
 
             for (fi, &ci) in pattern.iter().enumerate() {
                 let form = &tableau.forms[fi];
-                let cand = &form.candidates[ci];
-                let input_padded = format!("/{}/", form.input);
-                // VB6: ">" is always printed unconditionally (line 1198 of FactorialTypology.bas)
-                // VB6: (actual) when candidate index == last candidate (Valhalla == mNumberOfRivals).
-                // This only triggers when VB6's InstallTheWinnersAsMereCandidates ran properly,
-                // which requires the first-listed candidate (mWinner) to have frequency > 0.
-                // When the first-listed candidate has freq=0, the install doesn't mark a winner
-                // and the condition is never met.
-                let is_actual = ci == form.candidates.len() - 1
-                    && form.candidates[0].frequency > 0.0;
-                let actual_label = if is_actual { " (actual)" } else { "" };
-                // VB6: candidate + " " + optional(" (actual)") — note trailing space always present
+                // VB6: "(actual)" when the compacted index equals the number of candidates.
+                let actual = if self.compacted_index(fi, ci) == form.candidates.len() { " (actual)" } else { "" };
                 out.push_str(&format!(
-                    "   {:<width$} -->  >{} {}\n",
-                    input_padded,
-                    cand.form,
-                    actual_label,
-                    width = max_input_width + 4,
+                    "   /{}/{} -->  {}{} {}\n",
+                    form.input,
+                    spaces((first_width + 2).saturating_sub(len(&form.input))),
+                    POINTING_FINGER,
+                    form.candidates[ci].form,
+                    actual
                 ));
             }
-
             out.push('\n');
 
-            // Run RCD with this pattern's candidates as winners
             let rcd = tableau.run_rcd_with_winner_indices(pattern, apriori);
-
-            out.push_str("Grammar:\n\n");
+            out.push_str(&para("Grammar:"));
             for stratum in 1..=rcd.num_strata() {
                 out.push_str(&format!("   Stratum #{}\n", stratum));
-                for c_idx in 0..nc {
+                for (c_idx, c) in tableau.constraints.iter().enumerate() {
                     if rcd.get_stratum(c_idx) == Some(stratum) {
-                        let c = &tableau.constraints[c_idx];
                         out.push_str(&format!(
-                            "      {:<42}[= {}]\n",
+                            "      {:<w$}[= {}]\n",
                             c.full_name(),
-                            c.abbrev()
+                            c.abbrev(),
+                            w = GRAMMAR_NAME_WIDTH
                         ));
                     }
                 }
             }
         }
-
         out
     }
 
@@ -645,3 +389,52 @@ impl FactorialTypologyResult {
         out
     }
 }
+
+/// The "Constraints" table (header row plus one row per constraint).
+fn constraints_table(tableau: &Tableau) -> String {
+    let mut rows = vec![["", "Full Name", "Abbr."].map(String::from).to_vec()];
+    for (idx, c) in tableau.constraints.iter().enumerate() {
+        rows.push(vec![format!("{}.", idx + 1), c.full_name(), c.abbrev()]);
+    }
+    text_table(&rows)
+}
+
+/// The a priori table. VB6 bug reproduced: every data cell is blank.
+fn apriori_table(tableau: &Tableau) -> String {
+    let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
+    let mut rows = vec![std::iter::once(String::new()).chain(abbrevs.iter().cloned()).collect::<Vec<_>>()];
+    for abbrev in &abbrevs {
+        let mut row = vec![abbrev.clone()];
+        row.resize(abbrevs.len() + 1, String::new());
+        rows.push(row);
+    }
+    text_table(&rows)
+}
+
+/// `HuntForDuplicateViolations`. VB6 asks the user (merge / ignore / exit);
+/// this port always takes the "ignore" answer and says so, as VB6 does.
+fn duplicate_violations_section(tableau: &Tableau, sections: &mut SectionCounter) -> String {
+    let duplicates = find_duplicate_violations(tableau);
+    let mut out = String::new();
+    for (n, dup) in duplicates.iter().enumerate() {
+        let form = &tableau.forms[dup.form];
+        let lead = if n == 0 {
+            out.push_str(&sections.next_header("Candidates with duplicate violations"));
+            "There's a problem with the input file. F"
+        } else {
+            "Moreover, f"
+        };
+        out.push_str(&para(&format!(
+            "{lead}or input #{}, /{}/, this candidate: PARA   [{}] PARAviolates the same constraints, the same number of times, as this candidate:PARA   [{}]",
+            dup.form + 1,
+            form.input,
+            form.candidates[dup.second].form,
+            form.candidates[dup.first].form,
+        )));
+    }
+    if !duplicates.is_empty() {
+        out.push_str(&para("User elected to ignore this."));
+    }
+    out
+}
+
