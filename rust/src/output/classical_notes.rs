@@ -254,3 +254,8 @@ pub fn diagnostic_tableaux_intro_text() -> String {
 pub fn diagnostic_tableaux_intro_html() -> String {
     para_html(DIAGNOSTIC_TABLEAUX_INTRO)
 }
+
+/// `PrepareMiniTableaux` (Fred.bas:604) when no winner-rival pair qualifies; `PARA` marks line
+/// breaks for `text_print::para`.
+pub(crate) const NO_MINI_TABLEAUX_MESSAGE: &str = "No such tableaux could be created.  You may wish to remedy this \
+     PARAby adding more candidates to your input file.";

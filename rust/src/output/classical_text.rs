@@ -3,9 +3,10 @@
 //! Mirrors the text output of VB6 `PrintTableaux.bas` and `PrintMiniTableaux.bas`
 //! (plus the diagnostic sections written by `RCD.bas`).
 
+use super::text_print::para;
 use super::{ClassicalReportOptions, BROKEN_BAR, FATAL_MARK, NO_FATAL_MARK};
-use crate::classical::{ConstraintNecessity, MiniTableau, RCDResult};
-use crate::tableau::Tableau;
+use crate::classical::{ConstraintNecessity, MinimalPairEvidence, MiniTableau, RCDResult};
+use crate::tableau::{Candidate, Tableau};
 use crate::winners;
 
 
@@ -108,12 +109,11 @@ impl RCDResult {
             }
 
             if let Some(ref fred) = self.fred_result {
-                section += 1;
-                output.push_str(&fred.format_section_fred(section));
+                output.push_str(&fred.format_section_fred(&mut section));
             }
 
-            if !self.mini_tableaux.is_empty() {
-                self.fmt_text_mini_tableaux(&mut output, &mut section, tableau);
+            if let Some(minis) = self.mini_tableaux_to_print() {
+                self.fmt_text_mini_tableaux(&mut output, &mut section, tableau, minis);
             }
         } else if diagnostics {
             // VB6 Main.frm:5370-5382: on failure only the optional diagnostics follow the Result.
@@ -298,11 +298,15 @@ impl RCDResult {
                     continue;
                 }
                 let constraint = &tableau.constraints[c_idx];
+                // Main.frm:6113-6116: the continuation line is indented by the longest
+                // abbreviation + 8 spaces.
                 let status = match necessity {
-                    ConstraintNecessity::Necessary => "Necessary",
-                    ConstraintNecessity::UnnecessaryButShownForFaithfulness =>
-                        "Not necessary (but included to show Faithfulness violations\n              of a winning candidate)",
-                    ConstraintNecessity::CompletelyUnnecessary => "Not necessary",
+                    ConstraintNecessity::Necessary => "Necessary".to_string(),
+                    ConstraintNecessity::UnnecessaryButShownForFaithfulness => format!(
+                        "Not necessary (but included to show Faithfulness violations\n{}of a winning candidate)",
+                        " ".repeat(max_abbrev_width + 8)
+                    ),
+                    ConstraintNecessity::CompletelyUnnecessary => "Not necessary".to_string(),
                 };
                 out.push_str(&format!(
                     "   {:<width$}  {}\n",
@@ -332,7 +336,13 @@ impl RCDResult {
     }
 
 
-    pub(crate) fn fmt_text_mini_tableaux(&self, out: &mut String, section: &mut usize, tableau: &Tableau) {
+    pub(crate) fn fmt_text_mini_tableaux(
+        &self,
+        out: &mut String,
+        section: &mut usize,
+        tableau: &Tableau,
+        minis: &[MiniTableau],
+    ) {
         *section += 1;
         out.push_str(&format!("{}. Mini-Tableaux\n\n", section));
         out.push_str("The following small tableaux may be useful in presenting ranking arguments. \n");
@@ -340,8 +350,11 @@ impl RCDResult {
         out.push_str("winner-preferring constraint and at least one loser-preferring constraint.  \n");
         out.push_str("Constraints not violated by either candidate are omitted.\n\n");
 
-        for mini in &self.mini_tableaux {
+        for mini in minis {
             self.format_mini_tableau(tableau, mini, out);
+        }
+        if minis.is_empty() {
+            out.push_str(&para(super::classical_notes::NO_MINI_TABLEAUX_MESSAGE));
         }
     }
 
@@ -437,72 +450,54 @@ impl RCDResult {
 
     // ── Diagnostics when ranking fails ───────────────────────────────────────
 
-    /// Search for contradictory minimal pairs and format as text.
-    /// Returns true if contradictions were found (matching VB6 `LookForMinimalPairs`).
-    #[allow(clippy::needless_range_loop)] // bidirectional indexing: evidence[outer][inner] AND evidence[inner][outer]
+    /// Search for contradictory minimal pairs and format as text (VB6 `LookForMinimalPairs`,
+    /// `Main.frm:6481`). Returns true if contradictions were found.
     pub(crate) fn fmt_text_contradictions(
         &self,
         out: &mut String,
         section: &mut usize,
         tableau: &Tableau,
     ) -> bool {
-        let evidence = Self::find_minimal_pair_evidence(tableau);
-        let nc = tableau.constraints.len();
-        let mut found = false;
+        let pairs = Self::find_minimal_pair_evidence(tableau);
+        let contradictions = pairs.contradictions();
+        if contradictions.is_empty() {
+            return false;
+        }
+        *section += 1;
+        out.push_str(&format!("\n\n{}. Contradiction Located\n\n", section));
+        out.push_str(&para("The problem can be localized in the form of one or more minimal pairs that cannot be consistently ranked."));
 
-        for outer in 0..nc.saturating_sub(1) {
-            for inner in (outer + 1)..nc {
-                if evidence[outer][inner].is_empty() || evidence[inner][outer].is_empty() {
-                    continue;
-                }
-                // First contradiction: print header
-                if !found {
-                    *section += 1;
-                    out.push_str(&format!("\n\n{}. Contradiction Located\n\n", section));
-                    out.push_str("The problem can be localized in the form of one or more minimal pairs that cannot be consistently ranked.\n\n");
-                }
-                found = true;
-
-                out.push_str("The following is a contradiction:\n\n");
-
-                // outer >> inner
-                let c_outer = &tableau.constraints[outer];
-                let c_inner = &tableau.constraints[inner];
-                out.push_str(&format!(
-                    "The ranking {} >> {} is needed, because ",
-                    c_outer.full_name(), c_inner.full_name()
-                ));
-                for ev in &evidence[outer][inner] {
-                    Self::fmt_text_derivation(out, tableau, ev.form_idx, ev.rival_idx);
-                }
-
-                // inner >> outer
+        for (outer, inner) in contradictions {
+            out.push_str(&para("The following is a contradiction:"));
+            for (higher, lower, first_direction) in [(outer, inner, true), (inner, outer, false)] {
                 out.push_str(&format!(
                     "\nThe ranking {} >> {} is needed, because ",
-                    c_inner.full_name(), c_outer.full_name()
+                    tableau.constraints[higher].full_name(),
+                    tableau.constraints[lower].full_name()
                 ));
-                for ev in &evidence[inner][outer] {
-                    Self::fmt_text_derivation(out, tableau, ev.form_idx, ev.rival_idx);
+                for argument in pairs.arguments(higher, lower, first_direction) {
+                    if argument.show_derivation {
+                        Self::fmt_text_derivation(out, tableau, argument.evidence);
+                    }
+                    out.push_str(&contradiction_mini_tableau_text(tableau, argument.evidence, higher, lower));
                 }
-                out.push('\n');
             }
         }
-        found
+        true
     }
 
 
-    /// Format a derivation line for text output:
-    /// `/input/ --> [winner], not *[loser]`
-    pub(crate) fn fmt_text_derivation(out: &mut String, tableau: &Tableau, form_idx: usize, rival_idx: usize) {
-        let form = &tableau.forms[form_idx];
-        let winner = form.candidates.get(form.winner_index());
-        let rival = &form.candidates[rival_idx];
-        if let Some(winner) = winner {
-            out.push_str(&format!(
-                "/{}/  -->  [{}], not *[{}]\n",
-                form.input, winner.form, rival.form
-            ));
-        }
+    /// Format a derivation line for text output (`PrintContradictoryDerivation`):
+    /// `/input/  -->  [winner], not *[loser]`. An unfilled evidence slot reads form 0: all empty.
+    pub(crate) fn fmt_text_derivation(out: &mut String, tableau: &Tableau, evidence: Option<MinimalPairEvidence>) {
+        let (input, winner, rival) = match evidence {
+            Some(MinimalPairEvidence { form_idx, rival_idx }) => {
+                let form = &tableau.forms[form_idx];
+                (form.input.as_str(), form.candidates[form.winner_index()].form.as_str(), form.candidates[rival_idx].form.as_str())
+            }
+            None => ("", "", ""),
+        };
+        out.push_str(&format!("/{input}/  -->  [{winner}], not *[{rival}]\n"));
     }
 
 
@@ -539,4 +534,81 @@ impl RCDResult {
         }
     }
 
+}
+
+/// Text of one cell of `PrintMiniTableaux.Main` (`MiniPrintTheWinnersViolations` /
+/// `MiniPrintTheRivalViolations`): the count centered under the abbreviation. Quirks kept: a
+/// zero fills `Len(Abbrev)` spaces even for a one-letter abbreviation (whose header cell is two
+/// wide), and a fatal violation is marked `!`.
+fn mini_cell_text(abbrev_len: usize, violations: i32, fatal: bool) -> String {
+    if violations == 0 {
+        return " ".repeat(abbrev_len);
+    }
+    let available = abbrev_len.max(2);
+    let digits = violations.to_string();
+    let leading = (available / 2).saturating_sub(digits.len());
+    let trailing = available - available / 2;
+    if fatal {
+        format!("{}{digits}!{}", " ".repeat(leading), " ".repeat(trailing - 1))
+    } else {
+        format!("{}{digits}{}", " ".repeat(leading), " ".repeat(trailing))
+    }
+}
+
+/// The 2 x 2 tableau VB6 prints after each minimal pair of a contradiction
+/// (`PrintMiniTableaux.Main`, text file): `higher` in stratum 1, `lower` in stratum 2.
+/// `None` is the unfilled evidence slot (form 0: no columns, empty candidates).
+fn contradiction_mini_tableau_text(
+    tableau: &Tableau,
+    evidence: Option<MinimalPairEvidence>,
+    higher: usize,
+    lower: usize,
+) -> String {
+    let (winner, rival, columns) = match evidence {
+        Some(MinimalPairEvidence { form_idx, rival_idx }) => {
+            let form = &tableau.forms[form_idx];
+            (&form.candidates[form.winner_index()], Some(&form.candidates[rival_idx]), vec![higher, lower])
+        }
+        None => return empty_mini_tableau_text(),
+    };
+    let rival = rival.expect("rival of a stored minimal pair");
+    let first_column_width = winner.form.chars().count().max(rival.form.chars().count());
+    // Constraints are separated by a solid line: the two sit in different strata.
+    let separator = |position: usize| if position + 1 < columns.len() { "|" } else { "" };
+
+    let mut out = String::from("\n");
+    out.push_str(&" ".repeat(first_column_width + 2));
+    for (position, &c) in columns.iter().enumerate() {
+        let abbrev = tableau.constraints[c].abbrev();
+        out.push_str(&abbrev);
+        if abbrev.chars().count() == 1 {
+            out.push(' ');
+        }
+        out.push_str(separator(position));
+    }
+    out.push('\n');
+
+    let candidate_line = |marker: &str, candidate: &Candidate, is_rival: bool| {
+        let name_width = candidate.form.chars().count();
+        let mut line = format!("{marker}{}{}", candidate.form, " ".repeat(first_column_width - name_width + 1));
+        let mut fatal_found = false;
+        for (position, &c) in columns.iter().enumerate() {
+            let abbrev_len = tableau.constraints[c].abbrev().chars().count();
+            let count = candidate.violations[c];
+            let fatal = is_rival && !fatal_found && count != 0 && count > winner.violations[c];
+            fatal_found |= fatal;
+            line.push_str(&mini_cell_text(abbrev_len, count, fatal));
+            line.push_str(separator(position));
+        }
+        line.push('\n');
+        line
+    };
+    out.push_str(&candidate_line(">", winner, false));
+    out.push_str(&candidate_line("*", rival, true));
+    out
+}
+
+/// `PrintMiniTableaux.Main` for form 0: nothing but the markers and two spaces.
+fn empty_mini_tableau_text() -> String {
+    "\n  \n> \n* \n".to_string()
 }
