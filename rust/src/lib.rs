@@ -317,6 +317,7 @@ mod fred;
 mod apriori;
 mod maxent;
 mod rng;
+mod likelihood;
 mod nhg;
 mod gla;
 mod factorial_typology;

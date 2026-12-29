@@ -2,7 +2,7 @@
 status: open
 type: bug
 priority: medium
-depends_on: [gla-statistics-fidelity, vb6-exchange-sort]
+depends_on: [vb6-exchange-sort]
 ---
 
 # GLA: port the output file layout literally

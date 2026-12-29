@@ -2,7 +2,7 @@
 status: open
 type: bug
 priority: high
-depends_on: [gla-statistics-fidelity, gla-output-literal]
+depends_on: [gla-output-literal]
 ---
 
 # Stochastic OT: accuracy discrepancy with VB6
@@ -21,7 +21,16 @@ Likely causes, most likely first:
 4. **Active constraints** are defined differently.
 5. **Output layout** was redesigned rather than ported. This is the "distinct, subset output display".
 
-Fixes are filed in [gla-statistics-fidelity](gla-statistics-fidelity.md), [gla-learning-fidelity](gla-learning-fidelity.md) and [gla-output-literal](gla-output-literal.md).
+Fixes: [gla-statistics-fidelity](done/gla-statistics-fidelity.md) (done), [gla-learning-fidelity](gla-learning-fidelity.md) and [gla-output-literal](gla-output-literal.md).
+
+**Fixed in gla-statistics-fidelity (Dec 2026):**
+
+- Log likelihood now uses VB6's 0.001 rule via the shared `likelihood.rs` (also used by NHG), and prints VB6's "Caution:  there were attested values assigned zero probability..." line after the log likelihood.
+- Evaluation noise is a fixed SD of 2 for learning and testing; the schedule's noise columns are parsed but unused.
+- Average error denominator is candidates + forms (`mTotalNumberOfRivals`).
+- Active constraints are accumulated during the noisy testing evaluations (VB6 `mActive`); with no testing (MaxEnt or 0 test trials) none are active, as in VB6.
+- Matchup "Input Number (exact)" is the number of learning tokens actually sampled (`mActualFrequencyShare`); the 5th SOT column (share per input, 4 places) was added.
+- Still open: whether Bruce's VB6 output showed the "Caution" line.
 
 ## Acceptance Criteria
 

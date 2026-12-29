@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: bug
 priority: high
 depends_on: []
@@ -17,5 +17,5 @@ depends_on: []
 
 ## Acceptance Criteria
 
-- [ ] Each item matches VB6
-- [ ] Update [stochastic-ot-accuracy](stochastic-ot-accuracy.md) with findings; check whether BPH's VB6 output shows the "Caution" line
+- [x] Each item matches VB6
+- [x] Update [stochastic-ot-accuracy](../stochastic-ot-accuracy.md) with findings; check whether BPH's VB6 output shows the "Caution" line

@@ -18,58 +18,81 @@ use crate::exemplars::{ExemplarSelector, Precision};
 use crate::rng::{Rng, GaussianMode};
 use crate::schedule::LearningSchedule;
 use crate::vb6::num::format_single;
+use crate::likelihood::{calculate_log_likelihood, ZERO_PROBABILITY_CAUTION};
 use crate::tableau::Tableau;
 
 // ─── OT Evaluation (Stochastic OT) ──────────────────────────────────────────
 //
 // Reproduces VB6 DetermineSelectionPointsAndSort + GenerateAFormStochasticOT.
-//
-// Gaussian noise is added to each ranking value, with separate sigma for
-// Markedness (noise_mark) and Faithfulness (noise_faith) constraints.
 
-fn ot_evaluate(
-    candidates: &[crate::tableau::Candidate],
-    ranking_values: &[f64],
-    is_faith: &[bool],
-    noise_mark: f64,
-    noise_faith: f64,
-    rng: &mut Rng,
-) -> usize {
-    let nc = ranking_values.len();
-    let n_cands = candidates.len();
+/// Standard deviation of VB6 `Gaussian()` (boersma.frm:2919-2955): it returns
+/// 2 x N(0,1), so evaluation noise is always 2, for every constraint and stage.
+/// The schedule's noise columns are shown in progress only, never used.
+const VB6_EVALUATION_NOISE_SD: f64 = 2.0;
 
-    // Add Gaussian noise to each ranking value (σ = noise_mark or noise_faith)
+/// Draw a noisy ranking (VB6 `LocalRankingValue = RankingValue + Gaussian`) and
+/// return the constraint indices sorted from highest to lowest noisy value.
+fn noisy_constraint_order(ranking_values: &[f64], rng: &mut Rng) -> Vec<usize> {
     let noisy_rv: Vec<f64> = ranking_values
         .iter()
-        .zip(is_faith.iter())
-        .map(|(&rv, &faith)| {
-            let sigma = if faith { noise_faith } else { noise_mark };
-            rv + sigma * rng.gaussian()
-        })
+        .map(|&rv| rv + VB6_EVALUATION_NOISE_SD * rng.gaussian())
         .collect();
-
-    // Sort constraint indices descending by noisy ranking value (highest = most important)
-    let mut sorted: Vec<usize> = (0..nc).collect();
+    let mut sorted: Vec<usize> = (0..ranking_values.len()).collect();
     sorted.sort_by(|&a, &b| noisy_rv[b].partial_cmp(&noisy_rv[a]).unwrap_or(std::cmp::Ordering::Equal));
+    sorted
+}
 
-    // King-of-the-hill OT evaluation: start with candidate 0
+/// King-of-the-hill OT evaluation under a constraint order (highest first).
+fn evaluate_with_order(candidates: &[crate::tableau::Candidate], order: &[usize]) -> usize {
     let mut best = 0;
-    for ci in 1..n_cands {
-        for &c in &sorted {
+    for ci in 1..candidates.len() {
+        for &c in order {
             let best_v = candidates[best].violations[c];
             let ci_v = candidates[ci].violations[c];
             if best_v > ci_v {
-                // current champion violates more → ci wins
                 best = ci;
                 break;
             } else if best_v < ci_v {
-                // ci violates more → ci loses
                 break;
             }
-            // equal: go to next constraint
         }
     }
     best
+}
+
+/// One noisy stochastic-OT evaluation (VB6 FormAGrammarAgain + GenerateAFormForTest).
+fn ot_evaluate(
+    candidates: &[crate::tableau::Candidate],
+    ranking_values: &[f64],
+    rng: &mut Rng,
+) -> usize {
+    let order = noisy_constraint_order(ranking_values, rng);
+    evaluate_with_order(candidates, &order)
+}
+
+/// VB6 boersma.frm:3445-3462. For each rival of the winner, the first
+/// constraint (in `order`) that distinguishes them is marked active.
+fn mark_active_constraints(
+    candidates: &[crate::tableau::Candidate],
+    winner: usize,
+    order: &[usize],
+    active: &mut [bool],
+) {
+    for rival in 0..candidates.len() {
+        if rival == winner {
+            continue;
+        }
+        for &c in order {
+            match candidates[winner].violations[c].cmp(&candidates[rival].violations[c]) {
+                std::cmp::Ordering::Less => {
+                    active[c] = true;
+                    break;
+                }
+                std::cmp::Ordering::Greater => break,
+                std::cmp::Ordering::Equal => {}
+            }
+        }
+    }
 }
 
 // ─── MaxEnt Sampling ─────────────────────────────────────────────────────────
@@ -202,74 +225,6 @@ fn adjust_apriori_down(rv: &mut [f64], apriori: &[Vec<bool>], gap: f64) {
     }
 }
 
-// ─── Active Constraint Detection ─────────────────────────────────────────────
-//
-// Reproduces VB6 boersma.frm:GLATestGrammar (active constraint tracking) and
-// PrintActiveConstraints.
-//
-// A constraint is "active" if it causes the winning candidate to defeat a rival
-// in at least one input form, using deterministic (no-noise) evaluation over the
-// final ranking values.
-
-fn compute_active_constraints(tableau: &Tableau, ranking_values: &[f64]) -> Vec<bool> {
-    let nc = ranking_values.len();
-    let mut active = vec![false; nc];
-
-    // Sort constraint indices by descending ranking value (same order VB6 uses via SlotFiller)
-    let mut sorted: Vec<usize> = (0..nc).collect();
-    sorted.sort_by(|&a, &b| {
-        ranking_values[b]
-            .partial_cmp(&ranking_values[a])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-
-    for form in &tableau.forms {
-        let n_cands = form.candidates.len();
-        if n_cands < 2 {
-            continue;
-        }
-
-        // Find winner by king-of-hill evaluation (deterministic, no noise)
-        let mut winner = 0;
-        for ci in 1..n_cands {
-            for &c in &sorted {
-                match form.candidates[winner].violations[c]
-                    .cmp(&form.candidates[ci].violations[c])
-                {
-                    std::cmp::Ordering::Greater => {
-                        winner = ci;
-                        break;
-                    }
-                    std::cmp::Ordering::Less => break,
-                    std::cmp::Ordering::Equal => {}
-                }
-            }
-        }
-
-        // A constraint is active if it kills any rival: winner violates it less
-        // than the rival, and it is the first distinguishing constraint in sorted order.
-        for rival in 0..n_cands {
-            if rival == winner {
-                continue;
-            }
-            for &c in &sorted {
-                match form.candidates[winner].violations[c]
-                    .cmp(&form.candidates[rival].violations[c])
-                {
-                    std::cmp::Ordering::Less => {
-                        active[c] = true;
-                        break;
-                    }
-                    std::cmp::Ordering::Greater => break,
-                    std::cmp::Ordering::Equal => {}
-                }
-            }
-        }
-    }
-
-    active
-}
-
 // ─── GLA Result ──────────────────────────────────────────────────────────────
 
 /// Result of running the Gradual Learning Algorithm (GLA)
@@ -297,8 +252,12 @@ pub struct GlaResult {
     negative_weights_ok: bool,
     /// Sum of squared error between input and generated proportions
     error_term: f64,
-    /// Total number of candidates across all forms
+    /// VB6 mTotalNumberOfRivals: sum over forms of (candidates + 1)
     total_rivals: usize,
+    /// Whether an attested candidate was predicted at probability 0 (replaced by .001)
+    zero_probability_warning: bool,
+    /// Learning tokens actually sampled per candidate (VB6 mActualFrequencyShare)
+    actual_frequency_share: Vec<Vec<usize>>,
     /// Learning time in seconds
     learning_time_secs: f64,
     /// A priori ranking table used during learning (empty if none).
@@ -331,6 +290,8 @@ impl GlaResult {
             negative_weights_ok: false,
             error_term: 0.0,
             total_rivals: 0,
+            zero_probability_warning: false,
+            actual_frequency_share: Vec::new(),
             learning_time_secs: 0.0,
             apriori: Vec::new(),
             apriori_gap: 20.0,
@@ -449,6 +410,9 @@ impl GlaResult {
             "   Log likelihood of data: {:.6}\n",
             self.log_likelihood
         ));
+        if self.zero_probability_warning {
+            out.push_str(&format!("   {ZERO_PROBABILITY_CAUTION}\n"));
+        }
         out.push_str("\n\n");
 
         // Section 2: Matchup to Input Frequencies
@@ -493,20 +457,28 @@ impl GlaResult {
                     .and_then(|f| f.get(cand_idx))
                     .copied()
                     .unwrap_or(0.0);
+                let actual_share = self.actual_frequency_share.get(form_idx).and_then(|f| f.get(cand_idx)).copied().unwrap_or(0);
+                let actual_per_input: usize = self.actual_frequency_share.get(form_idx).map_or(0, |f| f.iter().sum());
                 let marker = if cand.frequency > 0.0 { ">" } else { " " };
 
                 if self.maxent_mode {
                     out.push_str(&format!(
                         "  {}{:<width$}  {:>10.4}  {:>10.4}  {:>8}\n",
-                        marker, cand.form, obs_prop, gen_prop, format_single(cand.frequency),
+                        marker, cand.form, obs_prop, gen_prop, actual_share,
                         width = max_cand_width
                     ));
                 } else {
                     // Generated number = proportion × test_trials
                     let gen_count = (gen_prop * self.test_trials as f64).round() as usize;
+                    // VB6 also prints actual share / actual per input (4 places) as a 5th column.
+                    let share_col = if actual_per_input > 0 {
+                        format!("  {:>10.4}", actual_share as f64 / actual_per_input as f64)
+                    } else {
+                        String::new()
+                    };
                     out.push_str(&format!(
-                        "  {}{:<width$}  {:>10.4}  {:>10.4}  {:>8}  {:>8}\n",
-                        marker, cand.form, obs_prop, gen_prop, format_single(cand.frequency), gen_count,
+                        "  {}{:<width$}  {:>10.4}  {:>10.4}  {:>8}  {:>8}{}\n",
+                        marker, cand.form, obs_prop, gen_prop, actual_share, gen_count, share_col,
                         width = max_cand_width
                     ));
                 }
@@ -1007,7 +979,8 @@ fn compute_error_term(tableau: &Tableau, test_probs: &[Vec<f64>]) -> (f64, usize
     let mut total_rivals: usize = 0;
     for (fi, form) in tableau.forms.iter().enumerate() {
         let total_freq: f64 = form.candidates.iter().map(|c| c.frequency).sum();
-        total_rivals += form.candidates.len();
+        // VB6 boersma.frm:3121 counts NumberOfRivals + 1 per form.
+        total_rivals += form.candidates.len() + 1;
         for (ci, cand) in form.candidates.iter().enumerate() {
             let obs_prop = if total_freq > 0.0 {
                 cand.frequency / total_freq
@@ -1019,22 +992,6 @@ fn compute_error_term(tableau: &Tableau, test_probs: &[Vec<f64>]) -> (f64, usize
         }
     }
     (error_term, total_rivals)
-}
-
-/// Compute log likelihood: Σ frequency × log(predicted_proportion).
-fn compute_log_likelihood(tableau: &Tableau, test_probs: &[Vec<f64>]) -> f64 {
-    let mut log_likelihood = 0.0f64;
-    for (fi, form) in tableau.forms.iter().enumerate() {
-        for (ci, cand) in form.candidates.iter().enumerate() {
-            if cand.frequency > 0.0 {
-                let pred = test_probs[fi][ci];
-                if pred > 0.0 {
-                    log_likelihood += cand.frequency * pred.ln();
-                }
-            }
-        }
-    }
-    log_likelihood
 }
 
 impl Tableau {
@@ -1156,8 +1113,10 @@ pub struct GlaRunner {
     // ── Testing state (StochasticOT) ────────────────────────────────────────
     test_counts: Vec<Vec<usize>>,
     test_trials_completed: usize,
-    test_noise_mark: f64,
-    test_noise_faith: f64,
+    /// Constraints decisive in any noisy test evaluation (VB6 mActive)
+    test_active: Vec<bool>,
+    /// Learning tokens sampled per candidate (VB6 mActualFrequencyShare)
+    actual_frequency_share: Vec<Vec<usize>>,
 
     // ── Final result (populated during Done phase) ──────────────────────────
     result: Option<GlaResult>,
@@ -1270,8 +1229,8 @@ impl GlaRunner {
             bufs,
             test_counts: tableau.forms.iter().map(|f| vec![0usize; f.candidates.len()]).collect(),
             test_trials_completed: 0,
-            test_noise_mark: 2.0,
-            test_noise_faith: 2.0,
+            test_active: vec![false; nc],
+            actual_frequency_share: tableau.forms.iter().map(|f| vec![0usize; f.candidates.len()]).collect(),
             selector,
             tableau,
             result: None,
@@ -1282,7 +1241,6 @@ impl GlaRunner {
     /// implementation of the GLA learning loop (the batch path calls it too).
     fn run_learning_chunk(&mut self, max_trials: usize) -> bool {
         if self.selector.is_empty() {
-            self.finish_learning();
             return self.maybe_start_testing();
         }
 
@@ -1292,7 +1250,6 @@ impl GlaRunner {
         while work_done < max_trials {
             // Check if current stage is exhausted
             if self.current_stage >= self.schedule.stages.len() {
-                self.finish_learning();
                 return self.maybe_start_testing();
             }
 
@@ -1313,6 +1270,7 @@ impl GlaRunner {
             work_done += 1;
 
             let (sel_form, sel_cand) = self.selector.select(&mut self.rng);
+            self.actual_frequency_share[sel_form][sel_cand] += 1;
 
             // Generate a form using the current grammar
             let generated = if self.maxent_mode {
@@ -1325,9 +1283,6 @@ impl GlaRunner {
                 ot_evaluate(
                     &self.tableau.forms[sel_form].candidates,
                     &self.ranking_values,
-                    &self.is_faith,
-                    stage.noise_mark,
-                    stage.noise_faith,
                     &mut self.rng,
                 )
             };
@@ -1364,14 +1319,6 @@ impl GlaRunner {
         false // not done yet
     }
 
-    fn finish_learning(&mut self) {
-        // Store noise values from last stage for testing
-        if let Some(last) = self.schedule.stages.last() {
-            self.test_noise_mark = last.noise_mark;
-            self.test_noise_faith = last.noise_faith;
-        }
-    }
-
     fn maybe_start_testing(&mut self) -> bool {
         if self.maxent_mode || self.test_trials == 0 {
             // MaxEnt: exact predictions, no stochastic testing needed
@@ -1387,14 +1334,9 @@ impl GlaRunner {
         let mut work_done = 0;
         while work_done < max_trials && self.test_trials_completed < self.test_trials {
             for (fi, form) in self.tableau.forms.iter().enumerate() {
-                let winner = ot_evaluate(
-                    &form.candidates,
-                    &self.ranking_values,
-                    &self.is_faith,
-                    self.test_noise_mark,
-                    self.test_noise_faith,
-                    &mut self.rng,
-                );
+                let order = noisy_constraint_order(&self.ranking_values, &mut self.rng);
+                let winner = evaluate_with_order(&form.candidates, &order);
+                mark_active_constraints(&form.candidates, winner, &order, &mut self.test_active);
                 self.test_counts[fi][winner] += 1;
             }
             self.test_trials_completed += 1;
@@ -1430,7 +1372,8 @@ impl GlaRunner {
         };
 
         let (error_term, total_rivals) = compute_error_term(&self.tableau, &test_probs);
-        let log_likelihood = compute_log_likelihood(&self.tableau, &test_probs);
+        let likelihood = calculate_log_likelihood(&self.tableau, &test_probs);
+        let log_likelihood = likelihood.value;
         crate::ot_log!("GLA ({}) DONE: log_likelihood = {:.6}",
             if self.maxent_mode { "MaxEnt" } else { "StochasticOT" }, log_likelihood);
 
@@ -1448,13 +1391,16 @@ impl GlaRunner {
             negative_weights_ok: self.negative_weights_ok,
             error_term,
             total_rivals,
+            zero_probability_warning: likelihood.includes_zero_probability,
+            actual_frequency_share: self.actual_frequency_share.clone(),
             learning_time_secs,
             apriori: self.apriori.clone(),
             apriori_gap: self.apriori_gap,
             history: self.bufs.history.take(),
             full_history: self.bufs.full_history.take(),
             candidate_prob_history: self.bufs.cand_prob.take(),
-            active_constraints: compute_active_constraints(&self.tableau, &self.ranking_values),
+            // VB6 never sets mActive for MaxEnt (no noisy testing).
+            active_constraints: self.test_active.clone(),
         });
     }
 }
@@ -2175,5 +2121,34 @@ mod tests {
         );
         let p_a = online.get_test_prob(0, 0);
         assert!((p_a - 0.7).abs() < 0.12, "online P(A) = {p_a}, expected near 0.7");
+    }
+
+    /// One form, winner "x" violates only C2, rival "y" violates only C1.
+    fn two_candidate_tableau() -> Tableau {
+        Tableau::parse("\t\t\tC1\tC2\n\t\t\tC1\tC2\na\tx\t1\t\t1\n\ty\t1\t1\t\n").unwrap()
+    }
+
+    #[test]
+    fn test_active_constraint_is_the_one_decisive_under_that_order() {
+        let tableau = two_candidate_tableau();
+        let candidates = &tableau.forms[0].candidates;
+        // C1 >> C2: x wins, C1 is decisive.
+        let mut active = vec![false; 2];
+        let winner = super::evaluate_with_order(candidates, &[0, 1]);
+        assert_eq!(winner, 0);
+        super::mark_active_constraints(candidates, winner, &[0, 1], &mut active);
+        assert_eq!(active, vec![true, false]);
+        // Another noisy evaluation with C2 >> C1: y wins, C2 decisive; marks accumulate.
+        let winner = super::evaluate_with_order(candidates, &[1, 0]);
+        assert_eq!(winner, 1);
+        super::mark_active_constraints(candidates, winner, &[1, 0], &mut active);
+        assert_eq!(active, vec![true, true]);
+    }
+
+    #[test]
+    fn test_error_denominator_counts_candidates_plus_forms() {
+        let tableau = two_candidate_tableau();
+        let (_, total_rivals) = super::compute_error_term(&tableau, &[vec![0.5, 0.5]]);
+        assert_eq!(total_rivals, 3); // 2 candidates + 1 form (VB6 boersma.frm:3121)
     }
 }

@@ -830,23 +830,8 @@ impl NhgRunner {
             }
         }).collect();
 
-        let mut log_likelihood = 0.0f64;
-        let mut zero_prediction_warning = false;
-        for (fi, form) in self.tableau.forms.iter().enumerate() {
-            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency).sum();
-            if total_freq <= 0.0 { continue; }
-            for (ci, cand) in form.candidates.iter().enumerate() {
-                if cand.frequency > 0.0 {
-                    let pred = test_probs[fi][ci];
-                    if pred > 0.0 {
-                        log_likelihood += cand.frequency * pred.ln();
-                    } else {
-                        log_likelihood += cand.frequency * 0.001_f64.ln();
-                        zero_prediction_warning = true;
-                    }
-                }
-            }
-        }
+        let crate::likelihood::LogLikelihood { value: log_likelihood, includes_zero_probability: zero_prediction_warning } =
+            crate::likelihood::calculate_log_likelihood(&self.tableau, &test_probs);
 
         self.phase = NhgPhase::Done;
         self.result = Some(NhgResult {
