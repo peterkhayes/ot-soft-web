@@ -3,9 +3,9 @@
 //! parsed values.
 
 use crate::error::OtError;
-use wasm_bindgen::prelude::*;
 use crate::learning::schedule::LearningSchedule;
 use crate::tableau::Tableau;
+use wasm_bindgen::prelude::*;
 
 /// Where NHG initial weights come from (VB6 `InitialRankingChoice`).
 #[wasm_bindgen]
@@ -63,7 +63,9 @@ pub struct NhgOptions {
 }
 
 impl Default for NhgOptions {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[wasm_bindgen]
@@ -182,7 +184,9 @@ pub struct GlaOptions {
 }
 
 impl Default for GlaOptions {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[wasm_bindgen]
@@ -270,7 +274,9 @@ pub struct MaxEntOptions {
 }
 
 impl Default for MaxEntOptions {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[wasm_bindgen]
@@ -278,12 +284,12 @@ impl MaxEntOptions {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Self {
         Self {
-            iterations: 5,  // VB6 default: txtPrecision = "5"
+            iterations: 5, // VB6 default: txtPrecision = "5"
             weight_min: 0.0,
             weight_max: 50.0,
             use_prior: false,
             sigma_squared: 1.0,
-            generate_history: true,  // VB6 Form_Load checks both history menu items
+            generate_history: true, // VB6 Form_Load checks both history menu items
             generate_output_prob_history: true,
             sort_by_weight: false,
             decimal_places: 3,
@@ -298,14 +304,18 @@ pub struct FtOptions {
 }
 
 impl Default for FtOptions {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[wasm_bindgen]
 impl FtOptions {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Self {
-        Self { include_full_listing: false }
+        Self {
+            include_full_listing: false,
+        }
     }
 }
 
@@ -321,7 +331,9 @@ pub struct FredOptions {
 }
 
 impl Default for FredOptions {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[wasm_bindgen]
@@ -356,7 +368,9 @@ pub enum AxisMode {
 pub(crate) fn build_nhg_schedule(opts: &NhgOptions) -> Result<LearningSchedule, OtError> {
     if opts.learning_schedule.trim().is_empty() {
         Ok(LearningSchedule::default_4stage(
-            opts.cycles, opts.initial_plasticity, opts.final_plasticity,
+            opts.cycles,
+            opts.initial_plasticity,
+            opts.final_plasticity,
         ))
     } else {
         LearningSchedule::parse_nhg(&opts.learning_schedule)
@@ -364,7 +378,10 @@ pub(crate) fn build_nhg_schedule(opts: &NhgOptions) -> Result<LearningSchedule, 
 }
 
 /// Parse an a priori rankings file. Returns an empty Vec if the text is blank.
-pub(crate) fn parse_apriori_text(tableau: &Tableau, apriori_text: &str) -> Result<Vec<Vec<bool>>, OtError> {
+pub(crate) fn parse_apriori_text(
+    tableau: &Tableau,
+    apriori_text: &str,
+) -> Result<Vec<Vec<bool>>, OtError> {
     if apriori_text.trim().is_empty() {
         return Ok(Vec::new());
     }
@@ -372,17 +389,21 @@ pub(crate) fn parse_apriori_text(tableau: &Tableau, apriori_text: &str) -> Resul
     crate::apriori::parse_apriori(apriori_text, &abbrevs)
 }
 
-pub(crate) fn parse_gla_apriori(tableau: &Tableau, opts: &GlaOptions) -> Result<Vec<Vec<bool>>, OtError> {
+pub(crate) fn parse_gla_apriori(
+    tableau: &Tableau,
+    opts: &GlaOptions,
+) -> Result<Vec<Vec<bool>>, OtError> {
     parse_apriori_text(tableau, &opts.apriori_text())
 }
 
 pub(crate) fn build_gla_schedule(opts: &GlaOptions) -> Result<LearningSchedule, OtError> {
     if opts.learning_schedule.trim().is_empty() {
         Ok(LearningSchedule::default_4stage(
-            opts.cycles, opts.initial_plasticity, opts.final_plasticity,
+            opts.cycles,
+            opts.initial_plasticity,
+            opts.final_plasticity,
         ))
     } else {
         LearningSchedule::parse(&opts.learning_schedule)
     }
 }
-

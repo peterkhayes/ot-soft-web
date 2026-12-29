@@ -23,7 +23,10 @@ pub enum OtError {
     /// The first row names no constraints.
     NoConstraints,
     /// Row 1 (full names) and row 2 (abbreviations) disagree in length.
-    ConstraintNameMismatch { full_names: usize, abbreviations: usize },
+    ConstraintNameMismatch {
+        full_names: usize,
+        abbreviations: usize,
+    },
     /// A candidate row appears before any input form.
     OutputWithoutInput { output: String },
     /// The file contains no input forms.
@@ -31,11 +34,23 @@ pub enum OtError {
 
     // ── A priori rankings ──
     /// Fewer lines than constraints + header.
-    AprioriTooFewLines { lines: usize, required: usize, constraints: usize },
+    AprioriTooFewLines {
+        lines: usize,
+        required: usize,
+        constraints: usize,
+    },
     /// A header cell is not the expected constraint abbreviation.
-    AprioriHeaderMismatch { column: usize, actual: String, expected: String },
+    AprioriHeaderMismatch {
+        column: usize,
+        actual: String,
+        expected: String,
+    },
     /// A row label is not the expected constraint abbreviation.
-    AprioriRowLabelMismatch { row: usize, actual: String, expected: String },
+    AprioriRowLabelMismatch {
+        row: usize,
+        actual: String,
+        expected: String,
+    },
     /// A constraint is ranked above itself.
     AprioriSelfDomination { constraint: String },
     /// Two constraints each dominate the other.
@@ -52,7 +67,11 @@ pub enum OtError {
         found: usize,
     },
     /// A schedule cell is not a number.
-    ScheduleInvalidValue { line: usize, field: String, value: String },
+    ScheduleInvalidValue {
+        line: usize,
+        field: String,
+        value: String,
+    },
     /// A custom schedule has no data rows.
     ScheduleEmpty,
 
@@ -117,7 +136,11 @@ pub enum OtError {
     /// Diagnostics for a failed ranking: six or more minimal pairs support the same ranking in
     /// the second direction of a contradiction, overflowing the 5-slot evidence array in
     /// `LookForMinimalPairs` (`Main.frm:6620`, subscript out of range).
-    MinimalPairsOverflow { higher: String, lower: String, count: usize },
+    MinimalPairsOverflow {
+        higher: String,
+        lower: String,
+        count: usize,
+    },
 }
 
 impl OtError {
@@ -153,7 +176,9 @@ impl OtError {
             OtError::MaxEntDivisionByZero { .. } => "maxent_division_by_zero",
             OtError::MaxEntOverflow { .. } => "maxent_overflow",
             OtError::MaxEntNewtonDidNotConverge { .. } => "maxent_newton_did_not_converge",
-            OtError::NhgExponentialPlasticityTooHigh { .. } => "nhg_exponential_plasticity_too_high",
+            OtError::NhgExponentialPlasticityTooHigh { .. } => {
+                "nhg_exponential_plasticity_too_high"
+            }
             OtError::NhgInitialWeightsMissing { .. } => "nhg_initial_weights_missing",
             OtError::NhgInitialWeightsTooShort { .. } => "nhg_initial_weights_too_short",
             OtError::MinimalPairsOverflow { .. } => "minimal_pairs_overflow",
@@ -162,7 +187,9 @@ impl OtError {
 
     /// Shorthand for [`OtError::InvalidArgument`].
     pub fn invalid_argument(message: impl Into<String>) -> Self {
-        OtError::InvalidArgument { message: message.into() }
+        OtError::InvalidArgument {
+            message: message.into(),
+        }
     }
 }
 

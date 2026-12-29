@@ -119,8 +119,8 @@ fn normalize(text: &str, case: &TestCase) -> String {
     let text = text.replace('\r', "");
 
     // VB6: "2-16-2026, 8:39 p.m."  Rust: "2-24-2026, 1:53 pm"
-    let date_re = Regex::new(r"(?m)^\d{1,2}-\d{1,2}-\d{4},\s+\d{1,2}:\d{2}\s+[ap]\.?m\.?\s*$")
-        .unwrap();
+    let date_re =
+        Regex::new(r"(?m)^\d{1,2}-\d{1,2}-\d{4},\s+\d{1,2}:\d{2}\s+[ap]\.?m\.?\s*$").unwrap();
     let text = date_re.replace_all(&text, "<DATE>");
 
     // "OTSoft 2.7, release date 2/1/2026" / "OTSoft version 2.7, ..." (FT).
@@ -151,9 +151,11 @@ fn normalize(text: &str, case: &TestCase) -> String {
     if case.lenient(Leniency::Floats) {
         let float_re = Regex::new(r"\d+\.\d{5,}").unwrap();
         text = float_re
-            .replace_all(&text, |caps: &regex::Captures| match caps[0].parse::<f64>() {
-                Ok(v) => format!("{v:.4}"),
-                Err(_) => caps[0].to_string(),
+            .replace_all(&text, |caps: &regex::Captures| {
+                match caps[0].parse::<f64>() {
+                    Ok(v) => format!("{v:.4}"),
+                    Err(_) => caps[0].to_string(),
+                }
             })
             .into_owned();
     }
@@ -233,7 +235,8 @@ fn extract_html_tables(html: &str) -> Vec<TableGrid> {
             let row_html = &row_cap[1];
             let mut cells = Vec::new();
 
-            let starts: Vec<usize> = cell_start_re.find_iter(row_html)
+            let starts: Vec<usize> = cell_start_re
+                .find_iter(row_html)
                 .map(|m| m.start())
                 .collect();
 
@@ -241,9 +244,7 @@ fn extract_html_tables(html: &str) -> Vec<TableGrid> {
                 let end = starts.get(i + 1).copied().unwrap_or(row_html.len());
                 let cell_html = &row_html[start..end];
 
-                let class = class_re
-                    .captures(cell_html)
-                    .map(|c| c[1].to_string());
+                let class = class_re.captures(cell_html).map(|c| c[1].to_string());
 
                 let text = tag_re.replace_all(cell_html, "");
                 let text = decode_html_entities(&text);
@@ -268,13 +269,13 @@ fn extract_html_tables(html: &str) -> Vec<TableGrid> {
 /// Decode the most common HTML entities to plain text.
 fn decode_html_entities(s: &str) -> String {
     s.replace("&nbsp;", " ")
-     .replace("&nbsp", " ")  // VB6 sometimes omits the trailing semicolon
-     .replace("&amp;", "&")
-     .replace("&lt;", "<")
-     .replace("&gt;", ">")
-     .replace("&quot;", "\"")
-     .replace("&#x261E;", "☞")
-     .replace("&#9758;", "☞")
+        .replace("&nbsp", " ") // VB6 sometimes omits the trailing semicolon
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#x261E;", "☞")
+        .replace("&#9758;", "☞")
 }
 
 /// Render grids as one line per row, for diffing. Each cell is
@@ -312,9 +313,18 @@ fn html_grid_lines(tables: &[TableGrid], case: &TestCase) -> Vec<String> {
 /// Line-level diff ops via LCS (common prefix/suffix trimmed first).
 /// Falls back to a positional diff if the middle is huge.
 fn diff_lines(expected: &[String], actual: &[String]) -> Vec<String> {
-    let pre = expected.iter().zip(actual).take_while(|(e, a)| e == a).count();
+    let pre = expected
+        .iter()
+        .zip(actual)
+        .take_while(|(e, a)| e == a)
+        .count();
     let (e, a) = (&expected[pre..], &actual[pre..]);
-    let suf = e.iter().rev().zip(a.iter().rev()).take_while(|(x, y)| x == y).count();
+    let suf = e
+        .iter()
+        .rev()
+        .zip(a.iter().rev())
+        .take_while(|(x, y)| x == y)
+        .count();
     let (e, a) = (&e[..e.len() - suf], &a[..a.len() - suf]);
 
     let mut out = Vec::new();
@@ -366,7 +376,10 @@ fn line_diff(expected: &[String], actual: &[String], case_id: &str) -> Option<St
         msg.push_str(&format!("  {op:?}\n"));
     }
     if ops.len() > MAX_DIFF_LINES {
-        msg.push_str(&format!("  ... {} more differing lines\n", ops.len() - MAX_DIFF_LINES));
+        msg.push_str(&format!(
+            "  ... {} more differing lines\n",
+            ops.len() - MAX_DIFF_LINES
+        ));
     }
     Some(msg)
 }
@@ -392,12 +405,12 @@ fn compare_case(case: &TestCase, golden: &str, rust: &str) -> Option<String> {
 
 fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
     let input_path = root.join(&case.input_file);
-    let input_text =
-        fs::read_to_string(&input_path).map_err(|e| format!("read input: {e}"))?;
+    let input_text = fs::read_to_string(&input_path).map_err(|e| format!("read input: {e}"))?;
 
     let apriori_text = match &case.apriori_file {
-        Some(path) => fs::read_to_string(root.join(path))
-            .map_err(|e| format!("read apriori: {e}"))?,
+        Some(path) => {
+            fs::read_to_string(root.join(path)).map_err(|e| format!("read apriori: {e}"))?
+        }
         None => String::new(),
     };
 
@@ -414,7 +427,13 @@ fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
         }
         ("rcd", OutputFormat::Html) => {
             let fred_opts = build_fred_options(&case.params);
-            ot_soft::format_rcd_html_output(&input_text, filename, &apriori_text, &fred_opts, ot_soft::AxisMode::NeverSwitch)
+            ot_soft::format_rcd_html_output(
+                &input_text,
+                filename,
+                &apriori_text,
+                &fred_opts,
+                ot_soft::AxisMode::NeverSwitch,
+            )
         }
         ("bcd", OutputFormat::Text) => {
             let specific = case.params["specific"].as_bool().unwrap_or(false);
@@ -424,7 +443,13 @@ fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
         ("bcd", OutputFormat::Html) => {
             let specific = case.params["specific"].as_bool().unwrap_or(false);
             let fred_opts = build_fred_options(&case.params);
-            ot_soft::format_bcd_html_output(&input_text, filename, specific, &fred_opts, ot_soft::AxisMode::NeverSwitch)
+            ot_soft::format_bcd_html_output(
+                &input_text,
+                filename,
+                specific,
+                &fred_opts,
+                ot_soft::AxisMode::NeverSwitch,
+            )
         }
         ("lfcd", OutputFormat::Text) => {
             let fred_opts = build_fred_options(&case.params);
@@ -432,7 +457,13 @@ fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
         }
         ("lfcd", OutputFormat::Html) => {
             let fred_opts = build_fred_options(&case.params);
-            ot_soft::format_lfcd_html_output(&input_text, filename, &apriori_text, &fred_opts, ot_soft::AxisMode::NeverSwitch)
+            ot_soft::format_lfcd_html_output(
+                &input_text,
+                filename,
+                &apriori_text,
+                &fred_opts,
+                ot_soft::AxisMode::NeverSwitch,
+            )
         }
         ("maxent", OutputFormat::Text) => {
             let opts = build_maxent_options(&case.params);
@@ -440,12 +471,7 @@ fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
         }
         ("factorial_typology", OutputFormat::Text) => {
             let opts = build_ft_options(&case.params);
-            ot_soft::format_factorial_typology_output(
-                &input_text,
-                filename,
-                &apriori_text,
-                &opts,
-            )
+            ot_soft::format_factorial_typology_output(&input_text, filename, &apriori_text, &opts)
         }
         (alg, fmt) => return Err(format!("unsupported algorithm/format: {alg}/{fmt:?}")),
     };
@@ -463,7 +489,10 @@ fn build_fred_options(params: &serde_json::Value) -> FredOptions {
     if let Some(v) = params.get("show_details").and_then(|v| v.as_bool()) {
         opts.show_details = v;
     }
-    if let Some(v) = params.get("include_mini_tableaux").and_then(|v| v.as_bool()) {
+    if let Some(v) = params
+        .get("include_mini_tableaux")
+        .and_then(|v| v.as_bool())
+    {
         opts.include_mini_tableaux = v;
     }
     if let Some(v) = params.get("diagnostics").and_then(|v| v.as_bool()) {
@@ -503,7 +532,6 @@ fn build_ft_options(params: &serde_json::Value) -> FtOptions {
     opts
 }
 
-
 // ── Test ────────────────────────────────────────────────────────────────────
 
 #[test]
@@ -529,7 +557,10 @@ fn conformance_tests() {
 
     for case in &manifest.cases {
         if !case.normalize.is_empty() && case.normalize_reason.is_none() {
-            failures.push(format!("{}: `normalize` requires `normalize_reason`", case.id));
+            failures.push(format!(
+                "{}: `normalize` requires `normalize_reason`",
+                case.id
+            ));
             continue;
         }
         if let Some(reason) = &case.skip {
@@ -542,7 +573,10 @@ fn conformance_tests() {
         let golden_bytes = match fs::read(&golden_path) {
             Ok(b) => b,
             Err(_) if require_golden => {
-                failures.push(format!("{}: golden file missing (REQUIRE_GOLDEN=1)", case.id));
+                failures.push(format!(
+                    "{}: golden file missing (REQUIRE_GOLDEN=1)",
+                    case.id
+                ));
                 continue;
             }
             Err(_) => {
@@ -566,10 +600,7 @@ fn conformance_tests() {
     );
 
     if !failures.is_empty() {
-        panic!(
-            "Conformance test failures:\n\n{}",
-            failures.join("\n")
-        );
+        panic!("Conformance test failures:\n\n{}", failures.join("\n"));
     }
 }
 
@@ -587,7 +618,10 @@ fn assert_gla_sot_structure(output: &str, label: &str) {
         output.contains("Gradual Learning Algorithm -- Stochastic OT"),
         "{label}: missing 'Stochastic OT' in header"
     );
-    assert!(output.contains("OTSoft 2.7"), "{label}: missing version line");
+    assert!(
+        output.contains("OTSoft 2.7"),
+        "{label}: missing version line"
+    );
     assert!(
         output.contains("1. Ranking Values Found"),
         "{label}: missing section 1 (Ranking Values Found)"
@@ -603,7 +637,10 @@ fn assert_gla_sot_structure(output: &str, label: &str) {
         "5. Testing the Grammar:  Details",
         "6. Parameter Values Used by the GLA",
     ] {
-        assert!(output.contains(heading), "{label}: missing section {heading}");
+        assert!(
+            output.contains(heading),
+            "{label}: missing section {heading}"
+        );
     }
     assert!(
         !output.contains("(sorted)"),
@@ -626,7 +663,10 @@ fn assert_gla_maxent_structure(output: &str, label: &str) {
         output.contains("Gradual Learning Algorithm -- MaxEnt"),
         "{label}: missing 'MaxEnt' in header"
     );
-    assert!(output.contains("OTSoft 2.7"), "{label}: missing version line");
+    assert!(
+        output.contains("OTSoft 2.7"),
+        "{label}: missing version line"
+    );
     assert!(
         output.contains("1. Weights Found"),
         "{label}: missing section 1 (Weights Found)"
@@ -731,8 +771,8 @@ fn gla_convergence_tiny_illustrative() {
     let mut sot_opts = GlaOptions::new();
     sot_opts.maxent_mode = false;
     sot_opts.test_trials = 1000; // enough trials for reliable frequency estimates
-    let sot = ot_soft::run_gla(&input_text, &sot_opts)
-        .expect("GLA-SOT failed on TinyIllustrativeFile");
+    let sot =
+        ot_soft::run_gla(&input_text, &sot_opts).expect("GLA-SOT failed on TinyIllustrativeFile");
 
     // Constraint indices from TinyIllustrativeFile column order:
     //   0 = *NoOns,  1 = *Coda,  2 = Max,  3 = Dep
@@ -742,10 +782,22 @@ fn gla_convergence_tiny_illustrative() {
     let dep = sot.get_ranking_value(3);
 
     // RCD stratum 1 (*NoOns, *Coda) must rank strictly above stratum 2 (Max, Dep).
-    assert!(nosons > max, "SOT: *NoOns ({nosons:.4}) should rank above Max ({max:.4})");
-    assert!(nosons > dep, "SOT: *NoOns ({nosons:.4}) should rank above Dep ({dep:.4})");
-    assert!(coda > max,  "SOT: *Coda ({coda:.4}) should rank above Max ({max:.4})");
-    assert!(coda > dep,  "SOT: *Coda ({coda:.4}) should rank above Dep ({dep:.4})");
+    assert!(
+        nosons > max,
+        "SOT: *NoOns ({nosons:.4}) should rank above Max ({max:.4})"
+    );
+    assert!(
+        nosons > dep,
+        "SOT: *NoOns ({nosons:.4}) should rank above Dep ({dep:.4})"
+    );
+    assert!(
+        coda > max,
+        "SOT: *Coda ({coda:.4}) should rank above Max ({max:.4})"
+    );
+    assert!(
+        coda > dep,
+        "SOT: *Coda ({coda:.4}) should rank above Dep ({dep:.4})"
+    );
 
     // Predicted winners: SOT test_probs are sampled — with 1000 trials and a
     // converged grammar the winner's frequency should be overwhelming.
@@ -772,13 +824,13 @@ fn gla_convergence_tiny_illustrative() {
     let mut me_opts = GlaOptions::new();
     me_opts.maxent_mode = true;
     me_opts.test_trials = 0;
-    let me = ot_soft::run_gla(&input_text, &me_opts)
-        .expect("GLA-MaxEnt failed on TinyIllustrativeFile");
+    let me =
+        ot_soft::run_gla(&input_text, &me_opts).expect("GLA-MaxEnt failed on TinyIllustrativeFile");
 
     let nosons = me.get_ranking_value(0); // *NoOns  (index 0 = col order in file)
-    let coda   = me.get_ranking_value(1); // *Coda
-    let max_w  = me.get_ranking_value(2); // Max
-    let dep    = me.get_ranking_value(3); // Dep
+    let coda = me.get_ranking_value(1); // *Coda
+    let max_w = me.get_ranking_value(2); // Max
+    let dep = me.get_ranking_value(3); // Dep
 
     // ?a wins /a/   iff H(?a) = w_Dep   < H(a)  = w_*NoOns
     assert!(
@@ -803,13 +855,16 @@ fn gla_convergence_tiny_illustrative() {
 #[test]
 fn gla_structural_anttila() {
     let root = repo_root();
-    let input_text = match fs::read_to_string(root.join("examples/AnttilaFinnishGenitivePlurals.txt")) {
-        Ok(t) => t,
-        Err(_) => {
-            eprintln!("gla_structural_anttila: [SKIP] AnttilaFinnishGenitivePlurals.txt not found");
-            return;
-        }
-    };
+    let input_text =
+        match fs::read_to_string(root.join("examples/AnttilaFinnishGenitivePlurals.txt")) {
+            Ok(t) => t,
+            Err(_) => {
+                eprintln!(
+                    "gla_structural_anttila: [SKIP] AnttilaFinnishGenitivePlurals.txt not found"
+                );
+                return;
+            }
+        };
 
     let filename = "AnttilaFinnishGenitivePlurals.txt";
 
@@ -842,7 +897,10 @@ fn assert_nhg_structure(output: &str, label: &str) {
         output.contains("Noisy Harmonic Grammar"),
         "{label}: missing 'Noisy Harmonic Grammar' in header"
     );
-    assert!(output.contains("OTSoft 2.7"), "{label}: missing version line");
+    assert!(
+        output.contains("OTSoft 2.7"),
+        "{label}: missing version line"
+    );
     assert!(
         output.contains("1. Weights Found"),
         "{label}: missing section 1 (Weights Found)"

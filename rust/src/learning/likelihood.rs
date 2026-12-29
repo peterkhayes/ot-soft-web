@@ -24,7 +24,10 @@ pub(crate) struct LogLikelihood {
 /// Log likelihood of the data. `predicted[form][candidate]` holds predicted
 /// probabilities; a zero for an attested candidate is replaced by 0.001.
 pub(crate) fn calculate_log_likelihood(tableau: &Tableau, predicted: &[Vec<f64>]) -> LogLikelihood {
-    let mut result = LogLikelihood { value: 0.0, includes_zero_probability: false };
+    let mut result = LogLikelihood {
+        value: 0.0,
+        includes_zero_probability: false,
+    };
     for (form, probs) in tableau.forms.iter().zip(predicted) {
         for (cand, &pred) in form.candidates.iter().zip(probs) {
             if cand.frequency > 0.0 {

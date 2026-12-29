@@ -74,7 +74,6 @@ pub(crate) struct TableauxRival {
     pub violations: Vec<i32>,
 }
 
-
 /// A candidate as `PrepareApproximateTableaux` sees it (GLA and NHG share the routine's logic).
 pub(crate) struct ApproximateCandidate<'a> {
     pub form: &'a str,
@@ -116,7 +115,8 @@ pub(crate) fn approximate_form(
     order: &[usize],
     constraint_count: usize,
 ) -> TableauxForm {
-    let violations_of = |slot: Option<usize>, c: usize| slot.map_or(0, |i| candidates[i].violations[c]);
+    let violations_of =
+        |slot: Option<usize>, c: usize| slot.map_or(0, |i| candidates[i].violations[c]);
     let mut best: Option<usize> = None;
     for candidate in 0..candidates.len() {
         for &c in order {
@@ -145,12 +145,23 @@ pub(crate) fn approximate_form(
         .iter()
         .enumerate()
         .filter(|(i, _)| Some(*i) != best)
-        .map(|(_, c)| TableauxRival { form: name(c), violations: c.violations.to_vec() })
+        .map(|(_, c)| TableauxRival {
+            form: name(c),
+            violations: c.violations.to_vec(),
+        })
         .collect();
     if best.is_some() {
-        rivals.push(TableauxRival { form: String::new(), violations: vec![0; constraint_count] });
+        rivals.push(TableauxRival {
+            form: String::new(),
+            violations: vec![0; constraint_count],
+        });
     }
-    TableauxForm { input: input.to_string(), winner, winner_violations, rivals }
+    TableauxForm {
+        input: input.to_string(),
+        winner,
+        winner_violations,
+        rivals,
+    }
 }
 
 /// The constraint and form data (VB6 `ConstraintName()` is unused by the text printer).
@@ -190,7 +201,11 @@ pub(crate) fn print_tableaux(
     sections: &mut SectionCounter,
 ) -> String {
     let sorted = sort_constraints(input);
-    let sorted = if options.sort_candidates_by_harmony { sort_candidates(sorted) } else { sorted };
+    let sorted = if options.sort_candidates_by_harmony {
+        sort_candidates(sorted)
+    } else {
+        sorted
+    };
     let reversal = reversal_flags(&sorted, options.axis_mode);
     let mut out = String::new();
     if options.style == TableauStyle::Gla {
@@ -202,8 +217,16 @@ pub(crate) fn print_tableaux(
             AxisMode::SwitchWhereNeeded => reversal[form_index],
             AxisMode::NeverSwitch => false,
         };
-        let printer = FormPrinter { sorted: &sorted, form, options };
-        out.push_str(&if reversed { printer.reversed() } else { printer.normal() });
+        let printer = FormPrinter {
+            sorted: &sorted,
+            form,
+            options,
+        };
+        out.push_str(&if reversed {
+            printer.reversed()
+        } else {
+            printer.normal()
+        });
     }
     out
 }
@@ -227,7 +250,8 @@ fn gla_header(sections: &mut SectionCounter) -> String {
 fn sort_constraints(input: TableauxInput) -> SortedTableaux {
     let mut order: Vec<usize> = (0..input.abbrevs.len()).collect();
     exchange_sort_by(&mut order, |&a, &b| input.strata[a] < input.strata[b]);
-    let reorder = |violations: &[i32]| -> Vec<i32> { order.iter().map(|&c| violations[c]).collect() };
+    let reorder =
+        |violations: &[i32]| -> Vec<i32> { order.iter().map(|&c| violations[c]).collect() };
     SortedTableaux {
         abbrevs: order.iter().map(|&c| input.abbrevs[c].clone()).collect(),
         strata: order.iter().map(|&c| input.strata[c]).collect(),
@@ -241,7 +265,10 @@ fn sort_constraints(input: TableauxInput) -> SortedTableaux {
                 rivals: form
                     .rivals
                     .iter()
-                    .map(|rival| TableauxRival { form: rival.form.clone(), violations: reorder(&rival.violations) })
+                    .map(|rival| TableauxRival {
+                        form: rival.form.clone(),
+                        violations: reorder(&rival.violations),
+                    })
                     .collect(),
             })
             .collect(),
@@ -272,7 +299,11 @@ fn reversal_flags(sorted: &SortedTableaux, axis_mode: AxisMode) -> Vec<bool> {
         for (index, form) in sorted.forms.iter().enumerate() {
             let candidate_length: usize = len(&form.winner)
                 + CANDIDATE_LENGTH_PADDING
-                + form.rivals.iter().map(|r| len(&r.form) + CANDIDATE_LENGTH_PADDING).sum::<usize>();
+                + form
+                    .rivals
+                    .iter()
+                    .map(|r| len(&r.form) + CANDIDATE_LENGTH_PADDING)
+                    .sum::<usize>();
             if candidate_length < constraint_length + AXIS_REVERSAL_CANDIDATE_MARGIN {
                 flags[index] = axis_mode == AxisMode::SwitchWhereNeeded;
                 // VB6 exits as soon as one form qualifies.
@@ -316,7 +347,11 @@ impl FormPrinter<'_> {
     }
 
     fn fatal_mark(&self) -> char {
-        if self.options.exclamation_points { super::FATAL_MARK } else { super::NO_FATAL_MARK }
+        if self.options.exclamation_points {
+            super::FATAL_MARK
+        } else {
+            super::NO_FATAL_MARK
+        }
     }
 
     /// The separator after constraint `c` in a row: broken bar within a stratum, bar between
@@ -356,7 +391,9 @@ impl FormPrinter<'_> {
             out.push_str(POINTING_FINGER);
         }
         out.push_str(&form.winner);
-        out.push_str(&spaces(first_column_width as i64 + 1 - len(&form.winner) as i64));
+        out.push_str(&spaces(
+            first_column_width as i64 + 1 - len(&form.winner) as i64,
+        ));
         for (c, &violations) in form.winner_violations.iter().enumerate() {
             out.push_str(&self.winner_cell(c, violations));
             out.push_str(&self.separator(c));
@@ -366,7 +403,9 @@ impl FormPrinter<'_> {
                 out.push(' ');
             }
             out.push_str(&rival.form);
-            out.push_str(&spaces(first_column_width as i64 + 1 - len(&rival.form) as i64));
+            out.push_str(&spaces(
+                first_column_width as i64 + 1 - len(&rival.form) as i64,
+            ));
             let mut fatal_found = false;
             for (c, &violations) in rival.violations.iter().enumerate() {
                 out.push_str(&self.rival_cell(c, violations, &mut fatal_found));
@@ -384,7 +423,10 @@ impl FormPrinter<'_> {
         match violations {
             0 => spaces(available as i64),
             v if v < SINGLE_DIGIT_LIMIT => format!("{}{v}{after}", spaces(half(available) - 1)),
-            v => format!("{}{v}{after}", spaces(half(available) - 1 - (digit_count(v) - 1))),
+            v => format!(
+                "{}{v}{after}",
+                spaces(half(available) - 1 - (digit_count(v) - 1))
+            ),
         }
     }
 
@@ -403,7 +445,10 @@ impl FormPrinter<'_> {
                 spaces(available as i64 - half(available) - 1)
             )
         } else {
-            format!("{before}{violations}{}", spaces(available as i64 - half(available)))
+            format!(
+                "{before}{violations}{}",
+                spaces(available as i64 - half(available))
+            )
         }
     }
 
@@ -499,7 +544,10 @@ mod tests {
     use super::*;
 
     fn rival(form: &str, violations: &[i32]) -> TableauxRival {
-        TableauxRival { form: form.to_string(), violations: violations.to_vec() }
+        TableauxRival {
+            form: form.to_string(),
+            violations: violations.to_vec(),
+        }
     }
 
     /// The shape of a GLA approximate tableau: empty winner, every candidate a rival. File order
@@ -513,9 +561,18 @@ mod tests {
             winner_violations: vec![0, 0],
             rivals: vec![rival("ta (0.750)", &[1, 0]), rival("tat (0.250)", &[0, 1])],
         };
-        let options = TableauxOptions { style, axis_mode, sort_candidates_by_harmony: true, exclamation_points: false };
+        let options = TableauxOptions {
+            style,
+            axis_mode,
+            sort_candidates_by_harmony: true,
+            exclamation_points: false,
+        };
         print_tableaux(
-            TableauxInput { abbrevs: &abbrevs, strata: &strata, forms: &[form] },
+            TableauxInput {
+                abbrevs: &abbrevs,
+                strata: &strata,
+                forms: &[form],
+            },
             options,
             &mut SectionCounter::default(),
         )
@@ -580,7 +637,10 @@ mod tests {
         let body = &text[text.find("\n/tat/").unwrap()..];
         let lines: Vec<&str> = body.lines().collect();
         assert_eq!(lines[2], format!("{}*Coda|Max(0.9)", " ".repeat(13)));
-        assert!(lines[3].starts_with(&format!(">{}", " ".repeat(12))), "{body}");
+        assert!(
+            lines[3].starts_with(&format!(">{}", " ".repeat(12))),
+            "{body}"
+        );
         assert!(lines[4].starts_with(" ta (0.750)"), "{body}");
     }
 }

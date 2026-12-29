@@ -84,7 +84,11 @@ pub(crate) fn fill_string_to(text: &str, width: usize) -> String {
 /// VB6 `Int8`: `Format(n, "########")` right-justified in eight columns. Quirk: the format
 /// prints nothing for zero, so zero becomes eight spaces.
 pub(crate) fn int8(value: i64) -> String {
-    let digits = if value == 0 { String::new() } else { value.to_string() };
+    let digits = if value == 0 {
+        String::new()
+    } else {
+        value.to_string()
+    };
     format!("{digits:>INT8_WIDTH$}")
 }
 
@@ -95,7 +99,11 @@ pub(crate) fn nice_date_time(now: chrono::NaiveDateTime) -> String {
     let date = date.strip_prefix('0').unwrap_or(&date);
     let clock = now.format("%I:%M").to_string();
     let clock = clock.strip_prefix('0').unwrap_or(&clock);
-    let meridian = if now.format("%p").to_string() == "AM" { "a.m." } else { "p.m." };
+    let meridian = if now.format("%p").to_string() == "AM" {
+        "a.m."
+    } else {
+        "p.m."
+    };
     format!("{date}, {clock} {meridian}")
 }
 
@@ -118,7 +126,13 @@ fn pad(text: &str, width: usize, alignment: Alignment) -> String {
 
 fn table(rows: &[Vec<String>], alignment: Alignment) -> String {
     let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
-    let width = |c: usize| rows.iter().filter_map(|r| r.get(c)).map(|s| s.chars().count()).max().unwrap_or(0);
+    let width = |c: usize| {
+        rows.iter()
+            .filter_map(|r| r.get(c))
+            .map(|s| s.chars().count())
+            .max()
+            .unwrap_or(0)
+    };
     let widths: Vec<usize> = (0..columns).map(width).collect();
     let mut out = String::new();
     for row in rows {
@@ -154,7 +168,10 @@ mod tests {
             vec!["x".to_string(), "ab".to_string()],
             vec!["y".to_string(), "abc".to_string()],
         ];
-        assert_eq!(centered_text_table(&rows), "Ab  Head\nx    ab \ny   abc \n\n");
+        assert_eq!(
+            centered_text_table(&rows),
+            "Ab  Head\nx    ab \ny   abc \n\n"
+        );
     }
 
     #[test]
@@ -163,7 +180,12 @@ mod tests {
         assert_eq!(fill_string_to("0.500", 10), "0.500     ");
         assert_eq!(int8(3031), "    3031");
         assert_eq!(int8(0), "        ");
-        let at = |h, m| chrono::NaiveDate::from_ymd_opt(2026, 1, 5).unwrap().and_hms_opt(h, m, 0).unwrap();
+        let at = |h, m| {
+            chrono::NaiveDate::from_ymd_opt(2026, 1, 5)
+                .unwrap()
+                .and_hms_opt(h, m, 0)
+                .unwrap()
+        };
         assert_eq!(nice_date_time(at(9, 5)), "1-05-2026, 9:05 a.m.");
         assert_eq!(nice_date_time(at(15, 30)), "1-05-2026, 3:30 p.m.");
     }

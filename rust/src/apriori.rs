@@ -63,7 +63,11 @@ pub fn parse_apriori(text: &str, abbrevs: &[String]) -> Result<Vec<Vec<bool>>, O
     let header: Vec<&str> = lines[0].split('\t').collect();
     for (i, expected) in abbrevs.iter().enumerate() {
         let col = i + 1; // skip leading-tab column
-        let actual = if col < header.len() { header[col].trim() } else { "" };
+        let actual = if col < header.len() {
+            header[col].trim()
+        } else {
+            ""
+        };
         if actual != expected.as_str() {
             return Err(OtError::AprioriHeaderMismatch {
                 column: col,
@@ -90,7 +94,11 @@ pub fn parse_apriori(text: &str, abbrevs: &[String]) -> Result<Vec<Vec<bool>>, O
 
         for (j, cell_val) in table[i].iter_mut().enumerate() {
             let col = j + 1;
-            let cell = if col < fields.len() { fields[col].trim() } else { "" };
+            let cell = if col < fields.len() {
+                fields[col].trim()
+            } else {
+                ""
+            };
             if !cell.is_empty() {
                 *cell_val = true;
             }
@@ -102,7 +110,9 @@ pub fn parse_apriori(text: &str, abbrevs: &[String]) -> Result<Vec<Vec<bool>>, O
     // No self-domination
     for i in 0..nc {
         if table[i][i] {
-            return Err(OtError::AprioriSelfDomination { constraint: abbrevs[i].clone() });
+            return Err(OtError::AprioriSelfDomination {
+                constraint: abbrevs[i].clone(),
+            });
         }
     }
 
@@ -187,7 +197,7 @@ mod tests {
         let result = parse_apriori(text, &abbrevs(&["A", "B"])).unwrap();
         assert_eq!(result.len(), 2);
         assert!(!result[0][0]); // A not >> A
-        assert!(result[0][1]);  // A >> B
+        assert!(result[0][1]); // A >> B
         assert!(!result[1][0]); // B not >> A
         assert!(!result[1][1]); // B not >> B
     }

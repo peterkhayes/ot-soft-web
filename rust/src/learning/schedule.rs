@@ -93,7 +93,10 @@ impl LearningSchedule {
             })
             .collect();
 
-        LearningSchedule { stages, is_default_built: true }
+        LearningSchedule {
+            stages,
+            is_default_built: true,
+        }
     }
 
     /// Parse a custom learning schedule from whitespace-delimited text.
@@ -139,11 +142,12 @@ impl LearningSchedule {
             }
             let row = i + 2; // 1-based, accounting for header
             let parse_usize = |s: &str, name: &str| {
-                s.parse::<usize>().map_err(|_| OtError::ScheduleInvalidValue {
-                    line: row,
-                    field: name.to_string(),
-                    value: s.to_string(),
-                })
+                s.parse::<usize>()
+                    .map_err(|_| OtError::ScheduleInvalidValue {
+                        line: row,
+                        field: name.to_string(),
+                        value: s.to_string(),
+                    })
             };
             let parse_f64 = |s: &str, name: &str| {
                 s.parse::<f64>().map_err(|_| OtError::ScheduleInvalidValue {
@@ -171,7 +175,10 @@ impl LearningSchedule {
             return Err(OtError::ScheduleEmpty);
         }
 
-        Ok(LearningSchedule { stages, is_default_built: false })
+        Ok(LearningSchedule {
+            stages,
+            is_default_built: false,
+        })
     }
 
     /// Total number of training trials across all stages.
@@ -196,7 +203,10 @@ impl LearningSchedule {
     /// Heuristic: stages > 4 or any stage has plast_mark != plast_faith.
     pub fn is_custom(&self) -> bool {
         self.stages.len() != DEFAULT_STAGE_COUNT
-            || self.stages.iter().any(|s| (s.plast_mark - s.plast_faith).abs() > 1e-12)
+            || self
+                .stages
+                .iter()
+                .any(|s| (s.plast_mark - s.plast_faith).abs() > 1e-12)
     }
 
     /// Format schedule as a human-readable description for output files.
@@ -234,8 +244,7 @@ impl LearningSchedule {
 }
 
 /// Default template text for a 4-stage custom schedule (used in the web UI).
-pub const CUSTOM_SCHEDULE_TEMPLATE: &str =
-    "Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n\
+pub const CUSTOM_SCHEDULE_TEMPLATE: &str = "Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n\
      15000\t2\t2\t2\t2\n\
      15000\t0.2\t0.2\t2\t2\n\
      15000\t0.02\t0.02\t2\t2\n\
@@ -263,8 +272,18 @@ mod tests {
         let r1 = s.stages[1].plast_mark / s.stages[0].plast_mark;
         let r2 = s.stages[2].plast_mark / s.stages[1].plast_mark;
         let r3 = s.stages[3].plast_mark / s.stages[2].plast_mark;
-        assert!((r1 - r2).abs() < 1e-9, "ratios should be equal: {} vs {}", r1, r2);
-        assert!((r2 - r3).abs() < 1e-9, "ratios should be equal: {} vs {}", r2, r3);
+        assert!(
+            (r1 - r2).abs() < 1e-9,
+            "ratios should be equal: {} vs {}",
+            r1,
+            r2
+        );
+        assert!(
+            (r2 - r3).abs() < 1e-9,
+            "ratios should be equal: {} vs {}",
+            r2,
+            r3
+        );
 
         // All noise values should be 2.0 by default
         for stage in &s.stages {
@@ -296,7 +315,9 @@ mod tests {
 
     #[test]
     fn test_parse_nhg_three_columns() {
-        let s = LearningSchedule::parse_nhg("Trials\tPlastMark\tPlastFaith\n100\t2\t1\n50\t0.2\t0.1\n").unwrap();
+        let s =
+            LearningSchedule::parse_nhg("Trials\tPlastMark\tPlastFaith\n100\t2\t1\n50\t0.2\t0.1\n")
+                .unwrap();
         assert_eq!(s.stages.len(), 2);
         assert_eq!(s.stages[1].trials, 50);
         assert!((s.stages[1].plast_faith - 0.1).abs() < 1e-12);
@@ -309,7 +330,8 @@ mod tests {
 
     #[test]
     fn test_parse_empty_fails() {
-        let result = LearningSchedule::parse("Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n");
+        let result =
+            LearningSchedule::parse("Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n");
         assert!(result.is_err());
     }
 
@@ -337,7 +359,11 @@ mod tests {
         // Pool size 7: ceil(250/7)*7 = 36*7 = 252
         s.round_stages_to_multiple(7);
         for stage in &s.stages {
-            assert_eq!(stage.trials % 7, 0, "trials should be a multiple of pool_size");
+            assert_eq!(
+                stage.trials % 7,
+                0,
+                "trials should be a multiple of pool_size"
+            );
             assert!(stage.trials >= 250, "trials should be >= original");
         }
         assert_eq!(s.stages[0].trials, 252);
@@ -356,6 +382,9 @@ mod tests {
         let mut s = LearningSchedule::default_4stage(1000, 2.0, 0.001);
         let original_trials = s.stages[0].trials;
         s.round_stages_to_multiple(0);
-        assert_eq!(s.stages[0].trials, original_trials, "zero pool_size should be a no-op");
+        assert_eq!(
+            s.stages[0].trials, original_trials,
+            "zero pool_size should be a no-op"
+        );
     }
 }

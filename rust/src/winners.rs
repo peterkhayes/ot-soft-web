@@ -55,7 +55,9 @@ pub fn deduce_form_winner(form: &InputForm) -> FormWinner {
     }
     FormWinner {
         winner,
-        rivals: (0..form.candidates.len()).filter(|&i| i != winner).collect(),
+        rivals: (0..form.candidates.len())
+            .filter(|&i| i != winner)
+            .collect(),
         positive_count,
         tie,
     }
@@ -66,7 +68,11 @@ pub fn deduce_winners(tableau: &Tableau) -> WinnerRivalView {
     let forms: Vec<FormWinner> = tableau.forms.iter().map(deduce_form_winner).collect();
     let more_than_one_winner = forms.iter().any(|f| f.positive_count > 1);
     let global_tie = forms.iter().any(|f| f.tie);
-    WinnerRivalView { forms, more_than_one_winner, global_tie }
+    WinnerRivalView {
+        forms,
+        more_than_one_winner,
+        global_tie,
+    }
 }
 
 impl InputForm {
@@ -127,7 +133,9 @@ pub fn find_subset_problems(tableau: &Tableau) -> Vec<SubsetProblem> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::output::classical_notes::{cautionary_note_text, format_stringency_relations, subset_problems_text};
+    use crate::output::classical_notes::{
+        cautionary_note_text, format_stringency_relations, subset_problems_text,
+    };
 
     /// Build a two-constraint tableau from `(input, [(candidate, freq, [viols])])`.
     fn tableau(rows: &[(&str, &[(&str, f64, [i32; 2])])]) -> Tableau {
@@ -149,7 +157,10 @@ mod tests {
 
     #[test]
     fn multiple_winners_pick_highest_frequency_even_if_not_first() {
-        let t = tableau(&[("a", &[("x", 1.0, [0, 1]), ("y", 3.0, [1, 0]), ("z", 3.0, [1, 1])])]);
+        let t = tableau(&[(
+            "a",
+            &[("x", 1.0, [0, 1]), ("y", 3.0, [1, 0]), ("z", 3.0, [1, 1])],
+        )]);
         let view = deduce_winners(&t);
         assert_eq!(view.forms[0].winner, 1);
         assert_eq!(view.forms[0].rivals, vec![0, 2]);
@@ -184,12 +195,16 @@ mod tests {
         let problems = find_subset_problems(&t);
         assert_eq!(problems.len(), 1);
         assert_eq!(problems[0].kind, SubsetProblemKind::Bounds);
-        assert!(subset_problems_text(&t, &problems).contains("harmonically bounds winning candidate [x]."));
+        assert!(subset_problems_text(&t, &problems)
+            .contains("harmonically bounds winning candidate [x]."));
     }
 
     #[test]
     fn stringency_report_lists_subset_relations() {
-        let t = tableau(&[("a", &[("x", 1.0, [0, 0]), ("y", 0.0, [1, 1]), ("z", 0.0, [0, 1])])]);
+        let t = tableau(&[(
+            "a",
+            &[("x", 1.0, [0, 0]), ("y", 0.0, [1, 1]), ("z", 0.0, [0, 1])],
+        )]);
         let report = format_stringency_relations(&t);
         assert!(report.contains("C1\t has a strict subset of the violations of \tC2"));
     }

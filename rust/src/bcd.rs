@@ -42,7 +42,11 @@ pub(crate) fn locate_violation_subsets(tableau: &Tableau) -> Vec<Vec<bool>> {
                 }
 
                 // Compare rival violations
-                for rival in form.rival_indices().into_iter().map(|i| &form.candidates[i]) {
+                for rival in form
+                    .rival_indices()
+                    .into_iter()
+                    .map(|i| &form.candidates[i])
+                {
                     if rival.violations[outer] > rival.violations[inner] {
                         is_subset = false;
                         break 'form_loop;
@@ -74,10 +78,7 @@ struct BcdContext<'a> {
 /// are subsequently freed up (become non-demotable).
 ///
 /// Reproduces VB6 BCD.bas:CheckMarkednessRelease
-fn check_markedness_release(
-    ctx: &BcdContext,
-    faith_subset: &[usize],
-) -> usize {
+fn check_markedness_release(ctx: &BcdContext, faith_subset: &[usize]) -> usize {
     let tableau = ctx.tableau;
     let is_faithfulness = ctx.is_faithfulness;
     let current_stratum = ctx.current_stratum;
@@ -202,13 +203,7 @@ fn evaluate_faith_subsets(
 
     for idx in start_idx..max_start {
         state.current_subset.push(rankable_faith[idx]);
-        evaluate_faith_subsets(
-            rankable_faith,
-            target_size,
-            idx + 1,
-            state,
-            ctx,
-        );
+        evaluate_faith_subsets(rankable_faith, target_size, idx + 1, state, ctx);
         state.current_subset.pop();
     }
 }
@@ -287,8 +282,11 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs) -> bool {
                 faith_is_active = true;
             } else if !is_faithfulness[c_idx] {
                 rankable_marked = true;
-                crate::ot_log!("  Markedness constraint {} prefers no losers, joins stratum #{}.",
-                    tableau.constraints[c_idx].abbrev(), current_stratum);
+                crate::ot_log!(
+                    "  Markedness constraint {} prefers no losers, joins stratum #{}.",
+                    tableau.constraints[c_idx].abbrev(),
+                    current_stratum
+                );
                 strata[c_idx] = current_stratum;
             }
         }
@@ -310,15 +308,20 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs) -> bool {
         // No active faithfulness — rank all remaining non-demotable (terminal case)
         for c_idx in 0..nc {
             if strata[c_idx] == 0 && !demotable[c_idx] {
-                crate::ot_log!("  Faithfulness constraint {} joins stratum #{} by default.",
-                    tableau.constraints[c_idx].abbrev(), current_stratum);
+                crate::ot_log!(
+                    "  Faithfulness constraint {} joins stratum #{} by default.",
+                    tableau.constraints[c_idx].abbrev(),
+                    current_stratum
+                );
                 strata[c_idx] = current_stratum;
             }
         }
         return tie_flag;
     }
 
-    crate::ot_log!("  Active, as-yet-unranked Faithfulness constraints available for this stratum:");
+    crate::ot_log!(
+        "  Active, as-yet-unranked Faithfulness constraints available for this stratum:"
+    );
     for c_idx in 0..nc {
         if strata[c_idx] == 0 && is_faithfulness[c_idx] && !demotable[c_idx] && active[c_idx] {
             crate::ot_log!("    {}", tableau.constraints[c_idx].abbrev());
@@ -341,8 +344,11 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs) -> bool {
                 if violation_subsets[inner][c_idx] {
                     subsetted[c_idx] = true;
                     any_subsetted = true;
-                    crate::ot_log!("  {} cannot be installed in this stratum, because {} is more specific.",
-                        tableau.constraints[c_idx].abbrev(), tableau.constraints[inner].abbrev());
+                    crate::ot_log!(
+                        "  {} cannot be installed in this stratum, because {} is more specific.",
+                        tableau.constraints[c_idx].abbrev(),
+                        tableau.constraints[inner].abbrev()
+                    );
                     break;
                 }
             }
@@ -366,8 +372,11 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs) -> bool {
     if rankable_faith.is_empty() {
         for c_idx in 0..nc {
             if strata[c_idx] == 0 && !demotable[c_idx] {
-                crate::ot_log!("  Faithfulness constraint {} joins stratum #{} by default.",
-                    tableau.constraints[c_idx].abbrev(), current_stratum);
+                crate::ot_log!(
+                    "  Faithfulness constraint {} joins stratum #{} by default.",
+                    tableau.constraints[c_idx].abbrev(),
+                    current_stratum
+                );
                 strata[c_idx] = current_stratum;
             }
         }
@@ -407,12 +416,17 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs) -> bool {
         }
     } else {
         for &c_idx in &search.best_subset {
-            crate::ot_log!("  Faithfulness constraint {} joins stratum #{} as member of best subset.",
-                tableau.constraints[c_idx].abbrev(), current_stratum);
+            crate::ot_log!(
+                "  Faithfulness constraint {} joins stratum #{} as member of best subset.",
+                tableau.constraints[c_idx].abbrev(),
+                current_stratum
+            );
             strata[c_idx] = current_stratum;
         }
         if tie_flag {
-            crate::ot_log!("  Note: This is an arbitrary choice, arising from the tie noted above.");
+            crate::ot_log!(
+                "  Note: This is an arbitrary choice, arising from the tie noted above."
+            );
         }
     }
 
@@ -451,7 +465,9 @@ impl Tableau {
     /// (the mnuSpecificBCD option in VB6).
     pub fn run_bcd(&self, specific_bcd: bool) -> RCDResult {
         let nc = self.constraints.len();
-        let is_faithfulness: Vec<bool> = self.constraints.iter()
+        let is_faithfulness: Vec<bool> = self
+            .constraints
+            .iter()
             .map(|c| c.is_faithfulness())
             .collect();
         let violation_subsets = if specific_bcd {
@@ -462,16 +478,22 @@ impl Tableau {
 
         let mut strata = vec![0usize; nc];
         let mut current_stratum = 0usize;
-        let mut still_informative: Vec<Vec<bool>> = self.forms.iter().map(|form| {
-            form.candidates.iter().map(|_| true).collect()
-        }).collect();
+        let mut still_informative: Vec<Vec<bool>> = self
+            .forms
+            .iter()
+            .map(|form| form.candidates.iter().map(|_| true).collect())
+            .collect();
         let mut upper_tie_flag = false;
         let mut tie_flag = false;
 
         let count_pairs = |si: &Vec<Vec<bool>>| -> usize {
-            self.forms.iter().enumerate()
+            self.forms
+                .iter()
+                .enumerate()
                 .map(|(fi, form)| {
-                    form.candidates.iter().enumerate()
+                    form.candidates
+                        .iter()
+                        .enumerate()
                         .filter(|&(ri, _)| ri != form.winner_index() && si[fi][ri])
                         .count()
                 })
@@ -482,7 +504,10 @@ impl Tableau {
         if specific_bcd {
             crate::ot_log!("Version of BCD used: modified, gives priority to more specific Faithfulness constraints");
         }
-        crate::ot_log!("Starting BCD with {} pairs", count_pairs(&still_informative));
+        crate::ot_log!(
+            "Starting BCD with {} pairs",
+            count_pairs(&still_informative)
+        );
 
         loop {
             current_stratum += 1;
@@ -515,8 +540,11 @@ impl Tableau {
             let unranked_remain = strata.contains(&0);
             let a_constraint_was_ranked = strata.contains(&current_stratum);
 
-            crate::ot_log!("After stratum {}: {} pairs remaining",
-                current_stratum, count_pairs(&still_informative));
+            crate::ot_log!(
+                "After stratum {}: {} pairs remaining",
+                current_stratum,
+                count_pairs(&still_informative)
+            );
 
             if !unranked_remain {
                 crate::ot_log!("");
@@ -530,8 +558,13 @@ impl Tableau {
 
             if !a_constraint_was_ranked {
                 crate::ot_log!("");
-                crate::ot_log!("Ranking has failed. This constraint set cannot derive only winners.");
-                crate::ot_log!("BCD FAILED: no constraints added to stratum {}", current_stratum);
+                crate::ot_log!(
+                    "Ranking has failed. This constraint set cannot derive only winners."
+                );
+                crate::ot_log!(
+                    "BCD FAILED: no constraints added to stratum {}",
+                    current_stratum
+                );
                 // VB6 BCD.bas:366-376: NumberOfStrata = CurrentStratum (the empty failing stratum);
                 // unranked constraints stay at 0 (no pseudo-stratum, unlike RCD/LFCD).
                 let mut result = RCDResult::new(strata, current_stratum, false);
@@ -543,8 +576,13 @@ impl Tableau {
 
             if current_stratum > nc {
                 crate::ot_log!("");
-                crate::ot_log!("Ranking has failed. This constraint set cannot derive only winners.");
-                crate::ot_log!("BCD FAILED: safety limit reached at stratum {}", current_stratum);
+                crate::ot_log!(
+                    "Ranking has failed. This constraint set cannot derive only winners."
+                );
+                crate::ot_log!(
+                    "BCD FAILED: safety limit reached at stratum {}",
+                    current_stratum
+                );
                 let mut result = RCDResult::new(strata, current_stratum, false);
                 result.set_tie_warning(upper_tie_flag || tie_flag);
                 return result;
@@ -568,13 +606,25 @@ mod tests {
         let tableau = Tableau::parse(&tiny).unwrap();
 
         // *No Onset -> markedness (starts with *N)
-        assert!(!tableau.constraints[0].is_faithfulness(), "*No Onset should be markedness");
+        assert!(
+            !tableau.constraints[0].is_faithfulness(),
+            "*No Onset should be markedness"
+        );
         // *Coda -> markedness (starts with *C)
-        assert!(!tableau.constraints[1].is_faithfulness(), "*Coda should be markedness");
+        assert!(
+            !tableau.constraints[1].is_faithfulness(),
+            "*Coda should be markedness"
+        );
         // Max(t) -> faithfulness (starts with Max)
-        assert!(tableau.constraints[2].is_faithfulness(), "Max(t) should be faithfulness");
+        assert!(
+            tableau.constraints[2].is_faithfulness(),
+            "Max(t) should be faithfulness"
+        );
         // Dep(?) -> faithfulness (starts with Dep)
-        assert!(tableau.constraints[3].is_faithfulness(), "Dep(?) should be faithfulness");
+        assert!(
+            tableau.constraints[3].is_faithfulness(),
+            "Dep(?) should be faithfulness"
+        );
     }
 
     #[test]
@@ -599,7 +649,12 @@ mod tests {
 
         for (name, expected) in cases {
             let c = Constraint::new(name.to_string(), name.to_string());
-            assert_eq!(c.is_faithfulness(), expected, "Failed for constraint '{}'", name);
+            assert_eq!(
+                c.is_faithfulness(),
+                expected,
+                "Failed for constraint '{}'",
+                name
+            );
         }
     }
 
@@ -615,15 +670,34 @@ mod tests {
 
         // For the tiny example, markedness constraints should be ranked first
         // (faithfulness delay ensures *NoOns and *Coda go to stratum 1)
-        assert_eq!(result.get_stratum(0).unwrap(), 1, "*NoOns should be in stratum 1");
-        assert_eq!(result.get_stratum(1).unwrap(), 1, "*Coda should be in stratum 1");
+        assert_eq!(
+            result.get_stratum(0).unwrap(),
+            1,
+            "*NoOns should be in stratum 1"
+        );
+        assert_eq!(
+            result.get_stratum(1).unwrap(),
+            1,
+            "*Coda should be in stratum 1"
+        );
 
         // Faithfulness constraints should be in stratum 2
-        assert_eq!(result.get_stratum(2).unwrap(), 2, "Max should be in stratum 2");
-        assert_eq!(result.get_stratum(3).unwrap(), 2, "Dep should be in stratum 2");
+        assert_eq!(
+            result.get_stratum(2).unwrap(),
+            2,
+            "Max should be in stratum 2"
+        );
+        assert_eq!(
+            result.get_stratum(3).unwrap(),
+            2,
+            "Dep should be in stratum 2"
+        );
 
         // No ties in this simple example
-        assert!(!result.tie_warning(), "No tie warning expected for tiny example");
+        assert!(
+            !result.tie_warning(),
+            "No tie warning expected for tiny example"
+        );
     }
 
     #[test]
@@ -637,10 +711,26 @@ mod tests {
         assert!(result.success(), "Specific BCD should find a valid ranking");
 
         // Same result as regular BCD for this example
-        assert_eq!(result.get_stratum(0).unwrap(), 1, "*NoOns should be in stratum 1");
-        assert_eq!(result.get_stratum(1).unwrap(), 1, "*Coda should be in stratum 1");
-        assert_eq!(result.get_stratum(2).unwrap(), 2, "Max should be in stratum 2");
-        assert_eq!(result.get_stratum(3).unwrap(), 2, "Dep should be in stratum 2");
+        assert_eq!(
+            result.get_stratum(0).unwrap(),
+            1,
+            "*NoOns should be in stratum 1"
+        );
+        assert_eq!(
+            result.get_stratum(1).unwrap(),
+            1,
+            "*Coda should be in stratum 1"
+        );
+        assert_eq!(
+            result.get_stratum(2).unwrap(),
+            2,
+            "Max should be in stratum 2"
+        );
+        assert_eq!(
+            result.get_stratum(3).unwrap(),
+            2,
+            "Dep should be in stratum 2"
+        );
     }
 
     #[test]
@@ -652,16 +742,31 @@ mod tests {
         let log = crate::log::get_log();
 
         // Header
-        assert!(log.contains("Application of Biased Constraint Demotion"), "Should have BCD header");
+        assert!(
+            log.contains("Application of Biased Constraint Demotion"),
+            "Should have BCD header"
+        );
         // Stratum processing
         assert!(log.contains("Now doing Stratum #1"), "Should log stratum 1");
         assert!(log.contains("Now doing Stratum #2"), "Should log stratum 2");
         // Faithfulness delay
-        assert!(log.contains("Faithfulness Delay:"), "Should have faithfulness delay section");
-        assert!(log.contains("Markedness constraint"), "Should log markedness ranking");
-        assert!(log.contains("Faithfulness constraints are excluded"), "Should note faith exclusion");
+        assert!(
+            log.contains("Faithfulness Delay:"),
+            "Should have faithfulness delay section"
+        );
+        assert!(
+            log.contains("Markedness constraint"),
+            "Should log markedness ranking"
+        );
+        assert!(
+            log.contains("Faithfulness constraints are excluded"),
+            "Should note faith exclusion"
+        );
         // Results summary
-        assert!(log.contains("Results so far:"), "Should have results summary");
+        assert!(
+            log.contains("Results so far:"),
+            "Should have results summary"
+        );
         // Success
         assert!(log.contains("SUCCEEDED"), "Should log success");
     }
@@ -676,26 +781,45 @@ mod tests {
             .expect("Failed to load IlokanoHiatusResolution.txt");
         let tableau = Tableau::parse(&text).unwrap();
 
-        let max_idx = tableau.constraints.iter().position(|c| c.abbrev() == "Max").unwrap();
-        let max_stem_idx = tableau.constraints.iter().position(|c| c.abbrev() == "Max-stem").unwrap();
+        let max_idx = tableau
+            .constraints
+            .iter()
+            .position(|c| c.abbrev() == "Max")
+            .unwrap();
+        let max_stem_idx = tableau
+            .constraints
+            .iter()
+            .position(|c| c.abbrev() == "Max-stem")
+            .unwrap();
 
         // Max-stem's violations should be a subset of Max's violations
         let subsets = super::locate_violation_subsets(&tableau);
-        assert!(subsets[max_stem_idx][max_idx], "Max-stem should be a subset of Max");
-        assert!(!subsets[max_idx][max_stem_idx], "Max should NOT be a subset of Max-stem");
+        assert!(
+            subsets[max_stem_idx][max_idx],
+            "Max-stem should be a subset of Max"
+        );
+        assert!(
+            !subsets[max_idx][max_stem_idx],
+            "Max should NOT be a subset of Max-stem"
+        );
 
         let result_plain = tableau.run_bcd(false);
         let result_specific = tableau.run_bcd(true);
 
         // In plain BCD, Max and Max-stem land in the same stratum
-        assert_eq!(result_plain.get_stratum(max_idx), result_plain.get_stratum(max_stem_idx));
+        assert_eq!(
+            result_plain.get_stratum(max_idx),
+            result_plain.get_stratum(max_stem_idx)
+        );
 
         // In specific BCD, Max-stem ranks earlier (more specific) and Max is delayed
         let max_stratum = result_specific.get_stratum(max_idx).unwrap();
         let max_stem_stratum = result_specific.get_stratum(max_stem_idx).unwrap();
-        assert!(max_stratum > max_stem_stratum,
+        assert!(
+            max_stratum > max_stem_stratum,
             "Specific BCD should rank Max (stratum {}) after Max-stem (stratum {})",
-            max_stratum, max_stem_stratum);
+            max_stratum,
+            max_stem_stratum
+        );
     }
-
 }

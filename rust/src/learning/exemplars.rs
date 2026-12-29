@@ -43,7 +43,11 @@ pub(crate) const EXACT_FALLBACK_WARNING: &str = "Exact proportions requires whol
 
 /// True when every candidate frequency is a whole number (exact-proportions precondition).
 pub(crate) fn has_only_whole_frequencies(tableau: &Tableau) -> bool {
-    tableau.forms.iter().flat_map(|f| &f.candidates).all(|c| c.frequency == c.frequency.floor())
+    tableau
+        .forms
+        .iter()
+        .flat_map(|f| &f.candidates)
+        .all(|c| c.frequency == c.frequency.floor())
 }
 
 /// Selects (form index, candidate index) training exemplars.
@@ -65,7 +69,10 @@ impl ExemplarSelector {
     pub(crate) fn new(tableau: &Tableau, precision: Precision, exact_requested: bool) -> Self {
         let positive = || {
             tableau.forms.iter().enumerate().flat_map(|(fi, form)| {
-                form.candidates.iter().enumerate().map(move |(ci, c)| (fi, ci, c.frequency))
+                form.candidates
+                    .iter()
+                    .enumerate()
+                    .map(move |(ci, c)| (fi, ci, c.frequency))
             })
         };
         let total = positive().fold(0.0, |acc, (_, _, f)| precision.round(acc + f));
@@ -76,7 +83,12 @@ impl ExemplarSelector {
                 let share = precision.round(f / total);
                 let lower = upper_bound;
                 upper_bound = precision.round(upper_bound + share);
-                Interval { form, candidate, lower, upper: upper_bound }
+                Interval {
+                    form,
+                    candidate,
+                    lower,
+                    upper: upper_bound,
+                }
             })
             .collect();
 
@@ -106,7 +118,8 @@ impl ExemplarSelector {
     /// Warning for the VB6 MsgBox shown when exact proportions meet fractional frequencies
     /// (VB6 turns the option off and carries on).
     pub(crate) fn exact_fallback_warning(&self) -> Option<String> {
-        self.exact_fell_back.then(|| EXACT_FALLBACK_WARNING.to_string())
+        self.exact_fell_back
+            .then(|| EXACT_FALLBACK_WARNING.to_string())
     }
 
     /// True if no candidate has positive frequency (nothing to train on).
@@ -122,7 +135,11 @@ impl ExemplarSelector {
     /// Number of distinct training exemplars (for logging): the pool size in
     /// exact mode, else the number of candidates with positive frequency.
     pub(crate) fn exemplar_count(&self) -> usize {
-        if self.exact { self.pool.len() } else { self.intervals.len() }
+        if self.exact {
+            self.pool.len()
+        } else {
+            self.intervals.len()
+        }
     }
 
     /// Draw the next exemplar. Calls the RNG once per trial (inexact mode);
@@ -145,13 +162,20 @@ impl ExemplarSelector {
         }
         // `Rnd()` is a VB6 Single in both GLA and NHG, whatever the interval precision.
         let r = to_single(rng.uniform());
-        if let Some(iv) = self.intervals.iter().find(|iv| r >= iv.lower && r < iv.upper) {
+        if let Some(iv) = self
+            .intervals
+            .iter()
+            .find(|iv| r >= iv.lower && r < iv.upper)
+        {
             self.last = Some((iv.form, iv.candidate));
         }
         // Round-off can leave the top of [0,1) uncovered; VB6 then keeps the
         // previous selection. Before any selection, fall back to the last interval.
         self.last.unwrap_or_else(|| {
-            let iv = self.intervals.last().expect("select called with no training data");
+            let iv = self
+                .intervals
+                .last()
+                .expect("select called with no training data");
             (iv.form, iv.candidate)
         })
     }

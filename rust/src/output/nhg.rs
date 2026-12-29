@@ -63,7 +63,10 @@ impl NhgResult {
             out.push_str(&fill_string_to(&three_dec_places(weight), WEIGHT_WIDTH));
             if self.exponential() {
                 let exponentiated = f64::from(weight).exp() as f32;
-                out.push_str(&fill_string_to(&three_dec_places(exponentiated), WEIGHT_WIDTH));
+                out.push_str(&fill_string_to(
+                    &three_dec_places(exponentiated),
+                    WEIGHT_WIDTH,
+                ));
             }
             out.push_str(WEIGHT_NAME_GAP);
             out.push_str(&constraint.full_name());
@@ -97,7 +100,9 @@ impl NhgResult {
                 out.push_str(&" ".repeat((longest + 2).saturating_sub(cand.form.chars().count())));
                 out.push_str(&three_dec_places(input_share[cand_idx]));
                 out.push_str("   ");
-                out.push_str(&three_dec_places(self.test_probs[form_idx][cand_idx] as f32));
+                out.push_str(&three_dec_places(
+                    self.test_probs[form_idx][cand_idx] as f32,
+                ));
                 out.push_str("   ");
                 out.push_str(&int8(self.training_counts[form_idx][cand_idx] as i64));
                 out.push_str("   ");
@@ -120,7 +125,9 @@ impl NhgResult {
                 out.push_str("   Caution: at some point a candidate yielded two tied winners.\n");
                 out.push_str("   A possible cause of this in Exponential HNG is that a weight has gone so low that its exponentiated version is represented as zero by the programming language;\n");
                 out.push_str("   though there can be other causes.\n");
-                out.push_str("   In any event, the result of this run should not be considered reliable.\n");
+                out.push_str(
+                    "   In any event, the result of this run should not be considered reliable.\n",
+                );
             } else {
                 out.push_str("   Caution: at some point a candidate yielded two tied winners,\n");
                 out.push_str("   so the result of this run should not be considered reliable.\n");
@@ -134,9 +141,18 @@ impl NhgResult {
     fn format_testing_details(&self, sections: &mut SectionCounter) -> String {
         let average_error = 100.0f32 * self.error_term as f32 / self.total_number_of_rivals as f32;
         let mut out = sections.next_header("Testing the Grammar:  Details");
-        out.push_str(&para(&format!("The grammar was tested for {} cycles.", count_text(self.params.test_trials))));
-        out.push_str(&para(&format!("Average error per candidate:  {} percent", three_dec_places(average_error))));
-        out.push_str(&para(&format!("Log likelihood of the data: {}", three_dec_places(self.log_likelihood as f32))));
+        out.push_str(&para(&format!(
+            "The grammar was tested for {} cycles.",
+            count_text(self.params.test_trials)
+        )));
+        out.push_str(&para(&format!(
+            "Average error per candidate:  {} percent",
+            three_dec_places(average_error)
+        )));
+        out.push_str(&para(&format!(
+            "Log likelihood of the data: {}",
+            three_dec_places(self.log_likelihood as f32)
+        )));
         if self.zero_prediction_warning {
             out.push_str(&para("Caution:  at least one candidate with positive frequency was assigned zero probability; since zero has no log this was approximated as .001."));
         }
@@ -183,7 +199,9 @@ impl NhgResult {
                 ("not permitted", "clipped")
             };
             lines.push(blank());
-            lines.push(format!("{STATEMENT_INDENT}Negative weights were {permission}."));
+            lines.push(format!(
+                "{STATEMENT_INDENT}Negative weights were {permission}."
+            ));
             lines.push(format!(
                 "{STATEMENT_INDENT}The number of times that a negative weight was {action} during learning and testing was {} out of {} chances.",
                 count_text(stats.below_zero),
@@ -198,7 +216,11 @@ impl NhgResult {
         ));
         lines.push(format!(
             "{STATEMENT_INDENT}Ties were resolved by {}.",
-            if config.resolve_ties_by_skipping { "dropping the trial in question" } else { "making a random choice" }
+            if config.resolve_ties_by_skipping {
+                "dropping the trial in question"
+            } else {
+                "making a random choice"
+            }
         ));
         lines.push(blank());
         if config.late_noise {
@@ -215,7 +237,11 @@ impl NhgResult {
             lines.push(blank());
             lines.push(format!(
                 "{STATEMENT_INDENT}Noise was applied {} weights multiplied by violations.",
-                if config.post_mult_noise { "after" } else { "before" }
+                if config.post_mult_noise {
+                    "after"
+                } else {
+                    "before"
+                }
             ));
         }
         lines.iter().map(|l| format!("{l}\n")).collect()
@@ -249,13 +275,24 @@ impl NhgResult {
     /// The "Schedule for Plasticity" subsection.
     fn format_schedule(&self) -> String {
         let mut out = format!("\n{STATEMENT_INDENT}Schedule for Plasticity\n\n");
-        out.push_str(&format!("{SUBSECTION_INDENT}Stage   Trials   PlastMark  PlastFaith \n"));
+        out.push_str(&format!(
+            "{SUBSECTION_INDENT}Stage   Trials   PlastMark  PlastFaith \n"
+        ));
         for (i, stage) in self.params.schedule.stages.iter().enumerate() {
             out.push_str("     ");
             out.push_str(&fill_string_to(&(i + 1).to_string(), STAGE_WIDTH));
-            out.push_str(&fill_string_to(&stage.trials.to_string(), STAGE_COLUMN_WIDTH));
-            out.push_str(&fill_string_to(&three_dec_places(stage.plast_mark as f32), STAGE_COLUMN_WIDTH));
-            out.push_str(&fill_string_to(&three_dec_places(stage.plast_faith as f32), STAGE_COLUMN_WIDTH));
+            out.push_str(&fill_string_to(
+                &stage.trials.to_string(),
+                STAGE_COLUMN_WIDTH,
+            ));
+            out.push_str(&fill_string_to(
+                &three_dec_places(stage.plast_mark as f32),
+                STAGE_COLUMN_WIDTH,
+            ));
+            out.push_str(&fill_string_to(
+                &three_dec_places(stage.plast_faith as f32),
+                STAGE_COLUMN_WIDTH,
+            ));
             out.push('\n');
         }
         out.push_str(&format!(
@@ -321,8 +358,16 @@ impl NhgResult {
     fn format_input_file_content(tableau: &Tableau) -> String {
         let mut out = String::new();
         for names in [
-            tableau.constraints.iter().map(|c| c.full_name()).collect::<Vec<_>>(),
-            tableau.constraints.iter().map(|c| c.abbrev()).collect::<Vec<_>>(),
+            tableau
+                .constraints
+                .iter()
+                .map(|c| c.full_name())
+                .collect::<Vec<_>>(),
+            tableau
+                .constraints
+                .iter()
+                .map(|c| c.abbrev())
+                .collect::<Vec<_>>(),
         ] {
             out.push_str("\t\t");
             for name in names {
@@ -334,16 +379,33 @@ impl NhgResult {
         let violation_cells = |violations: &[i32]| -> String {
             violations
                 .iter()
-                .map(|&v| if v == 0 { TAB.to_string() } else { format!("{TAB}{}", print_long(i64::from(v))) })
+                .map(|&v| {
+                    if v == 0 {
+                        TAB.to_string()
+                    } else {
+                        format!("{TAB}{}", print_long(i64::from(v)))
+                    }
+                })
                 .collect()
         };
         for form in &tableau.forms {
             out.push_str(&form.input);
             // Slot 0 holds the (empty) winner, which prints as a row of blanks.
-            out.push_str(&format!("\t\t{}\n", violation_cells(&vec![0; tableau.constraints.len()])));
+            out.push_str(&format!(
+                "\t\t{}\n",
+                violation_cells(&vec![0; tableau.constraints.len()])
+            ));
             for cand in &form.candidates {
-                let frequency = if cand.frequency == 0.0 { String::new() } else { print_single(cand.frequency as f32) };
-                out.push_str(&format!("\t{}\t{frequency}{}\n", cand.form, violation_cells(&cand.violations)));
+                let frequency = if cand.frequency == 0.0 {
+                    String::new()
+                } else {
+                    print_single(cand.frequency as f32)
+                };
+                out.push_str(&format!(
+                    "\t{}\t{frequency}{}\n",
+                    cand.form,
+                    violation_cells(&cand.violations)
+                ));
             }
         }
         out
@@ -411,7 +473,10 @@ mod tests {
 
     #[test]
     fn header_uses_vb6_date_format() {
-        let at = chrono::NaiveDate::from_ymd_opt(2026, 1, 5).unwrap().and_hms_opt(9, 5, 0).unwrap();
+        let at = chrono::NaiveDate::from_ymd_opt(2026, 1, 5)
+            .unwrap()
+            .and_hms_opt(9, 5, 0)
+            .unwrap();
         assert_eq!(
             NhgResult::format_header("x.txt", at),
             "Result of Applying Noisy Harmonic Grammar to x.txt\n\n1-05-2026, 9:05 a.m.\n\nOTSoft 2.7, release date 2/1/2026\n"
@@ -448,7 +513,12 @@ mod tests {
         sections.next_header("Weights Found");
         // Training counts are zero here (no learning), so the "Input #" column is blank too.
         let blank = " ".repeat(8);
-        let row = |cand: &str, share: &str| format!("   {cand}{}{share}   0.000   {blank}   {blank}\n", " ".repeat(6 + 2 - cand.len()));
+        let row = |cand: &str, share: &str| {
+            format!(
+                "   {cand}{}{share}   0.000   {blank}   {blank}\n",
+                " ".repeat(6 + 2 - cand.len())
+            )
+        };
         assert_eq!(
             result.format_matchup(&tableau, &mut sections),
             format!(
@@ -483,7 +553,8 @@ mod tests {
 
     #[test]
     fn default_initial_weights_get_a_one_line_note() {
-        let (tableau, result) = untrained_result(|o| o.initial_weights_mode = InitialWeightsMode::Default);
+        let (tableau, result) =
+            untrained_result(|o| o.initial_weights_mode = InitialWeightsMode::Default);
         assert_eq!(
             result.format_initial_weights(&tableau),
             "\n   Initial Weights\n\n      All constraints started out at the default value of 0.\n"
@@ -497,23 +568,32 @@ mod tests {
         assert!(schedule.starts_with(
             "\n   Schedule for Plasticity\n\n      Stage   Trials   PlastMark  PlastFaith \n     1        100        2.000      2.000      \n"
         ), "{schedule}");
-        assert!(schedule.ends_with("\n      There were a total of 400 learning trials.\n"), "{schedule}");
+        assert!(
+            schedule.ends_with("\n      There were a total of 400 learning trials.\n"),
+            "{schedule}"
+        );
     }
 
     #[test]
     fn testing_details_use_single_precision_error() {
         let (_, result) = untrained_result(|_| {});
         let details = result.format_testing_details(&mut SectionCounter::default());
-        assert!(details.starts_with(
-            "\n1. Testing the Grammar:  Details\n\nThe grammar was tested for 0 cycles.\n\n\
+        assert!(
+            details.starts_with(
+                "\n1. Testing the Grammar:  Details\n\nThe grammar was tested for 0 cycles.\n\n\
              Average error per candidate:  20.833 percent\n\n"
-        ), "{details}");
+            ),
+            "{details}"
+        );
     }
 
     #[test]
     fn auxiliary_files() {
         let (tableau, result) = untrained_result(|_| {});
-        assert_eq!(result.most_recent_weights(&tableau), "*Coda\t 3 \nMax\t 1.5 \n");
+        assert_eq!(
+            result.most_recent_weights(&tableau),
+            "*Coda\t 3 \nMax\t 1.5 \n"
+        );
         assert_eq!(
             result.tabbed_output(&tableau),
             "*Coda\t 3 \nMax\t 1.5 \n\

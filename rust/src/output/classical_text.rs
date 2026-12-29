@@ -5,10 +5,9 @@
 
 use super::text_print::para;
 use super::{ClassicalReportOptions, BROKEN_BAR, FATAL_MARK, NO_FATAL_MARK};
-use crate::classical::{ConstraintNecessity, MinimalPairEvidence, MiniTableau, RCDResult};
+use crate::classical::{ConstraintNecessity, MiniTableau, MinimalPairEvidence, RCDResult};
 use crate::tableau::{Candidate, Tableau};
 use crate::winners;
-
 
 // ────────────────────────────────────────────────────────────────────────────
 
@@ -17,7 +16,12 @@ use crate::winners;
 /// VB6 centering: `leading = floor(col_width/2) - digit_count`, value, then
 /// `trailing = col_width - floor(col_width/2)` for non-fatal, or `-1` for fatal (to
 /// accommodate the `!`).
-pub(crate) fn format_violation(col_width: usize, viols: i32, is_fatal: bool, fatal_mark: char) -> String {
+pub(crate) fn format_violation(
+    col_width: usize,
+    viols: i32,
+    is_fatal: bool,
+    fatal_mark: char,
+) -> String {
     if viols == 0 {
         return " ".repeat(col_width);
     }
@@ -28,7 +32,11 @@ pub(crate) fn format_violation(col_width: usize, viols: i32, is_fatal: bool, fat
     let leading = half.saturating_sub(digit_count);
     let content = if is_fatal {
         let trailing = effective_width.saturating_sub(half + 1);
-        format!("{}{viol_str}{fatal_mark}{}", " ".repeat(leading), " ".repeat(trailing))
+        format!(
+            "{}{viol_str}{fatal_mark}{}",
+            " ".repeat(leading),
+            " ".repeat(trailing)
+        )
     } else {
         let trailing = effective_width - half;
         format!("{}{viol_str}{}", " ".repeat(leading), " ".repeat(trailing))
@@ -41,29 +49,40 @@ pub(crate) fn format_violation(col_width: usize, viols: i32, is_fatal: bool, fat
     }
 }
 impl RCDResult {
-
     /// Generate formatted text output for the RCD analysis
     pub fn format_output(&self, tableau: &Tableau, filename: &str) -> String {
         self.format_output_with_options(
             tableau,
             filename,
-            &ClassicalReportOptions { algorithm_name: "Recursive Constraint Demotion", apriori: &[], diagnostics: false },
+            &ClassicalReportOptions {
+                algorithm_name: "Recursive Constraint Demotion",
+                apriori: &[],
+                diagnostics: false,
+            },
             true,
         )
     }
 
-
     /// Generate formatted text output with a configurable algorithm name and a priori table.
     /// Does not include the A Priori Rankings section (used by BCD, which takes no a priori input).
-    pub(crate) fn format_output_with_algorithm(&self, tableau: &Tableau, filename: &str, algorithm_name: &str, diagnostics: bool) -> String {
+    pub(crate) fn format_output_with_algorithm(
+        &self,
+        tableau: &Tableau,
+        filename: &str,
+        algorithm_name: &str,
+        diagnostics: bool,
+    ) -> String {
         self.format_output_with_options(
             tableau,
             filename,
-            &ClassicalReportOptions { algorithm_name, apriori: &[], diagnostics },
+            &ClassicalReportOptions {
+                algorithm_name,
+                apriori: &[],
+                diagnostics,
+            },
             false,
         )
     }
-
 
     /// Generate formatted text output with full options.
     ///
@@ -77,7 +96,11 @@ impl RCDResult {
         opts: &ClassicalReportOptions,
         show_apriori_section: bool,
     ) -> String {
-        let ClassicalReportOptions { algorithm_name, apriori, diagnostics } = *opts;
+        let ClassicalReportOptions {
+            algorithm_name,
+            apriori,
+            diagnostics,
+        } = *opts;
         let mut output = String::new();
         let mut section = 0usize;
 
@@ -85,7 +108,9 @@ impl RCDResult {
         let problems = winners::find_subset_problems(tableau);
         if !problems.is_empty() {
             // VB6 `GoTo SkipHooeyPoint`: nothing but the problem report is printed.
-            output.push_str(&super::classical_notes::subset_problems_text(tableau, &problems));
+            output.push_str(&super::classical_notes::subset_problems_text(
+                tableau, &problems,
+            ));
             let trimmed = output.trim_end_matches('\n');
             return format!("{}\n\n", trimmed);
         }
@@ -93,7 +118,10 @@ impl RCDResult {
         if view.more_than_one_winner {
             section += 1;
             output.push_str(&format!("{}. Cautionary Note\n\n", section));
-            output.push_str(&super::classical_notes::cautionary_note_text(algorithm_name, view.global_tie));
+            output.push_str(&super::classical_notes::cautionary_note_text(
+                algorithm_name,
+                view.global_tie,
+            ));
         }
         self.fmt_text_result(&mut output, &mut section, tableau, diagnostics);
 
@@ -125,13 +153,20 @@ impl RCDResult {
         format!("{}\n\n", trimmed)
     }
 
-
     pub(crate) fn fmt_text_header(&self, out: &mut String, algorithm_name: &str, filename: &str) {
-        out.push_str(&format!("Results of Applying {} to {}\n", algorithm_name, filename));
+        out.push_str(&format!(
+            "Results of Applying {} to {}\n",
+            algorithm_name, filename
+        ));
         out.push_str("\n\n");
 
         let now = chrono::Local::now();
-        out.push_str(&format!("{}\n\n", now.format("%-m-%-d-%Y, %-I:%M %p").to_string().to_lowercase()));
+        out.push_str(&format!(
+            "{}\n\n",
+            now.format("%-m-%-d-%Y, %-I:%M %p")
+                .to_string()
+                .to_lowercase()
+        ));
         out.push_str(crate::VERSION_STRING);
         out.push('\n');
         out.push_str("\n\n");
@@ -143,8 +178,13 @@ impl RCDResult {
         }
     }
 
-
-    pub(crate) fn fmt_text_result(&self, out: &mut String, section: &mut usize, tableau: &Tableau, diagnostics: bool) {
+    pub(crate) fn fmt_text_result(
+        &self,
+        out: &mut String,
+        section: &mut usize,
+        tableau: &Tableau,
+        diagnostics: bool,
+    ) {
         *section += 1;
         out.push_str(&format!("{}. Result\n\n", section));
 
@@ -160,7 +200,11 @@ impl RCDResult {
             for (c_idx, &c_stratum) in self.constraint_strata.iter().enumerate() {
                 if c_stratum == stratum {
                     if let Some(constraint) = tableau.get_constraint(c_idx) {
-                        out.push_str(&format!("      {:<42}{}\n", constraint.full_name(), constraint.abbrev()));
+                        out.push_str(&format!(
+                            "      {:<42}{}\n",
+                            constraint.full_name(),
+                            constraint.abbrev()
+                        ));
                     }
                 }
             }
@@ -168,11 +212,17 @@ impl RCDResult {
         out.push('\n');
     }
 
-
-    pub(crate) fn fmt_text_apriori(out: &mut String, section: &mut usize, tableau: &Tableau, apriori: &[Vec<bool>]) {
+    pub(crate) fn fmt_text_apriori(
+        out: &mut String,
+        section: &mut usize,
+        tableau: &Tableau,
+        apriori: &[Vec<bool>],
+    ) {
         *section += 1;
         out.push_str(&format!("{}. A Priori Rankings\n\n", section));
-        out.push_str("In the following table, \"yes\" means that the constraint of the indicated row \n");
+        out.push_str(
+            "In the following table, \"yes\" means that the constraint of the indicated row \n",
+        );
         out.push_str("was marked a priori to dominate the constraint in the given column.\n\n");
 
         let nc = tableau.constraints.len();
@@ -199,8 +249,13 @@ impl RCDResult {
         out.push_str("\n\n");
     }
 
-
-    pub(crate) fn fmt_text_tableaux(&self, out: &mut String, section: &mut usize, tableau: &Tableau, fatal_mark: char) {
+    pub(crate) fn fmt_text_tableaux(
+        &self,
+        out: &mut String,
+        section: &mut usize,
+        tableau: &Tableau,
+        fatal_mark: char,
+    ) {
         *section += 1;
         out.push_str(&format!("{}. Tableaux\n\n", section));
 
@@ -210,7 +265,9 @@ impl RCDResult {
             out.push('\n');
             out.push_str(&format!("/{}/: \n", form.input));
 
-            let max_cand_width = form.candidates.iter()
+            let max_cand_width = form
+                .candidates
+                .iter()
                 .map(|c| c.form.len())
                 .max()
                 .unwrap_or(0)
@@ -246,13 +303,20 @@ impl RCDResult {
                 let first_fatal_idx = if !is_winner {
                     winner_idx.and_then(|wi| {
                         let winner = &form.candidates[wi];
-                        sorted.iter().position(|&c_idx| candidate.violations[c_idx] > winner.violations[c_idx])
+                        sorted.iter().position(|&c_idx| {
+                            candidate.violations[c_idx] > winner.violations[c_idx]
+                        })
                     })
                 } else {
                     None
                 };
 
-                out.push_str(&format!("{}{:<width$} ", marker, candidate.form, width = max_cand_width));
+                out.push_str(&format!(
+                    "{}{:<width$} ",
+                    marker,
+                    candidate.form,
+                    width = max_cand_width
+                ));
 
                 for (pos, &c_idx) in sorted.iter().enumerate() {
                     let viols = candidate.violations[c_idx];
@@ -277,12 +341,22 @@ impl RCDResult {
         out.push('\n');
     }
 
-
-    pub(crate) fn fmt_text_necessity(&self, out: &mut String, section: &mut usize, tableau: &Tableau, apriori: &[Vec<bool>]) {
+    pub(crate) fn fmt_text_necessity(
+        &self,
+        out: &mut String,
+        section: &mut usize,
+        tableau: &Tableau,
+        apriori: &[Vec<bool>],
+    ) {
         *section += 1;
-        out.push_str(&format!("{}. Status of Proposed Constraints:  Necessary or Unnecessary\n\n", section));
+        out.push_str(&format!(
+            "{}. Status of Proposed Constraints:  Necessary or Unnecessary\n\n",
+            section
+        ));
 
-        let max_abbrev_width = tableau.constraints.iter()
+        let max_abbrev_width = tableau
+            .constraints
+            .iter()
             .map(|c| c.abbrev().len())
             .max()
             .unwrap_or(0);
@@ -317,24 +391,29 @@ impl RCDResult {
             }
         }
 
-        let num_deletable = self.constraint_necessity.iter()
+        let num_deletable = self
+            .constraint_necessity
+            .iter()
             .filter(|n| **n != ConstraintNecessity::Necessary)
             .count();
         if num_deletable >= 2 {
             let mass_deletion_possible = self.check_mass_deletion(tableau, apriori);
             if mass_deletion_possible {
-                out.push_str("\nA check has determined that the grammar will still work even if the \n");
+                out.push_str(
+                    "\nA check has determined that the grammar will still work even if the \n",
+                );
                 out.push_str("constraints marked above as unnecessary are removed en masse.\n\n\n");
             } else {
                 out.push_str("\n\nA check has determined that, although the grammar will still work with the\n");
-                out.push_str("removal of ANY ONE of the constraints marked above as unnecessary, the\n");
+                out.push_str(
+                    "removal of ANY ONE of the constraints marked above as unnecessary, the\n",
+                );
                 out.push_str("grammar will NOT work if they are removed en masse.\n\n\n");
             }
         } else {
             out.push_str("\n\n");
         }
     }
-
 
     pub(crate) fn fmt_text_mini_tableaux(
         &self,
@@ -345,9 +424,13 @@ impl RCDResult {
     ) {
         *section += 1;
         out.push_str(&format!("{}. Mini-Tableaux\n\n", section));
-        out.push_str("The following small tableaux may be useful in presenting ranking arguments. \n");
+        out.push_str(
+            "The following small tableaux may be useful in presenting ranking arguments. \n",
+        );
         out.push_str("They include all winner-rival comparisons in which there is just one \n");
-        out.push_str("winner-preferring constraint and at least one loser-preferring constraint.  \n");
+        out.push_str(
+            "winner-preferring constraint and at least one loser-preferring constraint.  \n",
+        );
         out.push_str("Constraints not violated by either candidate are omitted.\n\n");
 
         for mini in minis {
@@ -358,9 +441,13 @@ impl RCDResult {
         }
     }
 
-
     /// Format a mini-tableau
-    pub(crate) fn format_mini_tableau(&self, tableau: &Tableau, mini: &MiniTableau, output: &mut String) {
+    pub(crate) fn format_mini_tableau(
+        &self,
+        tableau: &Tableau,
+        mini: &MiniTableau,
+        output: &mut String,
+    ) {
         let form = &tableau.forms[mini.form_index];
         let winner = &form.candidates[mini.winner_index];
         let loser = &form.candidates[mini.loser_index];
@@ -402,7 +489,11 @@ impl RCDResult {
         output.push('\n');
 
         // Output winner
-        output.push_str(&format!(">{:<width$} ", winner.form, width = max_cand_width));
+        output.push_str(&format!(
+            ">{:<width$} ",
+            winner.form,
+            width = max_cand_width
+        ));
         for (i, &c_idx) in sorted_constraints.iter().enumerate() {
             let constraint = &tableau.constraints[c_idx];
             let c_stratum = self.constraint_strata[c_idx];
@@ -419,7 +510,12 @@ impl RCDResult {
                 }
             }
 
-            output.push_str(&format_violation(col_width, winner.violations[c_idx], false, FATAL_MARK));
+            output.push_str(&format_violation(
+                col_width,
+                winner.violations[c_idx],
+                false,
+                FATAL_MARK,
+            ));
         }
         output.push('\n');
 
@@ -442,11 +538,15 @@ impl RCDResult {
                 }
             }
 
-            output.push_str(&format_violation(col_width, loser.violations[c_idx], false, FATAL_MARK));
+            output.push_str(&format_violation(
+                col_width,
+                loser.violations[c_idx],
+                false,
+                FATAL_MARK,
+            ));
         }
         output.push_str("\n\n");
     }
-
 
     // ── Diagnostics when ranking fails ───────────────────────────────────────
 
@@ -479,27 +579,41 @@ impl RCDResult {
                     if argument.show_derivation {
                         Self::fmt_text_derivation(out, tableau, argument.evidence);
                     }
-                    out.push_str(&contradiction_mini_tableau_text(tableau, argument.evidence, higher, lower));
+                    out.push_str(&contradiction_mini_tableau_text(
+                        tableau,
+                        argument.evidence,
+                        higher,
+                        lower,
+                    ));
                 }
             }
         }
         true
     }
 
-
     /// Format a derivation line for text output (`PrintContradictoryDerivation`):
     /// `/input/  -->  [winner], not *[loser]`. An unfilled evidence slot reads form 0: all empty.
-    pub(crate) fn fmt_text_derivation(out: &mut String, tableau: &Tableau, evidence: Option<MinimalPairEvidence>) {
+    pub(crate) fn fmt_text_derivation(
+        out: &mut String,
+        tableau: &Tableau,
+        evidence: Option<MinimalPairEvidence>,
+    ) {
         let (input, winner, rival) = match evidence {
-            Some(MinimalPairEvidence { form_idx, rival_idx }) => {
+            Some(MinimalPairEvidence {
+                form_idx,
+                rival_idx,
+            }) => {
                 let form = &tableau.forms[form_idx];
-                (form.input.as_str(), form.candidates[form.winner_index()].form.as_str(), form.candidates[rival_idx].form.as_str())
+                (
+                    form.input.as_str(),
+                    form.candidates[form.winner_index()].form.as_str(),
+                    form.candidates[rival_idx].form.as_str(),
+                )
             }
             None => ("", "", ""),
         };
         out.push_str(&format!("/{input}/  -->  [{winner}], not *[{rival}]\n"));
     }
-
 
     /// Format diagnostic tableaux for text output.
     ///
@@ -521,7 +635,6 @@ impl RCDResult {
         sub_result.fmt_text_tableaux(out, section, &sub_tableau, NO_FATAL_MARK);
     }
 
-
     /// Top-level text diagnostics: try minimal pairs first, fall back to diagnostic tableaux.
     pub(crate) fn fmt_text_diagnostics(
         &self,
@@ -533,7 +646,6 @@ impl RCDResult {
             self.fmt_text_diagnostic_tableaux(out, section, tableau);
         }
     }
-
 }
 
 /// Text of one cell of `PrintMiniTableaux.Main` (`MiniPrintTheWinnersViolations` /
@@ -549,7 +661,11 @@ fn mini_cell_text(abbrev_len: usize, violations: i32, fatal: bool) -> String {
     let leading = (available / 2).saturating_sub(digits.len());
     let trailing = available - available / 2;
     if fatal {
-        format!("{}{digits}!{}", " ".repeat(leading), " ".repeat(trailing - 1))
+        format!(
+            "{}{digits}!{}",
+            " ".repeat(leading),
+            " ".repeat(trailing - 1)
+        )
     } else {
         format!("{}{digits}{}", " ".repeat(leading), " ".repeat(trailing))
     }
@@ -565,16 +681,29 @@ fn contradiction_mini_tableau_text(
     lower: usize,
 ) -> String {
     let (winner, rival, columns) = match evidence {
-        Some(MinimalPairEvidence { form_idx, rival_idx }) => {
+        Some(MinimalPairEvidence {
+            form_idx,
+            rival_idx,
+        }) => {
             let form = &tableau.forms[form_idx];
-            (&form.candidates[form.winner_index()], Some(&form.candidates[rival_idx]), vec![higher, lower])
+            (
+                &form.candidates[form.winner_index()],
+                Some(&form.candidates[rival_idx]),
+                vec![higher, lower],
+            )
         }
         None => return empty_mini_tableau_text(),
     };
     let rival = rival.expect("rival of a stored minimal pair");
     let first_column_width = winner.form.chars().count().max(rival.form.chars().count());
     // Constraints are separated by a solid line: the two sit in different strata.
-    let separator = |position: usize| if position + 1 < columns.len() { "|" } else { "" };
+    let separator = |position: usize| {
+        if position + 1 < columns.len() {
+            "|"
+        } else {
+            ""
+        }
+    };
 
     let mut out = String::from("\n");
     out.push_str(&" ".repeat(first_column_width + 2));
@@ -590,7 +719,11 @@ fn contradiction_mini_tableau_text(
 
     let candidate_line = |marker: &str, candidate: &Candidate, is_rival: bool| {
         let name_width = candidate.form.chars().count();
-        let mut line = format!("{marker}{}{}", candidate.form, " ".repeat(first_column_width - name_width + 1));
+        let mut line = format!(
+            "{marker}{}{}",
+            candidate.form,
+            " ".repeat(first_column_width - name_width + 1)
+        );
         let mut fatal_found = false;
         for (position, &c) in columns.iter().enumerate() {
             let abbrev_len = tableau.constraints[c].abbrev().chars().count();

@@ -32,13 +32,19 @@ pub fn str_double(value: f64) -> String {
 /// Shared body of `Str` for floating-point types with `significant_digits` of precision.
 fn str_with_digits(value: f64, significant_digits: usize) -> String {
     let max_fixed_exponent = significant_digits as i32 - 1;
-    let sign = if value.is_sign_negative() && value != 0.0 { "-" } else { " " };
+    let sign = if value.is_sign_negative() && value != 0.0 {
+        "-"
+    } else {
+        " "
+    };
     if value == 0.0 {
         return format!("{sign}0");
     }
     // Exact decimal expansion, rounded to the significant digits.
     let scientific = format!("{:.*e}", significant_digits - 1, value.abs());
-    let (mantissa, exponent) = scientific.split_once('e').expect("`e` format has an exponent");
+    let (mantissa, exponent) = scientific
+        .split_once('e')
+        .expect("`e` format has an exponent");
     let exponent: i32 = exponent.parse().expect("`e` format exponent is an integer");
     let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
     let digits = digits.trim_end_matches('0');
@@ -50,11 +56,19 @@ fn str_with_digits(value: f64, significant_digits: usize) -> String {
             let int_len = exponent as usize + 1;
             let padded = format!("{digits:0<int_len$}");
             let (int_part, frac_part) = padded.split_at(int_len);
-            if frac_part.is_empty() { int_part.to_string() } else { format!("{int_part}.{frac_part}") }
+            if frac_part.is_empty() {
+                int_part.to_string()
+            } else {
+                format!("{int_part}.{frac_part}")
+            }
         }
     } else {
         let (first, rest) = digits.split_at(1);
-        let mantissa = if rest.is_empty() { first.to_string() } else { format!("{first}.{rest}") };
+        let mantissa = if rest.is_empty() {
+            first.to_string()
+        } else {
+            format!("{first}.{rest}")
+        };
         let exp_sign = if exponent < 0 { '-' } else { '+' };
         format!("{mantissa}E{exp_sign}{:02}", exponent.abs())
     };
@@ -84,7 +98,11 @@ pub fn print_double(value: f64) -> String {
 
 /// VB6 `Str()` of a `Long`: a sign slot, then the digits (` 5`, `-5`).
 pub fn str_long(value: i64) -> String {
-    if value < 0 { value.to_string() } else { format!(" {value}") }
+    if value < 0 {
+        value.to_string()
+    } else {
+        format!(" {value}")
+    }
 }
 
 /// What VB6 `Print #file, <Long>;` writes: a sign slot, the digits, and a trailing space.
@@ -108,7 +126,10 @@ pub fn format_fixed_double(value: f64, places: usize) -> String {
     let exact = format!("{:.FIXED_EXPANSION_DIGITS$}", value.abs());
     let (int_part, frac_part) = exact.split_once('.').expect("fixed format has a point");
     let kept = int_part.len() + places;
-    let digits: Vec<u8> = format!("{int_part}{frac_part}").bytes().map(|b| b - b'0').collect();
+    let digits: Vec<u8> = format!("{int_part}{frac_part}")
+        .bytes()
+        .map(|b| b - b'0')
+        .collect();
     let mut rounded: Vec<u8> = digits[..kept].to_vec();
     if digits[kept] >= 5 {
         let mut i = kept;
@@ -183,7 +204,10 @@ pub fn val(s: &str) -> f64 {
     if digits == 0 {
         return 0.0;
     }
-    if chars.get(pos).is_some_and(|c| matches!(c, 'e' | 'E' | 'd' | 'D')) {
+    if chars
+        .get(pos)
+        .is_some_and(|c| matches!(c, 'e' | 'E' | 'd' | 'D'))
+    {
         let mut exp = String::from("e");
         let mut p = pos + 1;
         if let Some(&c) = chars.get(p).filter(|c| **c == '+' || **c == '-') {
@@ -214,7 +238,9 @@ fn val_radix(rest: &[char]) -> f64 {
         .iter()
         .map_while(|c| c.to_digit(radix))
         .collect();
-    let value = digits.iter().fold(0u64, |acc, &d| acc * radix as u64 + d as u64);
+    let value = digits
+        .iter()
+        .fold(0u64, |acc, &d| acc * radix as u64 + d as u64);
     let n = digits.len();
     if n == 0 {
         0.0
@@ -283,7 +309,10 @@ pub fn is_numeric(s: &str) -> bool {
     if digits == 0 {
         return false;
     }
-    if chars.get(pos).is_some_and(|c| matches!(c, 'e' | 'E' | 'd' | 'D')) {
+    if chars
+        .get(pos)
+        .is_some_and(|c| matches!(c, 'e' | 'E' | 'd' | 'D'))
+    {
         pos += 1;
         if chars.get(pos).is_some_and(|c| *c == '+' || *c == '-') {
             pos += 1;
@@ -349,10 +378,14 @@ mod tests {
 
     #[test]
     fn is_numeric_matches_vb6() {
-        for s in ["1", " 1.5 ", "-2", "+2", "5-", ".5", "1e5", "1,000", "&HFF", "$5", "(3)", "1D2"] {
+        for s in [
+            "1", " 1.5 ", "-2", "+2", "5-", ".5", "1e5", "1,000", "&HFF", "$5", "(3)", "1D2",
+        ] {
             assert!(is_numeric(s), "{s:?} should be numeric");
         }
-        for s in ["", "  ", "x", "1x", "1 2", ".", "-", "1e", "&H", "&HG", "1.2.3"] {
+        for s in [
+            "", "  ", "x", "1x", "1 2", ".", "-", "1e", "&H", "&HG", "1.2.3",
+        ] {
             assert!(!is_numeric(s), "{s:?} should not be numeric");
         }
     }

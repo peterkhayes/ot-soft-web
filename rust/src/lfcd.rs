@@ -26,7 +26,8 @@ use crate::tableau::Tableau;
 ///
 /// Reproduces VB6 LFCD.bas:Superset
 fn is_superset_rival(winner_viols: &[i32], rival_viols: &[i32]) -> bool {
-    winner_viols.iter()
+    winner_viols
+        .iter()
         .zip(rival_viols.iter())
         .all(|(&w, &r)| w <= r)
 }
@@ -50,10 +51,12 @@ fn mark_loser_preferring(
                 if stratum == 0 && winner.violations[c_idx] > rival.violations[c_idx] {
                     // Log only the first evidence for each constraint
                     if !demotable[c_idx] {
-                        crate::ot_log!("  {} is excluded from stratum; prefers loser *[{}] for /{}/.  ",
+                        crate::ot_log!(
+                            "  {} is excluded from stratum; prefers loser *[{}] for /{}/.  ",
                             tableau.constraints[c_idx].abbrev(),
                             rival.form,
-                            form.input);
+                            form.input
+                        );
                         found_one = true;
                     }
                     demotable[c_idx] = true;
@@ -75,7 +78,9 @@ fn enforce_apriori_demotions(
 ) {
     crate::ot_log!("Enforce a priori rankings:");
     if apriori.is_empty() {
-        crate::ot_log!("  Search found no constraints that must be demoted due to an a priori ranking.");
+        crate::ot_log!(
+            "  Search found no constraints that must be demoted due to an a priori ranking."
+        );
         return;
     }
     let nc = strata.len();
@@ -84,9 +89,14 @@ fn enforce_apriori_demotions(
         if strata[outer] == 0 {
             for inner in 0..nc {
                 if apriori[outer][inner] && !demotable[inner] {
-                    crate::ot_log!("  {} is excluded from stratum.", tableau.constraints[inner].abbrev());
-                    crate::ot_log!("    It is dominated a priori by {}, which has yet to be ranked.",
-                        tableau.constraints[outer].abbrev());
+                    crate::ot_log!(
+                        "  {} is excluded from stratum.",
+                        tableau.constraints[inner].abbrev()
+                    );
+                    crate::ot_log!(
+                        "    It is dominated a priori by {}, which has yet to be ranked.",
+                        tableau.constraints[outer].abbrev()
+                    );
                     found_one = true;
                 }
                 if apriori[outer][inner] {
@@ -96,7 +106,9 @@ fn enforce_apriori_demotions(
         }
     }
     if !found_one {
-        crate::ot_log!("  Search found no constraints that must be demoted due to an a priori ranking.");
+        crate::ot_log!(
+            "  Search found no constraints that must be demoted due to an a priori ranking."
+        );
     }
 }
 
@@ -111,24 +123,28 @@ struct FaithfulnessContext<'a> {
 }
 
 /// Apply the four LFCD faithfulness heuristics: markedness, activeness, specificity, autonomy.
-fn apply_faithfulness_heuristics(
-    ctx: FaithfulnessContext,
-    demotable: &mut [bool],
-) {
-    let FaithfulnessContext { tableau, strata, still_informative, is_faithfulness, violation_subsets } = ctx;
+fn apply_faithfulness_heuristics(ctx: FaithfulnessContext, demotable: &mut [bool]) {
+    let FaithfulnessContext {
+        tableau,
+        strata,
+        still_informative,
+        is_faithfulness,
+        violation_subsets,
+    } = ctx;
     let nc = strata.len();
 
     // --- Favor Markedness ---
     crate::ot_log!("Favor Markedness:");
-    let there_is_rankable_markedness = (0..nc).any(|c_idx| {
-        strata[c_idx] == 0 && !demotable[c_idx] && !is_faithfulness[c_idx]
-    });
+    let there_is_rankable_markedness =
+        (0..nc).any(|c_idx| strata[c_idx] == 0 && !demotable[c_idx] && !is_faithfulness[c_idx]);
 
     if there_is_rankable_markedness {
         for c_idx in 0..nc {
             if strata[c_idx] == 0 && !demotable[c_idx] && !is_faithfulness[c_idx] {
-                crate::ot_log!("  {} is a Markedness constraint that favors no losers, joins new stratum.",
-                    tableau.constraints[c_idx].abbrev());
+                crate::ot_log!(
+                    "  {} is a Markedness constraint that favors no losers, joins new stratum.",
+                    tableau.constraints[c_idx].abbrev()
+                );
             }
         }
         for c_idx in 0..nc {
@@ -163,8 +179,12 @@ fn apply_faithfulness_heuristics(
                 if rival.violations[c_idx] > winner.violations[c_idx] {
                     active[c_idx] = true;
                     at_least_one_faith_active = true;
-                    crate::ot_log!("  {} is shown to be active by ruling out *[{}] for /{}/.  ",
-                        tableau.constraints[c_idx].abbrev(), rival.form, form.input);
+                    crate::ot_log!(
+                        "  {} is shown to be active by ruling out *[{}] for /{}/.  ",
+                        tableau.constraints[c_idx].abbrev(),
+                        rival.form,
+                        form.input
+                    );
                     break 'find_active_pair;
                 }
             }
@@ -172,7 +192,9 @@ fn apply_faithfulness_heuristics(
     }
 
     if !at_least_one_faith_active {
-        crate::ot_log!("  Only remaining rankable constraints are inactive Faithfulness constraints.");
+        crate::ot_log!(
+            "  Only remaining rankable constraints are inactive Faithfulness constraints."
+        );
         crate::ot_log!("  All of them join the current stratum:");
         for c_idx in 0..nc {
             if strata[c_idx] == 0 && is_faithfulness[c_idx] && !demotable[c_idx] {
@@ -186,8 +208,10 @@ fn apply_faithfulness_heuristics(
     let mut all_active = true;
     for c_idx in 0..nc {
         if strata[c_idx] == 0 && is_faithfulness[c_idx] && !demotable[c_idx] && !active[c_idx] {
-            crate::ot_log!("  {} is excluded from stratum because it is inactive.",
-                tableau.constraints[c_idx].abbrev());
+            crate::ot_log!(
+                "  {} is excluded from stratum because it is inactive.",
+                tableau.constraints[c_idx].abbrev()
+            );
             demotable[c_idx] = true;
             all_active = false;
         }
@@ -209,8 +233,11 @@ fn apply_faithfulness_heuristics(
                 continue;
             }
             if violation_subsets[inner][c_idx] {
-                crate::ot_log!("  {} is excluded from stratum because {} is more specific.",
-                    tableau.constraints[c_idx].abbrev(), tableau.constraints[inner].abbrev());
+                crate::ot_log!(
+                    "  {} is excluded from stratum because {} is more specific.",
+                    tableau.constraints[c_idx].abbrev(),
+                    tableau.constraints[inner].abbrev()
+                );
                 demotable[c_idx] = true;
                 found_specificity = true;
                 break;
@@ -227,11 +254,14 @@ fn apply_faithfulness_heuristics(
 
 /// Among remaining non-demotable Faithfulness constraints, prefer those that rule out
 /// a loser with the fewest "helpers" (other constraints also preferring the winner).
-fn apply_favor_autonomy(
-    ctx: FaithfulnessContext,
-    demotable: &mut [bool],
-) {
-    let FaithfulnessContext { tableau, strata, still_informative, is_faithfulness, violation_subsets } = ctx;
+fn apply_favor_autonomy(ctx: FaithfulnessContext, demotable: &mut [bool]) {
+    let FaithfulnessContext {
+        tableau,
+        strata,
+        still_informative,
+        is_faithfulness,
+        violation_subsets,
+    } = ctx;
     crate::ot_log!("");
     crate::ot_log!("Favor Autonomy:");
     let nc = strata.len();
@@ -274,9 +304,14 @@ fn apply_favor_autonomy(
                 if local_helpers < num_helpers[c_idx] {
                     num_helpers[c_idx] = local_helpers;
                     let plural = if local_helpers == 1 { "" } else { "s" };
-                    crate::ot_log!("  {} is assigned {} helper{}, based on /{}/ -/-> *[{}].",
-                        tableau.constraints[c_idx].abbrev(), local_helpers, plural,
-                        form.input, rival.form);
+                    crate::ot_log!(
+                        "  {} is assigned {} helper{}, based on /{}/ -/-> *[{}].",
+                        tableau.constraints[c_idx].abbrev(),
+                        local_helpers,
+                        plural,
+                        form.input,
+                        rival.form
+                    );
                     for h in &helper_names {
                         crate::ot_log!("    {}", h);
                     }
@@ -302,12 +337,23 @@ fn apply_favor_autonomy(
     for c_idx in 0..nc {
         if strata[c_idx] == 0 && !demotable[c_idx] {
             if num_helpers[c_idx] <= lowest_helpers {
-                crate::ot_log!("  Constraint {} joins the current stratum, having {} helpers.",
-                    tableau.constraints[c_idx].abbrev(), num_helpers[c_idx]);
+                crate::ot_log!(
+                    "  Constraint {} joins the current stratum, having {} helpers.",
+                    tableau.constraints[c_idx].abbrev(),
+                    num_helpers[c_idx]
+                );
             } else {
-                let plural = if num_helpers[c_idx] == 1 { "helper" } else { "helpers" };
-                crate::ot_log!("  Constraint {} is excluded from stratum because it has {} {}.",
-                    tableau.constraints[c_idx].abbrev(), num_helpers[c_idx], plural);
+                let plural = if num_helpers[c_idx] == 1 {
+                    "helper"
+                } else {
+                    "helpers"
+                };
+                crate::ot_log!(
+                    "  Constraint {} is excluded from stratum because it has {} {}.",
+                    tableau.constraints[c_idx].abbrev(),
+                    num_helpers[c_idx],
+                    plural
+                );
                 demotable[c_idx] = true;
             }
         }
@@ -352,21 +398,29 @@ impl Tableau {
     /// Reproduces VB6 LowFaithfulnessConstraintDemotion.bas:Main
     pub fn run_lfcd_with_apriori(&self, apriori: &[Vec<bool>]) -> RCDResult {
         let nc = self.constraints.len();
-        let is_faithfulness: Vec<bool> = self.constraints.iter()
+        let is_faithfulness: Vec<bool> = self
+            .constraints
+            .iter()
             .map(|c| c.is_faithfulness())
             .collect();
         let violation_subsets = locate_violation_subsets(self);
 
         let mut strata = vec![0usize; nc];
         let mut current_stratum = 0usize;
-        let mut still_informative: Vec<Vec<bool>> = self.forms.iter().map(|form| {
-            form.candidates.iter().map(|_| true).collect()
-        }).collect();
+        let mut still_informative: Vec<Vec<bool>> = self
+            .forms
+            .iter()
+            .map(|form| form.candidates.iter().map(|_| true).collect())
+            .collect();
 
         let count_pairs = |si: &Vec<Vec<bool>>| -> usize {
-            self.forms.iter().enumerate()
+            self.forms
+                .iter()
+                .enumerate()
                 .map(|(fi, form)| {
-                    form.candidates.iter().enumerate()
+                    form.candidates
+                        .iter()
+                        .enumerate()
                         .filter(|&(ri, _)| ri != form.winner_index() && si[fi][ri])
                         .count()
                 })
@@ -374,14 +428,22 @@ impl Tableau {
         };
 
         crate::ot_log!("****** Application of Low Faithfulness Constraint Demotion ******");
-        crate::ot_log!("Starting LFCD with {} pairs", count_pairs(&still_informative));
+        crate::ot_log!(
+            "Starting LFCD with {} pairs",
+            count_pairs(&still_informative)
+        );
 
         loop {
             current_stratum += 1;
             if current_stratum > nc + 1 {
                 crate::ot_log!("");
-                crate::ot_log!("Ranking has failed. This constraint set is unable to derive only winners.");
-                crate::ot_log!("LFCD FAILED: safety limit reached at stratum {}", current_stratum);
+                crate::ot_log!(
+                    "Ranking has failed. This constraint set is unable to derive only winners."
+                );
+                crate::ot_log!(
+                    "LFCD FAILED: safety limit reached at stratum {}",
+                    current_stratum
+                );
                 return RCDResult::new(strata, current_stratum - 1, false);
             }
 
@@ -418,8 +480,11 @@ impl Tableau {
             }
 
             self.log_results_so_far(&strata, current_stratum);
-            crate::ot_log!("After stratum {}: {} pairs remaining",
-                current_stratum, count_pairs(&still_informative));
+            crate::ot_log!(
+                "After stratum {}: {} pairs remaining",
+                current_stratum,
+                count_pairs(&still_informative)
+            );
 
             if !some_are_demotable {
                 crate::ot_log!("");
@@ -431,8 +496,13 @@ impl Tableau {
                 return result;
             } else if !some_are_non_demotable {
                 crate::ot_log!("");
-                crate::ot_log!("Ranking has failed. This constraint set is unable to derive only winners.");
-                crate::ot_log!("LFCD FAILED: all remaining constraints are demotable at stratum {}", current_stratum);
+                crate::ot_log!(
+                    "Ranking has failed. This constraint set is unable to derive only winners."
+                );
+                crate::ot_log!(
+                    "LFCD FAILED: all remaining constraints are demotable at stratum {}",
+                    current_stratum
+                );
                 for s in strata.iter_mut() {
                     if *s == 0 {
                         *s = current_stratum;
@@ -464,16 +534,34 @@ mod tests {
         let log = crate::log::get_log();
 
         // Header
-        assert!(log.contains("Application of Low Faithfulness Constraint Demotion"), "Should have LFCD header");
+        assert!(
+            log.contains("Application of Low Faithfulness Constraint Demotion"),
+            "Should have LFCD header"
+        );
         // Stratum processing
         assert!(log.contains("Now doing Stratum #1"), "Should log stratum 1");
         // Heuristic sections
-        assert!(log.contains("Avoid Preference For Losers:"), "Should have loser-preferring section");
-        assert!(log.contains("Favor Markedness:"), "Should have markedness section");
-        assert!(log.contains("is a Markedness constraint"), "Should log markedness ranking");
-        assert!(log.contains("Faithfulness constraints are excluded"), "Should note faith exclusion");
+        assert!(
+            log.contains("Avoid Preference For Losers:"),
+            "Should have loser-preferring section"
+        );
+        assert!(
+            log.contains("Favor Markedness:"),
+            "Should have markedness section"
+        );
+        assert!(
+            log.contains("is a Markedness constraint"),
+            "Should log markedness ranking"
+        );
+        assert!(
+            log.contains("Faithfulness constraints are excluded"),
+            "Should note faith exclusion"
+        );
         // Results summary
-        assert!(log.contains("Results so far:"), "Should have results summary");
+        assert!(
+            log.contains("Results so far:"),
+            "Should have results summary"
+        );
         // Success
         assert!(log.contains("SUCCEEDED"), "Should log success");
     }
@@ -490,10 +578,25 @@ mod tests {
 
         // *NoOns and *Coda are Markedness → stratum 1 (FAVOR MARKEDNESS)
         // Max and Dep are Faithfulness → stratum 2
-        assert_eq!(result.get_stratum(0).unwrap(), 1, "*NoOns should be in stratum 1");
-        assert_eq!(result.get_stratum(1).unwrap(), 1, "*Coda should be in stratum 1");
-        assert_eq!(result.get_stratum(2).unwrap(), 2, "Max should be in stratum 2");
-        assert_eq!(result.get_stratum(3).unwrap(), 2, "Dep should be in stratum 2");
+        assert_eq!(
+            result.get_stratum(0).unwrap(),
+            1,
+            "*NoOns should be in stratum 1"
+        );
+        assert_eq!(
+            result.get_stratum(1).unwrap(),
+            1,
+            "*Coda should be in stratum 1"
+        );
+        assert_eq!(
+            result.get_stratum(2).unwrap(),
+            2,
+            "Max should be in stratum 2"
+        );
+        assert_eq!(
+            result.get_stratum(3).unwrap(),
+            2,
+            "Dep should be in stratum 2"
+        );
     }
-
 }

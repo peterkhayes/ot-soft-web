@@ -5,7 +5,7 @@
 //! `ReportResults`), through `PrintPara` / `PrintLevel1Header` / `PrintTextTable`.
 
 use super::text_print::{para, text_table};
-use crate::fred::{EntailmentOutcome, FRedResult, FredAbort, FredEvent, FredFailure, w_count};
+use crate::fred::{w_count, EntailmentOutcome, FRedResult, FredAbort, FredEvent, FredFailure};
 
 /// Indent of an ERC listed on its own line (`Print #mTmpFile, "      "; ERC`).
 const ERC_INDENT: &str = "      ";
@@ -15,7 +15,11 @@ impl FRedResult {
     const TITLE: &'static str = "Ranking Arguments, based on the Fusional Reduction Algorithm";
 
     pub(crate) fn basis_name(&self) -> &'static str {
-        if self.use_skeletal_basis { "Skeletal Basis" } else { "Most Informative Basis" }
+        if self.use_skeletal_basis {
+            "Skeletal Basis"
+        } else {
+            "Most Informative Basis"
+        }
     }
 
     /// Format the FRed section of the text report. `section` is the running level-1 heading
@@ -30,7 +34,10 @@ impl FRedResult {
         } else {
             "minimize the set of final ranking arguments"
         };
-        out.push_str(&para(&format!("This run sought to obtain the {}, intended to {purpose}.", self.basis_name())));
+        out.push_str(&para(&format!(
+            "This run sought to obtain the {}, intended to {purpose}.",
+            self.basis_name()
+        )));
 
         // `FormTheOriginalERCs` failed: say why and give up (Fred.bas:188-259).
         if let Some(abort) = &self.abort {
@@ -55,13 +62,21 @@ impl FRedResult {
         if !self.verbose || self.abort.is_some() {
             return String::new();
         }
-        format!("{}{}{}", self.original_ercs_text(), para("Recursive ranking search"), self.trace_text())
+        format!(
+            "{}{}{}",
+            self.original_ercs_text(),
+            para("Recursive ranking search"),
+            self.trace_text()
+        )
     }
-
 
     /// "Original set of ERCs" and its table (Fred.bas:262-287).
     fn original_ercs_text(&self) -> String {
-        let mut rows = vec![vec!["Index".to_string(), "ERC".to_string(), "Reason".to_string()]];
+        let mut rows = vec![vec![
+            "Index".to_string(),
+            "ERC".to_string(),
+            "Reason".to_string(),
+        ]];
         rows.extend(
             self.original_ercs
                 .iter()
@@ -72,21 +87,35 @@ impl FRedResult {
     }
 
     fn erc_lines(ercs: &[String]) -> String {
-        ercs.iter().map(|erc| format!("{ERC_INDENT}{erc}\n")).collect()
+        ercs.iter()
+            .map(|erc| format!("{ERC_INDENT}{erc}\n"))
+            .collect()
     }
 
     /// The recursive search as `RecursiveRoutine` reports it.
     fn trace_text(&self) -> String {
-        self.trace.iter().map(|event| self.event_text(event)).collect()
+        self.trace
+            .iter()
+            .map(|event| self.event_text(event))
+            .collect()
     }
 
     fn event_text(&self, event: &FredEvent) -> String {
         let basis = self.basis_name();
         match event {
-            FredEvent::Node { path, from_constraint, working_set, fusion } => {
-                let mut out = para(&format!("Recursive search has now reached this location in the search tree:  {path}"));
+            FredEvent::Node {
+                path,
+                from_constraint,
+                working_set,
+                fusion,
+            } => {
+                let mut out = para(&format!(
+                    "Recursive search has now reached this location in the search tree:  {path}"
+                ));
                 if let Some((number, abbrev)) = from_constraint {
-                    out.push_str(&para(&format!("Current set of ERCs is based on constraint #{number}, {abbrev}")));
+                    out.push_str(&para(&format!(
+                        "Current set of ERCs is based on constraint #{number}, {abbrev}"
+                    )));
                 }
                 if let Some(ercs) = working_set {
                     out.push_str(&para("Working with the following ERC set:"));
@@ -102,7 +131,8 @@ impl FRedResult {
             ),
             FredEvent::FusedWithoutL => para(NO_L_MESSAGE),
             FredEvent::Residue { ercs, fusion } => {
-                let mut out = para("   The following ERCs form the total information-loss residue:");
+                let mut out =
+                    para("   The following ERCs form the total information-loss residue:");
                 out.push_str(&Self::erc_lines(ercs));
                 out.push('\n');
                 if !fusion.is_empty() {
@@ -112,14 +142,21 @@ impl FRedResult {
             }
             // `EntailmentCheck` starts with a blank line, whatever it concludes.
             FredEvent::Entailment(outcome) => format!("\n{}", Self::entailment_text(outcome)),
-            FredEvent::Retained { fusion, null_residue } => {
+            FredEvent::Retained {
+                fusion,
+                null_residue,
+            } => {
                 if *null_residue {
                     para(&format!("   {fusion} has a null residue PARAand thus may be retained in the {basis} of ERCs."))
                 } else {
-                    para(&format!("   Thus it may be retained in the {basis} of ERCs."))
+                    para(&format!(
+                        "   Thus it may be retained in the {basis} of ERCs."
+                    ))
                 }
             }
-            FredEvent::NotNovel { path } => para(&format!("   ([{path}] not novel so not checked)")),
+            FredEvent::NotNovel { path } => {
+                para(&format!("   ([{path}] not novel so not checked)"))
+            }
         }
     }
 
@@ -129,17 +166,21 @@ impl FRedResult {
             EntailmentOutcome::SkeletalWithoutL { skeletal } => format!(
                 "{}{}",
                 para(&format!("   Skeletal basis of the fusion:  {skeletal}")),
-                para(&format!("   {skeletal} has no L's, so it cannot be retained in the Skeletal Basis.")),
+                para(&format!(
+                    "   {skeletal} has no L's, so it cannot be retained in the Skeletal Basis."
+                )),
             ),
             EntailmentOutcome::SkeletalWithL { skeletal, residue } => format!(
                 "{}{}",
                 para(&format!("   Skeletal basis of the fusion:  {skeletal}")),
-                para(&format!("   {skeletal} includes at least one L and thus is not entailed by {residue}.")),
+                para(&format!(
+                    "   {skeletal} includes at least one L and thus is not entailed by {residue}."
+                )),
             ),
             // The doubled space after the fusion is in the VB6 string.
-            EntailmentOutcome::Entailed { fusion, residue } => {
-                para(&format!("   {fusion}  is entailed by {residue} and thus is not a valid conclusion."))
-            }
+            EntailmentOutcome::Entailed { fusion, residue } => para(&format!(
+                "   {fusion}  is entailed by {residue} and thus is not a valid conclusion."
+            )),
             EntailmentOutcome::NotEntailed { fusion, residue } => {
                 para(&format!("   {fusion} is not entailed by {residue}."))
             }
@@ -151,11 +192,16 @@ impl FRedResult {
         let mut out = String::from("\n");
         if self.verbose {
             *section += 1;
-            out.push_str(&format!("\n{}. Ranking argumentation:  Final result\n\n", section));
+            out.push_str(&format!(
+                "\n{}. Ranking argumentation:  Final result\n\n",
+                section
+            ));
         }
 
         if self.failure {
-            out.push_str(&para("The constraints cannot be ranked to yield the desired outcomes."));
+            out.push_str(&para(
+                "The constraints cannot be ranked to yield the desired outcomes.",
+            ));
             if self.verbose {
                 out.push_str(&para("Here are the ERCs found up to the point of failure."));
             }
@@ -172,7 +218,12 @@ impl FRedResult {
         if self.verbose {
             let groups: [fn(usize) -> bool; 3] = [|w| w == 1, |w| w > 1, |w| w == 0];
             for in_group in groups {
-                let ercs: Vec<String> = self.valhalla.iter().filter(|e| in_group(w_count(e))).cloned().collect();
+                let ercs: Vec<String> = self
+                    .valhalla
+                    .iter()
+                    .filter(|e| in_group(w_count(e)))
+                    .cloned()
+                    .collect();
                 out.push_str(&Self::erc_lines(&ercs));
             }
         }

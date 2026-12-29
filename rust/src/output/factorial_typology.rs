@@ -42,7 +42,13 @@ impl FactorialTypologyResult {
         include_full_listing: bool,
     ) -> String {
         let mut sections = SectionCounter::default();
-        let mut out = self.format_output(tableau, filename, apriori, include_full_listing, &mut sections);
+        let mut out = self.format_output(
+            tableau,
+            filename,
+            apriori,
+            include_full_listing,
+            &mut sections,
+        );
         if include_full_listing {
             out.push_str(&self.format_full_listing(tableau, apriori, &mut sections));
         }
@@ -64,7 +70,9 @@ impl FactorialTypologyResult {
         out.push_str("Results of Factorial Typology Search\n\n");
         let now = chrono::Local::now();
         out.push_str(&para(
-            &now.format("%-m-%-d-%Y, %-I:%M %p").to_string().to_lowercase(),
+            &now.format("%-m-%-d-%Y, %-I:%M %p")
+                .to_string()
+                .to_lowercase(),
         ));
         out.push_str(&para(crate::VERSION_STRING));
         out.push_str(&para(&format!("Source file:  {}", filename)));
@@ -111,7 +119,10 @@ impl FactorialTypologyResult {
             "With {} constraints, the number of logically possible grammars {}.",
             nc, grammars
         )));
-        out.push_str(&para(&format!("There were {} different output patterns.", np)));
+        out.push_str(&para(&format!(
+            "There were {} different output patterns.",
+            np
+        )));
         if show_finger {
             out.push_str(&format!(
                 "Forms marked as winners in the input file are marked with {}.\n",
@@ -123,7 +134,11 @@ impl FactorialTypologyResult {
         // VB6 quirk: the first column is widened only when an input is longer
         // than the (already padded) running width.
         let first_width = tableau.forms.iter().fold(0, |w, f| {
-            if len(&f.input) > w { len(&f.input) + SUMMARY_INPUT_COLUMN_PADDING } else { w }
+            if len(&f.input) > w {
+                len(&f.input) + SUMMARY_INPUT_COLUMN_PADDING
+            } else {
+                w
+            }
         });
 
         for (block_idx, block) in self.patterns.chunks(PATTERNS_PER_BLOCK).enumerate() {
@@ -137,7 +152,11 @@ impl FactorialTypologyResult {
                         .enumerate()
                         .map(|(fi, f)| {
                             let name = len(&f.candidates[block[k][fi]].form);
-                            if fi > 0 { name.max(label) } else { name }
+                            if fi > 0 {
+                                name.max(label)
+                            } else {
+                                name
+                            }
                         })
                         .max()
                         .unwrap_or(0)
@@ -149,14 +168,18 @@ impl FactorialTypologyResult {
                 let number = (first_pattern + k + 1).to_string();
                 out.push_str(&format!("  Output #{}", number));
                 if k + 1 < block.len() {
-                    out.push_str(&spaces((width + 1).saturating_sub(OUTPUT_LABEL_WIDTH + len(&number))));
+                    out.push_str(&spaces(
+                        (width + 1).saturating_sub(OUTPUT_LABEL_WIDTH + len(&number)),
+                    ));
                 }
             }
             out.push('\n');
 
             for (fi, form) in tableau.forms.iter().enumerate() {
                 out.push_str(&format!("/{}/", form.input));
-                out.push_str(&spaces((first_width + 1).saturating_sub(len(&form.input) + 2)));
+                out.push_str(&spaces(
+                    (first_width + 1).saturating_sub(len(&form.input) + 2),
+                ));
                 for (k, pattern) in block.iter().enumerate() {
                     let cand_idx = pattern[fi];
                     let name = &form.candidates[cand_idx].form;
@@ -187,7 +210,11 @@ impl FactorialTypologyResult {
             out.push_str(&format!("/{}/:  \n", form.input));
             for ci in self.restored_candidate_order(fi) {
                 let name = &form.candidates[ci].form;
-                let status = if self.candidate_derivable[fi][ci] { "yes" } else { "no" };
+                let status = if self.candidate_derivable[fi][ci] {
+                    "yes"
+                } else {
+                    "no"
+                };
                 out.push_str(&format!(
                     "   [{}]:  {}{}\n",
                     name,
@@ -200,12 +227,20 @@ impl FactorialTypologyResult {
     }
 
     /// `TOrder`: single winners, implications, non-implicators, tabbed-file note.
-    fn torder_section(&self, tableau: &Tableau, filename: &str, sections: &mut SectionCounter) -> String {
+    fn torder_section(
+        &self,
+        tableau: &Tableau,
+        filename: &str,
+        sections: &mut SectionCounter,
+    ) -> String {
         let nf = tableau.forms.len();
         let mut out = sections.next_header("T-orders");
-        out.push_str(&para("The t-order is the set of implications in a factorical typology."));
+        out.push_str(&para(
+            "The t-order is the set of implications in a factorical typology.",
+        ));
 
-        let derivable_count = |fi: usize| self.candidate_derivable[fi].iter().filter(|&&d| d).count();
+        let derivable_count =
+            |fi: usize| self.candidate_derivable[fi].iter().filter(|&&d| d).count();
         let single_winners: Vec<usize> = (0..nf).filter(|&fi| derivable_count(fi) == 1).collect();
         if !single_winners.is_empty() {
             out.push_str(&para(
@@ -221,23 +256,36 @@ impl FactorialTypologyResult {
             out.push_str(&text_table(&rows));
         }
 
-        let mut rows = vec![["If this input", "has this output", "then this input", "has this output"]
-            .map(String::from)
-            .to_vec()];
+        let mut rows = vec![[
+            "If this input",
+            "has this output",
+            "then this input",
+            "has this output",
+        ]
+        .map(String::from)
+        .to_vec()];
         for entry in &self.torder {
             let implicator = &tableau.forms[entry.implicator_form];
             let implicated = &tableau.forms[entry.implicated_form];
             rows.push(vec![
                 format!("/{}/", implicator.input),
-                format!("[{}]", implicator.candidates[entry.implicator_candidate].form),
+                format!(
+                    "[{}]",
+                    implicator.candidates[entry.implicator_candidate].form
+                ),
                 format!("/{}/", implicated.input),
-                format!("[{}]", implicated.candidates[entry.implicated_candidate].form),
+                format!(
+                    "[{}]",
+                    implicated.candidates[entry.implicated_candidate].form
+                ),
             ]);
         }
         out.push_str(&text_table(&rows));
 
         let is_implicator = |fi: usize, ci: usize| {
-            self.torder.iter().any(|e| e.implicator_form == fi && e.implicator_candidate == ci)
+            self.torder
+                .iter()
+                .any(|e| e.implicator_form == fi && e.implicator_candidate == ci)
         };
         let mut rows = vec![vec!["Input".to_string(), "Candidate".to_string()]];
         for (fi, form) in tableau.forms.iter().enumerate() {
@@ -268,7 +316,12 @@ impl FactorialTypologyResult {
         sections: &mut SectionCounter,
     ) -> String {
         let mut out = sections.next_header("Complete Listing of Output Patterns");
-        let first_width = tableau.forms.iter().map(|f| len(&f.input)).max().unwrap_or(0);
+        let first_width = tableau
+            .forms
+            .iter()
+            .map(|f| len(&f.input))
+            .max()
+            .unwrap_or(0);
 
         for (pat_idx, pattern) in self.patterns.iter().enumerate() {
             if pat_idx > 0 {
@@ -283,7 +336,11 @@ impl FactorialTypologyResult {
             for (fi, &ci) in pattern.iter().enumerate() {
                 let form = &tableau.forms[fi];
                 // VB6: "(actual)" when the compacted index equals the number of candidates.
-                let actual = if self.compacted_index(fi, ci) == form.candidates.len() { " (actual)" } else { "" };
+                let actual = if self.compacted_index(fi, ci) == form.candidates.len() {
+                    " (actual)"
+                } else {
+                    ""
+                };
                 out.push_str(&format!(
                     "   /{}/{} -->  {}{} {}\n",
                     form.input,
@@ -402,7 +459,9 @@ fn constraints_table(tableau: &Tableau) -> String {
 /// The a priori table. VB6 bug reproduced: every data cell is blank.
 fn apriori_table(tableau: &Tableau) -> String {
     let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-    let mut rows = vec![std::iter::once(String::new()).chain(abbrevs.iter().cloned()).collect::<Vec<_>>()];
+    let mut rows = vec![std::iter::once(String::new())
+        .chain(abbrevs.iter().cloned())
+        .collect::<Vec<_>>()];
     for abbrev in &abbrevs {
         let mut row = vec![abbrev.clone()];
         row.resize(abbrevs.len() + 1, String::new());
@@ -437,4 +496,3 @@ fn duplicate_violations_section(tableau: &Tableau, sections: &mut SectionCounter
     }
     out
 }
-

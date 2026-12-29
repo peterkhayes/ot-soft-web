@@ -14,16 +14,16 @@
 //! GLATestGrammar, GenerateMaxEntPredictions.
 
 use crate::error::OtError;
-use wasm_bindgen::prelude::*;
 use crate::learning::exemplars::{has_only_whole_frequencies, ExemplarSelector, Precision};
 use crate::learning::initial_rankings::{initial_values, InitialRankingSpec, InitialValues};
-use crate::learning::rng::{Rng, GaussianMode};
+use crate::learning::likelihood::calculate_log_likelihood;
+use crate::learning::rng::{GaussianMode, Rng};
 use crate::learning::schedule::LearningSchedule;
 use crate::options::AxisMode;
-use crate::learning::likelihood::calculate_log_likelihood;
-use crate::tableau::Tableau;
 use crate::output::text_print::four_dec_places;
+use crate::tableau::Tableau;
 use crate::vb6::num::{print_double, print_single, str_double, to_single};
+use wasm_bindgen::prelude::*;
 
 /// Field separator of the history files (VB6 `vbTab`).
 const TAB: char = '\t';
@@ -124,19 +124,24 @@ fn maxent_single_probabilities(
     let e_harmonies = candidates
         .iter()
         .map(|cand| {
-            let harmony = weights.iter().zip(&cand.violations).fold(0.0, |h, (&w, &v)| {
-                to_single(h + f64::from(v) * w)
-            });
+            let harmony = weights
+                .iter()
+                .zip(&cand.violations)
+                .fold(0.0, |h, (&w, &v)| to_single(h + f64::from(v) * w));
             let exponential = (-harmony).exp();
             if exponential > f64::from(f32::MAX) {
-                return Err(OtError::GlaMaxEntExpOverflow { input: input.to_string() });
+                return Err(OtError::GlaMaxEntExpOverflow {
+                    input: input.to_string(),
+                });
             }
             Ok(to_single(exponential))
         })
         .collect::<Result<Vec<f64>, OtError>>()?;
     let z = e_harmonies.iter().fold(0.0, |z, &e| to_single(z + e));
     if z == 0.0 {
-        return Err(OtError::GlaMaxEntZeroNormalizer { input: input.to_string() });
+        return Err(OtError::GlaMaxEntZeroNormalizer {
+            input: input.to_string(),
+        });
     }
     Ok(e_harmonies.iter().map(|&e| to_single(e / z)).collect())
 }
@@ -156,7 +161,9 @@ fn sample_by_accumulated_probability(
             return Ok(ci);
         }
     }
-    Err(OtError::GlaMaxEntSamplingFellThrough { input: input.to_string() })
+    Err(OtError::GlaMaxEntSamplingFellThrough {
+        input: input.to_string(),
+    })
 }
 
 /// Sample a candidate of `form` from the MaxEnt grammar. The RNG is drawn only
@@ -241,7 +248,9 @@ fn adjust_apriori_up(rv: &mut [f64], apriori: &[Vec<bool>], gap: f64) {
                 }
             }
         }
-        if !changed { break; }
+        if !changed {
+            break;
+        }
     }
 }
 
@@ -354,7 +363,10 @@ impl GlaResult {
 #[wasm_bindgen]
 impl GlaResult {
     pub fn get_ranking_value(&self, constraint_index: usize) -> f64 {
-        self.ranking_values.get(constraint_index).copied().unwrap_or(0.0)
+        self.ranking_values
+            .get(constraint_index)
+            .copied()
+            .unwrap_or(0.0)
     }
 
     pub fn get_test_prob(&self, form_index: usize, cand_index: usize) -> f64 {
@@ -384,12 +396,16 @@ impl GlaResult {
 
     /// Prior sigma for a constraint (0 unless read from the initial-values file).
     pub fn prior_sigma(&self, constraint_index: usize) -> f64 {
-        self.prior_sigma.get(constraint_index).copied().unwrap_or(0.0)
+        self.prior_sigma
+            .get(constraint_index)
+            .copied()
+            .unwrap_or(0.0)
     }
 
     /// The report's log-likelihood "Caution" line, when attested values got zero probability.
     pub fn likelihood_caution(&self) -> Option<String> {
-        self.zero_probability_warning.then(|| crate::learning::likelihood::ZERO_PROBABILITY_CAUTION.to_string())
+        self.zero_probability_warning
+            .then(|| crate::learning::likelihood::ZERO_PROBABILITY_CAUTION.to_string())
     }
 
     /// Notices VB6 shows in a MsgBox before carrying on (e.g. exact proportions
@@ -411,11 +427,11 @@ impl GlaResult {
     }
 
     pub fn get_active_constraint(&self, constraint_index: usize) -> bool {
-        self.active_constraints.get(constraint_index).copied().unwrap_or(false)
+        self.active_constraints
+            .get(constraint_index)
+            .copied()
+            .unwrap_or(false)
     }
-
-
-
 }
 
 // ─── Main GLA Algorithm ───────────────────────────────────────────────────────
@@ -435,7 +451,11 @@ impl GlaInputs {
         let schedule = crate::options::build_gla_schedule(opts)?;
         let apriori = crate::options::parse_gla_apriori(&tableau, opts)?;
         tableau.validate_gla_options(opts)?;
-        Ok(GlaInputs { tableau, schedule, apriori })
+        Ok(GlaInputs {
+            tableau,
+            schedule,
+            apriori,
+        })
     }
 }
 
@@ -501,7 +521,6 @@ fn init_history_buffers(
     initial_values: &[f64],
     opts: &crate::GlaOptions,
 ) -> Result<HistoryBuffers, OtError> {
-
     // `OpenSimpleHistoryFile`: "Trial", then a tab before each abbreviation.
     let history = if opts.generate_history {
         let mut header = String::from("Trial");
@@ -540,14 +559,21 @@ fn init_history_buffers(
         header.push('\n');
         // Initial row: predictions under the initial weights
         header.push_str("(initial)");
-        header.push_str(&candidate_probability_cells(&maxent_predictions(tableau, initial_values)?));
+        header.push_str(&candidate_probability_cells(&maxent_predictions(
+            tableau,
+            initial_values,
+        )?));
         header.push('\n');
         Some(header)
     } else {
         None
     };
 
-    Ok(HistoryBuffers { history, full_history, cand_prob })
+    Ok(HistoryBuffers {
+        history,
+        full_history,
+        cand_prob,
+    })
 }
 
 /// `Print #file, vbTab; mPercentageGenerated(...)` for every candidate: a tab, then the `Single`
@@ -569,7 +595,11 @@ struct Plasticity {
 
 impl Plasticity {
     fn for_constraint(&self, is_faith: bool) -> f64 {
-        if is_faith { self.faith } else { self.mark }
+        if is_faith {
+            self.faith
+        } else {
+            self.mark
+        }
     }
 }
 
@@ -687,7 +717,9 @@ fn record_mismatch_deltas(
     trial: TrialRecord,
     rule: &UpdateRule,
 ) {
-    let Some(ref mut buf) = bufs.full_history else { return };
+    let Some(ref mut buf) = bufs.full_history else {
+        return;
+    };
     if rule.maxent_mode {
         return;
     }
@@ -723,7 +755,10 @@ fn trial_label(trial_number: usize) -> String {
 
 /// `FourDecPlaces` of each ranking value, each preceded by a tab.
 fn four_dec_cells(ranking_values: &[f64]) -> String {
-    ranking_values.iter().map(|&rv| format!("{TAB}{}", four_dec_places(rv))).collect()
+    ranking_values
+        .iter()
+        .map(|&rv| format!("{TAB}{}", four_dec_places(rv)))
+        .collect()
 }
 
 /// Record a completed trial in the History and FullHistory files. VB6 GLACore
@@ -734,7 +769,12 @@ fn record_trial_histories(
     ranking_values: &[f64],
     trial: TrialRecord,
 ) {
-    let TrialRecord { trial_number, form, generated, observed } = trial;
+    let TrialRecord {
+        trial_number,
+        form,
+        generated,
+        observed,
+    } = trial;
 
     if let Some(ref mut buf) = bufs.history {
         buf.push_str(&trial_label(trial_number));
@@ -745,7 +785,11 @@ fn record_trial_histories(
     if let Some(ref mut buf) = bufs.full_history {
         let form = &tableau.forms[form];
         buf.push_str(&trial_label(trial_number));
-        for text in [&form.input, &form.candidates[generated].form, &form.candidates[observed].form] {
+        for text in [
+            &form.input,
+            &form.candidates[generated].form,
+            &form.candidates[observed].form,
+        ] {
             buf.push(TAB);
             buf.push_str(text);
         }
@@ -763,7 +807,10 @@ fn record_cand_prob_history(
 ) -> Result<(), OtError> {
     if let Some(ref mut buf) = buf {
         buf.push_str(&trial_label(trial_number));
-        buf.push_str(&candidate_probability_cells(&maxent_predictions(tableau, ranking_values)?));
+        buf.push_str(&candidate_probability_cells(&maxent_predictions(
+            tableau,
+            ranking_values,
+        )?));
         buf.push('\n');
     }
     Ok(())
@@ -798,7 +845,11 @@ impl Tableau {
     /// This is a convenience wrapper around `run_gla_with_schedule`.
     /// Reproduces VB6 boersma.frm:GLACore and related subroutines.
     pub fn run_gla(&self, opts: &crate::GlaOptions) -> Result<GlaResult, OtError> {
-        let schedule = LearningSchedule::default_4stage(opts.cycles, opts.initial_plasticity, opts.final_plasticity);
+        let schedule = LearningSchedule::default_4stage(
+            opts.cycles,
+            opts.initial_plasticity,
+            opts.final_plasticity,
+        );
         let apriori = parse_apriori_from_opts(self, opts)?;
         self.run_gla_with_schedule(&schedule, &apriori, opts)
     }
@@ -842,7 +893,8 @@ impl Tableau {
     ) -> Result<GlaResult, OtError> {
         // The chunked runner is the single implementation of the learning loop;
         // the batch path just runs it to completion.
-        let mut runner = GlaRunner::from_parts(self.clone(), schedule.clone(), apriori.to_vec(), opts)?;
+        let mut runner =
+            GlaRunner::from_parts(self.clone(), schedule.clone(), apriori.to_vec(), opts)?;
         while !runner.run_chunk(usize::MAX)? {}
         Ok(runner.take_result())
     }
@@ -928,7 +980,11 @@ pub struct GlaRunner {
 impl GlaRunner {
     #[wasm_bindgen(constructor)]
     pub fn new(text: &str, opts: &crate::GlaOptions) -> Result<GlaRunner, OtError> {
-        let GlaInputs { tableau, schedule, apriori } = GlaInputs::prepare(text, opts)?;
+        let GlaInputs {
+            tableau,
+            schedule,
+            apriori,
+        } = GlaInputs::prepare(text, opts)?;
         Self::from_parts(tableau, schedule, apriori, opts)
     }
 
@@ -951,9 +1007,7 @@ impl GlaRunner {
         let total = (self.total_learning_trials + self.test_trials) as f64;
         let completed = match self.phase {
             GlaPhase::Learning => self.trials_completed as f64,
-            GlaPhase::Testing => {
-                (self.total_learning_trials + self.test_trials_completed) as f64
-            }
+            GlaPhase::Testing => (self.total_learning_trials + self.test_trials_completed) as f64,
             GlaPhase::Done => total,
         };
         vec![completed, total]
@@ -962,11 +1016,12 @@ impl GlaRunner {
     /// Extract the final GlaResult. Only valid after `run_chunk` returns true.
     /// Panics if called before completion.
     pub fn take_result(&mut self) -> GlaResult {
-        self.result.take().expect("GlaRunner: take_result called before completion")
+        self.result
+            .take()
+            .expect("GlaRunner: take_result called before completion")
     }
 }
 impl GlaRunner {
-
     /// Build a runner from already-parsed parts. Shared by the WASM constructor
     /// and the batch `Tableau::run_gla_with_schedule`.
     pub(crate) fn from_parts(
@@ -981,7 +1036,11 @@ impl GlaRunner {
         if !maxent_mode && opts.test_trials == 0 {
             return Err(OtError::GlaNoTestTrials);
         }
-        let is_faith: Vec<bool> = tableau.constraints.iter().map(|c| c.is_faithfulness()).collect();
+        let is_faith: Vec<bool> = tableau
+            .constraints
+            .iter()
+            .map(|c| c.is_faithfulness())
+            .collect();
 
         // Cumulative-interval exemplar selection (VB6 FrequencyThresholds).
         let selector = ExemplarSelector::new(&tableau, Precision::Double, opts.exact_proportions);
@@ -1010,16 +1069,19 @@ impl GlaRunner {
 
         // Initialize ranking values / weights (`InitialRankingValues`, `boersma.frm:1458`; VB6
         // runs it after FrequencyThresholds and before the history files are opened).
-        let InitialValues { values: mut ranking_values, mu: prior_mu, sigma: prior_sigma } =
-            initial_values(&InitialRankingSpec {
-                choice: opts.initial_rankings,
-                custom_mark: opts.custom_rank_mark,
-                custom_faith: opts.custom_rank_faith,
-                file_text: &opts.initial_rankings_text,
-                is_faith: &is_faith,
-                maxent_mode,
-                gaussian_prior: opts.gaussian_prior,
-            })?;
+        let InitialValues {
+            values: mut ranking_values,
+            mu: prior_mu,
+            sigma: prior_sigma,
+        } = initial_values(&InitialRankingSpec {
+            choice: opts.initial_rankings,
+            custom_mark: opts.custom_rank_mark,
+            custom_faith: opts.custom_rank_faith,
+            file_text: &opts.initial_rankings_text,
+            is_faith: &is_faith,
+            maxent_mode,
+            gaussian_prior: opts.gaussian_prior,
+        })?;
         let initial_values_before_apriori = ranking_values.clone();
 
         // History files are opened first (`boersma.frm:1370-1400`), then a priori rankings are
@@ -1030,8 +1092,17 @@ impl GlaRunner {
         }
         record_initial_row(&mut bufs, &ranking_values);
 
-        crate::ot_log!("Starting GLA ({}) with {} constraints, {} training exemplars, {} cycles",
-            if maxent_mode { "MaxEnt" } else { "StochasticOT" }, nc, pool_size, schedule.total_cycles());
+        crate::ot_log!(
+            "Starting GLA ({}) with {} constraints, {} training exemplars, {} cycles",
+            if maxent_mode {
+                "MaxEnt"
+            } else {
+                "StochasticOT"
+            },
+            nc,
+            pool_size,
+            schedule.total_cycles()
+        );
 
         Ok(GlaRunner {
             schedule,
@@ -1067,10 +1138,18 @@ impl GlaRunner {
             trial_number: 0,
             learning_start: chrono::Utc::now(),
             bufs,
-            test_counts: tableau.forms.iter().map(|f| vec![0usize; f.candidates.len()]).collect(),
+            test_counts: tableau
+                .forms
+                .iter()
+                .map(|f| vec![0usize; f.candidates.len()])
+                .collect(),
             test_trials_completed: 0,
             test_active: vec![false; nc],
-            actual_frequency_share: tableau.forms.iter().map(|f| vec![0usize; f.candidates.len()]).collect(),
+            actual_frequency_share: tableau
+                .forms
+                .iter()
+                .map(|f| vec![0usize; f.candidates.len()])
+                .collect(),
             selector,
             tableau,
             result: None,
@@ -1098,9 +1177,13 @@ impl GlaRunner {
 
             let stage = &self.schedule.stages[self.current_stage];
             if self.current_trial_in_stage >= stage.trials {
-                crate::ot_log!("GLA stage {}/{} complete (plast_mark={:.4}, plast_faith={:.4})",
-                    self.current_stage + 1, self.schedule.stages.len(),
-                    stage.plast_mark, stage.plast_faith);
+                crate::ot_log!(
+                    "GLA stage {}/{} complete (plast_mark={:.4}, plast_faith={:.4})",
+                    self.current_stage + 1,
+                    self.schedule.stages.len(),
+                    stage.plast_mark,
+                    stage.plast_faith
+                );
                 self.current_stage += 1;
                 self.current_trial_in_stage = 0;
                 continue;
@@ -1129,7 +1212,10 @@ impl GlaRunner {
 
             let rule = UpdateRule {
                 is_faith: &self.is_faith,
-                plasticity: Plasticity { mark: stage.plast_mark, faith: stage.plast_faith },
+                plasticity: Plasticity {
+                    mark: stage.plast_mark,
+                    faith: stage.plast_faith,
+                },
                 maxent_mode: self.maxent_mode,
                 gaussian_prior: self.gaussian_prior,
                 prior_mu: &self.prior_mu,
@@ -1152,9 +1238,15 @@ impl GlaRunner {
                     &form.candidates[sel_cand],
                     &rule,
                 )
-                .map_err(|c| OtError::GlaPriorSigmaZero { constraint: self.tableau.constraints[c].abbrev() })?;
+                .map_err(|c| OtError::GlaPriorSigmaZero {
+                    constraint: self.tableau.constraints[c].abbrev(),
+                })?;
                 record_mismatch_deltas(
-                    &mut self.bufs, &self.tableau, &self.ranking_values, trial, &rule,
+                    &mut self.bufs,
+                    &self.tableau,
+                    &self.ranking_values,
+                    trial,
+                    &rule,
                 );
             }
 
@@ -1162,7 +1254,10 @@ impl GlaRunner {
             // candidate probabilities (MaxEnt only).
             record_trial_histories(&mut self.bufs, &self.tableau, &self.ranking_values, trial);
             record_cand_prob_history(
-                &mut self.bufs.cand_prob, &self.tableau, &self.ranking_values, self.trial_number,
+                &mut self.bufs.cand_prob,
+                &self.tableau,
+                &self.ranking_values,
+                self.trial_number,
             )?;
         }
 
@@ -1216,7 +1311,13 @@ impl GlaRunner {
                 let total: usize = form_counts.iter().sum();
                 form_counts
                     .iter()
-                    .map(|&c| if total == 0 { 0.0 } else { to_single(c as f64 / total as f64) })
+                    .map(|&c| {
+                        if total == 0 {
+                            0.0
+                        } else {
+                            to_single(c as f64 / total as f64)
+                        }
+                    })
                     .collect()
             })
             .collect())
@@ -1232,8 +1333,15 @@ impl GlaRunner {
         let (error_term, total_rivals) = compute_error_term(&self.tableau, &test_probs);
         let likelihood = calculate_log_likelihood(&self.tableau, &test_probs);
         let log_likelihood = likelihood.value;
-        crate::ot_log!("GLA ({}) DONE: log_likelihood = {:.6}",
-            if self.maxent_mode { "MaxEnt" } else { "StochasticOT" }, log_likelihood);
+        crate::ot_log!(
+            "GLA ({}) DONE: log_likelihood = {:.6}",
+            if self.maxent_mode {
+                "MaxEnt"
+            } else {
+                "StochasticOT"
+            },
+            log_likelihood
+        );
 
         let setup = &self.report_setup;
         self.phase = GlaPhase::Done;
@@ -1307,8 +1415,16 @@ pub struct GlaMultipleRunsRunner {
 #[wasm_bindgen]
 impl GlaMultipleRunsRunner {
     #[wasm_bindgen(constructor)]
-    pub fn new(text: &str, run_count: u32, opts: &crate::GlaOptions) -> Result<GlaMultipleRunsRunner, OtError> {
-        let GlaInputs { tableau, schedule, apriori } = GlaInputs::prepare(text, opts)?;
+    pub fn new(
+        text: &str,
+        run_count: u32,
+        opts: &crate::GlaOptions,
+    ) -> Result<GlaMultipleRunsRunner, OtError> {
+        let GlaInputs {
+            tableau,
+            schedule,
+            apriori,
+        } = GlaInputs::prepare(text, opts)?;
         let run_opts = collate_run_opts(opts);
         let run_count = run_count as usize;
 
@@ -1328,8 +1444,17 @@ impl GlaMultipleRunsRunner {
     pub fn run_chunk(&mut self, max_runs: usize) -> Result<bool, OtError> {
         let end = (self.runs_completed + max_runs).min(self.run_count);
         for run_idx in (self.runs_completed + 1)..=end {
-            let result = self.tableau.run_gla_with_schedule(&self.schedule, &self.apriori, &self.run_opts)?;
-            crate::output::gla::append_collate_run(&self.tableau, run_idx, &result, &mut self.output);
+            let result = self.tableau.run_gla_with_schedule(
+                &self.schedule,
+                &self.apriori,
+                &self.run_opts,
+            )?;
+            crate::output::gla::append_collate_run(
+                &self.tableau,
+                run_idx,
+                &result,
+                &mut self.output,
+            );
         }
         self.runs_completed = end;
         Ok(self.runs_completed >= self.run_count)
@@ -1372,14 +1497,23 @@ mod tests {
     #[test]
     fn test_gla_sot_runs() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
-            ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 200,
+                ..Default::default()
+            })
+            .unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
-            assert!(result.get_ranking_value(c).is_finite(), "ranking value {} should be finite", c);
+            assert!(
+                result.get_ranking_value(c).is_finite(),
+                "ranking value {} should be finite",
+                c
+            );
         }
         assert!(result.log_likelihood().is_finite());
     }
@@ -1387,15 +1521,29 @@ mod tests {
     #[test]
     fn test_gla_maxent_runs() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
-            test_trials: 0, ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                maxent_mode: true,
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 0,
+                ..Default::default()
+            })
+            .unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
-            assert!(result.get_ranking_value(c).is_finite(), "weight {} should be finite", c);
-            assert!(result.get_ranking_value(c) >= 0.0, "weight {} should be >= 0 by default", c);
+            assert!(
+                result.get_ranking_value(c).is_finite(),
+                "weight {} should be finite",
+                c
+            );
+            assert!(
+                result.get_ranking_value(c) >= 0.0,
+                "weight {} should be >= 0 by default",
+                c
+            );
         }
         assert!(result.log_likelihood().is_finite());
     }
@@ -1403,17 +1551,28 @@ mod tests {
     #[test]
     fn test_gla_maxent_probs_sum_to_one() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
-            test_trials: 0, ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                maxent_mode: true,
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 0,
+                ..Default::default()
+            })
+            .unwrap();
 
         for fi in 0..tableau.form_count() {
             let form = tableau.get_form(fi).unwrap();
             let total: f64 = (0..form.candidate_count())
                 .map(|ci| result.get_test_prob(fi, ci))
                 .sum();
-            assert!((total - 1.0).abs() < 1e-6, "MaxEnt probs for form {} should sum to 1, got {}", fi, total);
+            assert!(
+                (total - 1.0).abs() < 1e-6,
+                "MaxEnt probs for form {} should sum to 1, got {}",
+                fi,
+                total
+            );
         }
     }
 
@@ -1422,14 +1581,23 @@ mod tests {
         // StochasticOT should start at 100 (Boersma's canonical value)
         // After 0 cycles, values should still be 100
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            cycles: 0, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 100,
-            ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                cycles: 0,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 100,
+                ..Default::default()
+            })
+            .unwrap();
         let nc = tableau.constraint_count();
         for c in 0..nc {
-            assert_eq!(result.get_ranking_value(c), 100.0,
-                "StochasticOT should start at 100, got {}", result.get_ranking_value(c));
+            assert_eq!(
+                result.get_ranking_value(c),
+                100.0,
+                "StochasticOT should start at 100, got {}",
+                result.get_ranking_value(c)
+            );
         }
     }
 
@@ -1437,20 +1605,32 @@ mod tests {
     fn test_gla_maxent_initial_values_zero() {
         // MaxEnt should start at 0
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            maxent_mode: true, cycles: 0, initial_plasticity: 2.0, final_plasticity: 0.001,
-            test_trials: 0, ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                maxent_mode: true,
+                cycles: 0,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 0,
+                ..Default::default()
+            })
+            .unwrap();
         let nc = tableau.constraint_count();
         for c in 0..nc {
-            assert_eq!(result.get_ranking_value(c), 0.0,
-                "MaxEnt should start at 0, got {}", result.get_ranking_value(c));
+            assert_eq!(
+                result.get_ranking_value(c),
+                0.0,
+                "MaxEnt should start at 0, got {}",
+                result.get_ranking_value(c)
+            );
         }
     }
 
     /// ModelParameters.txt text giving every constraint the same value, mu and sigma.
     fn model_parameters(tableau: &Tableau, value: f64, mu: f64, sigma: &str) -> String {
-        let rows: String = tableau.constraints.iter()
+        let rows: String = tableau
+            .constraints
+            .iter()
             .map(|c| format!("{}\t{value}\t{mu}\t{sigma}\n", c.abbrev()))
             .collect();
         format!("Constraint\tInitial value\tMu\tSigma\n{rows}")
@@ -1460,7 +1640,10 @@ mod tests {
     fn test_gla_maxent_gaussian_prior_reads_per_constraint_values_from_file() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
         let opts = crate::GlaOptions {
-            maxent_mode: true, cycles: 0, test_trials: 0, gaussian_prior: true,
+            maxent_mode: true,
+            cycles: 0,
+            test_trials: 0,
+            gaussian_prior: true,
             initial_rankings_text: model_parameters(&tableau, 7.0, 2.0, "3"),
             ..Default::default()
         };
@@ -1476,11 +1659,17 @@ mod tests {
     #[test]
     fn test_gla_maxent_prior_update_uses_per_constraint_mu() {
         let tableau = two_candidate_tableau();
-        let (x, y) = (&tableau.forms[0].candidates[0], &tableau.forms[0].candidates[0]);
+        let (x, y) = (
+            &tableau.forms[0].candidates[0],
+            &tableau.forms[0].candidates[0],
+        );
         let is_faith = [false, false];
         let rule = super::UpdateRule {
             is_faith: &is_faith,
-            plasticity: super::Plasticity { mark: 1.0, faith: 1.0 },
+            plasticity: super::Plasticity {
+                mark: 1.0,
+                faith: 1.0,
+            },
             maxent_mode: true,
             gaussian_prior: true,
             prior_mu: &[10.0, 0.0],
@@ -1499,31 +1688,48 @@ mod tests {
     fn test_gla_maxent_prior_with_zero_sigma_is_an_error() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
         let opts = crate::GlaOptions {
-            maxent_mode: true, cycles: 500, test_trials: 0, gaussian_prior: true,
+            maxent_mode: true,
+            cycles: 500,
+            test_trials: 0,
+            gaussian_prior: true,
             initial_rankings_text: model_parameters(&tableau, 0.0, 0.0, ""),
             ..Default::default()
         };
-        assert_eq!(tableau.run_gla(&opts).unwrap_err().code(), "gla_prior_sigma_zero");
+        assert_eq!(
+            tableau.run_gla(&opts).unwrap_err().code(),
+            "gla_prior_sigma_zero"
+        );
     }
 
     #[test]
     fn test_gla_sot_magri_update_rule_runs() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
-            magri_update_rule: true, ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 200,
+                magri_update_rule: true,
+                ..Default::default()
+            })
+            .unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
-            assert!(result.get_ranking_value(c).is_finite(),
-                "ranking value {} should be finite with Magri rule", c);
+            assert!(
+                result.get_ranking_value(c).is_finite(),
+                "ranking value {} should be finite with Magri rule",
+                c
+            );
         }
         assert!(result.log_likelihood().is_finite());
 
         let output = result.format_output(&tableau, "test.txt");
-        assert!(output.contains("The Magri update rule was employed."),
-            "output should mention Magri update rule");
+        assert!(
+            output.contains("The Magri update rule was employed."),
+            "output should mention Magri update rule"
+        );
     }
 
     #[test]
@@ -1534,11 +1740,16 @@ mod tests {
                              250\t2\t0.5\t2\t2\n\
                              250\t0.2\t0.05\t2\t2\n";
         let schedule = LearningSchedule::parse(schedule_text).unwrap();
-        let result = tableau.run_gla_with_schedule(
-            &schedule,
-            &[],
-            &crate::GlaOptions { test_trials: 200, ..Default::default() },
-        ).unwrap();
+        let result = tableau
+            .run_gla_with_schedule(
+                &schedule,
+                &[],
+                &crate::GlaOptions {
+                    test_trials: 200,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
@@ -1550,26 +1761,42 @@ mod tests {
     fn test_gla_multiple_runs_format() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
         let schedule = LearningSchedule::default_4stage(500, 2.0, 0.001);
-        let output = tableau.format_collate_runs_output(
-            3,
-            &schedule,
-            &[],
-            &crate::GlaOptions { test_trials: 200, ..Default::default() },
-        ).unwrap();
+        let output = tableau
+            .format_collate_runs_output(
+                3,
+                &schedule,
+                &[],
+                &crate::GlaOptions {
+                    test_trials: 200,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
 
         let nc = tableau.constraint_count();
         let lines: Vec<&str> = output.lines().collect();
 
         // Count G records
         let g_lines: Vec<&&str> = lines.iter().filter(|l| l.starts_with("G\t")).collect();
-        assert_eq!(g_lines.len(), 3 * nc, "should have run_count * nc G records");
+        assert_eq!(
+            g_lines.len(),
+            3 * nc,
+            "should have run_count * nc G records"
+        );
 
         // Count O records (one per rival per form across all runs)
         let o_lines: Vec<&&str> = lines.iter().filter(|l| l.starts_with("O\t")).collect();
         // VB6 loops over every candidate of every form (`boersma.frm:1137-1156`).
         let total_candidates: usize = tableau.forms.iter().map(|f| f.candidates.len()).sum();
-        assert_eq!(o_lines.len(), 3 * total_candidates, "one O record per candidate per run");
-        assert!(o_lines.iter().any(|l| l.split('\t').nth(4) == Some(" 1 ")), "candidates are numbered from 1");
+        assert_eq!(
+            o_lines.len(),
+            3 * total_candidates,
+            "one O record per candidate per run"
+        );
+        assert!(
+            o_lines.iter().any(|l| l.split('\t').nth(4) == Some(" 1 ")),
+            "candidates are numbered from 1"
+        );
         assert!(o_lines.iter().all(|l| l.split('\t').nth(4) != Some(" 0 ")));
         // Proportions generated, not percentages.
         for line in &o_lines {
@@ -1578,7 +1805,9 @@ mod tests {
         }
         // G records carry the full constraint name, not the abbreviation.
         let first = &tableau.constraints[0];
-        assert!(g_lines.iter().any(|l| l.split('\t').nth(2) == Some(first.full_name().as_str())));
+        assert!(g_lines
+            .iter()
+            .any(|l| l.split('\t').nth(2) == Some(first.full_name().as_str())));
 
         // G records have 4 tab-separated fields
         for line in &g_lines {
@@ -1605,10 +1834,15 @@ mod tests {
     #[test]
     fn test_gla_sot_pairwise_probabilities_structure() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
-            ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 200,
+                ..Default::default()
+            })
+            .unwrap();
 
         let table = result.format_pairwise_probabilities(&tableau, 5);
         assert!(table.contains("5. Ranking Value to Ranking Probability Conversion"));
@@ -1616,21 +1850,32 @@ mod tests {
 
         // Should contain constraint abbreviations
         for c in &tableau.constraints {
-            assert!(table.contains(&c.abbrev()), "table should contain abbrev {}", c.abbrev());
+            assert!(
+                table.contains(&c.abbrev()),
+                "table should contain abbrev {}",
+                c.abbrev()
+            );
         }
 
         // Should contain probability values (at least "0.5" somewhere)
-        assert!(table.contains("0.5") || table.contains("0.9") || table.contains(">.999999"),
-            "table should contain probability values");
+        assert!(
+            table.contains("0.5") || table.contains("0.9") || table.contains(">.999999"),
+            "table should contain probability values"
+        );
     }
 
     #[test]
     fn test_gla_sot_pairwise_probabilities_json() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
-            ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 200,
+                ..Default::default()
+            })
+            .unwrap();
 
         let json_str = result.pairwise_probabilities_json(&tableau);
         let parsed: serde_json::Value = serde_json::from_str(&json_str).unwrap();
@@ -1648,7 +1893,10 @@ mod tests {
 
         // Upper triangle should have probability values, lower triangle empty strings
         let first_row = matrix[0].as_array().unwrap();
-        assert!(!first_row[0].as_str().unwrap().is_empty(), "first cell should be a probability");
+        assert!(
+            !first_row[0].as_str().unwrap().is_empty(),
+            "first cell should be a probability"
+        );
 
         // Every header should be a constraint abbreviation
         let abbrevs: Vec<String> = (0..tableau.constraints.len())
@@ -1662,61 +1910,99 @@ mod tests {
     #[test]
     fn test_gla_sot_format_output_includes_pairwise() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
-            ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 200,
+                ..Default::default()
+            })
+            .unwrap();
 
         let output = result.format_output(&tableau, "test.txt");
-        assert!(output.contains("3. Ranking Value to Ranking Probability Conversion"),
-            "Stochastic OT output should include pairwise probability section");
+        assert!(
+            output.contains("3. Ranking Value to Ranking Probability Conversion"),
+            "Stochastic OT output should include pairwise probability section"
+        );
     }
 
     #[test]
     fn test_gla_sot_format_output_includes_testing_details() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
-            ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 200,
+                ..Default::default()
+            })
+            .unwrap();
 
         let output = result.format_output(&tableau, "test.txt");
-        assert!(output.contains("5. Testing the Grammar:  Details"),
-            "Stochastic OT output should include testing details section");
-        assert!(output.contains("The grammar was tested for 200 cycles."),
-            "should show test cycle count");
-        assert!(output.contains("Average error per candidate:"),
-            "should show average error");
-        assert!(output.contains("Learning time:"),
-            "should show learning time");
-        assert!(output.contains("Negative weights were not permitted."),
-            "should show negative weights status");
+        assert!(
+            output.contains("5. Testing the Grammar:  Details"),
+            "Stochastic OT output should include testing details section"
+        );
+        assert!(
+            output.contains("The grammar was tested for 200 cycles."),
+            "should show test cycle count"
+        );
+        assert!(
+            output.contains("Average error per candidate:"),
+            "should show average error"
+        );
+        assert!(
+            output.contains("Learning time:"),
+            "should show learning time"
+        );
+        assert!(
+            output.contains("Negative weights were not permitted."),
+            "should show negative weights status"
+        );
     }
 
     #[test]
     fn test_gla_maxent_format_output_excludes_testing_details() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
-            test_trials: 0, ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                maxent_mode: true,
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 0,
+                ..Default::default()
+            })
+            .unwrap();
 
         let output = result.format_output(&tableau, "test.txt");
-        assert!(!output.contains("Testing the Grammar:  Details"),
-            "MaxEnt output should NOT include testing details section");
+        assert!(
+            !output.contains("Testing the Grammar:  Details"),
+            "MaxEnt output should NOT include testing details section"
+        );
     }
 
     #[test]
     fn test_gla_maxent_format_output_excludes_pairwise() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
-            test_trials: 0, ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                maxent_mode: true,
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 0,
+                ..Default::default()
+            })
+            .unwrap();
 
         let output = result.format_output(&tableau, "test.txt");
-        assert!(!output.contains("Ranking Value to Ranking Probability Conversion"),
-            "MaxEnt output should NOT include pairwise probability section");
+        assert!(
+            !output.contains("Ranking Value to Ranking Probability Conversion"),
+            "MaxEnt output should NOT include pairwise probability section"
+        );
     }
 
     #[test]
@@ -1726,31 +2012,51 @@ mod tests {
                              250\t2\t0.5\t2\t2\n\
                              250\t0.2\t0.05\t2\t2\n";
         let schedule = LearningSchedule::parse(schedule_text).unwrap();
-        let result = tableau.run_gla_with_schedule(
-            &schedule,
-            &[],
-            &crate::GlaOptions { test_trials: 200, ..Default::default() },
-        ).unwrap();
+        let result = tableau
+            .run_gla_with_schedule(
+                &schedule,
+                &[],
+                &crate::GlaOptions {
+                    test_trials: 200,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
         let output = result.format_output(&tableau, "test.txt");
 
         // Custom schedule should mention stages in the output
-        assert!(output.contains("Schedule for GLA Parameters"), "output should show the schedule table");
-        assert!(output.contains("PlastMark"), "output should show PlastMark column");
+        assert!(
+            output.contains("Schedule for GLA Parameters"),
+            "output should show the schedule table"
+        );
+        assert!(
+            output.contains("PlastMark"),
+            "output should show PlastMark column"
+        );
         assert!(output.contains("There were a total of 500 learning trials."));
     }
 
     #[test]
     fn test_gla_sot_exact_proportions_runs() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
-            exact_proportions: true, ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 200,
+                exact_proportions: true,
+                ..Default::default()
+            })
+            .unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
-            assert!(result.get_ranking_value(c).is_finite(),
-                "ranking value {} should be finite with exact proportions", c);
+            assert!(
+                result.get_ranking_value(c).is_finite(),
+                "ranking value {} should be finite with exact proportions",
+                c
+            );
         }
         assert!(result.log_likelihood().is_finite());
     }
@@ -1758,15 +2064,25 @@ mod tests {
     #[test]
     fn test_gla_maxent_exact_proportions_runs() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
-            test_trials: 0, exact_proportions: true, ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                maxent_mode: true,
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 0,
+                exact_proportions: true,
+                ..Default::default()
+            })
+            .unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
-            assert!(result.get_ranking_value(c).is_finite(),
-                "weight {} should be finite with exact proportions", c);
+            assert!(
+                result.get_ranking_value(c).is_finite(),
+                "weight {} should be finite with exact proportions",
+                c
+            );
         }
         assert!(result.log_likelihood().is_finite());
     }
@@ -1775,60 +2091,109 @@ mod tests {
     fn test_gla_sot_history_generation() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
         let schedule = LearningSchedule::default_4stage(500, 2.0, 0.001);
-        let result = tableau.run_gla_with_schedule(
-            &schedule,
-            &[],
-            &crate::GlaOptions { test_trials: 200, generate_history: true, ..Default::default() },
-        ).unwrap();
+        let result = tableau
+            .run_gla_with_schedule(
+                &schedule,
+                &[],
+                &crate::GlaOptions {
+                    test_trials: 200,
+                    generate_history: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
 
-        let history = result.history().expect("history should be Some when generate_history=true");
+        let history = result
+            .history()
+            .expect("history should be Some when generate_history=true");
         let lines: Vec<&str> = history.lines().collect();
 
         // Header should start with "Trial" and contain constraint abbreviations
-        assert!(lines[0].starts_with("Trial\t"), "header should start with Trial");
+        assert!(
+            lines[0].starts_with("Trial\t"),
+            "header should start with Trial"
+        );
         let nc = tableau.constraint_count();
         let header_cols: Vec<&str> = lines[0].split('\t').collect();
-        assert_eq!(header_cols.len(), nc + 1, "header should have Trial + {} constraint columns", nc);
+        assert_eq!(
+            header_cols.len(),
+            nc + 1,
+            "header should have Trial + {} constraint columns",
+            nc
+        );
 
         // VB6 writes a row on every trial, not only on mismatches (`boersma.frm:2386-2413`).
-        assert_eq!(lines.len(), 1 + schedule.total_cycles(), "one history row per trial");
+        assert_eq!(
+            lines.len(),
+            1 + schedule.total_cycles(),
+            "one history row per trial"
+        );
 
         // Each data row should have trial number + nc values
         for line in &lines[1..] {
             let cols: Vec<&str> = line.split('\t').collect();
-            assert_eq!(cols.len(), nc + 1, "each row should have {} columns, got {}", nc + 1, cols.len());
+            assert_eq!(
+                cols.len(),
+                nc + 1,
+                "each row should have {} columns, got {}",
+                nc + 1,
+                cols.len()
+            );
             // Trial number should parse as integer
-            cols[0].parse::<usize>().expect("trial number should be an integer");
+            cols[0]
+                .parse::<usize>()
+                .expect("trial number should be an integer");
         }
     }
 
     #[test]
     fn test_gla_history_none_when_disabled() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
-            ..Default::default()
-        }).unwrap();
-        assert!(result.history().is_none(), "history should be None when generate_history=false");
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 200,
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(
+            result.history().is_none(),
+            "history should be None when generate_history=false"
+        );
     }
 
     #[test]
     fn test_gla_full_history_generation() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
         let schedule = LearningSchedule::default_4stage(500, 2.0, 0.001);
-        let result = tableau.run_gla_with_schedule(
-            &schedule,
-            &[],
-            &crate::GlaOptions { test_trials: 200, generate_full_history: true, ..Default::default() },
-        ).unwrap();
+        let result = tableau
+            .run_gla_with_schedule(
+                &schedule,
+                &[],
+                &crate::GlaOptions {
+                    test_trials: 200,
+                    generate_full_history: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
 
-        let fh = result.full_history().expect("full_history should be Some when enabled");
+        let fh = result
+            .full_history()
+            .expect("full_history should be Some when enabled");
         let lines: Vec<&str> = fh.lines().collect();
         let nc = tableau.constraint_count();
 
         // Header: Trial # \t Input \t Generated \t Heard \t [constraints...]
         let header_cols: Vec<&str> = lines[0].split('\t').collect();
-        assert_eq!(header_cols.len(), nc + 5, "header should have 4 leading + {} constraint columns and a trailing tab", nc);
+        assert_eq!(
+            header_cols.len(),
+            nc + 5,
+            "header should have 4 leading + {} constraint columns and a trailing tab",
+            nc
+        );
         assert_eq!(header_cols[nc + 4], "");
         assert_eq!(header_cols[0], "Trial #");
         assert_eq!(header_cols[1], "Input");
@@ -1836,13 +2201,24 @@ mod tests {
         assert_eq!(header_cols[3], "Heard");
 
         // Initial row
-        assert!(lines[1].starts_with("(Initial)\t\t\t"), "second line should be initial row");
+        assert!(
+            lines[1].starts_with("(Initial)\t\t\t"),
+            "second line should be initial row"
+        );
         let init_cols: Vec<&str> = lines[1].split('\t').collect();
-        assert_eq!(init_cols.len(), nc + 5, "initial row should have same column count as header");
+        assert_eq!(
+            init_cols.len(),
+            nc + 5,
+            "initial row should have same column count as header"
+        );
 
         // One row per trial. Matched trials print only trial/input/generated/heard + values
         // (nc + 4 columns); mismatched StochasticOT trials print per-constraint deltas first.
-        assert_eq!(lines.len(), 2 + schedule.total_cycles(), "one full-history row per trial");
+        assert_eq!(
+            lines.len(),
+            2 + schedule.total_cycles(),
+            "one full-history row per trial"
+        );
         let matched_cols = nc + 4;
         let mismatched_cols = nc * 3 + 4;
         let mut saw_matched = false;
@@ -1854,7 +2230,11 @@ mod tests {
                 assert_eq!(cols[2], cols[3], "matched trial: generated == heard");
             } else {
                 saw_mismatched = true;
-                assert_eq!(cols.len(), mismatched_cols, "unexpected column count in {line:?}");
+                assert_eq!(
+                    cols.len(),
+                    mismatched_cols,
+                    "unexpected column count in {line:?}"
+                );
             }
         }
         assert!(saw_matched && saw_mismatched);
@@ -1863,11 +2243,19 @@ mod tests {
     #[test]
     fn test_gla_full_history_none_when_disabled() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
-            ..Default::default()
-        }).unwrap();
-        assert!(result.full_history().is_none(), "full_history should be None when disabled");
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                cycles: 500,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 200,
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(
+            result.full_history().is_none(),
+            "full_history should be None when disabled"
+        );
     }
 
     #[test]
@@ -1876,58 +2264,90 @@ mod tests {
         let total_cycles = 10;
         let schedule = LearningSchedule::default_4stage(total_cycles, 2.0, 0.001);
         let total_trials = schedule.total_cycles();
-        let result = tableau.run_gla_with_schedule(
-            &schedule,
-            &[],
-            &crate::GlaOptions {
-                maxent_mode: true, test_trials: 0, generate_candidate_prob_history: true,
-                ..Default::default()
-            },
-        ).unwrap();
+        let result = tableau
+            .run_gla_with_schedule(
+                &schedule,
+                &[],
+                &crate::GlaOptions {
+                    maxent_mode: true,
+                    test_trials: 0,
+                    generate_candidate_prob_history: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
 
-        let cph = result.candidate_prob_history()
+        let cph = result
+            .candidate_prob_history()
             .expect("candidate_prob_history should be Some when enabled in MaxEnt mode");
         let lines: Vec<&str> = cph.lines().collect();
 
         // Header: Trial # + one column per candidate across all forms
-        assert!(lines[0].starts_with("Trial #\t"), "header should start with Trial #");
+        assert!(
+            lines[0].starts_with("Trial #\t"),
+            "header should start with Trial #"
+        );
         let total_cands: usize = (0..tableau.form_count())
             .map(|fi| tableau.get_form(fi).unwrap().candidate_count())
             .sum();
         let header_cols: Vec<&str> = lines[0].split('\t').collect();
-        assert_eq!(header_cols.len(), total_cands + 1,
-            "header should have Trial # + {} candidate columns", total_cands);
+        assert_eq!(
+            header_cols.len(),
+            total_cands + 1,
+            "header should have Trial # + {} candidate columns",
+            total_cands
+        );
 
         // Each header column (except first) should contain " -> "
         for col in &header_cols[1..] {
-            assert!(col.contains(" -> "), "column '{}' should contain ' -> '", col);
+            assert!(
+                col.contains(" -> "),
+                "column '{}' should contain ' -> '",
+                col
+            );
         }
 
         // Initial row
-        assert!(lines[1].starts_with("(initial)"), "second line should be initial row");
+        assert!(
+            lines[1].starts_with("(initial)"),
+            "second line should be initial row"
+        );
 
         // Data rows: one per trial (not just mismatches)
         let data_lines = lines.len() - 2; // minus header and initial
-        assert_eq!(data_lines, total_trials,
-            "should have one data row per trial ({}), got {}", total_trials, data_lines);
+        assert_eq!(
+            data_lines, total_trials,
+            "should have one data row per trial ({}), got {}",
+            total_trials, data_lines
+        );
 
         // Each data row should have correct column count
         for line in &lines[2..] {
             let cols: Vec<&str> = line.split('\t').collect();
             assert_eq!(cols.len(), total_cands + 1);
-            cols[0].parse::<usize>().expect("trial number should be an integer");
+            cols[0]
+                .parse::<usize>()
+                .expect("trial number should be an integer");
         }
     }
 
     #[test]
     fn test_gla_candidate_prob_history_none_when_disabled() {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            maxent_mode: true, cycles: 50, initial_plasticity: 2.0, final_plasticity: 0.001,
-            test_trials: 0, ..Default::default()
-        }).unwrap();
-        assert!(result.candidate_prob_history().is_none(),
-            "candidate_prob_history should be None when not requested");
+        let result = tableau
+            .run_gla(&crate::GlaOptions {
+                maxent_mode: true,
+                cycles: 50,
+                initial_plasticity: 2.0,
+                final_plasticity: 0.001,
+                test_trials: 0,
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(
+            result.candidate_prob_history().is_none(),
+            "candidate_prob_history should be None when not requested"
+        );
     }
 
     #[test]
@@ -1935,16 +2355,21 @@ mod tests {
         let tableau = Tableau::parse(&load_tiny()).unwrap();
         let schedule = LearningSchedule::default_4stage(10, 2.0, 0.001);
         // Even with generate_candidate_prob_history=true, SOT should not produce it
-        let result = tableau.run_gla_with_schedule(
-            &schedule,
-            &[],
-            &crate::GlaOptions {
-                test_trials: 200, generate_candidate_prob_history: true,
-                ..Default::default()
-            },
-        ).unwrap();
-        assert!(result.candidate_prob_history().is_none(),
-            "candidate_prob_history should be None in Stochastic OT mode");
+        let result = tableau
+            .run_gla_with_schedule(
+                &schedule,
+                &[],
+                &crate::GlaOptions {
+                    test_trials: 200,
+                    generate_candidate_prob_history: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert!(
+            result.candidate_prob_history().is_none(),
+            "candidate_prob_history should be None in Stochastic OT mode"
+        );
     }
 
     #[test]
@@ -1963,11 +2388,17 @@ mod tests {
 
         let gap = 20.0;
         // Use 0 cycles so we only get initialization, not learning
-        let result = tableau.run_gla_with_schedule(
-            &crate::learning::schedule::LearningSchedule::default_4stage(0, 2.0, 0.001),
-            &apriori,
-            &crate::GlaOptions { test_trials: 1, apriori_gap: gap, ..Default::default() },
-        ).unwrap();
+        let result = tableau
+            .run_gla_with_schedule(
+                &crate::learning::schedule::LearningSchedule::default_4stage(0, 2.0, 0.001),
+                &apriori,
+                &crate::GlaOptions {
+                    test_trials: 1,
+                    apriori_gap: gap,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
 
         let rv0 = result.get_ranking_value(0);
         let rv1 = result.get_ranking_value(1);
@@ -1981,7 +2412,10 @@ mod tests {
     fn test_gla_runner_completes() {
         let text = load_tiny();
         let opts = crate::GlaOptions {
-            cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
+            cycles: 500,
+            initial_plasticity: 2.0,
+            final_plasticity: 0.001,
+            test_trials: 200,
             ..Default::default()
         };
         let mut runner = super::GlaRunner::new(&text, &opts).unwrap();
@@ -2008,8 +2442,12 @@ mod tests {
     fn test_gla_runner_maxent_completes() {
         let text = load_tiny();
         let opts = crate::GlaOptions {
-            maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
-            test_trials: 0, ..Default::default()
+            maxent_mode: true,
+            cycles: 500,
+            initial_plasticity: 2.0,
+            final_plasticity: 0.001,
+            test_trials: 0,
+            ..Default::default()
         };
         let mut runner = super::GlaRunner::new(&text, &opts).unwrap();
 
@@ -2033,13 +2471,22 @@ mod tests {
         let tableau = Tableau::parse(SEVENTY_THIRTY_TABLEAU).unwrap();
 
         // Batch MaxEnt optimum: P(A) = 0.7, so w(C2) - w(C1) = ln(7/3) ~ 0.85.
-        let batch = tableau.run_maxent(&crate::MaxEntOptions { iterations: 500, ..Default::default() }).unwrap();
+        let batch = tableau
+            .run_maxent(&crate::MaxEntOptions {
+                iterations: 500,
+                ..Default::default()
+            })
+            .unwrap();
         assert!(batch.get_weight(1) > batch.get_weight(0));
         assert!((batch.get_predicted_prob(0, 0) - 0.7).abs() < 0.02);
 
         let opts = crate::GlaOptions {
-            maxent_mode: true, cycles: 20_000, initial_plasticity: 0.5, final_plasticity: 0.01,
-            test_trials: 0, ..Default::default()
+            maxent_mode: true,
+            cycles: 20_000,
+            initial_plasticity: 0.5,
+            final_plasticity: 0.01,
+            test_trials: 0,
+            ..Default::default()
         };
         let mut runner = super::GlaRunner::new(SEVENTY_THIRTY_TABLEAU, &opts).unwrap();
         while !runner.run_chunk(1_000).unwrap() {}
@@ -2048,10 +2495,14 @@ mod tests {
         assert!(
             online.get_ranking_value(1) > online.get_ranking_value(0),
             "online MaxEnt should weight C2 above C1 (sign bug?): {} vs {}",
-            online.get_ranking_value(0), online.get_ranking_value(1),
+            online.get_ranking_value(0),
+            online.get_ranking_value(1),
         );
         let p_a = online.get_test_prob(0, 0);
-        assert!((p_a - 0.7).abs() < 0.12, "online P(A) = {p_a}, expected near 0.7");
+        assert!(
+            (p_a - 0.7).abs() < 0.12,
+            "online P(A) = {p_a}, expected near 0.7"
+        );
     }
 
     /// One form, winner "x" violates only C2, rival "y" violates only C1.
@@ -2086,10 +2537,21 @@ mod tests {
     /// VB6 crash site: exact proportions with whole frequencies (`boersma.frm:2555`).
     #[test]
     fn test_exact_proportions_with_whole_frequencies_is_an_error() {
-        let opts = crate::GlaOptions { exact_proportions: true, ..Default::default() };
-        let err = super::GlaInputs::prepare(SEVENTY_THIRTY_TABLEAU, &opts).err().unwrap();
+        let opts = crate::GlaOptions {
+            exact_proportions: true,
+            ..Default::default()
+        };
+        let err = super::GlaInputs::prepare(SEVENTY_THIRTY_TABLEAU, &opts)
+            .err()
+            .unwrap();
         assert_eq!(err.code(), "gla_exact_proportions");
-        assert_eq!(super::GlaRunner::new(SEVENTY_THIRTY_TABLEAU, &opts).err().unwrap().code(), "gla_exact_proportions");
+        assert_eq!(
+            super::GlaRunner::new(SEVENTY_THIRTY_TABLEAU, &opts)
+                .err()
+                .unwrap()
+                .code(),
+            "gla_exact_proportions"
+        );
     }
 
     /// Fractional frequencies: VB6 shows a MsgBox and continues, so this is a warning.
@@ -2097,7 +2559,10 @@ mod tests {
     fn test_exact_proportions_with_fractional_frequencies_warns() {
         let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nx\tA\t0.5\t1\t\n\tB\t0.25\t\t1\n";
         let opts = crate::GlaOptions {
-            cycles: 100, test_trials: 10, exact_proportions: true, ..Default::default()
+            cycles: 100,
+            test_trials: 10,
+            exact_proportions: true,
+            ..Default::default()
         };
         let mut runner = super::GlaRunner::new(text, &opts).unwrap();
         while !runner.run_chunk(1_000).unwrap() {}
@@ -2111,10 +2576,12 @@ mod tests {
     fn test_maxent_single_underflow_hits_z_equals_zero() {
         let tableau = two_candidate_tableau();
         let form = &tableau.forms[0];
-        let err = super::maxent_single_probabilities(&form.input, &form.candidates, &[105.0, 105.0])
-            .unwrap_err();
+        let err =
+            super::maxent_single_probabilities(&form.input, &form.candidates, &[105.0, 105.0])
+                .unwrap_err();
         assert_eq!(err.code(), "gla_maxent_zero_normalizer");
-        let ok = super::maxent_single_probabilities(&form.input, &form.candidates, &[5.0, 0.0]).unwrap();
+        let ok =
+            super::maxent_single_probabilities(&form.input, &form.candidates, &[5.0, 0.0]).unwrap();
         assert!((ok.iter().sum::<f64>() - 1.0).abs() < 1e-6);
     }
 
@@ -2124,18 +2591,29 @@ mod tests {
         assert_eq!(sample("x", &[0.25, 0.75], 0.5).unwrap(), 1);
         assert_eq!(sample("x", &[0.25, 0.75], 0.25).unwrap(), 0);
         // Accumulated probability short of the draw: VB6 falls out of the loop to `Stop`.
-        assert_eq!(sample("x", &[0.3, 0.3], 0.9).unwrap_err().code(), "gla_maxent_sampling_fell_through");
+        assert_eq!(
+            sample("x", &[0.3, 0.3], 0.9).unwrap_err().code(),
+            "gla_maxent_sampling_fell_through"
+        );
     }
 
     /// The runner reports the crash through `run_chunk`.
     #[test]
     fn test_runner_returns_error_when_maxent_normalizer_underflows() {
         let tableau = two_candidate_tableau();
-        let opts = crate::GlaOptions { maxent_mode: true, cycles: 10, test_trials: 0, ..Default::default() };
+        let opts = crate::GlaOptions {
+            maxent_mode: true,
+            cycles: 10,
+            test_trials: 0,
+            ..Default::default()
+        };
         let schedule = LearningSchedule::default_4stage(10, 2.0, 0.001);
         let mut runner = super::GlaRunner::from_parts(tableau, schedule, vec![], &opts).unwrap();
         runner.ranking_values = vec![105.0; 2];
-        assert_eq!(runner.run_chunk(5).unwrap_err().code(), "gla_maxent_zero_normalizer");
+        assert_eq!(
+            runner.run_chunk(5).unwrap_err().code(),
+            "gla_maxent_zero_normalizer"
+        );
     }
 
     // ── Fidelity of the learning loop ──────────────────────────────────────────
@@ -2145,11 +2623,17 @@ mod tests {
     #[test]
     fn test_maxent_update_rounds_change_to_single() {
         let tableau = two_candidate_tableau();
-        let (x, y) = (&tableau.forms[0].candidates[0], &tableau.forms[0].candidates[1]);
+        let (x, y) = (
+            &tableau.forms[0].candidates[0],
+            &tableau.forms[0].candidates[1],
+        );
         let is_faith = [false, false];
         let rule = super::UpdateRule {
             is_faith: &is_faith,
-            plasticity: super::Plasticity { mark: 0.1, faith: 0.1 },
+            plasticity: super::Plasticity {
+                mark: 0.1,
+                faith: 0.1,
+            },
             maxent_mode: true,
             gaussian_prior: false,
             prior_mu: &[0.0, 0.0],
@@ -2167,9 +2651,14 @@ mod tests {
     /// Stochastic OT draws one noisy ranking per learning trial.
     #[test]
     fn test_sot_learning_draws_one_noisy_grammar_per_trial() {
-        let opts = crate::GlaOptions { cycles: 10, test_trials: 1, ..Default::default() };
+        let opts = crate::GlaOptions {
+            cycles: 10,
+            test_trials: 1,
+            ..Default::default()
+        };
         let schedule = LearningSchedule::default_4stage(10, 2.0, 0.001);
-        let mut runner = super::GlaRunner::from_parts(two_candidate_tableau(), schedule, vec![], &opts).unwrap();
+        let mut runner =
+            super::GlaRunner::from_parts(two_candidate_tableau(), schedule, vec![], &opts).unwrap();
         assert!(runner.run_chunk(3).is_ok());
         assert_eq!(runner.rng.gaussian_calls, 3 * 2, "nc Gaussians per trial");
     }
@@ -2177,13 +2666,22 @@ mod tests {
     /// GLATestGrammar forms one noisy grammar per test trial and shares it across forms.
     #[test]
     fn test_testing_shares_one_noisy_grammar_across_forms() {
-        let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\na\tx\t1\t\t1\n\ty\t1\t1\t\nb\tx\t1\t\t1\n\ty\t1\t1\t\n";
-        let opts = crate::GlaOptions { cycles: 0, test_trials: 7, ..Default::default() };
+        let text =
+            "\t\t\tC1\tC2\n\t\t\tC1\tC2\na\tx\t1\t\t1\n\ty\t1\t1\t\nb\tx\t1\t\t1\n\ty\t1\t1\t\n";
+        let opts = crate::GlaOptions {
+            cycles: 0,
+            test_trials: 7,
+            ..Default::default()
+        };
         let schedule = LearningSchedule::default_4stage(0, 2.0, 0.001);
         let mut runner = super::GlaRunner::new(text, &opts).unwrap();
         runner.schedule = schedule;
         while !runner.run_chunk(1_000).unwrap() {}
-        assert_eq!(runner.rng.gaussian_calls, 7 * 2, "nc Gaussians per test trial, not per form");
+        assert_eq!(
+            runner.rng.gaussian_calls,
+            7 * 2,
+            "nc Gaussians per test trial, not per form"
+        );
         // Same grammar for both forms, so both forms produce the same candidate each trial.
         let result = runner.take_result();
         assert_eq!(result.get_test_prob(0, 0), result.get_test_prob(1, 0));
@@ -2195,24 +2693,34 @@ mod tests {
     fn test_apriori_applies_to_maxent_and_initial_history_row_shows_values() {
         let tableau = two_candidate_tableau();
         let apriori = vec![vec![false, true], vec![false, false]];
-        let result = tableau.run_gla_with_schedule(
-            &LearningSchedule::default_4stage(0, 2.0, 0.001),
-            &apriori,
-            &crate::GlaOptions {
-                maxent_mode: true, test_trials: 0, apriori_gap: 20.0, generate_full_history: true,
-                ..Default::default()
-            },
-        ).unwrap();
+        let result = tableau
+            .run_gla_with_schedule(
+                &LearningSchedule::default_4stage(0, 2.0, 0.001),
+                &apriori,
+                &crate::GlaOptions {
+                    maxent_mode: true,
+                    test_trials: 0,
+                    apriori_gap: 20.0,
+                    generate_full_history: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
         assert_eq!(result.get_ranking_value(0), 20.0);
         assert_eq!(result.get_ranking_value(1), 0.0);
         let history = result.full_history().unwrap();
-        assert_eq!(history.lines().nth(1).unwrap(), "(Initial)\t\t\t\t 20 \t 0 \t");
+        assert_eq!(
+            history.lines().nth(1).unwrap(),
+            "(Initial)\t\t\t\t 20 \t 0 \t"
+        );
     }
 
     #[test]
     fn test_collate_run_opts_keeps_options_and_drops_history() {
         let opts = crate::GlaOptions {
-            custom_rank_mark: 3.5, magri_update_rule: true, generate_full_history: true,
+            custom_rank_mark: 3.5,
+            magri_update_rule: true,
+            generate_full_history: true,
             ..Default::default()
         };
         let run_opts = super::collate_run_opts(&opts);

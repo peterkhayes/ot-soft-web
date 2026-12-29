@@ -110,13 +110,19 @@ pub(crate) fn harmony(weights: &[f32], violations: &[i32]) -> f32 {
     weights
         .iter()
         .zip(violations)
-        .fold(0.0f32, |sum, (&w, &v)| (f64::from(sum) + f64::from(w) * f64::from(v)) as f32)
+        .fold(0.0f32, |sum, (&w, &v)| {
+            (f64::from(sum) + f64::from(w) * f64::from(v)) as f32
+        })
 }
 
 /// VB6 `SafeExp`: `Exp` assigned to a `Single`, which is 0 when the result overflows.
 fn safe_exp(x: f32) -> f32 {
     let value = f64::from(x).exp();
-    if value > f64::from(f32::MAX) { 0.0 } else { value as f32 }
+    if value > f64::from(f32::MAX) {
+        0.0
+    } else {
+        value as f32
+    }
 }
 
 /// Inputs of `DeltaUsingPrior`, all `Single` in VB6.
@@ -144,17 +150,28 @@ fn checked_single(x: f64) -> Option<f32> {
 /// single precision can reach when it cannot resolve the root), reported as an error. A VB6
 /// runtime error (overflow, division by zero) falls back to a smoothed log ratio.
 fn delta_using_prior(problem: &NewtonProblem, constraint: &str) -> Result<f32, OtError> {
-    let NewtonProblem { expected, observed, weight, slowing_factor, sigma_squared } = *problem;
-    let (expected, observed, weight) = (f64::from(expected), f64::from(observed), f64::from(weight));
+    let NewtonProblem {
+        expected,
+        observed,
+        weight,
+        slowing_factor,
+        sigma_squared,
+    } = *problem;
+    let (expected, observed, weight) =
+        (f64::from(expected), f64::from(observed), f64::from(weight));
     let (slowing, sigma_squared) = (f64::from(slowing_factor), f64::from(sigma_squared));
-    let fallback = ((observed + NEWTON_FALLBACK_SMOOTHING) / (expected + NEWTON_FALLBACK_SMOOTHING)).ln() / slowing;
+    let fallback =
+        ((observed + NEWTON_FALLBACK_SMOOTHING) / (expected + NEWTON_FALLBACK_SMOOTHING)).ln()
+            / slowing;
 
     let mut delta = 0.0f32;
     let mut iteration = 1u32;
     loop {
         iteration += 1;
         let growth = (f64::from(delta) * slowing).exp();
-        let function_value = checked_single(expected * growth + (weight + f64::from(delta)) / sigma_squared - observed);
+        let function_value = checked_single(
+            expected * growth + (weight + f64::from(delta)) / sigma_squared - observed,
+        );
         let derivative = checked_single(expected * slowing * growth + 1.0 / sigma_squared);
         let (Some(function_value), Some(derivative)) = (function_value, derivative) else {
             return Ok(fallback as f32);
@@ -167,7 +184,9 @@ fn delta_using_prior(problem: &NewtonProblem, constraint: &str) -> Result<f32, O
             return Ok(delta);
         }
         if iteration > NEWTON_ITERATION_LIMIT {
-            return Err(OtError::MaxEntNewtonDidNotConverge { constraint: constraint.to_string() });
+            return Err(OtError::MaxEntNewtonDidNotConverge {
+                constraint: constraint.to_string(),
+            });
         }
     }
 }
@@ -201,7 +220,10 @@ impl Tableau {
 
     fn form_candidates(&self) -> impl Iterator<Item = (usize, usize, &crate::tableau::Candidate)> {
         self.forms.iter().enumerate().flat_map(|(f, form)| {
-            form.candidates.iter().enumerate().map(move |(r, cand)| (f, r, cand))
+            form.candidates
+                .iter()
+                .enumerate()
+                .map(move |(r, cand)| (f, r, cand))
         })
     }
 
@@ -210,9 +232,9 @@ impl Tableau {
         self.forms
             .iter()
             .map(|form| {
-                form.candidates
-                    .iter()
-                    .fold(0.0f32, |total, cand| (f64::from(total) + cand.frequency) as f32)
+                form.candidates.iter().fold(0.0f32, |total, cand| {
+                    (f64::from(total) + cand.frequency) as f32
+                })
             })
             .collect()
     }
@@ -247,18 +269,29 @@ impl Tableau {
                     .iter()
                     .map(|cand| safe_exp(-harmony(weights, &cand.violations)))
                     .collect();
-                let sum = e_harmony.iter().fold(0.0f32, |s, &e| (f64::from(s) + f64::from(e)) as f32);
+                let sum = e_harmony
+                    .iter()
+                    .fold(0.0f32, |s, &e| (f64::from(s) + f64::from(e)) as f32);
                 if sum == 0.0 {
-                    return Err(OtError::MaxEntDivisionByZero { input: form.input.clone() });
+                    return Err(OtError::MaxEntDivisionByZero {
+                        input: form.input.clone(),
+                    });
                 }
-                Ok(e_harmony.iter().map(|&e| (f64::from(e) / f64::from(sum)) as f32).collect())
+                Ok(e_harmony
+                    .iter()
+                    .map(|&e| (f64::from(e) / f64::from(sum)) as f32)
+                    .collect())
             })
             .collect()
     }
 
     /// VB6 `CalculateExpectedViolations` (the arithmetic): per constraint, over forms then
     /// candidates, `Total * Predicted * Violations` accumulated in a `Single`.
-    fn maxent_expected_violations(&self, total_frequencies: &[f32], predicted: &[Vec<f32>]) -> Vec<f32> {
+    fn maxent_expected_violations(
+        &self,
+        total_frequencies: &[f32],
+        predicted: &[Vec<f32>],
+    ) -> Vec<f32> {
         (0..self.constraints.len())
             .map(|c_idx| {
                 self.form_candidates().fold(0.0f32, |sum, (f, r, cand)| {
@@ -276,23 +309,40 @@ impl Tableau {
             .iter()
             .map(|form| {
                 let e_harmony = self.checked_e_harmony(form, weights)?;
-                let sum = e_harmony.iter().fold(0.0f32, |s, &e| (f64::from(s) + e) as f32);
+                let sum = e_harmony
+                    .iter()
+                    .fold(0.0f32, |s, &e| (f64::from(s) + e) as f32);
                 if sum == 0.0 {
-                    return Err(OtError::MaxEntDivisionByZero { input: form.input.clone() });
+                    return Err(OtError::MaxEntDivisionByZero {
+                        input: form.input.clone(),
+                    });
                 }
-                Ok(e_harmony.iter().map(|&e| (e / f64::from(sum)) as f32).collect())
+                Ok(e_harmony
+                    .iter()
+                    .map(|&e| (e / f64::from(sum)) as f32)
+                    .collect())
             })
             .collect()
     }
 
     /// `Exp(-Harmony)` for each candidate of a form, as a `Double`. VB6 `Exp` raises an
     /// overflow error beyond about 709.
-    fn checked_e_harmony(&self, form: &crate::tableau::InputForm, weights: &[f32]) -> Result<Vec<f64>, OtError> {
+    fn checked_e_harmony(
+        &self,
+        form: &crate::tableau::InputForm,
+        weights: &[f32],
+    ) -> Result<Vec<f64>, OtError> {
         form.candidates
             .iter()
             .map(|cand| {
                 let e = (-f64::from(harmony(weights, &cand.violations))).exp();
-                if e.is_finite() { Ok(e) } else { Err(OtError::MaxEntOverflow { input: form.input.clone() }) }
+                if e.is_finite() {
+                    Ok(e)
+                } else {
+                    Err(OtError::MaxEntOverflow {
+                        input: form.input.clone(),
+                    })
+                }
             })
             .collect()
     }
@@ -304,14 +354,20 @@ impl Tableau {
         let mut all_e_harmony = Vec::with_capacity(self.forms.len());
         for form in &self.forms {
             let e_harmony = self.checked_e_harmony(form, weights)?;
-            let z = e_harmony.iter().fold(0.0f32, |z, &e| (f64::from(z) + e) as f32);
+            let z = e_harmony
+                .iter()
+                .fold(0.0f32, |z, &e| (f64::from(z) + e) as f32);
             if !z.is_finite() {
-                return Err(OtError::MaxEntOverflow { input: form.input.clone() });
+                return Err(OtError::MaxEntOverflow {
+                    input: form.input.clone(),
+                });
             }
             for (cand, &e) in form.candidates.iter().zip(&e_harmony) {
                 if cand.frequency > 0.0 {
                     if z == 0.0 {
-                        return Err(OtError::MaxEntDivisionByZero { input: form.input.clone() });
+                        return Err(OtError::MaxEntDivisionByZero {
+                            input: form.input.clone(),
+                        });
                     }
                     let ratio = e / f64::from(z);
                     if ratio == 0.0 {
@@ -321,12 +377,16 @@ impl Tableau {
                         });
                     }
                     let log_probability = ratio.ln() as f32;
-                    buffer = (f64::from(buffer) + f64::from(log_probability) * cand.frequency) as f32;
+                    buffer =
+                        (f64::from(buffer) + f64::from(log_probability) * cand.frequency) as f32;
                 }
             }
             all_e_harmony.push(e_harmony);
         }
-        Ok(LogProbability { log_prob: buffer, e_harmony: all_e_harmony })
+        Ok(LogProbability {
+            log_prob: buffer,
+            e_harmony: all_e_harmony,
+        })
     }
 }
 
@@ -375,8 +435,15 @@ impl Tableau {
     ///   positive probability, so that happens exactly when no candidate of any attested
     ///   input violates the constraint. (Underflow can also cause it mid-run; that is
     ///   reported by `run_chunk`.)
-    pub(crate) fn validate_maxent_options(&self, opts: &crate::MaxEntOptions) -> Result<(), OtError> {
-        let attested = || self.forms.iter().filter(|f| f.candidates.iter().any(|c| c.frequency > 0.0));
+    pub(crate) fn validate_maxent_options(
+        &self,
+        opts: &crate::MaxEntOptions,
+    ) -> Result<(), OtError> {
+        let attested = || {
+            self.forms
+                .iter()
+                .filter(|f| f.candidates.iter().any(|c| c.frequency > 0.0))
+        };
         if attested().next().is_none() {
             return Err(OtError::MaxEntNoData);
         }
@@ -386,7 +453,9 @@ impl Tableau {
         for (c_idx, constraint) in self.constraints.iter().enumerate() {
             let violated = attested().any(|f| f.candidates.iter().any(|c| c.violations[c_idx] > 0));
             if !violated {
-                return Err(OtError::MaxEntZeroExpectedViolations { constraint: constraint.abbrev() });
+                return Err(OtError::MaxEntZeroExpectedViolations {
+                    constraint: constraint.abbrev(),
+                });
             }
         }
         Ok(())
@@ -412,7 +481,11 @@ impl MaxEntRunner {
 
         let history_buf = opts.generate_history.then(|| {
             // SetUpHistory: abbreviations, then the initial weights.
-            let mut text: String = tableau.constraints.iter().map(|c| format!("\t{}", c.abbrev())).collect();
+            let mut text: String = tableau
+                .constraints
+                .iter()
+                .map(|c| format!("\t{}", c.abbrev()))
+                .collect();
             text.push('\n');
             text.push('0');
             text.push_str(&weight_history_cells(&weights));
@@ -423,7 +496,9 @@ impl MaxEntRunner {
         let output_prob_history_buf = opts.generate_output_prob_history.then(|| {
             let mut header = String::new();
             for (form_idx, form) in tableau.forms.iter().enumerate() {
-                if form_idx > 0 { header.push('\t'); }
+                if form_idx > 0 {
+                    header.push('\t');
+                }
                 header.push_str(&form.input);
                 for cand in &form.candidates {
                     header.push('\t');
@@ -457,7 +532,9 @@ impl MaxEntRunner {
     /// `Print #HistoryOfOutputProbabilities`: the trial number once per form, then that
     /// form's predicted probabilities, all on one line.
     fn record_output_probabilities(&mut self, trial: usize, predicted: &[Vec<f32>]) {
-        let Some(buf) = self.output_prob_history_buf.as_mut() else { return };
+        let Some(buf) = self.output_prob_history_buf.as_mut() else {
+            return;
+        };
         for form_predicted in predicted {
             buf.push_str(&format!("{trial}\t"));
             for &p in form_predicted {
@@ -488,25 +565,32 @@ impl MaxEntRunner {
             if self.observed[c_idx] == 0.0 {
                 self.observed[c_idx] = UNVIOLATED_OBSERVED_VIOLATIONS as f32;
             }
-            let delta = (f64::from(self.observed[c_idx]) / f64::from(expected)).ln() / f64::from(self.slowing_factor);
+            let delta = (f64::from(self.observed[c_idx]) / f64::from(expected)).ln()
+                / f64::from(self.slowing_factor);
             (f64::from(weight) - f64::from(delta as f32)) as f32
         };
         // Sequential `If`s, so a minimum above the maximum ends at the maximum.
         let mut bounded = updated;
-        if bounded < self.weight_min { bounded = self.weight_min; }
-        if bounded > self.weight_max { bounded = self.weight_max; }
+        if bounded < self.weight_min {
+            bounded = self.weight_min;
+        }
+        if bounded > self.weight_max {
+            bounded = self.weight_max;
+        }
         Ok(bounded)
     }
 }
 
 /// `Chr$(9); Weight` for every constraint, as `Print #file, ...;` writes them.
 fn weight_history_cells(weights: &[f32]) -> String {
-    weights.iter().map(|&w| format!("\t{}", print_single(w))).collect()
+    weights
+        .iter()
+        .map(|&w| format!("\t{}", print_single(w)))
+        .collect()
 }
 
 #[wasm_bindgen]
 impl MaxEntRunner {
-
     /// Advance up to `max_iters` GIS iterations. Returns true when complete.
     ///
     /// Fails where the VB6 program crashes or hits `Stop`.
@@ -520,7 +604,9 @@ impl MaxEntRunner {
             // CalculateExpectedViolations
             let predicted = self.tableau.maxent_predicted_proportions(&self.weights)?;
             self.record_output_probabilities(iter_num, &predicted);
-            let expected = self.tableau.maxent_expected_violations(&self.total_freq_per_form, &predicted);
+            let expected = self
+                .tableau
+                .maxent_expected_violations(&self.total_freq_per_form, &predicted);
             if let Some(c_idx) = expected.iter().position(|&e| e == 0.0) {
                 return Err(OtError::MaxEntZeroExpectedViolations {
                     constraint: self.tableau.constraints[c_idx].abbrev(),
@@ -560,7 +646,9 @@ impl MaxEntRunner {
 
     /// Extract the final MaxEntResult. Only valid after `run_chunk` returns true.
     pub fn take_result(&mut self) -> MaxEntResult {
-        self.result.take().expect("MaxEntRunner: take_result called before completion")
+        self.result
+            .take()
+            .expect("MaxEntRunner: take_result called before completion")
     }
 }
 
@@ -586,7 +674,10 @@ impl MaxEntRunner {
         );
         self.result = Some(MaxEntResult {
             weights: self.weights.iter().map(|&w| f64::from(w)).collect(),
-            predicted_probs: predicted.iter().map(|f| f.iter().map(|&p| f64::from(p)).collect()).collect(),
+            predicted_probs: predicted
+                .iter()
+                .map(|f| f.iter().map(|&p| f64::from(p)).collect())
+                .collect(),
             e_harmony: log_probability.e_harmony,
             log_prob: f64::from(log_probability.log_prob),
             iterations: self.total_iterations,
@@ -594,7 +685,9 @@ impl MaxEntRunner {
             sigma_squared: f64::from(self.sigma_squared),
             history: self.history_buf.take(),
             output_prob_history: self.output_prob_history_buf.take(),
-            learning_time_secs: (chrono::Utc::now() - self.learning_start).num_milliseconds() as f64 / 1000.0,
+            learning_time_secs: (chrono::Utc::now() - self.learning_start).num_milliseconds()
+                as f64
+                / 1000.0,
             decimal_places: self.decimal_places,
         });
         Ok(())
@@ -614,20 +707,31 @@ mod tests {
     fn test_maxent_tiny_example() {
         let text = load_tiny_example();
         let tableau = Tableau::parse(&text).unwrap();
-        let result = tableau.run_maxent(&crate::MaxEntOptions { iterations: 100, ..Default::default() }).unwrap();
+        let result = tableau
+            .run_maxent(&crate::MaxEntOptions {
+                iterations: 100,
+                ..Default::default()
+            })
+            .unwrap();
 
         // After 100 iterations, markedness weights should be higher than faithfulness
         // (the data has only markedness violations causing losers)
         let w_noons = result.get_weight(0); // *No Onset
-        let w_coda = result.get_weight(1);  // *Coda
-        let w_max = result.get_weight(2);   // Max
-        let w_dep = result.get_weight(3);   // Dep
+        let w_coda = result.get_weight(1); // *Coda
+        let w_max = result.get_weight(2); // Max
+        let w_dep = result.get_weight(3); // Dep
 
-        println!("*NoOns: {:.4}, *Coda: {:.4}, Max: {:.4}, Dep: {:.4}", w_noons, w_coda, w_max, w_dep);
+        println!(
+            "*NoOns: {:.4}, *Coda: {:.4}, Max: {:.4}, Dep: {:.4}",
+            w_noons, w_coda, w_max, w_dep
+        );
         println!("Log prob: {:.4}", result.log_prob());
 
         // Markedness constraints should have nonzero weight (they're violated by losers)
-        assert!(w_noons > 0.0 || w_coda > 0.0, "At least one markedness constraint should have weight > 0");
+        assert!(
+            w_noons > 0.0 || w_coda > 0.0,
+            "At least one markedness constraint should have weight > 0"
+        );
 
         // Log prob should be finite and non-positive
         assert!(result.log_prob().is_finite(), "Log prob should be finite");
@@ -638,16 +742,30 @@ mod tests {
     fn test_maxent_uses_fractional_frequencies() {
         let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nin\ta\t0.6\t1\t0\n\tb\t0.2\t0\t1\n";
         let tableau = Tableau::parse(text).unwrap();
-        let result = tableau.run_maxent(&crate::MaxEntOptions { iterations: 50, ..Default::default() }).unwrap();
+        let result = tableau
+            .run_maxent(&crate::MaxEntOptions {
+                iterations: 50,
+                ..Default::default()
+            })
+            .unwrap();
         // Fractional frequencies must not be zeroed: the more frequent candidate wins.
-        assert!(result.get_predicted_prob(0, 0) > 0.6, "got {}", result.get_predicted_prob(0, 0));
+        assert!(
+            result.get_predicted_prob(0, 0) > 0.6,
+            "got {}",
+            result.get_predicted_prob(0, 0)
+        );
     }
 
     #[test]
     fn test_maxent_predicted_probs_sum_to_one() {
         let text = load_tiny_example();
         let tableau = Tableau::parse(&text).unwrap();
-        let result = tableau.run_maxent(&crate::MaxEntOptions { iterations: 10, ..Default::default() }).unwrap();
+        let result = tableau
+            .run_maxent(&crate::MaxEntOptions {
+                iterations: 10,
+                ..Default::default()
+            })
+            .unwrap();
 
         // For each input form, predicted probabilities should sum to 1
         let form_count = tableau.form_count();
@@ -669,15 +787,25 @@ mod tests {
     fn test_maxent_weight_bounds() {
         let text = load_tiny_example();
         let tableau = Tableau::parse(&text).unwrap();
-        let result = tableau.run_maxent(&crate::MaxEntOptions {
-            iterations: 100, weight_min: 1.0, weight_max: 10.0, ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_maxent(&crate::MaxEntOptions {
+                iterations: 100,
+                weight_min: 1.0,
+                weight_max: 10.0,
+                ..Default::default()
+            })
+            .unwrap();
 
         let nc = tableau.constraint_count();
         for c_idx in 0..nc {
             let w = result.get_weight(c_idx);
             assert!(w >= 1.0, "Weight {} should be >= min 1.0, got {}", c_idx, w);
-            assert!(w <= 10.0, "Weight {} should be <= max 10.0, got {}", c_idx, w);
+            assert!(
+                w <= 10.0,
+                "Weight {} should be <= max 10.0, got {}",
+                c_idx,
+                w
+            );
         }
     }
 
@@ -686,19 +814,34 @@ mod tests {
         let text = load_tiny_example();
         let tableau = Tableau::parse(&text).unwrap();
         // With sigma_squared=1.0, the prior term is enabled; results should still be finite
-        let result = tableau.run_maxent(&crate::MaxEntOptions {
-            iterations: 10, use_prior: true, ..Default::default()
-        }).unwrap();
+        let result = tableau
+            .run_maxent(&crate::MaxEntOptions {
+                iterations: 10,
+                use_prior: true,
+                ..Default::default()
+            })
+            .unwrap();
 
         let nc = tableau.constraint_count();
         for c_idx in 0..nc {
             let w = result.get_weight(c_idx);
-            assert!(w.is_finite(), "Weight {} should be finite with prior", c_idx);
+            assert!(
+                w.is_finite(),
+                "Weight {} should be finite with prior",
+                c_idx
+            );
             assert!(w >= 0.0, "Weight {} should be >= 0", c_idx);
         }
-        assert!(result.log_prob().is_finite(), "Log prob should be finite with prior");
+        assert!(
+            result.log_prob().is_finite(),
+            "Log prob should be finite with prior"
+        );
         assert!(result.use_prior(), "use_prior() should return true");
-        assert_eq!(result.sigma_squared(), 1.0, "sigma_squared() should return 1.0");
+        assert_eq!(
+            result.sigma_squared(),
+            1.0,
+            "sigma_squared() should return 1.0"
+        );
     }
 
     #[test]
@@ -707,10 +850,17 @@ mod tests {
         // toward zero, and a tighter prior (smaller sigma^2) shrinks them more.
         let tableau = Tableau::parse(&load_tiny_example()).unwrap();
         let total_weight = |use_prior: bool, sigma_squared: f64| -> f64 {
-            let result = tableau.run_maxent(&crate::MaxEntOptions {
-                iterations: 100, use_prior, sigma_squared, ..Default::default()
-            }).unwrap();
-            (0..tableau.constraint_count()).map(|c| result.get_weight(c)).sum()
+            let result = tableau
+                .run_maxent(&crate::MaxEntOptions {
+                    iterations: 100,
+                    use_prior,
+                    sigma_squared,
+                    ..Default::default()
+                })
+                .unwrap();
+            (0..tableau.constraint_count())
+                .map(|c| result.get_weight(c))
+                .sum()
         };
         let none = total_weight(false, 1.0);
         let tight = total_weight(true, 1.0);
@@ -725,14 +875,29 @@ mod tests {
         let tableau = Tableau::parse(&text).unwrap();
 
         // Without history
-        let result = tableau.run_maxent(&crate::MaxEntOptions { iterations: 10, generate_history: false, ..Default::default() }).unwrap();
-        assert!(result.history().is_none(), "history should be None when not requested");
+        let result = tableau
+            .run_maxent(&crate::MaxEntOptions {
+                iterations: 10,
+                generate_history: false,
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(
+            result.history().is_none(),
+            "history should be None when not requested"
+        );
 
         // With history
-        let result = tableau.run_maxent(&crate::MaxEntOptions {
-            iterations: 10, generate_history: true, ..Default::default()
-        }).unwrap();
-        let history = result.history().expect("history should be Some when generate_history=true");
+        let result = tableau
+            .run_maxent(&crate::MaxEntOptions {
+                iterations: 10,
+                generate_history: true,
+                ..Default::default()
+            })
+            .unwrap();
+        let history = result
+            .history()
+            .expect("history should be Some when generate_history=true");
         let lines: Vec<&str> = history.lines().collect();
 
         // Header: leading tab + constraint abbreviations
@@ -740,16 +905,31 @@ mod tests {
         let nc = tableau.constraint_count();
         let header_cols: Vec<&str> = lines[0].split('\t').collect();
         // First col is empty (leading tab), then nc constraint names
-        assert_eq!(header_cols.len(), nc + 1, "header should have leading-tab + {} constraints", nc);
+        assert_eq!(
+            header_cols.len(),
+            nc + 1,
+            "header should have leading-tab + {} constraints",
+            nc
+        );
 
         // iterations=10 → row 0 (initial) + 10 iteration rows = 11 data rows + 1 header = 12 lines
-        assert_eq!(lines.len(), 12, "should have header + initial + 10 iteration rows");
+        assert_eq!(
+            lines.len(),
+            12,
+            "should have header + initial + 10 iteration rows"
+        );
 
         // Row 0 should be initial weights (all zeros)
-        assert!(lines[1].starts_with("0\t"), "first data row should be iteration 0");
+        assert!(
+            lines[1].starts_with("0\t"),
+            "first data row should be iteration 0"
+        );
 
         // Last row should be iteration 10
-        assert!(lines[11].starts_with("10\t"), "last data row should be iteration 10");
+        assert!(
+            lines[11].starts_with("10\t"),
+            "last data row should be iteration 10"
+        );
     }
 
     #[test]
@@ -758,42 +938,77 @@ mod tests {
         let tableau = Tableau::parse(&text).unwrap();
 
         // Disabled: should be None
-        let result = tableau.run_maxent(&crate::MaxEntOptions { iterations: 10, generate_output_prob_history: false, ..Default::default() }).unwrap();
-        assert!(result.output_prob_history().is_none(), "should be None when disabled");
+        let result = tableau
+            .run_maxent(&crate::MaxEntOptions {
+                iterations: 10,
+                generate_output_prob_history: false,
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(
+            result.output_prob_history().is_none(),
+            "should be None when disabled"
+        );
 
         // Enabled: should have header + 10 data rows
-        let result = tableau.run_maxent(&crate::MaxEntOptions {
-            iterations: 10, generate_output_prob_history: true, ..Default::default()
-        }).unwrap();
-        let history = result.output_prob_history().expect("should be Some when enabled");
+        let result = tableau
+            .run_maxent(&crate::MaxEntOptions {
+                iterations: 10,
+                generate_output_prob_history: true,
+                ..Default::default()
+            })
+            .unwrap();
+        let history = result
+            .output_prob_history()
+            .expect("should be Some when enabled");
         let lines: Vec<&str> = history.lines().collect();
 
         // Header should contain input form names
         let header = lines[0];
         for form in &tableau.forms {
-            assert!(header.contains(&form.input), "header should contain input '{}'", form.input);
+            assert!(
+                header.contains(&form.input),
+                "header should contain input '{}'",
+                form.input
+            );
         }
 
         // Data row count == iterations
-        assert_eq!(lines.len() - 1, 10, "should have exactly 10 data rows (one per iteration)");
+        assert_eq!(
+            lines.len() - 1,
+            10,
+            "should have exactly 10 data rows (one per iteration)"
+        );
 
         // First data row should start with "1\t" (no initial row, unlike weight history)
-        assert!(lines[1].starts_with("1\t"), "first data row should be iteration 1");
+        assert!(
+            lines[1].starts_with("1\t"),
+            "first data row should be iteration 1"
+        );
 
         // Last data row should start with "10\t"
-        assert!(lines[10].starts_with("10\t"), "last data row should be iteration 10");
+        assert!(
+            lines[10].starts_with("10\t"),
+            "last data row should be iteration 10"
+        );
     }
 
     /// VB6 crash site: zero expected violations (`MyMaxEnt.frm:1134`).
     #[test]
     fn test_never_violated_constraint_is_an_error() {
         let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nx\tA\t7\t1\t\n\tB\t3\t1\t\n";
-        let opts = crate::MaxEntOptions { iterations: 5, ..Default::default() };
+        let opts = crate::MaxEntOptions {
+            iterations: 5,
+            ..Default::default()
+        };
         let err = super::MaxEntRunner::new(text, &opts).err().unwrap();
         assert_eq!(err.code(), "maxent_zero_expected_violations");
         assert!(err.to_string().contains("C2"));
         // No iterations, no CalculateExpectedViolations, no Stop.
-        let no_iterations = crate::MaxEntOptions { iterations: 0, ..Default::default() };
+        let no_iterations = crate::MaxEntOptions {
+            iterations: 0,
+            ..Default::default()
+        };
         assert!(super::MaxEntRunner::new(text, &no_iterations).is_ok());
     }
 
@@ -814,7 +1029,12 @@ mod tests {
 
     /// Both weights pinned at 50, so any violation count above ~14 predicts exactly 0.
     fn pinned_options(iterations: usize) -> crate::MaxEntOptions {
-        crate::MaxEntOptions { iterations, weight_min: 50.0, weight_max: 50.0, ..Default::default() }
+        crate::MaxEntOptions {
+            iterations,
+            weight_min: 50.0,
+            weight_max: 50.0,
+            ..Default::default()
+        }
     }
 
     /// VB6 crash site: `Log(0)` in `LogProbabilityOfData` for an attested candidate.
@@ -822,7 +1042,10 @@ mod tests {
     fn test_attested_candidate_predicted_at_zero_is_an_error() {
         // A (attested) has harmony 16 * 50 = 800, so exp(-800) underflows to 0.
         let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nx\tA\t1\t16\t\n\tB\t0\t\t1\n";
-        assert_eq!(run_error_code(text, &pinned_options(1)), Some("maxent_log_of_zero"));
+        assert_eq!(
+            run_error_code(text, &pinned_options(1)),
+            Some("maxent_log_of_zero")
+        );
     }
 
     /// VB6 crash site: dividing by a zero sum of exponentiated scores.
@@ -830,14 +1053,22 @@ mod tests {
     fn test_all_candidates_underflowing_is_a_division_by_zero() {
         // Single-precision `SafeExp` underflows to 0 for harmony 150.
         let text = "\t\t\tC1\n\t\t\tC1\nx\tA\t1\t3\n\tB\t0\t3\n";
-        assert_eq!(run_error_code(text, &pinned_options(2)), Some("maxent_division_by_zero"));
+        assert_eq!(
+            run_error_code(text, &pinned_options(2)),
+            Some("maxent_division_by_zero")
+        );
     }
 
     /// VB6 crash site: `Exp` overflow outside `SafeExp` (negative weights).
     #[test]
     fn test_exp_overflow_is_an_error() {
         let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nx\tA\t1\t1\t\n\tB\t0\t\t1\n";
-        let opts = crate::MaxEntOptions { iterations: 1, weight_min: -1000.0, weight_max: -1000.0, ..Default::default() };
+        let opts = crate::MaxEntOptions {
+            iterations: 1,
+            weight_min: -1000.0,
+            weight_max: -1000.0,
+            ..Default::default()
+        };
         assert_eq!(run_error_code(text, &opts), Some("maxent_overflow"));
     }
 
@@ -845,7 +1076,10 @@ mod tests {
     #[test]
     fn test_no_attested_candidates_is_an_error() {
         let text = "\t\t\tC1\n\t\t\tC1\nx\tA\t0\t1\n\tB\t0\t\n";
-        let opts = crate::MaxEntOptions { iterations: 0, ..Default::default() };
+        let opts = crate::MaxEntOptions {
+            iterations: 0,
+            ..Default::default()
+        };
         assert_eq!(run_error_code(text, &opts), Some("maxent_no_data"));
     }
 
@@ -870,8 +1104,16 @@ mod tests {
     #[test]
     fn test_log_probability_is_single_precision() {
         let tableau = Tableau::parse(&load_tiny_example()).unwrap();
-        let result = tableau.run_maxent(&crate::MaxEntOptions { iterations: 0, ..Default::default() }).unwrap();
+        let result = tableau
+            .run_maxent(&crate::MaxEntOptions {
+                iterations: 0,
+                ..Default::default()
+            })
+            .unwrap();
         // 2 * ln(1/2) + 1 * ln(1/4) ... as VB6's Single arithmetic (golden: -2.772589)
-        assert_eq!(crate::vb6::num::str_single(result.log_prob() as f32), "-2.772589");
+        assert_eq!(
+            crate::vb6::num::str_single(result.log_prob() as f32),
+            "-2.772589"
+        );
     }
 }

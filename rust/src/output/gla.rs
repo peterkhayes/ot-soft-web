@@ -6,12 +6,12 @@
 
 use super::hasse::lookup_gla_probability_481;
 use super::text_print::{
-    centered_text_table, fill_string_to, four_dec_places, int8, nice_date_time, para,
-    text_table, three_dec_places, three_dec_places_double, SectionCounter,
+    centered_text_table, fill_string_to, four_dec_places, int8, nice_date_time, para, text_table,
+    three_dec_places, three_dec_places_double, SectionCounter,
 };
 use super::vb6_tableaux::{
-    approximate_form, print_tableaux, pseudostrata, ApproximateCandidate, TableauStyle, TableauxForm,
-    TableauxInput, TableauxOptions,
+    approximate_form, print_tableaux, pseudostrata, ApproximateCandidate, TableauStyle,
+    TableauxForm, TableauxInput, TableauxOptions,
 };
 use crate::gla::GlaResult;
 use crate::learning::likelihood::ZERO_PROBABILITY_CAUTION;
@@ -49,11 +49,19 @@ const MAXENT_MATCHUP_HEADINGS: &str = "Input Fr.  P     Input #";
 
 impl GlaResult {
     fn framework_name(&self) -> &'static str {
-        if self.maxent_mode { "MaxEnt" } else { "Stochastic OT" }
+        if self.maxent_mode {
+            "MaxEnt"
+        } else {
+            "Stochastic OT"
+        }
     }
 
     fn value_label(&self) -> &'static str {
-        if self.maxent_mode { "Weights" } else { "Ranking Values" }
+        if self.maxent_mode {
+            "Weights"
+        } else {
+            "Ranking Values"
+        }
     }
 
     /// `PrintAHeader`.
@@ -75,9 +83,17 @@ impl GlaResult {
     /// `PrintGLAResults` (draft part): unsorted, in file order.
     fn format_values_found(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
         let mut out = sections.next_header(&format!("{} Found", self.value_label()));
-        let longest = tableau.constraints.iter().map(|c| c.abbrev().chars().count()).max().unwrap_or(0);
+        let longest = tableau
+            .constraints
+            .iter()
+            .map(|c| c.abbrev().chars().count())
+            .max()
+            .unwrap_or(0);
         for (constraint, &value) in tableau.constraints.iter().zip(&self.ranking_values) {
-            out.push_str(&fill_string_to(&constraint.abbrev(), longest + VALUE_NAME_PADDING));
+            out.push_str(&fill_string_to(
+                &constraint.abbrev(),
+                longest + VALUE_NAME_PADDING,
+            ));
             out.push_str(VALUE_GAP);
             out.push_str(&four_dec_places(value));
             out.push('\n');
@@ -93,9 +109,12 @@ impl GlaResult {
             "In the following table, \"yes\" means that the constraint of the indicated row PARAwas marked a priori to dominate the constraint in the given column.",
         ));
         // Row i, column j says "yes" when constraint i was marked to dominate constraint j.
-        let mut rows = vec![std::iter::once(String::new()).chain(abbrevs.iter().cloned()).collect::<Vec<_>>()];
+        let mut rows = vec![std::iter::once(String::new())
+            .chain(abbrevs.iter().cloned())
+            .collect::<Vec<_>>()];
         for (i, abbrev) in abbrevs.iter().enumerate() {
-            let cells = (0..abbrevs.len()).map(|j| if self.apriori[i][j] { "yes" } else { "" }.to_string());
+            let cells =
+                (0..abbrevs.len()).map(|j| if self.apriori[i][j] { "yes" } else { "" }.to_string());
             rows.push(std::iter::once(abbrev.clone()).chain(cells).collect());
         }
         out.push_str(&centered_text_table(&rows));
@@ -110,12 +129,23 @@ impl GlaResult {
     /// `PercentageInInput`: each candidate's share of its form's input frequency.
     fn input_proportions(form: &crate::tableau::InputForm) -> Vec<f64> {
         let total: f64 = form.candidates.iter().map(|c| c.frequency).sum();
-        form.candidates.iter().map(|c| if total > 0.0 { c.frequency / total } else { 0.0 }).collect()
+        form.candidates
+            .iter()
+            .map(|c| {
+                if total > 0.0 {
+                    c.frequency / total
+                } else {
+                    0.0
+                }
+            })
+            .collect()
     }
 
     /// `mActualFrequencyPerInput`: learning tokens drawn for a form.
     fn tokens_for_form(&self, form_index: usize) -> usize {
-        self.actual_frequency_share.get(form_index).map_or(0, |tokens| tokens.iter().sum())
+        self.actual_frequency_share
+            .get(form_index)
+            .map_or(0, |tokens| tokens.iter().sum())
     }
 
     /// One candidate row of "Matchup to Input Frequencies".
@@ -160,8 +190,11 @@ impl GlaResult {
             .forms
             .iter()
             .flat_map(|form| {
-                std::iter::once(form.input.chars().count())
-                    .chain(form.candidates.iter().map(|c| MATCHUP_RIVAL_INDENT + c.form.chars().count()))
+                std::iter::once(form.input.chars().count()).chain(
+                    form.candidates
+                        .iter()
+                        .map(|c| MATCHUP_RIVAL_INDENT + c.form.chars().count()),
+                )
             })
             .max()
             .unwrap_or(0);
@@ -172,8 +205,16 @@ impl GlaResult {
                 out.push('\n');
             }
             out.push_str(&format!("   /{}/ ", form.input));
-            out.push_str(&" ".repeat(longest.saturating_sub(form.input.chars().count() + MATCHUP_RIVAL_INDENT)));
-            out.push_str(if self.maxent_mode { MAXENT_MATCHUP_HEADINGS } else { SOT_MATCHUP_HEADINGS });
+            out.push_str(
+                &" ".repeat(
+                    longest.saturating_sub(form.input.chars().count() + MATCHUP_RIVAL_INDENT),
+                ),
+            );
+            out.push_str(if self.maxent_mode {
+                MAXENT_MATCHUP_HEADINGS
+            } else {
+                SOT_MATCHUP_HEADINGS
+            });
             out.push('\n');
             let proportions = Self::input_proportions(form);
             for (cand_idx, cand) in form.candidates.iter().enumerate() {
@@ -233,13 +274,21 @@ impl GlaResult {
     }
 
     /// The tableaux part of `PrepareApproximateTableaux`.
-    fn format_approximate_tableaux(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+    fn format_approximate_tableaux(
+        &self,
+        tableau: &Tableau,
+        sections: &mut SectionCounter,
+    ) -> String {
         let order = self.ranking_order();
         let abbrevs = self.amplified_abbrevs(tableau, &order);
         let strata = pseudostrata(&self.ranking_values);
         let forms = self.approximate_tableaux_forms(tableau, &order);
         print_tableaux(
-            TableauxInput { abbrevs: &abbrevs, strata: &strata, forms: &forms },
+            TableauxInput {
+                abbrevs: &abbrevs,
+                strata: &strata,
+                forms: &forms,
+            },
             TableauxOptions {
                 style: TableauStyle::Gla,
                 axis_mode: self.axis_mode,
@@ -251,22 +300,33 @@ impl GlaResult {
     }
 
     /// `PrintPairwiseRankingProbabilities` (draft file): the table of P(row >> column).
-    pub(crate) fn format_pairwise_section(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+    pub(crate) fn format_pairwise_section(
+        &self,
+        tableau: &Tableau,
+        sections: &mut SectionCounter,
+    ) -> String {
         let order = self.ranking_order();
-        let abbrevs: Vec<String> = order.iter().map(|&c| tableau.constraints[c].abbrev()).collect();
+        let abbrevs: Vec<String> = order
+            .iter()
+            .map(|&c| tableau.constraints[c].abbrev())
+            .collect();
         let n = order.len();
         let mut out = sections.next_header("Ranking Value to Ranking Probability Conversion");
         out.push_str(&para(
             "The computed ranking values imply the pairwise ranking probabilities given below.  PARAIn the table, the probability given is that of the constraint in the row headings outranking the PARAconstraint in the column headings.",
         ));
-        let mut rows: Vec<Vec<String>> = vec![std::iter::once(String::new()).chain(abbrevs.iter().skip(1).cloned()).collect()];
+        let mut rows: Vec<Vec<String>> = vec![std::iter::once(String::new())
+            .chain(abbrevs.iter().skip(1).cloned())
+            .collect()];
         for r in 0..n.saturating_sub(1) {
             let cells = (1..n).map(|k| {
                 if k <= r {
                     String::new()
                 } else {
                     let difference = self.ranking_values[order[r]] - self.ranking_values[order[k]];
-                    super::hasse::lookup_gla_probability_full(difference).trim().to_string()
+                    super::hasse::lookup_gla_probability_full(difference)
+                        .trim()
+                        .to_string()
                 }
             });
             rows.push(std::iter::once(abbrevs[r].clone()).chain(cells).collect());
@@ -276,7 +336,11 @@ impl GlaResult {
     }
 
     /// `PrintActiveConstraints` (draft file).
-    fn format_active_constraints(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+    fn format_active_constraints(
+        &self,
+        tableau: &Tableau,
+        sections: &mut SectionCounter,
+    ) -> String {
         let mut out = String::from("\n");
         out.push_str(&sections.next_header("Active Constraints"));
         out.push_str(&para(
@@ -286,7 +350,11 @@ impl GlaResult {
             .ranking_order()
             .into_iter()
             .map(|c| {
-                let status = if self.active_constraints.get(c).copied().unwrap_or(false) { "Active" } else { "Inactive" };
+                let status = if self.active_constraints.get(c).copied().unwrap_or(false) {
+                    "Active"
+                } else {
+                    "Inactive"
+                };
                 vec![tableau.constraints[c].full_name(), status.to_string()]
             })
             .collect();
@@ -299,7 +367,10 @@ impl GlaResult {
     fn format_testing_details(&self, sections: &mut SectionCounter) -> String {
         let average_error = 100.0 * self.error_term / self.total_rivals as f64;
         let mut out = sections.next_header("Testing the Grammar:  Details");
-        out.push_str(&para(&format!("The grammar was tested for {} cycles.", self.test_trials)));
+        out.push_str(&para(&format!(
+            "The grammar was tested for {} cycles.",
+            self.test_trials
+        )));
         out.push_str(&para(&format!(
             "Average error per candidate:  {} percent",
             three_dec_places_double(average_error)
@@ -320,13 +391,23 @@ impl GlaResult {
     fn format_initial_values(&self, tableau: &Tableau) -> String {
         if self.initial_values_all_same {
             let (heading, note) = if self.maxent_mode {
-                ("Initial Weights", "All weights started out at the default value of 0.")
+                (
+                    "Initial Weights",
+                    "All weights started out at the default value of 0.",
+                )
             } else {
-                ("Initial Rankings", "All constraints started out at the default value of 100.")
+                (
+                    "Initial Rankings",
+                    "All constraints started out at the default value of 100.",
+                )
             };
             return format!("{}{}", para(heading), para(note));
         }
-        let mut rows = vec![vec!["Constraint)".to_string(), "Initial Ranking".to_string(), "Final Ranking".to_string()]];
+        let mut rows = vec![vec![
+            "Constraint)".to_string(),
+            "Initial Ranking".to_string(),
+            "Final Ranking".to_string(),
+        ]];
         for c in descending_slot_order(&self.initial_values) {
             rows.push(vec![
                 tableau.constraints[c].full_name(),
@@ -334,12 +415,18 @@ impl GlaResult {
                 three_dec_places_double(self.ranking_values[c]),
             ]);
         }
-        format!("{}{}", para("Initial Rankings (final rankings also shown)"), centered_text_table(&rows))
+        format!(
+            "{}{}",
+            para("Initial Rankings (final rankings also shown)"),
+            centered_text_table(&rows)
+        )
     }
 
     /// The schedule table: noise columns exist in the table for MaxEnt too, but stay empty.
     fn format_schedule(&self) -> String {
-        let mut rows = vec![["Stage", "Trials", "PlastMark", "PlastFaith", "", ""].map(str::to_string).to_vec()];
+        let mut rows = vec![["Stage", "Trials", "PlastMark", "PlastFaith", "", ""]
+            .map(str::to_string)
+            .to_vec()];
         if !self.maxent_mode {
             rows[0][4] = "NoiseMark".to_string();
             rows[0][5] = "NoiseFaith".to_string();
@@ -359,7 +446,11 @@ impl GlaResult {
             }
             rows.push(row);
         }
-        format!("{}{}", para("Schedule for GLA Parameters"), centered_text_table(&rows))
+        format!(
+            "{}{}",
+            para("Schedule for GLA Parameters"),
+            centered_text_table(&rows)
+        )
     }
 
     /// The Gaussian-prior notes at the end of "Parameter Values Used by the GLA".
@@ -387,7 +478,10 @@ impl GlaResult {
         out.push_str(&self.format_initial_values(tableau));
         out.push_str(&self.format_schedule());
         out.push('\n');
-        out.push_str(&para(&format!("There were a total of {} learning trials.", self.reported_learning_trials)));
+        out.push_str(&para(&format!(
+            "There were a total of {} learning trials.",
+            self.reported_learning_trials
+        )));
         if self.exact_proportions {
             out.push_str(&para(
                 "Data were presented non-stochastically, in exact proportions to their PARAfrequencies in the input file.",
@@ -400,7 +494,10 @@ impl GlaResult {
             out.push_str(&self.format_gaussian_prior(tableau));
         }
         out.push('\n');
-        out.push_str(&format!("Log likelihood of the data:  {}\n", str_single(self.log_likelihood as f32).trim()));
+        out.push_str(&format!(
+            "Log likelihood of the data:  {}\n",
+            str_single(self.log_likelihood as f32).trim()
+        ));
         if self.zero_probability_warning {
             out.push_str(ZERO_PROBABILITY_CAUTION);
             out.push('\n');
@@ -409,7 +506,12 @@ impl GlaResult {
     }
 
     /// The whole draft file.
-    fn format_report(&self, tableau: &Tableau, filename: &str, now: chrono::NaiveDateTime) -> String {
+    fn format_report(
+        &self,
+        tableau: &Tableau,
+        filename: &str,
+        now: chrono::NaiveDateTime,
+    ) -> String {
         let mut sections = SectionCounter::default();
         let mut out = self.format_header(filename, now);
         out.push_str(&self.format_values_found(tableau, &mut sections));
@@ -434,7 +536,11 @@ impl GlaResult {
     fn format_tabbed_output(&self, tableau: &Tableau) -> String {
         let mut out = String::new();
         for (constraint, &value) in tableau.constraints.iter().zip(&self.ranking_values) {
-            out.push_str(&format!("{}{TAB}{}\n", constraint.abbrev(), print_double(value)));
+            out.push_str(&format!(
+                "{}{TAB}{}\n",
+                constraint.abbrev(),
+                print_double(value)
+            ));
         }
         out.push('\n');
         out.push_str(&TABBED_HEADINGS.join(TAB));
@@ -470,7 +576,9 @@ impl GlaResult {
             .constraints
             .iter()
             .zip(&self.ranking_values)
-            .map(|(constraint, &value)| format!("{}{TAB}{}\n", constraint.abbrev(), print_double(value)))
+            .map(|(constraint, &value)| {
+                format!("{}{TAB}{}\n", constraint.abbrev(), print_double(value))
+            })
             .collect()
     }
 
@@ -495,8 +603,10 @@ impl GlaResult {
     pub fn pairwise_probabilities_json(&self, tableau: &Tableau) -> String {
         let sorted = self.ranking_order();
         let n = sorted.len();
-        let headers: Vec<String> =
-            sorted.iter().map(|&i| tableau.constraints[i].abbrev()).collect();
+        let headers: Vec<String> = sorted
+            .iter()
+            .map(|&i| tableau.constraints[i].abbrev())
+            .collect();
 
         let matrix: Vec<Vec<String>> = (0..n.saturating_sub(1))
             .map(|i| {
@@ -515,7 +625,8 @@ impl GlaResult {
             .collect();
 
         // Build JSON manually to avoid adding serde_json as a production dependency.
-        let json_str = |s: &str| -> String { format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"")) };
+        let json_str =
+            |s: &str| -> String { format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"")) };
         let headers_json: Vec<String> = headers.iter().map(|h| json_str(h)).collect();
         let matrix_json: Vec<String> = matrix
             .iter()
@@ -534,7 +645,10 @@ impl GlaResult {
     /// The pairwise-probability section, numbered `section_num`.
     /// Only meaningful in Stochastic OT mode (not MaxEnt).
     pub fn format_pairwise_probabilities(&self, tableau: &Tableau, section_num: usize) -> String {
-        self.format_pairwise_section(tableau, &mut SectionCounter::starting_after(section_num - 1))
+        self.format_pairwise_section(
+            tableau,
+            &mut SectionCounter::starting_after(section_num - 1),
+        )
     }
 }
 
@@ -545,7 +659,12 @@ impl GlaResult {
 /// The run number is `Trim(Str())`; the other numbers go through `Print`, so each carries a sign
 /// slot and trailing space (` 1 `). VB6 loops `RivalIndex = 1 To NumberOfRivals`, so every
 /// candidate gets a record, and `mPercentageGenerated` is a proportion (0-1, a `Single`).
-pub(crate) fn append_collate_run(tableau: &Tableau, run_idx: usize, result: &GlaResult, out: &mut String) {
+pub(crate) fn append_collate_run(
+    tableau: &Tableau,
+    run_idx: usize,
+    result: &GlaResult,
+    out: &mut String,
+) {
     for (ci, constraint) in tableau.constraints.iter().enumerate() {
         out.push_str(&format!(
             "G{TAB}{run_idx}{TAB}{}{TAB}{}\n",
@@ -555,7 +674,12 @@ pub(crate) fn append_collate_run(tableau: &Tableau, run_idx: usize, result: &Gla
     }
     for (fi, form) in tableau.forms.iter().enumerate() {
         for (ci, cand) in form.candidates.iter().enumerate() {
-            let proportion = result.test_probs.get(fi).and_then(|f| f.get(ci)).copied().unwrap_or(0.0);
+            let proportion = result
+                .test_probs
+                .get(fi)
+                .and_then(|f| f.get(ci))
+                .copied()
+                .unwrap_or(0.0);
             out.push_str(&format!(
                 "O{TAB}{run_idx}{TAB}{}{TAB}{}{TAB}{}{TAB}{}{TAB}{}{TAB}{}\n",
                 print_long(fi as i64 + 1),
@@ -596,7 +720,10 @@ mod tests {
     }
 
     fn fixed_time() -> chrono::NaiveDateTime {
-        chrono::NaiveDate::from_ymd_opt(2026, 1, 5).unwrap().and_hms_opt(9, 5, 0).unwrap()
+        chrono::NaiveDate::from_ymd_opt(2026, 1, 5)
+            .unwrap()
+            .and_hms_opt(9, 5, 0)
+            .unwrap()
     }
 
     #[test]
@@ -707,7 +834,10 @@ mod tests {
         let report = result.format_report(&tableau, "x.txt", fixed_time());
         let headings: Vec<&str> = report
             .lines()
-            .filter(|l| l.split_once(". ").is_some_and(|(n, _)| n.parse::<u8>().is_ok()))
+            .filter(|l| {
+                l.split_once(". ")
+                    .is_some_and(|(n, _)| n.parse::<u8>().is_ok())
+            })
             .collect();
         assert_eq!(
             headings,
@@ -734,7 +864,10 @@ mod tests {
              O\t2\t 1 \ttat\t 1 \tta\t 3 \t 1 \n\
              O\t2\t 1 \ttat\t 2 \ttat\t 1 \t 0 \n"
         );
-        assert_eq!(result.most_recent_ranking_values(&tableau), "*Coda\t 120 \nMax\t 100 \n");
+        assert_eq!(
+            result.most_recent_ranking_values(&tableau),
+            "*Coda\t 120 \nMax\t 100 \n"
+        );
         assert_eq!(
             result.tabbed_output(&tableau),
             "*Coda\t 120 \nMax\t 100 \n\n\

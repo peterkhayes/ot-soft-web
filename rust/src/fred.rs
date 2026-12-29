@@ -7,9 +7,9 @@
 //! VB6 keeps `Static CheckSet` (novelty of send-on sets) and `mFailureFlag` across runs within a
 //! session; this port starts every run fresh, so goldens must come from fresh VB6 sessions.
 
+use crate::tableau::Tableau;
 use std::collections::HashSet;
 use wasm_bindgen::prelude::*;
-use crate::tableau::Tableau;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ERC helpers
@@ -34,7 +34,11 @@ fn erc_status(erc: &str) -> ErcStatus {
         }
     }
     if l == 0 {
-        if w == 0 { ErcStatus::Duplicate } else { ErcStatus::Uninformative }
+        if w == 0 {
+            ErcStatus::Duplicate
+        } else {
+            ErcStatus::Uninformative
+        }
     } else if w == 0 {
         ErcStatus::Unsatisfiable
     } else {
@@ -202,12 +206,20 @@ pub(crate) enum FredEvent {
     /// The fusion has no L: nothing to argue (Fred.bas:376-385). Reported even when not verbose.
     FusedWithoutL,
     /// The total information-loss residue (Fred.bas:388-406).
-    Residue { ercs: Vec<String>, fusion: String },
+    Residue {
+        ercs: Vec<String>,
+        fusion: String,
+    },
     Entailment(EntailmentOutcome),
     /// The fusion was kept (Fred.bas:414-425).
-    Retained { fusion: String, null_residue: bool },
+    Retained {
+        fusion: String,
+        null_residue: bool,
+    },
     /// A send-on set that was already searched (Fred.bas:497-500).
-    NotNovel { path: String },
+    NotNovel {
+        path: String,
+    },
 }
 
 /// Why the search failed.
@@ -223,7 +235,11 @@ pub(crate) enum FredFailure {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum FredAbort {
     /// The rival harmonically bounds the winner (an ERC with an L and no W).
-    Unsatisfiable { input: String, rival: String, winner: String },
+    Unsatisfiable {
+        input: String,
+        rival: String,
+        winner: String,
+    },
     /// The rival has the winner's exact violations (an ERC of all e's).
     DuplicateCandidates { rival: String, winner: String },
     /// No ERC survived the filters.
@@ -293,7 +309,10 @@ impl FRedState {
         let (residue, residue_indices) = fusion_of_total_residue(ercs, self.num_constraints);
         if self.verbose {
             self.trace.push(FredEvent::Residue {
-                ercs: residue_indices.iter().map(|&i| ercs[i].to_string()).collect(),
+                ercs: residue_indices
+                    .iter()
+                    .map(|&i| ercs[i].to_string())
+                    .collect(),
                 fusion: residue.clone(),
             });
         }
@@ -301,10 +320,17 @@ impl FRedState {
         // Entailment check (Fred.bas:408). "Success" here is failure of entailment.
         if !self.entailment_check(&residue, &fus) {
             if self.verbose {
-                self.trace.push(FredEvent::Retained { fusion: fus.clone(), null_residue: residue.is_empty() });
+                self.trace.push(FredEvent::Retained {
+                    fusion: fus.clone(),
+                    null_residue: residue.is_empty(),
+                });
             }
             // In Skeletal Basis mode, store the skeletal version of the fusion.
-            let final_erc = if self.use_skeletal_basis { skeletal_basis(&fus, &residue) } else { fus.clone() };
+            let final_erc = if self.use_skeletal_basis {
+                skeletal_basis(&fus, &residue)
+            } else {
+                fus.clone()
+            };
             // Repetitions are common in larger simulations (Fred.bas:430).
             if !self.valhalla.contains(&final_erc) {
                 self.valhalla.push(final_erc);
@@ -328,8 +354,11 @@ impl FRedState {
             }
             // Column qualifies: no L, at least one W and one e.
             if !has_l && has_w && has_e {
-                let send_on: Vec<&str> =
-                    ercs.iter().filter(|erc| erc.chars().nth(col).unwrap_or('e') == 'e').copied().collect();
+                let send_on: Vec<&str> = ercs
+                    .iter()
+                    .filter(|erc| erc.chars().nth(col).unwrap_or('e') == 'e')
+                    .copied()
+                    .collect();
                 let send_path = format!("{}, {}", path, col + 1);
                 // Novelty check on the concatenated send-on ERCs (Fred.bas:508, `NovelSendOnERCs`).
                 if self.visited.insert(send_on.concat()) {
@@ -349,7 +378,8 @@ impl FRedState {
         // Under any version of FReD a null residue means there is no entailment relation.
         if residue.is_empty() {
             if self.verbose {
-                self.trace.push(FredEvent::Entailment(EntailmentOutcome::NullResidue));
+                self.trace
+                    .push(FredEvent::Entailment(EntailmentOutcome::NullResidue));
             }
             return false;
         }
@@ -359,12 +389,30 @@ impl FRedState {
             if l_count(&skeletal) == 0 {
                 (true, EntailmentOutcome::SkeletalWithoutL { skeletal })
             } else {
-                (false, EntailmentOutcome::SkeletalWithL { skeletal, residue: residue.to_string() })
+                (
+                    false,
+                    EntailmentOutcome::SkeletalWithL {
+                        skeletal,
+                        residue: residue.to_string(),
+                    },
+                )
             }
         } else if entails(residue, fus) {
-            (true, EntailmentOutcome::Entailed { fusion: fus.to_string(), residue: residue.to_string() })
+            (
+                true,
+                EntailmentOutcome::Entailed {
+                    fusion: fus.to_string(),
+                    residue: residue.to_string(),
+                },
+            )
         } else {
-            (false, EntailmentOutcome::NotEntailed { fusion: fus.to_string(), residue: residue.to_string() })
+            (
+                false,
+                EntailmentOutcome::NotEntailed {
+                    fusion: fus.to_string(),
+                    residue: residue.to_string(),
+                },
+            )
         };
         if self.verbose {
             self.trace.push(FredEvent::Entailment(outcome));
@@ -446,10 +494,24 @@ impl FRedResult {
     /// those with exactly one W ("A >> B"), then those with several ("At least one of {...} >> B").
     pub(crate) fn ranking_groups(&self) -> (Vec<String>, Vec<String>) {
         let describe = |erc: &String| {
-            format!("{} >> {}", self.constraint_set_string(erc, 'W'), self.constraint_set_string(erc, 'L'))
+            format!(
+                "{} >> {}",
+                self.constraint_set_string(erc, 'W'),
+                self.constraint_set_string(erc, 'L')
+            )
         };
-        let simple = self.valhalla.iter().filter(|e| w_count(e) == 1).map(describe).collect();
-        let messy = self.valhalla.iter().filter(|e| w_count(e) > 1).map(describe).collect();
+        let simple = self
+            .valhalla
+            .iter()
+            .filter(|e| w_count(e) == 1)
+            .map(describe)
+            .collect();
+        let messy = self
+            .valhalla
+            .iter()
+            .filter(|e| w_count(e) > 1)
+            .map(describe)
+            .collect();
         (simple, messy)
     }
 
@@ -510,12 +572,20 @@ impl Tableau {
     }
 
     /// Run FRed with a priori rankings and verbose output.
-    pub fn run_fred_with_apriori_verbose(&self, use_mib: bool, apriori: &[Vec<bool>], verbose: bool) -> FRedResult {
+    pub fn run_fred_with_apriori_verbose(
+        &self,
+        use_mib: bool,
+        apriori: &[Vec<bool>],
+        verbose: bool,
+    ) -> FRedResult {
         self.run_fred_internal(use_mib, apriori, verbose)
     }
 
     /// The ERC (W/L/e per constraint) that a winner and a rival give rise to (Fred.bas:131-142).
-    fn erc_of_pair(winner: &crate::tableau::Candidate, rival: &crate::tableau::Candidate) -> String {
+    fn erc_of_pair(
+        winner: &crate::tableau::Candidate,
+        rival: &crate::tableau::Candidate,
+    ) -> String {
         winner
             .violations
             .iter()
@@ -545,7 +615,8 @@ impl Tableau {
         let n = self.constraints.len();
         let abbrevs: Vec<String> = self.constraints.iter().map(|c| c.abbrev()).collect();
         let use_skeletal_basis = !use_mib;
-        let abort = |abort: FredAbort| FRedResult::aborted(abort, use_skeletal_basis, abbrevs.clone());
+        let abort =
+            |abort: FredAbort| FRedResult::aborted(abort, use_skeletal_basis, abbrevs.clone());
 
         // ── Step 1: build the original ERC set ────────────────────────────
 
@@ -602,7 +673,12 @@ impl Tableau {
         }
 
         let basis_name = if use_mib { "MIB" } else { "Skeletal Basis" };
-        crate::ot_log!("Starting FRed ({}) with {} constraints, {} ERCs", basis_name, n, originals.len());
+        crate::ot_log!(
+            "Starting FRed ({}) with {} constraints, {} ERCs",
+            basis_name,
+            n,
+            originals.len()
+        );
 
         // In some cases you get no informative ERCs at all (Fred.bas:262).
         if originals.is_empty() {
@@ -628,7 +704,10 @@ impl Tableau {
         if state.failure_kind.is_some() {
             crate::ot_log!("FRed FAILED: inconsistent ERCs");
         } else {
-            crate::ot_log!("FRed DONE: {} fusional reduction(s) in Valhalla", state.valhalla.len());
+            crate::ot_log!(
+                "FRed DONE: {} fusional reduction(s) in Valhalla",
+                state.valhalla.len()
+            );
         }
 
         FRedResult {
@@ -726,29 +805,35 @@ mod tests {
         );
     }
 
-
     /// FRed section text for a tableau, with a priori rankings off.
     fn fred_text(text: &str, use_mib: bool, verbose: bool) -> String {
         let tableau = Tableau::parse(text).expect("parse failed");
         let mut section = 3;
-        tableau.run_fred_verbose(use_mib, verbose).format_section_fred(&mut section)
+        tableau
+            .run_fred_verbose(use_mib, verbose)
+            .format_section_fred(&mut section)
     }
 
     #[test]
     fn test_no_loser_preferrer_message() {
         // The only rival is harmonically bounded by the winner: no ERC is informative.
         let text = fred_text("\t\t\tC1\nin\tw\t1\t0\n\tr\t0\t1\n", false, false);
-        assert!(text.contains("None of the constraints prefers a loser, so no ranking is possible or necessary.\n\n"));
+        assert!(text.contains(
+            "None of the constraints prefers a loser, so no ranking is possible or necessary.\n\n"
+        ));
         assert!(!text.contains("The final rankings"));
     }
 
     #[test]
     fn test_unsatisfiable_and_duplicate_warnings() {
         let bounded = fred_text("\t\t\tC1\nin\tw\t1\t1\n\tr\t0\t0\n", false, false);
-        assert!(bounded.contains(
-            "Warning:  the constraints cannot be ranked because for input \n\
+        assert!(
+            bounded.contains(
+                "Warning:  the constraints cannot be ranked because for input \n\
              /in/, the rival candidate [r] harmonically bounds the winning candidate \n[w].\n"
-        ), "{bounded}");
+            ),
+            "{bounded}"
+        );
         // VB6 forgets the input form in this message; reproduced.
         let same = fred_text("\t\t\tC1\nin\tw\t1\t1\n\tr\t0\t1\n", false, false);
         assert!(same.contains("for input \n/, the rival candidate [r] has the exact same violations as the winning \ncandidate w.\n"), "{same}");
@@ -759,10 +844,17 @@ mod tests {
         let text = load_tiny();
         let mut section = 3;
         let tableau = Tableau::parse(&text).unwrap();
-        let out = tableau.run_fred_verbose(false, true).format_section_fred(&mut section);
+        let out = tableau
+            .run_fred_verbose(false, true)
+            .format_section_fred(&mut section);
         assert_eq!(section, 5);
-        assert!(out.starts_with("4. Ranking Arguments, based on the Fusional Reduction Algorithm\n"));
-        assert!(out.contains("\n5. Ranking argumentation:  Final result\n"), "{out}");
+        assert!(
+            out.starts_with("4. Ranking Arguments, based on the Fusional Reduction Algorithm\n")
+        );
+        assert!(
+            out.contains("\n5. Ranking argumentation:  Final result\n"),
+            "{out}"
+        );
         assert!(out.contains("   Fusion of this ERC set is:  "));
     }
 

@@ -3,8 +3,8 @@
 //! This module contains the core data structures for representing Optimality Theory
 //! tableaux, including constraints, candidates, input forms, and the tableau itself.
 
-use wasm_bindgen::prelude::*;
 use crate::error::OtError;
+use wasm_bindgen::prelude::*;
 
 /// Represents a constraint in an OT tableau
 #[wasm_bindgen]
@@ -35,7 +35,11 @@ impl Constraint {
     /// Reproduces VB6 logic from Main.frm:FaithfulnessConstraint.
     pub fn is_faithfulness(&self) -> bool {
         let lower = self.full_name.to_lowercase();
-        let lower3 = if lower.len() >= 3 { &lower[..3] } else { &lower };
+        let lower3 = if lower.len() >= 3 {
+            &lower[..3]
+        } else {
+            &lower
+        };
         match lower3 {
             "ide" | "fai" | "id(" | "max" | "dep" | "map" | "*ma" => return true,
             _ => {}
@@ -252,7 +256,9 @@ impl Tableau {
 
             // Ensure we have a current input (could be from previous row)
             if current_input.is_none() {
-                return Err(OtError::OutputWithoutInput { output: output_cell.to_string() });
+                return Err(OtError::OutputWithoutInput {
+                    output: output_cell.to_string(),
+                });
             }
 
             // Parse violations (columns 4 onwards)
@@ -473,7 +479,10 @@ mod tests {
         let input = "\t\t\t\n\t\t\t\na\tb\t1";
         let result = Tableau::parse(input);
         assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("No constraints found"));
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("No constraints found"));
     }
 
     #[test]

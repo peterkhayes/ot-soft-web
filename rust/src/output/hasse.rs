@@ -64,11 +64,7 @@ pub(crate) fn fred_hasse_dot(valhalla: &[&str], abbrevs: &[&str]) -> String {
         for (j, &rel) in row.iter().enumerate() {
             match rel {
                 CERTAIN => {
-                    dot.push_str(&format!(
-                        "   {} -> {} [fontsize = 11]\n",
-                        i + 1,
-                        j + 1
-                    ));
+                    dot.push_str(&format!("   {} -> {} [fontsize = 11]\n", i + 1, j + 1));
                 }
                 DISJUNCTIVE => {
                     dot.push_str(&format!(
@@ -702,7 +698,11 @@ mod tests {
         let tableau = Tableau::parse(&text).expect("parse failed");
         let result = tableau.run_fred(false); // Skeletal Basis
 
-        let abbrevs: Vec<&str> = result.constraint_abbrevs.iter().map(|s| s.as_str()).collect();
+        let abbrevs: Vec<&str> = result
+            .constraint_abbrevs
+            .iter()
+            .map(|s| s.as_str())
+            .collect();
         let valhalla: Vec<&str> = result.valhalla.iter().map(|s| s.as_str()).collect();
         let dot = fred_hasse_dot(&valhalla, &abbrevs);
 
@@ -723,7 +723,10 @@ mod tests {
     #[test]
     fn test_fred_hasse_dot_empty_valhalla() {
         let dot = fred_hasse_dot(&[], &["A", "B"]);
-        assert_eq!(dot, "digraph G {\n   1 [label=\"A\",fontsize = 14]\n   2 [label=\"B\",fontsize = 14]\n}");
+        assert_eq!(
+            dot,
+            "digraph G {\n   1 [label=\"A\",fontsize = 14]\n   2 [label=\"B\",fontsize = 14]\n}"
+        );
     }
 
     #[test]
@@ -735,7 +738,8 @@ mod tests {
         assert!(dot.contains("\"or\""));
         // No certain edges
         let lines: Vec<&str> = dot.lines().collect();
-        let certain: Vec<_> = lines.iter()
+        let certain: Vec<_> = lines
+            .iter()
             .filter(|l| l.contains("->") && !l.contains("dotted"))
             .collect();
         assert!(certain.is_empty());
@@ -750,11 +754,9 @@ mod tests {
         // C1 >> C3 is Certain from "WeL"
         // "WWL": both C1 and C2 are W, C3 is L → C1→C3 stays Certain, C2→C3 becomes Disjunctive
         assert!(dot.contains("style=dotted")); // C2→C3 is disjunctive
-        // Certain edge line for 1→3 should not have "dotted"
+                                               // Certain edge line for 1→3 should not have "dotted"
         let lines: Vec<&str> = dot.lines().collect();
-        let edge_1_3: Vec<_> = lines.iter()
-            .filter(|l| l.contains("1 -> 3"))
-            .collect();
+        let edge_1_3: Vec<_> = lines.iter().filter(|l| l.contains("1 -> 3")).collect();
         assert_eq!(edge_1_3.len(), 1);
         assert!(!edge_1_3[0].contains("dotted"));
     }
@@ -837,7 +839,10 @@ mod tests {
     #[test]
     fn test_extended_probability_table_length() {
         assert_eq!(EXTENDED_PROBABILITY_TABLE.len(), 38);
-        assert_eq!(PROBABILITY_TABLE.len() + EXTENDED_PROBABILITY_TABLE.len(), 481);
+        assert_eq!(
+            PROBABILITY_TABLE.len() + EXTENDED_PROBABILITY_TABLE.len(),
+            481
+        );
     }
 
     #[test]

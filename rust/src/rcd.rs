@@ -95,13 +95,14 @@ impl Tableau {
                 let winner = &self.forms[form_idx].candidates[winner_idx];
                 let loser = &self.forms[form_idx].candidates[loser_idx];
                 for (c_idx, &c_stratum) in constraint_strata.iter().enumerate() {
-                    if c_stratum == current_stratum && winner.violations[c_idx] < loser.violations[c_idx] {
+                    if c_stratum == current_stratum
+                        && winner.violations[c_idx] < loser.violations[c_idx]
+                    {
                         return false;
                     }
                 }
                 true
             });
-
 
             if current_stratum > num_constraints {
                 return RCDResult::new(constraint_strata, current_stratum, false);
@@ -119,10 +120,17 @@ impl Tableau {
             for (c_idx, &c_stratum) in strata.iter().enumerate() {
                 if c_stratum == s {
                     if first {
-                        crate::ot_log!("  Stratum {} (already ranked):  {}", s, self.constraints[c_idx].abbrev());
+                        crate::ot_log!(
+                            "  Stratum {} (already ranked):  {}",
+                            s,
+                            self.constraints[c_idx].abbrev()
+                        );
                         first = false;
                     } else {
-                        crate::ot_log!("                               {}", self.constraints[c_idx].abbrev());
+                        crate::ot_log!(
+                            "                               {}",
+                            self.constraints[c_idx].abbrev()
+                        );
                     }
                 }
             }
@@ -132,16 +140,26 @@ impl Tableau {
         for (c_idx, &c_stratum) in strata.iter().enumerate() {
             if c_stratum == current_stratum {
                 if first {
-                    crate::ot_log!("  Stratum {} (newly ranked):    {}", current_stratum, self.constraints[c_idx].abbrev());
+                    crate::ot_log!(
+                        "  Stratum {} (newly ranked):    {}",
+                        current_stratum,
+                        self.constraints[c_idx].abbrev()
+                    );
                     first = false;
                 } else {
-                    crate::ot_log!("                               {}", self.constraints[c_idx].abbrev());
+                    crate::ot_log!(
+                        "                               {}",
+                        self.constraints[c_idx].abbrev()
+                    );
                 }
             }
         }
         // Unranked markedness
         crate::ot_log!("  Markedness constraints still unranked:");
-        let unranked_mark: Vec<_> = self.constraints.iter().enumerate()
+        let unranked_mark: Vec<_> = self
+            .constraints
+            .iter()
+            .enumerate()
             .filter(|(i, c)| strata[*i] == 0 && !c.is_faithfulness())
             .collect();
         if unranked_mark.is_empty() {
@@ -153,7 +171,10 @@ impl Tableau {
         }
         // Unranked faithfulness
         crate::ot_log!("  Faithfulness constraints still unranked:");
-        let unranked_faith: Vec<_> = self.constraints.iter().enumerate()
+        let unranked_faith: Vec<_> = self
+            .constraints
+            .iter()
+            .enumerate()
             .filter(|(i, c)| strata[*i] == 0 && c.is_faithfulness())
             .collect();
         if unranked_faith.is_empty() {
@@ -166,7 +187,11 @@ impl Tableau {
     }
 
     /// Internal RCD implementation
-    pub(crate) fn run_rcd_internal(&self, compute_extra_analyses: bool, apriori: &[Vec<bool>]) -> RCDResult {
+    pub(crate) fn run_rcd_internal(
+        &self,
+        compute_extra_analyses: bool,
+        apriori: &[Vec<bool>],
+    ) -> RCDResult {
         let num_constraints = self.constraints.len();
         let mut constraint_strata = vec![0; num_constraints];
         let mut current_stratum = 0;
@@ -213,7 +238,11 @@ impl Tableau {
                 }
             }
 
-            if !demotable.iter().enumerate().any(|(i, &d)| d && constraint_strata[i] == 0) {
+            if !demotable
+                .iter()
+                .enumerate()
+                .any(|(i, &d)| d && constraint_strata[i] == 0)
+            {
                 crate::ot_log!("  Search found no unranked constraints that prefer losers.");
             }
 
@@ -224,8 +253,11 @@ impl Tableau {
                     if constraint_strata[outer] == 0 {
                         for inner in 0..num_constraints {
                             if apriori[outer][inner] && !demotable[inner] {
-                                crate::ot_log!("  {} is excluded from stratum; dominated a priori by {}.",
-                                    self.constraints[inner].abbrev(), self.constraints[outer].abbrev());
+                                crate::ot_log!(
+                                    "  {} is excluded from stratum; dominated a priori by {}.",
+                                    self.constraints[inner].abbrev(),
+                                    self.constraints[outer].abbrev()
+                                );
                                 found_apriori = true;
                             }
                             if apriori[outer][inner] {
@@ -245,14 +277,20 @@ impl Tableau {
                 if constraint_strata[c_idx] == 0 && !demotable[c_idx] {
                     constraint_strata[c_idx] = current_stratum;
                     added_any = true;
-                    crate::ot_log!("  {} favors no losers, joins stratum #{}.",
-                        self.constraints[c_idx].abbrev(), current_stratum);
+                    crate::ot_log!(
+                        "  {} favors no losers, joins stratum #{}.",
+                        self.constraints[c_idx].abbrev(),
+                        current_stratum
+                    );
                 }
             }
 
             self.log_results_so_far(&constraint_strata, current_stratum);
-            crate::ot_log!("After stratum {}: {} pairs remaining",
-                current_stratum, informative_pairs.len());
+            crate::ot_log!(
+                "After stratum {}: {} pairs remaining",
+                current_stratum,
+                informative_pairs.len()
+            );
 
             // Check if all constraints are ranked
             let all_ranked = constraint_strata.iter().all(|&s| s != 0);
@@ -286,8 +324,13 @@ impl Tableau {
             // If no constraints added but some still unranked, algorithm failed
             if !added_any {
                 crate::ot_log!("");
-                crate::ot_log!("Ranking has failed. This constraint set cannot derive only winners.");
-                crate::ot_log!("RCD FAILED: no constraints added to stratum {}", current_stratum);
+                crate::ot_log!(
+                    "Ranking has failed. This constraint set cannot derive only winners."
+                );
+                crate::ot_log!(
+                    "RCD FAILED: no constraints added to stratum {}",
+                    current_stratum
+                );
                 // VB6 RecursiveConstraintDemotion.bas:229-241, 247-248: unrankable constraints get a
                 // pseudo-stratum and NumberOfStrata = CurrentStratum.
                 RCDResult::assign_pseudo_stratum(&mut constraint_strata, current_stratum);
@@ -341,11 +384,15 @@ impl Tableau {
 
 #[cfg(test)]
 mod tests {
-    use crate::tableau::Tableau;
     use crate::output::ClassicalReportOptions;
+    use crate::tableau::Tableau;
 
     fn opts(diagnostics: bool) -> ClassicalReportOptions<'static> {
-        ClassicalReportOptions { algorithm_name: "RCD", apriori: &[], diagnostics }
+        ClassicalReportOptions {
+            algorithm_name: "RCD",
+            apriori: &[],
+            diagnostics,
+        }
     }
 
     fn load_tiny_example() -> String {
@@ -376,18 +423,50 @@ mod tests {
         let constraint_2 = tableau.get_constraint(2).unwrap(); // Max
         let constraint_3 = tableau.get_constraint(3).unwrap(); // Dep
 
-        println!("Constraint 0 ({}): stratum {}", constraint_0.abbrev(), result.get_stratum(0).unwrap());
-        println!("Constraint 1 ({}): stratum {}", constraint_1.abbrev(), result.get_stratum(1).unwrap());
-        println!("Constraint 2 ({}): stratum {}", constraint_2.abbrev(), result.get_stratum(2).unwrap());
-        println!("Constraint 3 ({}): stratum {}", constraint_3.abbrev(), result.get_stratum(3).unwrap());
+        println!(
+            "Constraint 0 ({}): stratum {}",
+            constraint_0.abbrev(),
+            result.get_stratum(0).unwrap()
+        );
+        println!(
+            "Constraint 1 ({}): stratum {}",
+            constraint_1.abbrev(),
+            result.get_stratum(1).unwrap()
+        );
+        println!(
+            "Constraint 2 ({}): stratum {}",
+            constraint_2.abbrev(),
+            result.get_stratum(2).unwrap()
+        );
+        println!(
+            "Constraint 3 ({}): stratum {}",
+            constraint_3.abbrev(),
+            result.get_stratum(3).unwrap()
+        );
 
         // *NoOns and *Coda should be in stratum 1
-        assert_eq!(result.get_stratum(0).unwrap(), 1, "*NoOns should be in stratum 1");
-        assert_eq!(result.get_stratum(1).unwrap(), 1, "*Coda should be in stratum 1");
+        assert_eq!(
+            result.get_stratum(0).unwrap(),
+            1,
+            "*NoOns should be in stratum 1"
+        );
+        assert_eq!(
+            result.get_stratum(1).unwrap(),
+            1,
+            "*Coda should be in stratum 1"
+        );
 
         // Max and Dep should be in stratum 2
-        assert_eq!(result.get_stratum(2).unwrap(), 2, "Max should be in stratum 2");
-        assert_eq!(result.get_stratum(3).unwrap(), 2, "Dep should be in stratum 2");
+        assert_eq!(
+            result.get_stratum(2).unwrap(),
+            2,
+            "Max should be in stratum 2"
+        );
+        assert_eq!(
+            result.get_stratum(3).unwrap(),
+            2,
+            "Dep should be in stratum 2"
+        );
     }
 
     #[test]
@@ -398,21 +477,42 @@ mod tests {
         let _result = tableau.run_rcd();
         let log = crate::log::get_log();
         // Header
-        assert!(log.contains("Application of Constraint Demotion"), "should have algorithm header");
+        assert!(
+            log.contains("Application of Constraint Demotion"),
+            "should have algorithm header"
+        );
         // Stratum headers
         assert!(log.contains("Stratum #1"), "should log stratum 1");
         assert!(log.contains("Stratum #2"), "should log stratum 2");
         // Demotable constraints with evidence
-        assert!(log.contains("Max is excluded from stratum"), "should log Max demotion");
-        assert!(log.contains("Dep is excluded from stratum"), "should log Dep demotion");
+        assert!(
+            log.contains("Max is excluded from stratum"),
+            "should log Max demotion"
+        );
+        assert!(
+            log.contains("Dep is excluded from stratum"),
+            "should log Dep demotion"
+        );
         // Constraints joining
-        assert!(log.contains("*NoOns favors no losers, joins stratum #1"), "should log *NoOns joining");
-        assert!(log.contains("*Coda favors no losers, joins stratum #1"), "should log *Coda joining");
+        assert!(
+            log.contains("*NoOns favors no losers, joins stratum #1"),
+            "should log *NoOns joining"
+        );
+        assert!(
+            log.contains("*Coda favors no losers, joins stratum #1"),
+            "should log *Coda joining"
+        );
         // Results summary
-        assert!(log.contains("Results so far:"), "should have results summary");
+        assert!(
+            log.contains("Results so far:"),
+            "should have results summary"
+        );
         assert!(log.contains("(newly ranked)"), "should show newly ranked");
         // Success
-        assert!(log.contains("Ranking is complete and yields successful grammar."), "should log success");
+        assert!(
+            log.contains("Ranking is complete and yields successful grammar."),
+            "should log success"
+        );
     }
 
     /// Build a contradictory tableau where C1 >> C2 and C2 >> C1 are both required.
@@ -438,18 +538,31 @@ mod tests {
         assert!(!result.success, "RCD should fail on contradictory data");
 
         // Text diagnostics should contain "Contradiction Located"
-        let text = result.format_output_with_options(
-            &tableau, "test.txt", &opts(true), false,
+        let text = result.format_output_with_options(&tableau, "test.txt", &opts(true), false);
+        assert!(
+            text.contains("Contradiction Located"),
+            "Text output should contain contradiction header"
         );
-        assert!(text.contains("Contradiction Located"), "Text output should contain contradiction header");
-        assert!(text.contains("C1 >> C2"), "Should report C1 >> C2 ranking requirement");
-        assert!(text.contains("C2 >> C1"), "Should report C2 >> C1 ranking requirement");
+        assert!(
+            text.contains("C1 >> C2"),
+            "Should report C1 >> C2 ranking requirement"
+        );
+        assert!(
+            text.contains("C2 >> C1"),
+            "Should report C2 >> C1 ranking requirement"
+        );
 
         // HTML diagnostics should also contain contradiction info
         let html = result.format_html_output_full(
-            &tableau, "test.txt", &opts(true), crate::AxisMode::default(),
+            &tableau,
+            "test.txt",
+            &opts(true),
+            crate::AxisMode::default(),
         );
-        assert!(html.contains("Contradiction Located"), "HTML output should contain contradiction header");
+        assert!(
+            html.contains("Contradiction Located"),
+            "HTML output should contain contradiction header"
+        );
     }
 
     /// Three-way cycle C1>>C2>>C3>>C1 over three forms, plus an always-satisfied C0
@@ -463,7 +576,8 @@ mod tests {
              \trb\t0\t0\t0\t1\t0\n\
              c\twc\t1\t0\t1\t0\t0\n\
              \trc\t0\t0\t0\t0\t1",
-        ).expect("Failed to parse")
+        )
+        .expect("Failed to parse")
     }
 
     #[test]
@@ -484,14 +598,28 @@ mod tests {
         assert!(!text.contains("Stratum #"), "failure lists no strata");
         assert!(!text.contains("To obtain diagnostic tableaux"));
         // Diagnostic tableaux hold the three forms and only the unrankable constraints.
-        let diag = text.split("Diagnostic Tableaux").nth(1).expect("diagnostic section");
-        assert!(diag.contains("Tableaux\n"), "VB6 prints a Tableaux header after the intro");
+        let diag = text
+            .split("Diagnostic Tableaux")
+            .nth(1)
+            .expect("diagnostic section");
+        assert!(
+            diag.contains("Tableaux\n"),
+            "VB6 prints a Tableaux header after the intro"
+        );
         for input in ["/a/", "/b/", "/c/"] {
             assert!(diag.contains(input), "{input} missing");
         }
         assert!(!diag.contains("C0"), "stratum-1 constraint is omitted");
-        assert!(!diag.contains('!'), "diagnostic tableaux print no exclamation points");
-        let html = result.format_html_output_full(&tableau, "t.txt", &opts(true), crate::AxisMode::default());
+        assert!(
+            !diag.contains('!'),
+            "diagnostic tableaux print no exclamation points"
+        );
+        let html = result.format_html_output_full(
+            &tableau,
+            "t.txt",
+            &opts(true),
+            crate::AxisMode::default(),
+        );
         assert!(html.contains("Diagnostic Tableaux"));
         assert!(!html.contains("No ranking was found"));
     }
@@ -503,7 +631,10 @@ mod tests {
         let text = result.format_output_with_options(&tableau, "t.txt", &opts(false), false);
         assert!(text.contains("To obtain diagnostic tableaux"));
         assert!(text.contains("You can also diagnose by selecting Show How Ranking Was Done"));
-        assert!(!text.contains("Tableaux\n\n/a/"), "no tableaux are printed on failure");
+        assert!(
+            !text.contains("Tableaux\n\n/a/"),
+            "no tableaux are printed on failure"
+        );
         assert!(!text.contains("Diagnostic Tableaux"));
     }
 
@@ -522,7 +653,6 @@ mod tests {
         assert!(!text.contains("/a/"));
     }
 
-
     /// C1 >> C2 is shown by one pair; C2 >> C1 by `count` pairs.
     fn lopsided_contradiction(count: usize) -> Tableau {
         let mut text = String::from("\t\t\tC1\tC2\nf0\tw0\t1\t0\t1\n\tr0\t0\t1\t0\n");
@@ -536,13 +666,18 @@ mod tests {
     fn test_contradiction_lists_derivations_and_mini_tableaux() {
         let tableau = Tableau::parse(contradictory_tableau()).expect("Failed to parse");
         let result = tableau.run_rcd();
-        result.check_diagnostics(&tableau, true).expect("two pairs cannot overflow");
+        result
+            .check_diagnostics(&tableau, true)
+            .expect("two pairs cannot overflow");
         let text = result.format_output_with_options(&tableau, "test.txt", &opts(true), false);
         // Derivation, then the mini-tableau (PrintMiniTableaux.Main) with `!` on the fatal mark.
-        assert!(text.contains(
-            "The ranking C1 >> C2 is needed, because /input1/  -->  [winnerA], not *[rivalA]\n\
+        assert!(
+            text.contains(
+                "The ranking C1 >> C2 is needed, because /input1/  -->  [winnerA], not *[rivalA]\n\
              \n         C1|C2\n>winnerA   |1 \n*rivalA  1!|  \n"
-        ), "{text}");
+            ),
+            "{text}"
+        );
     }
 
     #[test]
@@ -550,9 +685,14 @@ mod tests {
         // VB6 stores four pairs and prints five: the fifth reads form 0.
         let tableau = lopsided_contradiction(5);
         let result = tableau.run_rcd();
-        result.check_diagnostics(&tableau, true).expect("five pairs fit the array");
+        result
+            .check_diagnostics(&tableau, true)
+            .expect("five pairs fit the array");
         let text = result.format_output_with_options(&tableau, "test.txt", &opts(true), false);
-        assert!(text.contains("//  -->  [], not *[]\n\n  \n> \n* \n"), "{text}");
+        assert!(
+            text.contains("//  -->  [], not *[]\n\n  \n> \n* \n"),
+            "{text}"
+        );
         assert_eq!(text.matches("-->").count(), 1 + 5);
 
         // Six pairs in the second direction run off the array: VB6 crashes.
@@ -570,12 +710,12 @@ mod tests {
         let result = tableau.run_rcd();
         assert!(!result.success);
 
-        let text = result.format_output_with_options(
-            &tableau, "test.txt", &opts(false), false,
+        let text = result.format_output_with_options(&tableau, "test.txt", &opts(false), false);
+        assert!(
+            !text.contains("Contradiction Located"),
+            "Diagnostics should not appear when disabled"
         );
-        assert!(!text.contains("Contradiction Located"), "Diagnostics should not appear when disabled");
     }
-
 }
 
 #[cfg(test)]

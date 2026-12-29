@@ -1,8 +1,8 @@
 //! Stateful logger: `ot_log!` writes to the browser console (WASM) or stderr
 //! (native) and appends to a thread-local buffer exposed via `get_log()`.
 
-use wasm_bindgen::prelude::*;
 use std::cell::RefCell;
+use wasm_bindgen::prelude::*;
 
 thread_local! {
     static LOG_BUFFER: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };

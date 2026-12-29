@@ -18,8 +18,8 @@
 //! 4. Derive candidate_derivable and T-order from the final pattern set.
 
 use crate::error::OtError;
-use wasm_bindgen::prelude::*;
 use crate::tableau::Tableau;
+use wasm_bindgen::prelude::*;
 
 /// A single typological implication in the t-order.
 /// "If input[implicator_form] → candidate[implicator_candidate],
@@ -198,7 +198,11 @@ fn fast_rcd(
 /// the candidates still in play. As in VB6 (`FindPossibleOutcomes`), candidates
 /// are tested in order and a permanent loser is dropped before the next test.
 /// This matters only for candidates with identical violations.
-fn prefilter_form(form: &crate::tableau::InputForm, nc: usize, apriori: &[Vec<bool>]) -> Vec<usize> {
+fn prefilter_form(
+    form: &crate::tableau::InputForm,
+    nc: usize,
+    apriori: &[Vec<bool>],
+) -> Vec<usize> {
     let mut remaining: Vec<usize> = (0..form.candidates.len()).collect();
     let mut position = 0;
     while position < remaining.len() {
@@ -237,8 +241,14 @@ pub(crate) fn find_duplicate_violations(tableau: &Tableau) -> Vec<DuplicateViola
             let n = f.candidates.len();
             (0..n).flat_map(move |first| {
                 (first + 1..n)
-                    .filter(move |&second| f.candidates[first].violations == f.candidates[second].violations)
-                    .map(move |second| DuplicateViolations { form, first, second })
+                    .filter(move |&second| {
+                        f.candidates[first].violations == f.candidates[second].violations
+                    })
+                    .map(move |second| DuplicateViolations {
+                        form,
+                        first,
+                        second,
+                    })
             })
         })
         .collect()
@@ -373,10 +383,8 @@ impl Tableau {
             .collect();
 
         // ── Step 2: Initialize Valhalla for first form ────────────────────────
-        let mut patterns: Vec<Vec<usize>> = possible[0]
-            .iter()
-            .map(|&cand_idx| vec![cand_idx])
-            .collect();
+        let mut patterns: Vec<Vec<usize>> =
+            possible[0].iter().map(|&cand_idx| vec![cand_idx]).collect();
 
         // ── Step 3: Incremental Construction ─────────────────────────────────
         for (form_idx, possible_cands) in possible.iter().enumerate().skip(1) {
@@ -554,7 +562,9 @@ impl FtRunner {
 
     /// Extract the final result. Only valid after `run_chunk` returns true.
     pub fn take_result(&mut self) -> FactorialTypologyResult {
-        self.result.take().expect("FtRunner: take_result called before completion")
+        self.result
+            .take()
+            .expect("FtRunner: take_result called before completion")
     }
 }
 
@@ -639,7 +649,10 @@ impl FtRunner {
                 for (fi, &selected) in old_pattern.iter().enumerate() {
                     let form = &self.tableau.forms[fi];
                     winner_vecs.push(form.candidates[selected].violations.clone());
-                    let rivals: Vec<Vec<i32>> = form.candidates.iter().enumerate()
+                    let rivals: Vec<Vec<i32>> = form
+                        .candidates
+                        .iter()
+                        .enumerate()
                         .filter(|(j, _)| *j != selected)
                         .map(|(_, c)| c.violations.clone())
                         .collect();
@@ -648,7 +661,10 @@ impl FtRunner {
 
                 let new_form = &self.tableau.forms[form_idx];
                 winner_vecs.push(new_form.candidates[new_cand].violations.clone());
-                let rivals: Vec<Vec<i32>> = new_form.candidates.iter().enumerate()
+                let rivals: Vec<Vec<i32>> = new_form
+                    .candidates
+                    .iter()
+                    .enumerate()
                     .filter(|(j, _)| *j != new_cand)
                     .map(|(_, c)| c.violations.clone())
                     .collect();
@@ -677,7 +693,10 @@ impl FtRunner {
     fn finalize(&mut self) {
         let nf = self.total_forms;
 
-        let mut candidate_derivable: Vec<Vec<bool>> = self.tableau.forms.iter()
+        let mut candidate_derivable: Vec<Vec<bool>> = self
+            .tableau
+            .forms
+            .iter()
             .map(|f| vec![false; f.candidates.len()])
             .collect();
         for pattern in &self.patterns {
@@ -756,12 +775,7 @@ mod tests {
         let winner2 = vec![1i32, 1];
         let rival1_2 = vec![0i32, 2];
         let rival2_2 = vec![2i32, 0];
-        assert!(!fast_rcd(
-            &[&winner2],
-            &[vec![rival1_2, rival2_2]],
-            2,
-            &[]
-        ));
+        assert!(!fast_rcd(&[&winner2], &[vec![rival1_2, rival2_2]], 2, &[]));
     }
 
     #[test]
@@ -773,7 +787,10 @@ mod tests {
         // All candidates should be derivable
         for form_derivable in &result.candidate_derivable {
             for &d in form_derivable {
-                assert!(d, "all candidates should be derivable in this symmetric case");
+                assert!(
+                    d,
+                    "all candidates should be derivable in this symmetric case"
+                );
             }
         }
     }
@@ -864,14 +881,18 @@ mod tests {
 
     /// Two inputs whose first candidates are never derivable or reversed, to
     /// exercise VB6 candidate-order quirks.
-    const ORDER_FIXTURE: &str = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nA\ta1\t\t1\t\n\ta2\t\t\t1\nB\tb1\t\t\t1\n\tb2\t\t1\t\n";
+    const ORDER_FIXTURE: &str =
+        "\t\t\tC1\tC2\n\t\t\tC1\tC2\nA\ta1\t\t1\t\n\ta2\t\t\t1\nB\tb1\t\t\t1\n\tb2\t\t1\t\n";
 
     #[test]
     fn test_torder_rows_follow_candidate_order() {
         let tableau = Tableau::parse(ORDER_FIXTURE).expect("parse failed");
         let result = tableau.run_factorial_typology(&[]);
-        let implicators: Vec<(usize, usize)> =
-            result.torder.iter().map(|e| (e.implicator_form, e.implicator_candidate)).collect();
+        let implicators: Vec<(usize, usize)> = result
+            .torder
+            .iter()
+            .map(|e| (e.implicator_form, e.implicator_candidate))
+            .collect();
         assert_eq!(implicators, vec![(0, 0), (0, 1), (1, 0), (1, 1)]);
     }
 
@@ -884,7 +905,10 @@ mod tests {
         let report = result.format_report(&tableau, "t.txt", &[], false);
         assert!(report.contains("\n/X/   >x2 \n"), "{report}");
         assert!(report.contains("   [x1]:  "), "{report}");
-        assert!(report.contains("For the following input-output pairs"), "{report}");
+        assert!(
+            report.contains("For the following input-output pairs"),
+            "{report}"
+        );
         assert!(report.contains("X --> x2\n\n"), "{report}");
     }
 }

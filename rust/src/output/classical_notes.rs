@@ -6,12 +6,13 @@
 use crate::tableau::Tableau;
 use crate::winners::{deduce_form_winner, FormWinner, SubsetProblem, SubsetProblemKind};
 
-
 /// VB6 `PrintPara` for the text file: `PARA` splits the paragraph into lines,
 /// whitespace-only lines are dropped, and a blank line follows.
 fn para_text(text: &str) -> String {
     let segments: Vec<&str> = text.split("PARA").collect();
-    let (last, init) = segments.split_last().expect("split yields at least one segment");
+    let (last, init) = segments
+        .split_last()
+        .expect("split yields at least one segment");
     let mut out = String::new();
     for seg in init.iter().filter(|s| !s.trim().is_empty()) {
         out.push_str(seg);
@@ -26,7 +27,10 @@ fn para_text(text: &str) -> String {
 
 /// VB6 `PrintPara` for HTML: `PARA` removed, wrapped in a paragraph.
 fn para_html(text: &str) -> String {
-    format!("<p>{}</p>\n", crate::output::classical_html::html_escape(&text.replace("PARA", "")))
+    format!(
+        "<p>{}</p>\n",
+        crate::output::classical_html::html_escape(&text.replace("PARA", ""))
+    )
 }
 
 /// Text of the "Cautionary Note" section body (after the numbered header) VB6
@@ -46,12 +50,18 @@ fn cautionary_paragraphs(algorithm_name: &str, global_tie: bool) -> Vec<String> 
 
 /// Plain-text "Cautionary Note" section body (VB6 `SummarizeRankerResults`).
 pub fn cautionary_note_text(algorithm_name: &str, global_tie: bool) -> String {
-    cautionary_paragraphs(algorithm_name, global_tie).iter().map(|p| para_text(p)).collect()
+    cautionary_paragraphs(algorithm_name, global_tie)
+        .iter()
+        .map(|p| para_text(p))
+        .collect()
 }
 
 /// HTML "Cautionary Note" section body.
 pub fn cautionary_note_html(algorithm_name: &str, global_tie: bool) -> String {
-    cautionary_paragraphs(algorithm_name, global_tie).iter().map(|p| para_html(p)).collect()
+    cautionary_paragraphs(algorithm_name, global_tie)
+        .iter()
+        .map(|p| para_html(p))
+        .collect()
 }
 
 const PROBLEM_TITLE: &str = "There's a problem with the constraint set.";
@@ -128,7 +138,12 @@ pub fn format_stringency_relations(tableau: &Tableau) -> String {
     // Total violations per constraint over winners and rivals (i.e. all candidates).
     let total: Vec<i64> = (0..nc)
         .map(|c| {
-            tableau.forms.iter().flat_map(|f| &f.candidates).map(|cand| i64::from(cand.violations[c])).sum()
+            tableau
+                .forms
+                .iter()
+                .flat_map(|f| &f.candidates)
+                .map(|cand| i64::from(cand.violations[c]))
+                .sum()
         })
         .collect();
     let vacuous_present = total.contains(&0);
@@ -146,10 +161,16 @@ pub fn format_stringency_relations(tableau: &Tableau) -> String {
             let mut outer_superset = true;
             let mut found_nothing = false;
             'forms: for (form, view) in tableau.forms.iter().zip(&views) {
-                let diff = |cand: &crate::tableau::Candidate| cand.violations[outer] - cand.violations[inner];
-                (inner_superset, outer_superset) = narrow((inner_superset, outer_superset), diff(&form.candidates[view.winner]));
+                let diff = |cand: &crate::tableau::Candidate| {
+                    cand.violations[outer] - cand.violations[inner]
+                };
+                (inner_superset, outer_superset) = narrow(
+                    (inner_superset, outer_superset),
+                    diff(&form.candidates[view.winner]),
+                );
                 for &r in &view.rivals {
-                    (inner_superset, outer_superset) = narrow((inner_superset, outer_superset), diff(&form.candidates[r]));
+                    (inner_superset, outer_superset) =
+                        narrow((inner_superset, outer_superset), diff(&form.candidates[r]));
                     // VB6 only exits early from inside the rival loop.
                     if !inner_superset && !outer_superset {
                         found_nothing = true;
@@ -187,15 +208,27 @@ pub fn format_stringency_relations(tableau: &Tableau) -> String {
     } else {
         for (outer, inner, rel) in &relations {
             match rel {
-                Rel::Subset => out.push_str(&format!("{}\t has a strict subset of the violations of \t{}\n", abbrev(*outer), abbrev(*inner))),
-                Rel::Superset => out.push_str(&format!("{}\t has a strict subset of the violations of \t{}\n", abbrev(*inner), abbrev(*outer))),
+                Rel::Subset => out.push_str(&format!(
+                    "{}\t has a strict subset of the violations of \t{}\n",
+                    abbrev(*outer),
+                    abbrev(*inner)
+                )),
+                Rel::Superset => out.push_str(&format!(
+                    "{}\t has a strict subset of the violations of \t{}\n",
+                    abbrev(*inner),
+                    abbrev(*outer)
+                )),
                 Rel::Same => {}
             }
         }
         out.push('\n');
         for (outer, inner, rel) in &relations {
             if *rel == Rel::Same {
-                out.push_str(&format!("{}\t has exactly the same violations as  \t{}\n", abbrev(*outer), abbrev(*inner)));
+                out.push_str(&format!(
+                    "{}\t has exactly the same violations as  \t{}\n",
+                    abbrev(*outer),
+                    abbrev(*inner)
+                ));
             }
         }
     }
@@ -215,7 +248,8 @@ fn narrow((inner, outer): (bool, bool), diff: i32) -> (bool, bool) {
 
 const FAILURE_RESULT: &str = "There is no ranking of the proposed constraints which yields the correct outputs.  PARAYou can learn more about why the constraints fail by selecting Show How Ranking Was Done from the View menu.";
 const FAILURE_HINT_DIAGNOSTICS: &str = "To obtain diagnostic tableaux, try running the program again, first checking the PARADiagnostics if Ranking Fails box.";
-const FAILURE_HINT_HOW_RANKED: &str = "You can also diagnose by selecting Show How Ranking Was Done from the View menu.";
+const FAILURE_HINT_HOW_RANKED: &str =
+    "You can also diagnose by selecting Show How Ranking Was Done from the View menu.";
 const DIAGNOSTIC_TABLEAUX_INTRO: &str = "The following tables are provided for diagnosis.  They omit all constraints PARAthat were ranked before the algorithm crashed, and all data that are explained PARAby rankable constraints.  They also exclude all constraints that prefer neither winners nor losers in the remaining data.";
 
 /// Paragraphs of the failure "Result" section body (VB6 `SummarizeRankerResults`,
@@ -242,7 +276,10 @@ pub fn ranking_failure_text(diagnostics: bool) -> String {
 
 /// HTML body of the "Result" section when no ranking exists.
 pub fn ranking_failure_html(diagnostics: bool) -> String {
-    ranking_failure_paragraphs(diagnostics).iter().map(|p| para_html(p)).collect()
+    ranking_failure_paragraphs(diagnostics)
+        .iter()
+        .map(|p| para_html(p))
+        .collect()
 }
 
 /// Intro paragraph of the "Diagnostic Tableaux" section (text).
@@ -257,5 +294,6 @@ pub fn diagnostic_tableaux_intro_html() -> String {
 
 /// `PrepareMiniTableaux` (Fred.bas:604) when no winner-rival pair qualifies; `PARA` marks line
 /// breaks for `text_print::para`.
-pub(crate) const NO_MINI_TABLEAUX_MESSAGE: &str = "No such tableaux could be created.  You may wish to remedy this \
+pub(crate) const NO_MINI_TABLEAUX_MESSAGE: &str =
+    "No such tableaux could be created.  You may wish to remedy this \
      PARAby adding more candidates to your input file.";

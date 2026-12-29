@@ -5,12 +5,11 @@
 //! Report formatting for this data lives in `output/classical_text.rs` and
 //! `output/classical_html.rs`.
 
-use wasm_bindgen::prelude::*;
-use crate::tableau::{Candidate, InputForm, Tableau};
 use crate::error::OtError;
 use crate::fred::FRedResult;
+use crate::tableau::{Candidate, InputForm, Tableau};
 use crate::winners;
-
+use wasm_bindgen::prelude::*;
 
 /// Classification of constraint necessity
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -60,8 +59,9 @@ impl MinimalPairs {
     fn find(tableau: &Tableau) -> Self {
         let nc = tableau.constraints.len();
         let mut counts = vec![vec![0usize; nc]; nc];
-        let mut stored: Vec<Vec<Vec<MinimalPairEvidence>>> =
-            (0..nc).map(|_| (0..nc).map(|_| Vec::new()).collect()).collect();
+        let mut stored: Vec<Vec<Vec<MinimalPairEvidence>>> = (0..nc)
+            .map(|_| (0..nc).map(|_| Vec::new()).collect())
+            .collect();
         for higher in 0..nc {
             for lower in (0..nc).filter(|&l| l != higher) {
                 for (form_idx, form) in tableau.forms.iter().enumerate() {
@@ -74,12 +74,16 @@ impl MinimalPairs {
                         {
                             continue;
                         }
-                        let is_minimal = (0..nc)
-                            .all(|c| c == higher || c == lower || winner.violations[c] == rival.violations[c]);
+                        let is_minimal = (0..nc).all(|c| {
+                            c == higher || c == lower || winner.violations[c] == rival.violations[c]
+                        });
                         if is_minimal {
                             counts[higher][lower] += 1;
                             if counts[higher][lower] <= MINIMAL_PAIRS_STORED {
-                                stored[higher][lower].push(MinimalPairEvidence { form_idx, rival_idx });
+                                stored[higher][lower].push(MinimalPairEvidence {
+                                    form_idx,
+                                    rival_idx,
+                                });
                             }
                         }
                     }
@@ -94,7 +98,9 @@ impl MinimalPairs {
         let nc = self.counts.len();
         (0..nc)
             .flat_map(|outer| ((outer + 1)..nc).map(move |inner| (outer, inner)))
-            .filter(|&(outer, inner)| self.counts[outer][inner] > 0 && self.counts[inner][outer] > 0)
+            .filter(|&(outer, inner)| {
+                self.counts[outer][inner] > 0 && self.counts[inner][outer] > 0
+            })
             .collect()
     }
 
@@ -103,9 +109,18 @@ impl MinimalPairs {
     /// In the first direction VB6 loops over every counted pair, but prints the derivation only
     /// for the first five (`Main.frm:6595`) while the mini-tableau call (outside that `If`) reuses
     /// the stale slot-5 indices. The second direction has no such guard.
-    pub(crate) fn arguments(&self, higher: usize, lower: usize, first_direction: bool) -> Vec<ContradictionArgument> {
+    pub(crate) fn arguments(
+        &self,
+        higher: usize,
+        lower: usize,
+        first_direction: bool,
+    ) -> Vec<ContradictionArgument> {
         let count = self.counts[higher][lower];
-        let listed = if first_direction { count } else { count.min(MINIMAL_PAIR_SLOTS) };
+        let listed = if first_direction {
+            count
+        } else {
+            count.min(MINIMAL_PAIR_SLOTS)
+        };
         (1..=listed)
             .map(|k| ContradictionArgument {
                 evidence: self.stored[higher][lower].get(k - 1).copied(),
@@ -201,7 +216,6 @@ impl RCDResult {
         }
     }
 
-
     /// Create a new RCDResult (used by BCD to construct results)
     pub(crate) fn new(constraint_strata: Vec<usize>, num_strata: usize, success: bool) -> Self {
         RCDResult {
@@ -214,7 +228,6 @@ impl RCDResult {
             tie_warning: false,
         }
     }
-
 
     /// Compute additional analyses (necessity, FRed ranking arguments, mini-tableaux)
     /// Compute constraint necessity, FRed, and mini-tableaux.
@@ -236,11 +249,9 @@ impl RCDResult {
         self.mini_tableaux = Some(self.generate_mini_tableaux(tableau));
     }
 
-
     pub(crate) fn set_tie_warning(&mut self, value: bool) {
         self.tie_warning = value;
     }
-
 
     /// Override FRed options after the initial computation.
     ///
@@ -262,14 +273,17 @@ impl RCDResult {
         // Re-run FRed if options differ from the default (SB, no verbose).
         // Default was computed in compute_extra_analyses as run_fred(false).
         if opts.use_mib || opts.show_details {
-            self.fred_result = Some(tableau.run_fred_with_apriori_verbose(opts.use_mib, apriori, opts.show_details));
+            self.fred_result = Some(tableau.run_fred_with_apriori_verbose(
+                opts.use_mib,
+                apriori,
+                opts.show_details,
+            ));
         }
 
         if !opts.include_mini_tableaux {
             self.mini_tableaux = None;
         }
     }
-
 
     /// The mini-tableaux to print: only when FRed ran past `FormTheOriginalERCs` (Fred.bas:116
     /// calls `PrepareMiniTableaux` after `ReportResults`) and mini-tableaux were requested.
@@ -333,7 +347,6 @@ impl RCDResult {
         mini_tableaux
     }
 
-
     /// Returns constraint indices reordered by stratum, matching VB6's exact
     /// `PrintTableaux.bas:SortTheConstraints` algorithm.
     ///
@@ -348,14 +361,17 @@ impl RCDResult {
         indices
     }
 
-
     /// Sort a slice of global constraint indices in-place using VB6's unstable exchange sort
     /// (stratum ascending). Equivalent to VB6's `SortTheConstraints`.
     pub(crate) fn vb6_sort_constraint_slice(&self, indices: &mut [usize]) {
-        let stratum_of = |c: &usize| self.constraint_strata.get(*c).copied().unwrap_or(usize::MAX);
+        let stratum_of = |c: &usize| {
+            self.constraint_strata
+                .get(*c)
+                .copied()
+                .unwrap_or(usize::MAX)
+        };
         crate::vb6::sort::exchange_sort_by(indices, |a, b| stratum_of(a) < stratum_of(b));
     }
-
 
     /// Returns candidate indices sorted for tableau display: winner first (index 0),
     /// followed by rivals in harmony order (fewer violations through sorted constraints).
@@ -389,7 +405,6 @@ impl RCDResult {
         result
     }
 
-
     /// Check if mass deletion of unnecessary constraints still allows RCD to succeed.
     ///
     /// Mirrors VB6 `FindUnnecessaryConstraints` (Main.frm:5995-6024): zero out every
@@ -406,7 +421,6 @@ impl RCDResult {
         modified_tableau.run_rcd_internal(false, apriori).success
     }
 
-
     /// Find all minimal-pair ranking arguments (VB6 `LookForMinimalPairs`, `Main.frm:6481`).
     pub(crate) fn find_minimal_pair_evidence(tableau: &Tableau) -> MinimalPairs {
         MinimalPairs::find(tableau)
@@ -414,14 +428,17 @@ impl RCDResult {
 
     /// The `OtError` for diagnostics that would crash VB6, or `Ok` when the report can be
     /// formatted. Call before formatting a failed run when diagnostics are requested.
-    pub(crate) fn check_diagnostics(&self, tableau: &Tableau, diagnostics: bool) -> Result<(), OtError> {
+    pub(crate) fn check_diagnostics(
+        &self,
+        tableau: &Tableau,
+        diagnostics: bool,
+    ) -> Result<(), OtError> {
         // A problem with the constraint set skips the diagnostics altogether (`SkipHooeyPoint`).
         if self.success || !diagnostics || !winners::find_subset_problems(tableau).is_empty() {
             return Ok(());
         }
         MinimalPairs::find(tableau).check_no_overflow(tableau)
     }
-
 
     /// Compute the filtered set of forms, rivals, and constraints for diagnostic tableaux.
     ///
@@ -439,17 +456,27 @@ impl RCDResult {
 
         // Step 1: For each form/rival, check if any ranked constraint (stratum < last)
         // eliminates the rival (rival violates it more than winner).
-        let mut rival_ok: Vec<Vec<bool>> = tableau.forms.iter().map(|form| {
-            let wi = form.winner_index();
-            form.candidates.iter().enumerate().map(|(cand_idx, rival)| {
-                if cand_idx == wi { return false; } // Not a rival
-                // Check: no ranked constraint eliminates this rival
-                !(0..nc).any(|c| {
-                    self.constraint_strata[c] < last_stratum
-                        && rival.violations[c] > form.candidates[wi].violations[c]
-                })
-            }).collect()
-        }).collect();
+        let mut rival_ok: Vec<Vec<bool>> = tableau
+            .forms
+            .iter()
+            .map(|form| {
+                let wi = form.winner_index();
+                form.candidates
+                    .iter()
+                    .enumerate()
+                    .map(|(cand_idx, rival)| {
+                        if cand_idx == wi {
+                            return false;
+                        } // Not a rival
+                          // Check: no ranked constraint eliminates this rival
+                        !(0..nc).any(|c| {
+                            self.constraint_strata[c] < last_stratum
+                                && rival.violations[c] > form.candidates[wi].violations[c]
+                        })
+                    })
+                    .collect()
+            })
+            .collect();
 
         // Step 2: Among surviving rivals, keep only those preferred by at least one
         // constraint in the final stratum.
@@ -471,7 +498,10 @@ impl RCDResult {
         }
 
         // Step 3: Determine which forms have surviving rivals.
-        let form_ok: Vec<bool> = rival_ok.iter().map(|rivals| rivals.iter().any(|&ok| ok)).collect();
+        let form_ok: Vec<bool> = rival_ok
+            .iter()
+            .map(|rivals| rivals.iter().any(|&ok| ok))
+            .collect();
 
         // Step 4: Determine which constraints in the final stratum distinguish any
         // winner/rival pair among the relevant data.
@@ -518,7 +548,6 @@ impl RCDResult {
         entries
     }
 
-
     /// Build the tableau VB6 `PrepareDiagnosticTableaux` hands to `PrintTableaux`
     /// (Main.frm:7022-7086): only the surviving forms, winner plus surviving rivals, and the
     /// surviving constraints, all in a single stratum (`SentStratum = 1`). Returns the
@@ -526,29 +555,47 @@ impl RCDResult {
     /// printers can render it. The winner comes first and carries the only positive frequency.
     pub(crate) fn diagnostic_subtableau(&self, tableau: &Tableau) -> (Tableau, RCDResult) {
         let entries = self.compute_diagnostic_filter(tableau);
-        let constraint_indices: Vec<usize> = entries.first().map(|e| e.constraint_indices.clone()).unwrap_or_default();
-        let constraints = constraint_indices.iter().map(|&c| tableau.constraints[c].clone()).collect();
-        let forms = entries.iter().map(|entry| {
-            let form = &tableau.forms[entry.form_idx];
-            let pick = |cand_idx: usize, frequency: f64| Candidate {
-                form: form.candidates[cand_idx].form.clone(),
-                frequency,
-                violations: constraint_indices.iter().map(|&c| form.candidates[cand_idx].violations[c]).collect(),
-            };
-            let candidates = std::iter::once(pick(entry.winner_idx, 1.0))
-                .chain(entry.rival_indices.iter().map(|&r| pick(r, 0.0)))
-                .collect();
-            InputForm { input: form.input.clone(), candidates }
-        }).collect();
+        let constraint_indices: Vec<usize> = entries
+            .first()
+            .map(|e| e.constraint_indices.clone())
+            .unwrap_or_default();
+        let constraints = constraint_indices
+            .iter()
+            .map(|&c| tableau.constraints[c].clone())
+            .collect();
+        let forms = entries
+            .iter()
+            .map(|entry| {
+                let form = &tableau.forms[entry.form_idx];
+                let pick = |cand_idx: usize, frequency: f64| Candidate {
+                    form: form.candidates[cand_idx].form.clone(),
+                    frequency,
+                    violations: constraint_indices
+                        .iter()
+                        .map(|&c| form.candidates[cand_idx].violations[c])
+                        .collect(),
+                };
+                let candidates = std::iter::once(pick(entry.winner_idx, 1.0))
+                    .chain(entry.rival_indices.iter().map(|&r| pick(r, 0.0)))
+                    .collect();
+                InputForm {
+                    input: form.input.clone(),
+                    candidates,
+                }
+            })
+            .collect();
         let result = RCDResult::new(vec![1; constraint_indices.len()], 1, true);
         (Tableau { constraints, forms }, result)
     }
-
 }
 
 impl Tableau {
     /// Compute constraint necessity for each constraint
-    pub(crate) fn compute_constraint_necessity(&self, rcd_result: &RCDResult, apriori: &[Vec<bool>]) -> Vec<ConstraintNecessity> {
+    pub(crate) fn compute_constraint_necessity(
+        &self,
+        rcd_result: &RCDResult,
+        apriori: &[Vec<bool>],
+    ) -> Vec<ConstraintNecessity> {
         let mut necessity = vec![ConstraintNecessity::Necessary; self.constraints.len()];
 
         // Only analyze if RCD succeeded
@@ -580,7 +627,11 @@ impl Tableau {
     ///    in this loop (always 0), so `TrulyNeeded(ConstraintUnderAssessment)` stays
     ///    False: the constraint counts as unnecessary. Reproduced deliberately.
     /// 3. Otherwise, run RCD without the constraint; if RCD fails it is necessary.
-    pub(crate) fn is_constraint_necessary(&self, constraint_idx: usize, apriori: &[Vec<bool>]) -> bool {
+    pub(crate) fn is_constraint_necessary(
+        &self,
+        constraint_idx: usize,
+        apriori: &[Vec<bool>],
+    ) -> bool {
         let zeroed = self.clone_with_constraint_removed(constraint_idx);
         if zeroed.has_identical_winner_rival_pair() {
             return true;
@@ -596,7 +647,8 @@ impl Tableau {
     pub(crate) fn has_identical_winner_rival_pair(&self) -> bool {
         self.forms.iter().any(|form| {
             let winner = &form.candidates[form.winner_index()];
-            form.rival_indices().into_iter()
+            form.rival_indices()
+                .into_iter()
                 .any(|i| form.candidates[i].violations == winner.violations)
         })
     }
@@ -605,8 +657,8 @@ impl Tableau {
     pub(crate) fn is_violated_by_winner(&self, constraint_idx: usize) -> bool {
         for form in &self.forms {
             if form.candidates[form.winner_index()].violations[constraint_idx] > 0 {
-                    return true;
-                }
+                return true;
+            }
         }
         false
     }
@@ -622,7 +674,11 @@ impl Tableau {
             constraints: self.constraints.clone(),
             forms: self.forms.clone(),
         };
-        for cand in cloned.forms.iter_mut().flat_map(|f| f.candidates.iter_mut()) {
+        for cand in cloned
+            .forms
+            .iter_mut()
+            .flat_map(|f| f.candidates.iter_mut())
+        {
             for (c_idx, v) in cand.violations.iter_mut().enumerate() {
                 if zero(c_idx) {
                     *v = 0;

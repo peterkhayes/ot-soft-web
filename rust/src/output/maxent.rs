@@ -54,7 +54,11 @@ impl MaxEntResult {
         let now = chrono::Local::now();
         let mut out = format!("Result of Applying Maximum Entropy to {filename}\n\n\n");
         out.push_str(&para(crate::VERSION_STRING));
-        out.push_str(&para(&now.format("%-m-%-d-%Y, %-I:%M %p").to_string().to_lowercase()));
+        out.push_str(&para(
+            &now.format("%-m-%-d-%Y, %-I:%M %p")
+                .to_string()
+                .to_lowercase(),
+        ));
         out.push('\n');
         out.push_str(&para(&format!(
             "For more detailed examination of results, please use a spreadsheet program to open the file \
@@ -64,7 +68,11 @@ impl MaxEntResult {
     }
 
     /// `QuickiePrintout`, first part: constraints and weights.
-    fn format_constraints_and_weights(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+    fn format_constraints_and_weights(
+        &self,
+        tableau: &Tableau,
+        sections: &mut SectionCounter,
+    ) -> String {
         let mut out = sections.next_header("Constraints and weights");
         out.push('\n');
         for (c_idx, constraint) in tableau.constraints.iter().enumerate() {
@@ -81,9 +89,14 @@ impl MaxEntResult {
     /// `QuickiePrintout`, second part: one table per input. VB6 prints the "winner" slot
     /// (`RivalIndex = 0`, which the file reader leaves empty) as the input's first row.
     fn format_candidate_table(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
-        let mut out = sections.next_header("Inputs, candidates, input frequencies, input proportions, predicted probabilities");
+        let mut out = sections.next_header(
+            "Inputs, candidates, input frequencies, input proportions, predicted probabilities",
+        );
         for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let total_frequency = form.candidates.iter().fold(0.0f32, |t, c| (f64::from(t) + c.frequency) as f32);
+            let total_frequency = form
+                .candidates
+                .iter()
+                .fold(0.0f32, |t, c| (f64::from(t) + c.frequency) as f32);
             let mut rows = vec![row([
                 "Inputs".to_string(),
                 "Candidates".to_string(),
@@ -115,12 +128,20 @@ impl MaxEntResult {
             out.push_str(&centered_text_table(&rows));
             out.push('\n');
         }
-        out.push_str(&para(&format!("Probability of data = {}", str_single(self.log_prob as f32))));
+        out.push_str(&para(&format!(
+            "Probability of data = {}",
+            str_single(self.log_prob as f32)
+        )));
         out
     }
 
     /// `PrintMaxentResults` (text file part).
-    fn format_weights_found(&self, tableau: &Tableau, order: &[usize], sections: &mut SectionCounter) -> String {
+    fn format_weights_found(
+        &self,
+        tableau: &Tableau,
+        order: &[usize],
+        sections: &mut SectionCounter,
+    ) -> String {
         let mut out = sections.next_header("Weights Found");
         for &c_idx in order {
             let weight = self.nd(self.weights[c_idx]);
@@ -134,11 +155,22 @@ impl MaxEntResult {
     }
 
     /// The `PrintTableaux` routine of `MyMaxEnt.frm`.
-    fn format_tableaux(&self, tableau: &Tableau, order: &[usize], sections: &mut SectionCounter) -> String {
+    fn format_tableaux(
+        &self,
+        tableau: &Tableau,
+        order: &[usize],
+        sections: &mut SectionCounter,
+    ) -> String {
         let mut out = sections.next_header("Tableaux");
         let weights: Vec<f32> = self.weights.iter().map(|&w| w as f32).collect();
         for (form_idx, form) in tableau.forms.iter().enumerate() {
-            out.push_str(&self.format_tableau(form_idx, form, &tableau.constraints, order, &weights));
+            out.push_str(&self.format_tableau(
+                form_idx,
+                form,
+                &tableau.constraints,
+                order,
+                &weights,
+            ));
         }
         out
     }
@@ -151,10 +183,20 @@ impl MaxEntResult {
         order: &[usize],
         weights: &[f32],
     ) -> String {
-        let total_frequency = form.candidates.iter().fold(0.0f32, |t, c| (f64::from(t) + c.frequency) as f32);
-        let mut header: Vec<String> = ["Input", "Candidate", "Harmony", "exp(-H)", "Predicted", "Observed"]
-            .map(String::from)
-            .into();
+        let total_frequency = form
+            .candidates
+            .iter()
+            .fold(0.0f32, |t, c| (f64::from(t) + c.frequency) as f32);
+        let mut header: Vec<String> = [
+            "Input",
+            "Candidate",
+            "Harmony",
+            "exp(-H)",
+            "Predicted",
+            "Observed",
+        ]
+        .map(String::from)
+        .into();
         header.extend(order.iter().map(|&c| constraints[c].abbrev()));
         let mut weight_row = vec![String::new(); 6];
         weight_row.extend(order.iter().map(|&c| self.nd(self.weights[c])));
@@ -174,7 +216,11 @@ impl MaxEntResult {
                 self.nd(self.predicted_probs[form_idx][cand_idx]),
                 nd(observed, self.decimal_places),
             ];
-            cells.extend(order.iter().map(|&c| "*".repeat(cand.violations[c].max(0) as usize)));
+            cells.extend(
+                order
+                    .iter()
+                    .map(|&c| "*".repeat(cand.violations[c].max(0) as usize)),
+            );
             rows.push(cells);
         }
         centered_text_table(&rows)

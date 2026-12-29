@@ -26,39 +26,39 @@ pub use panic::{debug_panic, last_panic_message};
 /// Version string matching the original VB6 application.
 pub(crate) const VERSION_STRING: &str = "OTSoft 2.7, release date 2/1/2026";
 
-mod error;
-mod panic;
-mod options;
-mod log;
-mod vb6;
-mod tableau;
-mod rcd;
-mod bcd;
-mod lfcd;
-mod fred;
-mod classical;
-mod output;
 mod apriori;
+mod bcd;
+mod classical;
+mod error;
+mod factorial_typology;
+mod fred;
+mod gla;
+pub mod learning;
+mod lfcd;
+mod log;
 mod maxent;
 mod nhg;
-mod gla;
-mod factorial_typology;
+mod options;
+mod output;
+mod panic;
+mod rcd;
+mod tableau;
+mod vb6;
 mod winners;
-pub mod learning;
 
 // Re-export public types
-pub use options::{
-    AxisMode, FredOptions, FtOptions, GlaOptions, InitialRankings, InitialWeightsMode, MaxEntOptions, NhgOptions,
-};
-use options::{build_nhg_schedule, parse_apriori_text};
-pub use tableau::{Tableau, Constraint, Candidate, InputForm};
 pub use classical::RCDResult;
+pub use factorial_typology::FactorialTypologyResult;
 pub use fred::FRedResult;
+pub use gla::GlaResult;
 pub use maxent::MaxEntResult;
 pub use nhg::NhgResult;
-pub use gla::GlaResult;
-pub use factorial_typology::FactorialTypologyResult;
-
+use options::{build_nhg_schedule, parse_apriori_text};
+pub use options::{
+    AxisMode, FredOptions, FtOptions, GlaOptions, InitialRankings, InitialWeightsMode,
+    MaxEntOptions, NhgOptions,
+};
+pub use tableau::{Candidate, Constraint, InputForm, Tableau};
 
 /// Initialize the module
 #[wasm_bindgen(start)]
@@ -133,7 +133,12 @@ pub fn run_fred(text: &str, apriori_text: &str, use_mib: bool) -> Result<FRedRes
 
 /// Format FRed results as a standalone text output for download.
 #[wasm_bindgen]
-pub fn format_fred_output(text: &str, filename: &str, apriori_text: &str, use_mib: bool) -> Result<String, OtError> {
+pub fn format_fred_output(
+    text: &str,
+    filename: &str,
+    apriori_text: &str,
+    use_mib: bool,
+) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
     let result = if apriori.is_empty() {
@@ -161,7 +166,11 @@ pub fn run_maxent(text: &str, opts: &MaxEntOptions) -> Result<MaxEntResult, OtEr
 
 /// Format MaxEnt results as text for download
 #[wasm_bindgen]
-pub fn format_maxent_output(text: &str, filename: &str, opts: &MaxEntOptions) -> Result<String, OtError> {
+pub fn format_maxent_output(
+    text: &str,
+    filename: &str,
+    opts: &MaxEntOptions,
+) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     tableau.validate_maxent_options(opts)?;
     let result = tableau.run_maxent(opts)?;
@@ -184,7 +193,6 @@ pub fn format_nhg_output(text: &str, filename: &str, opts: &NhgOptions) -> Resul
     let result = tableau.run_nhg_with_schedule(&sched, opts)?;
     Ok(result.format_output(&tableau, filename))
 }
-
 
 /// Format RCD results as an HTML document for download.
 /// `apriori_text`: contents of an a priori rankings file, or empty string for none.
@@ -230,7 +238,13 @@ pub fn format_bcd_html_output(
     let mut result = tableau.run_bcd(specific);
     result.apply_fred_options(&tableau, &[], fred_opts);
     result.check_diagnostics(&tableau, fred_opts.diagnostics)?;
-    Ok(result.format_html_output_with_options(&tableau, filename, "Biased Constraint Demotion", axis_mode, fred_opts.diagnostics))
+    Ok(result.format_html_output_with_options(
+        &tableau,
+        filename,
+        "Biased Constraint Demotion",
+        axis_mode,
+        fred_opts.diagnostics,
+    ))
 }
 
 /// Format LFCD results as an HTML document for download.
@@ -276,7 +290,12 @@ pub fn format_bcd_output(
     let mut result = tableau.run_bcd(specific);
     result.apply_fred_options(&tableau, &[], fred_opts);
     result.check_diagnostics(&tableau, fred_opts.diagnostics)?;
-    Ok(result.format_output_with_algorithm(&tableau, filename, "Biased Constraint Demotion", fred_opts.diagnostics))
+    Ok(result.format_output_with_algorithm(
+        &tableau,
+        filename,
+        "Biased Constraint Demotion",
+        fred_opts.diagnostics,
+    ))
 }
 
 /// Format the stringency-relations report VB6 writes as
@@ -284,7 +303,9 @@ pub fn format_bcd_output(
 #[wasm_bindgen]
 pub fn format_stringency_relations_output(text: &str) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
-    Ok(output::classical_notes::format_stringency_relations(&tableau))
+    Ok(output::classical_notes::format_stringency_relations(
+        &tableau,
+    ))
 }
 
 /// Run Low Faithfulness Constraint Demotion on a parsed tableau.
@@ -347,20 +368,34 @@ pub fn format_sorted_input_file(
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
     let result = match algorithm {
         "rcd" => {
-            if apriori.is_empty() { tableau.run_rcd() } else { tableau.run_rcd_with_apriori(&apriori) }
+            if apriori.is_empty() {
+                tableau.run_rcd()
+            } else {
+                tableau.run_rcd_with_apriori(&apriori)
+            }
         }
         "lfcd" => {
-            if apriori.is_empty() { tableau.run_lfcd() } else { tableau.run_lfcd_with_apriori(&apriori) }
+            if apriori.is_empty() {
+                tableau.run_lfcd()
+            } else {
+                tableau.run_lfcd_with_apriori(&apriori)
+            }
         }
         "bcd" => tableau.run_bcd(false),
         "bcd-specific" => tableau.run_bcd(true),
-        _ => return Err(OtError::invalid_argument(format!("Unknown algorithm: {algorithm}"))),
+        _ => {
+            return Err(OtError::invalid_argument(format!(
+                "Unknown algorithm: {algorithm}"
+            )))
+        }
     };
     let options = output::sorted_input::SortedInputOptions {
         sort_candidates,
         frequencies: output::sorted_input::FrequencyPlacement::Vb6Literal,
     };
-    Ok(output::sorted_input::format_sorted_input(&tableau, &result, options))
+    Ok(output::sorted_input::format_sorted_input(
+        &tableau, &result, options,
+    ))
 }
 
 /// Tableau text with constraints sorted by RCD stratum and candidates sorted by harmony, for
@@ -374,20 +409,30 @@ pub fn format_sorted_tableau_for_display(text: &str) -> Result<String, OtError> 
         sort_candidates: true,
         frequencies: output::sorted_input::FrequencyPlacement::FollowCandidate,
     };
-    Ok(output::sorted_input::format_sorted_input(&tableau, &result, options))
+    Ok(output::sorted_input::format_sorted_input(
+        &tableau, &result, options,
+    ))
 }
 
 /// Run the Gradual Learning Algorithm (GLA) on a tableau.
 #[wasm_bindgen]
 pub fn run_gla(text: &str, opts: &GlaOptions) -> Result<GlaResult, OtError> {
-    let gla::GlaInputs { tableau, schedule, apriori } = gla::GlaInputs::prepare(text, opts)?;
+    let gla::GlaInputs {
+        tableau,
+        schedule,
+        apriori,
+    } = gla::GlaInputs::prepare(text, opts)?;
     tableau.run_gla_with_schedule(&schedule, &apriori, opts)
 }
 
 /// Format GLA results as text for download.
 #[wasm_bindgen]
 pub fn format_gla_output(text: &str, filename: &str, opts: &GlaOptions) -> Result<String, OtError> {
-    let gla::GlaInputs { tableau, schedule, apriori } = gla::GlaInputs::prepare(text, opts)?;
+    let gla::GlaInputs {
+        tableau,
+        schedule,
+        apriori,
+    } = gla::GlaInputs::prepare(text, opts)?;
     let result = tableau.run_gla_with_schedule(&schedule, &apriori, opts)?;
     Ok(result.format_output(&tableau, filename))
 }
@@ -406,12 +451,13 @@ pub fn format_gla_multiple_runs_output(
     run_count: u32,
     opts: &GlaOptions,
 ) -> Result<String, OtError> {
-    let gla::GlaInputs { tableau, schedule, apriori } = gla::GlaInputs::prepare(text, opts)?;
+    let gla::GlaInputs {
+        tableau,
+        schedule,
+        apriori,
+    } = gla::GlaInputs::prepare(text, opts)?;
     tableau.format_collate_runs_output(run_count as usize, &schedule, &apriori, opts)
 }
-
-
-
 
 /// Validate a learning schedule text and return a formatted description, or an error message.
 ///
@@ -429,7 +475,10 @@ pub fn validate_learning_schedule(text: &str) -> Result<String, OtError> {
 /// Run factorial typology on a tableau.
 /// `apriori_text`: contents of an a priori rankings file, or empty string for none.
 #[wasm_bindgen]
-pub fn run_factorial_typology(text: &str, apriori_text: &str) -> Result<FactorialTypologyResult, OtError> {
+pub fn run_factorial_typology(
+    text: &str,
+    apriori_text: &str,
+) -> Result<FactorialTypologyResult, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
     Ok(tableau.run_factorial_typology(&apriori))
@@ -488,10 +537,10 @@ pub fn gla_pairwise_probabilities(text: &str, ranking_values: Vec<f64>) -> Resul
     let tableau = Tableau::parse(text)?;
     if tableau.constraints.len() != ranking_values.len() {
         return Err(OtError::invalid_argument(format!(
-                "ranking_values length {} != constraint count {}",
+            "ranking_values length {} != constraint count {}",
             ranking_values.len(),
             tableau.constraints.len()
-            )));
+        )));
     }
     // Build a minimal GlaResult just for formatting the pairwise table
     let result = GlaResult::for_pairwise_table(ranking_values);
@@ -511,10 +560,10 @@ pub fn gla_pairwise_probabilities_json(
     let tableau = Tableau::parse(text)?;
     if tableau.constraints.len() != ranking_values.len() {
         return Err(OtError::invalid_argument(format!(
-                "ranking_values length {} != constraint count {}",
+            "ranking_values length {} != constraint count {}",
             ranking_values.len(),
             tableau.constraints.len()
-            )));
+        )));
     }
     let result = GlaResult::for_pairwise_table(ranking_values);
     Ok(result.pairwise_probabilities_json(&tableau))
@@ -533,10 +582,10 @@ pub fn gla_hasse_dot(text: &str, ranking_values: Vec<f64>) -> Result<String, OtE
     let abbrev_strings: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
     if abbrev_strings.len() != ranking_values.len() {
         return Err(OtError::invalid_argument(format!(
-                "ranking_values length {} != constraint count {}",
+            "ranking_values length {} != constraint count {}",
             ranking_values.len(),
             abbrev_strings.len()
-            )));
+        )));
     }
     let abbrevs: Vec<&str> = abbrev_strings.iter().map(|s| s.as_str()).collect();
     Ok(output::hasse::gla_hasse_dot(&ranking_values, &abbrevs))
@@ -548,7 +597,10 @@ pub fn gla_hasse_dot(text: &str, ranking_values: Vec<f64>) -> Result<String, OtE
 pub fn gla_model_parameters_template(text: &str, maxent_mode: bool) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-    Ok(learning::initial_rankings::model_parameters_template(&abbrevs, maxent_mode))
+    Ok(learning::initial_rankings::model_parameters_template(
+        &abbrevs,
+        maxent_mode,
+    ))
 }
 
 /// Generate a GraphViz DOT string for a FRed Hasse diagram.
@@ -566,6 +618,10 @@ pub fn fred_hasse_dot(text: &str, apriori_text: &str, use_mib: bool) -> Result<S
         tableau.run_fred_with_apriori(use_mib, &apriori)
     };
     let valhalla: Vec<&str> = fred_result.valhalla.iter().map(|s| s.as_str()).collect();
-    let abbrevs: Vec<&str> = fred_result.constraint_abbrevs.iter().map(|s| s.as_str()).collect();
+    let abbrevs: Vec<&str> = fred_result
+        .constraint_abbrevs
+        .iter()
+        .map(|s| s.as_str())
+        .collect();
     Ok(output::hasse::fred_hasse_dot(&valhalla, &abbrevs))
 }
