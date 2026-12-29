@@ -3,6 +3,8 @@
 //! Ports `Fred.bas:PrepareHasseDiagram()` from VB6.
 //! Produces a GraphViz DOT string encoding the partial order over constraints.
 
+use crate::vb6::sort::descending_slot_order;
+
 const NO_ARGUMENT: u8 = 0;
 const DISJUNCTIVE: u8 = 1;
 const CERTAIN: u8 = 2;
@@ -92,13 +94,8 @@ pub(crate) fn fred_hasse_dot(valhalla: &[&str], abbrevs: &[&str]) -> String {
 pub(crate) fn gla_hasse_dot(ranking_values: &[f64], abbrevs: &[&str]) -> String {
     let n = abbrevs.len();
 
-    // Sort constraints by descending ranking value (highest first), matching VB6 SlotFiller.
-    let mut sorted_order: Vec<usize> = (0..n).collect();
-    sorted_order.sort_by(|&a, &b| {
-        ranking_values[b]
-            .partial_cmp(&ranking_values[a])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    // VB6 SlotFiller from PrintGLAResults (boersma.frm:3569-3581).
+    let sorted_order = descending_slot_order(ranking_values);
 
     let mut dot = String::from("digraph G {\n");
 
@@ -829,6 +826,15 @@ mod tests {
         // Node 1 = Low, Node 2 = High. Edge should be 2 -> 1.
         assert!(dot.contains("2 -> 1"), "expected High->Low edge");
         assert!(!dot.contains("1 -> 2"), "unexpected Low->High edge");
+    }
+
+    #[test]
+    fn test_gla_hasse_dot_ties_use_vb6_slot_order() {
+        // SlotFiller for [100A, 100B, 120C] is C,B,A in VB6 (stable sort: C,A,B). With equal
+        // ranking values the first emitted edge after C is B -> A (node 2 -> 1), not A -> B.
+        let dot = gla_hasse_dot(&[100.0, 100.0, 120.0], &["A", "B", "C"]);
+        assert!(dot.contains("2 -> 1"), "{dot}");
+        assert!(!dot.contains("1 -> 2"), "{dot}");
     }
 
     #[test]

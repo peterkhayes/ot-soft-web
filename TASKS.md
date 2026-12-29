@@ -9,7 +9,6 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 ## Fidelity bugs
 
 ### Cross-cutting
-- [Use VB6 exchange sort at every VB6 sort site](tasks/vb6-exchange-sort.md)
 - [Port input layout and Windows-1252 encoding rules](tasks/parser-layout-encoding.md)
 
 ### Classical OT

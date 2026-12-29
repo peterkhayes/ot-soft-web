@@ -23,6 +23,7 @@ use crate::options::AxisMode;
 use crate::output::text_print::four_dec_places;
 use crate::tableau::Tableau;
 use crate::vb6::num::{print_double, print_single, str_double, to_single};
+use crate::vb6::sort::descending_slot_order;
 use wasm_bindgen::prelude::*;
 
 /// Field separator of the history files (VB6 `vbTab`).
@@ -44,21 +45,11 @@ const VB6_EVALUATION_NOISE_SD: f64 = 2.0;
 /// `FormAGrammarAgain` (`:3393-3420`): one Gaussian per constraint, in
 /// constraint order, then VB6's exchange sort.
 fn noisy_constraint_order(ranking_values: &[f64], rng: &mut Rng) -> Vec<usize> {
-    let mut noisy_rv: Vec<f64> = ranking_values
+    let noisy_rv: Vec<f64> = ranking_values
         .iter()
         .map(|&rv| rv + VB6_EVALUATION_NOISE_SD * rng.gaussian())
         .collect();
-    let mut slot_filler: Vec<usize> = (0..ranking_values.len()).collect();
-    // `For i = 2 To n: For j = 1 To i - 1: If LRV(j) < LRV(i) Then swap(i, j)`.
-    for i in 1..noisy_rv.len() {
-        for j in 0..i {
-            if noisy_rv[j] < noisy_rv[i] {
-                noisy_rv.swap(i, j);
-                slot_filler.swap(i, j);
-            }
-        }
-    }
-    slot_filler
+    descending_slot_order(&noisy_rv)
 }
 
 /// King-of-the-hill OT evaluation under a constraint order (highest first).

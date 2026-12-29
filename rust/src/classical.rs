@@ -386,17 +386,15 @@ impl RCDResult {
 
         let mut rival_indices: Vec<usize> = form.rival_indices();
 
-        rival_indices.sort_by(|&a, &b| {
-            for &c_idx in sorted_constraints {
-                let va = form.candidates[a].violations[c_idx];
-                let vb = form.candidates[b].violations[c_idx];
-                match va.cmp(&vb) {
-                    std::cmp::Ordering::Less => return std::cmp::Ordering::Less,
-                    std::cmp::Ordering::Greater => return std::cmp::Ordering::Greater,
-                    std::cmp::Ordering::Equal => continue,
-                }
-            }
-            std::cmp::Ordering::Equal
+        crate::vb6::sort::exchange_sort_by(&mut rival_indices, |&a, &b| {
+            crate::vb6::sort::lexicographically_before(
+                sorted_constraints
+                    .iter()
+                    .map(|&c| form.candidates[a].violations[c]),
+                sorted_constraints
+                    .iter()
+                    .map(|&c| form.candidates[b].violations[c]),
+            )
         });
 
         let mut result = Vec::with_capacity(form.candidates.len());
@@ -707,6 +705,21 @@ mod tests {
             vec![ConstraintNecessity::CompletelyUnnecessary; 2]
         );
         assert!(!result.check_mass_deletion(&t, &[]));
+    }
+
+    #[test]
+    fn tied_rivals_follow_vb6_exchange_order() {
+        // SortTheCandidates (PrintTableaux.bas:220-259): X[1,0], Y[1,0], Z[0,1] -> Z swaps with X
+        // (outer 1), giving Z,Y,X. A stable sort would give Z,X,Y.
+        let t = tableau("|||C1|C2\n|||C1|C2\nin|w|1|0|0\n|X||1|0\n|Y||1|0\n|Z||0|1\n");
+        let result = t.run_rcd();
+        let constraints = result.sorted_constraint_indices(2);
+        let order = result.sorted_candidate_indices(&t.forms[0], &constraints);
+        let names: Vec<&str> = order
+            .iter()
+            .map(|&i| t.forms[0].candidates[i].form.as_str())
+            .collect();
+        assert_eq!(names, vec!["w", "Z", "Y", "X"]);
     }
 
     #[test]

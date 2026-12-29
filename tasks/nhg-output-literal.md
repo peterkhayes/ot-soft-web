@@ -2,7 +2,7 @@
 status: open
 type: bug
 priority: low
-depends_on: [vb6-exchange-sort]
+depends_on: []
 ---
 
 # NHG: approximate tableaux

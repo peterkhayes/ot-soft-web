@@ -15,7 +15,7 @@
 use crate::classical::RCDResult;
 use crate::tableau::{InputForm, Tableau};
 use crate::vb6::num::{print_long, print_single};
-use crate::vb6::sort::exchange_sort_by;
+use crate::vb6::sort::{exchange_sort_by, lexicographically_before};
 
 const TAB: char = '\t';
 
@@ -137,11 +137,14 @@ fn sorted_rows(form: &InputForm, constraints: &[usize], options: SortedInputOpti
 /// True iff `a` has strictly fewer violations than `b` on the first constraint (in sorted
 /// order) where they differ.
 fn more_harmonic(form: &InputForm, constraints: &[usize], a: usize, b: usize) -> bool {
-    constraints
-        .iter()
-        .map(|&ci| form.candidates[a].violations[ci].cmp(&form.candidates[b].violations[ci]))
-        .find(|ord| ord.is_ne())
-        .is_some_and(|ord| ord.is_lt())
+    lexicographically_before(
+        constraints
+            .iter()
+            .map(|&ci| form.candidates[a].violations[ci]),
+        constraints
+            .iter()
+            .map(|&ci| form.candidates[b].violations[ci]),
+    )
 }
 
 #[cfg(test)]

@@ -23,7 +23,7 @@
 use super::text_print::{para, three_dec_places, SectionCounter};
 use super::BROKEN_BAR;
 use crate::options::AxisMode;
-use crate::vb6::sort::exchange_sort_by;
+use crate::vb6::sort::{exchange_sort_by, lexicographically_before};
 
 /// `PickAxes` considers reversing axes only when the abbreviations total more than this
 /// (each counted with one extra character).
@@ -280,12 +280,7 @@ fn sort_constraints(input: TableauxInput) -> SortedTableaux {
 fn sort_candidates(mut sorted: SortedTableaux) -> SortedTableaux {
     for form in &mut sorted.forms {
         exchange_sort_by(&mut form.rivals, |inner, outer| {
-            inner
-                .violations
-                .iter()
-                .zip(&outer.violations)
-                .find(|(i, o)| i != o)
-                .is_some_and(|(i, o)| i < o)
+            lexicographically_before(&inner.violations, &outer.violations)
         });
     }
     sorted
