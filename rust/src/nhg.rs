@@ -476,274 +476,11 @@ impl Tableau {
         schedule: &LearningSchedule,
         opts: &crate::NhgOptions,
     ) -> NhgResult {
-        let test_trials = opts.test_trials;
-        let exponential_nhg = opts.exponential_nhg;
-        let negative_weights_ok = opts.negative_weights_ok;
-        let exact_proportions = opts.exact_proportions;
-        let generate_history = opts.generate_history;
-        let generate_full_history = opts.generate_full_history;
-        let nc = self.constraints.len();
-
-        // Noise std deviation: 1.0 for normal NHG, 0.1 for exponential (matches VB6 SetTheNoise)
-        let noise_std = if exponential_nhg { 0.1 } else { 1.0 };
-
-        // ── Faithfulness flags ────────────────────────────────────────────────
-        let is_faith: Vec<bool> = self.constraints.iter().map(|c| c.is_faithfulness()).collect();
-
-        // ── Build training data pool ─────────────────────────────────────────────────────
-        // All (form_idx, cand_idx) pairs where frequency > 0, repeated by frequency.
-        // Matches VB6: winner at index 0 is included when looping from 0 to mNumberOfRivals.
-        let mut training_pool: Vec<(usize, usize)> = Vec::new();
-        for (fi, form) in self.forms.iter().enumerate() {
-            for (ci, cand) in form.candidates.iter().enumerate() {
-                for _ in 0..cand.frequency {
-                    training_pool.push((fi, ci));
-                }
-            }
-        }
-        let pool_size = training_pool.len();
-
-        // ── Round up schedule for exact proportions ──────────────────────────
-        let schedule = if exact_proportions && pool_size > 0 {
-            let mut s = schedule.clone();
-            s.round_stages_to_multiple(pool_size);
-            s
-        } else {
-            schedule.clone()
-        };
-
-        // ── Initialize weights ───────────────────────────────────────────────────────────
-        let mut weights = vec![0.0f64; nc];
-
-        let gaussian_mode = if opts.demi_gaussians { GaussianMode::DemiGaussian } else { GaussianMode::Standard };
-        let mut rng = Rng::new(gaussian_mode);
-        let total_cycles = schedule.total_cycles();
-
-        let mut infinity_warning = false;
-
-        crate::ot_log!("Starting NHG with {} constraints, {} training exemplars, {} cycles",
-            nc, pool_size, total_cycles);
-
-        // ── History buffer ──────────────────────────────────────────────────
-        let mut history_buf = if generate_history {
-            let mut header = String::new();
-            for (i, c) in self.constraints.iter().enumerate() {
-                if i > 0 { header.push('\t'); }
-                header.push_str(&c.abbrev());
-            }
-            header.push('\n');
-            Some(header)
-        } else {
-            None
-        };
-        let mut report_counter: usize = 0;
-
-        // ── Full history buffer ─────────────────────────────────────────
-        // Reproduces VB6 NoisyHarmonicGrammar.frm FullHistory output.
-        // Header has 4 leading columns (Trial, Input, Generated, Heard) but
-        // data rows have only 3 (Input, Generated, Heard) — this is a VB6 bug
-        // reproduced for fidelity. Two columns per constraint: delta + "now" value.
-        let mut full_history_buf = if generate_full_history {
-            use std::fmt::Write;
-            let mut header = String::from("Trial\tInput\tGenerated\tHeard");
-            for c in &self.constraints {
-                write!(header, "\t{}\tnow", c.abbrev()).unwrap();
-            }
-            header.push('\n');
-            // Initial row: starting values before learning begins
-            header.push_str("(Initial)\t\t\t");
-            for _ in 0..nc {
-                write!(header, "\t\t{:.4}", 0.0f64).unwrap();
-            }
-            header.push('\n');
-            Some(header)
-        } else {
-            None
-        };
-
-        // ── Exact proportions cursor ─────────────────────────────────────────
-        let mut pool_cursor: usize = pool_size;
-
-        // ── Main learning loop ───────────────────────────────────────────────────────────
-        let variant_config = NhgVariantConfig::from_opts(opts);
-        if pool_size > 0 {
-            for (stage_idx, stage) in schedule.stages.iter().enumerate() {
-                for _ in 0..stage.trials {
-                    // Select training exemplar
-                    let (selected_form, selected_cand) = if exact_proportions {
-                        if pool_cursor >= pool_size {
-                            // Fisher-Yates shuffle
-                            for i in (1..pool_size).rev() {
-                                let j = (rng.uniform() * (i + 1) as f64) as usize;
-                                training_pool.swap(i, j);
-                            }
-                            pool_cursor = 0;
-                        }
-                        let pair = training_pool[pool_cursor];
-                        pool_cursor += 1;
-                        pair
-                    } else {
-                        let r = rng.uniform();
-                        let idx = ((r * pool_size as f64) as usize).min(pool_size - 1);
-                        training_pool[idx]
-                    };
-
-                    // Generate a form stochastically using the current grammar
-                    let generated = generate_form(
-                        &self.forms[selected_form].candidates,
-                        &weights,
-                        noise_std,
-                        &variant_config,
-                        &mut rng,
-                    );
-
-                    if generated == NO_WINNER {
-                        infinity_warning = true;
-                    }
-
-                    // Update weights if generated form differs from observed
-                    if generated != NO_WINNER && generated != selected_cand {
-                        let winner_cand = &self.forms[selected_form].candidates[generated];
-                        let target_cand = &self.forms[selected_form].candidates[selected_cand];
-
-                        // Track which constraints changed for full history
-                        let tracking = full_history_buf.is_some();
-                        let mut changed = if tracking { vec![false; nc] } else { vec![] };
-                        let mut deltas = if tracking { vec![0.0f64; nc] } else { vec![] };
-
-                        for (c, w) in weights.iter_mut().enumerate() {
-                            let wv = winner_cand.violations[c] as f64;
-                            let tv = target_cand.violations[c] as f64;
-                            if wv != tv {
-                                // VB6: weight += plasticity * (winner_viols - training_viols)
-                                // Use PlastMark for Markedness, PlastFaith for Faithfulness.
-                                let plast = if is_faith[c] { stage.plast_faith } else { stage.plast_mark };
-                                let delta = plast * (wv - tv);
-                                *w += delta;
-                                if *w < 0.0 && !negative_weights_ok && !exponential_nhg {
-                                    *w = 0.0;
-                                }
-                                if tracking {
-                                    changed[c] = true;
-                                    deltas[c] = delta;
-                                }
-                            }
-                        }
-
-                        // Record full history: data rows have 3 leading columns (no trial number — VB6 bug)
-                        if let Some(ref mut buf) = full_history_buf {
-                            use std::fmt::Write;
-                            write!(buf, "{}\t{}\t{}",
-                                self.forms[selected_form].input,
-                                winner_cand.form,
-                                target_cand.form,
-                            ).unwrap();
-                            for c in 0..nc {
-                                if changed[c] {
-                                    write!(buf, "\t{:.4}\t{:.4}", deltas[c], weights[c]).unwrap();
-                                } else {
-                                    buf.push_str("\t\t");
-                                }
-                            }
-                            buf.push('\n');
-                        }
-                    }
-
-                    // Record history every REPORTING_FREQUENCY trials (VB6: every 200)
-                    report_counter += 1;
-                    if let Some(ref mut buf) = history_buf {
-                        if report_counter.is_multiple_of(REPORTING_FREQUENCY) {
-                            use std::fmt::Write;
-                            for (i, w) in weights.iter().enumerate() {
-                                if i > 0 { buf.push('\t'); }
-                                write!(buf, "{w:.4}").unwrap();
-                            }
-                            buf.push('\n');
-                        }
-                    }
-                }
-                crate::ot_log!("NHG stage {}/{} complete (plast_mark={:.4}, plast_faith={:.4})",
-                    stage_idx + 1, schedule.stages.len(), stage.plast_mark, stage.plast_faith);
-            }
-        }
-
-        // ── Test grammar ─────────────────────────────────────────────────────────────────
-        // For each trial, generate an output for every input form.
-        // Count how often each candidate wins, then divide by test_trials.
-        let mut counts: Vec<Vec<usize>> = self.forms
-            .iter()
-            .map(|f| vec![0usize; f.candidates.len()])
-            .collect();
-
-        for _ in 0..test_trials {
-            for (fi, form) in self.forms.iter().enumerate() {
-                let winner = generate_form(
-                    &form.candidates,
-                    &weights,
-                    noise_std,
-                    &variant_config,
-                    &mut rng,
-                );
-                if winner != NO_WINNER {
-                    counts[fi][winner] += 1;
-                }
-            }
-        }
-
-        let test_probs: Vec<Vec<f64>> = counts
-            .iter()
-            .map(|form_counts| {
-                let total: usize = form_counts.iter().sum();
-                if total == 0 {
-                    vec![0.0; form_counts.len()]
-                } else {
-                    form_counts
-                        .iter()
-                        .map(|&c| c as f64 / total as f64)
-                        .collect()
-                }
-            })
-            .collect();
-
-        // ── Log likelihood ───────────────────────────────────────────────────────────────
-        // Matches VB6 CalculateLogLikelihood: Σ frequency * log(predicted_proportion)
-        // When prediction is zero, VB6 substitutes 0.001 (per Zuraw and Hayes 2017, Lg.)
-        let mut log_likelihood = 0.0f64;
-        let mut zero_prediction_warning = false;
-        for (fi, form) in self.forms.iter().enumerate() {
-            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency as f64).sum();
-            if total_freq <= 0.0 {
-                continue;
-            }
-            for (ci, cand) in form.candidates.iter().enumerate() {
-                if cand.frequency > 0 {
-                    let pred = test_probs[fi][ci];
-                    if pred > 0.0 {
-                        log_likelihood += cand.frequency as f64 * pred.ln();
-                    } else {
-                        // Zero prediction → log would be -∞; approximate as 0.001 per VB6
-                        log_likelihood += cand.frequency as f64 * 0.001_f64.ln();
-                        zero_prediction_warning = true;
-                    }
-                }
-            }
-        }
-
-        crate::ot_log!("NHG DONE: log_likelihood = {:.6}", log_likelihood);
-
-        NhgResult {
-            weights,
-            test_probs,
-            test_counts: counts,
-            log_likelihood,
-            schedule_description: schedule.format_description(),
-            test_trials,
-            exponential_nhg,
-            history: history_buf,
-            full_history: full_history_buf,
-            zero_prediction_warning,
-            infinity_warning,
-        }
+        // The chunked runner is the single implementation of the learning and
+        // testing loops; the batch path just runs it to completion.
+        let mut runner = NhgRunner::from_parts(self.clone(), schedule.clone(), opts);
+        while !runner.run_chunk(usize::MAX) {}
+        runner.take_result()
     }
 }
 
@@ -810,6 +547,18 @@ impl NhgRunner {
             LearningSchedule::parse(&opts.learning_schedule())?
         };
 
+        Ok(Self::from_parts(tableau, schedule, opts))
+    }
+}
+
+impl NhgRunner {
+    /// Build a runner from already-parsed parts. Shared by the WASM constructor
+    /// and the batch `Tableau::run_nhg_with_schedule`.
+    pub(crate) fn from_parts(
+        tableau: Tableau,
+        schedule: LearningSchedule,
+        opts: &crate::NhgOptions,
+    ) -> NhgRunner {
         let nc = tableau.constraints.len();
         let is_faith: Vec<bool> = tableau.constraints.iter().map(|c| c.is_faithfulness()).collect();
         let noise_std = if opts.exponential_nhg { 0.1 } else { 1.0 };
@@ -865,7 +614,7 @@ impl NhgRunner {
         let test_counts = tableau.forms.iter().map(|f| vec![0usize; f.candidates.len()]).collect();
         let gaussian_mode = if opts.demi_gaussians { GaussianMode::DemiGaussian } else { GaussianMode::Standard };
 
-        Ok(NhgRunner {
+        NhgRunner {
             schedule,
             noise_std,
             test_trials: opts.test_trials,
@@ -891,8 +640,12 @@ impl NhgRunner {
             test_trials_completed: 0,
             tableau,
             result: None,
-        })
+        }
     }
+}
+
+#[wasm_bindgen]
+impl NhgRunner {
 
     /// Advance up to `max_trials` trials. Returns true when all computation
     /// (learning + testing) is complete.

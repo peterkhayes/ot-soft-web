@@ -2,7 +2,7 @@
 status: open
 type: bug
 priority: medium
-depends_on: [dedupe-learning-loops, parser-values]
+depends_on: [parser-values]
 ---
 
 # GLA: learning loop, sampling and history files

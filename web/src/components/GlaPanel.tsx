@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 
 import type { GlaResult, Tableau } from '../../pkg/ot_soft.js'
 import {
-  format_gla_output,
   gla_hasse_dot,
   gla_pairwise_probabilities_json,
   GlaMultipleRunsRunner,
@@ -133,11 +132,12 @@ function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
         history: r.history() ?? undefined,
         fullHistory: r.full_history() ?? undefined,
         candidateProbHistory: r.candidate_prob_history() ?? undefined,
+        formattedOutput: r.format_output(tableau, inputFilename || 'tableau.txt'),
       }
       r.free()
       return extracted
     },
-    [tableau, tableauText, maxentMode],
+    [tableau, tableauText, maxentMode, inputFilename],
   )
 
   const { state: runnerState, run: handleRun } = useChunkedRunner(createRunner, extractResult)
@@ -174,14 +174,9 @@ function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
   const isLoadingMultiple = multipleRunsState.status === 'running'
 
   function handleDownload() {
-    try {
-      const opts = buildOpts()
-      const output = format_gla_output(tableauText, inputFilename || 'tableau.txt', opts)
-      const suffix = maxentMode ? 'GLA-MaxEntOutput' : 'GLA-StochasticOTOutput'
-      download(output, makeOutputFilename(inputFilename, suffix))
-    } catch (err) {
-      console.error('Download error:', err)
-      alert('Error generating download: ' + err)
+    if (successResult) {
+      const suffix = successResult.maxentMode ? 'GLA-MaxEntOutput' : 'GLA-StochasticOTOutput'
+      download(successResult.formattedOutput, makeOutputFilename(inputFilename, suffix))
     }
   }
 

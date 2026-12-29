@@ -14,6 +14,8 @@ export interface GlaResultState {
   history?: string
   fullHistory?: string
   candidateProbHistory?: string
+  /** Download text for this exact run, formatted by Rust from the stored result. */
+  formattedOutput: string
 }
 
 export type GlaState = ResultState<GlaResultState>

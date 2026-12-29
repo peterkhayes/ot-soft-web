@@ -2,7 +2,7 @@
 status: open
 type: bug
 priority: medium
-depends_on: [dedupe-learning-loops, parser-values, error-handling]
+depends_on: [parser-values, error-handling]
 ---
 
 # MaxEnt: Single-precision emulation and remaining divergences

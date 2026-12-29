@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: bug
 priority: high
 depends_on: []
@@ -24,7 +24,7 @@ GLA, MaxEnt and NHG each contain **two copies** of their learning loop: a batch 
 
 ## Acceptance Criteria
 
-- [ ] One learning loop per algorithm
-- [ ] Online MaxEnt sign matches VB6
-- [ ] Downloads reflect the displayed run (GLA, NHG)
-- [ ] Online-vs-batch MaxEnt test
+- [x] One learning loop per algorithm
+- [x] Online MaxEnt sign matches VB6
+- [x] Downloads reflect the displayed run (GLA, NHG)
+- [x] Online-vs-batch MaxEnt test

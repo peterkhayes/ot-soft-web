@@ -2,7 +2,7 @@
 status: open
 type: infra
 priority: medium
-depends_on: [dedupe-learning-loops]
+depends_on: []
 ---
 
 # Audit module/file structure
@@ -15,6 +15,7 @@ Goal: code lives where a newcomer would look, and module boundaries help VB6 fid
 - Shared VB6-emulation helpers have no home: exchange sort (vb6-exchange-sort), `Val`/`CLng` (parser-values), `Rnd` (seeded-rng). Proposal: `rust/src/vb6/` (`sort.rs`, `num.rs` for Val/CLng/Str/Format, `rnd.rs`).
 - `rcd.rs` also holds code shared by BCD/LFCD (winner logic, necessity, FRed options).
 - Web: `App.tsx` defines `ExpandableSection`, `Header`, `Footer` inline.
+- Long positional arg lists (e.g. `gla.rs` `update_ranking_values`, 12 args) → options structs.
 
 ## Approach
 - Propose target layout first (in this file), then move code in rote commits (no behavior change; conformance + unit tests green before/after).

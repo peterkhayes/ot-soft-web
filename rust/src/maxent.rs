@@ -291,183 +291,11 @@ impl Tableau {
     /// divides by 1000, reproducing the VB6 behavior (including the `/ 1000`
     /// noted as unexplained in the VB6 source).
     pub fn run_maxent(&self, opts: &crate::MaxEntOptions) -> MaxEntResult {
-        let iterations = opts.iterations;
-        let weight_min = opts.weight_min;
-        let weight_max = opts.weight_max;
-        let use_prior = opts.use_prior;
-        let sigma_squared = opts.sigma_squared;
-        let generate_history = opts.generate_history;
-        let generate_output_prob_history = opts.generate_output_prob_history;
-        let nc = self.constraints.len();
-
-        // Initialize all weights to 0
-        let mut weights = vec![0.0f64; nc];
-
-        // Pre-calculate total frequency per input form
-        let total_freq_per_form: Vec<f64> = self.forms.iter()
-            .map(|form| form.candidates.iter().map(|c| c.frequency as f64).sum())
-            .collect();
-
-        // Calculate observed violations: sum over all candidates of (freq × violations)
-        let mut observed = vec![0.0f64; nc];
-        for form in &self.forms {
-            for cand in &form.candidates {
-                let freq = cand.frequency as f64;
-                for (c_idx, obs) in observed.iter_mut().enumerate() {
-                    *obs += freq * cand.violations[c_idx] as f64;
-                }
-            }
-        }
-        // Replace zero observed violations with epsilon to avoid log(0)
-        for obs in &mut observed {
-            if *obs == 0.0 {
-                *obs = 1e-9;
-            }
-        }
-
-        // Calculate slowing factor = max total violations across any single candidate
-        // (Required for GIS convergence; Goodman 2002)
-        let mut slowing_factor = 1.0f64;
-        for form in &self.forms {
-            for cand in &form.candidates {
-                let total: f64 = cand.violations.iter().map(|&v| v as f64).sum();
-                if total > slowing_factor {
-                    slowing_factor = total;
-                }
-            }
-        }
-
-        crate::ot_log!("Starting MaxEnt with {} constraints, {} forms, {} iterations (weights: {}..{}, prior: {})",
-            nc, self.forms.len(), iterations, weight_min, weight_max, use_prior);
-
-        let learning_start = chrono::Utc::now();
-
-        // ── History buffer ──────────────────────────────────────────────────
-        let mut history_buf = if generate_history {
-            use std::fmt::Write;
-            // Header: leading tab + constraint abbreviations (matching VB6 HistoryOfWeights.txt)
-            let mut header = String::new();
-            for c in &self.constraints {
-                header.push('\t');
-                header.push_str(&c.abbrev());
-            }
-            header.push('\n');
-            // Row 0: initial weights (all zeros)
-            write!(header, "0").unwrap();
-            for w in &weights {
-                write!(header, "\t{w:.4}").unwrap();
-            }
-            header.push('\n');
-            Some(header)
-        } else {
-            None
-        };
-
-        // ── Output probability history buffer ─────────────────────────────
-        let mut output_prob_history_buf = if generate_output_prob_history {
-            // Header: per-form groups separated by tabs (tab before form if not first)
-            // Each group: {input}\t{cand1}\t{cand2}...
-            let mut header = String::new();
-            for (form_idx, form) in self.forms.iter().enumerate() {
-                if form_idx > 0 {
-                    header.push('\t');
-                }
-                header.push_str(&form.input);
-                for cand in &form.candidates {
-                    header.push('\t');
-                    header.push_str(&cand.form);
-                }
-            }
-            header.push('\n');
-            Some(header)
-        } else {
-            None
-        };
-
-        // GIS main loop
-        for iter_num in 1..=iterations {
-            // Step 1: Calculate predicted proportions for each form
-            let predicted = self.calculate_predicted_probs(&weights);
-
-            // Record output probability history (before weight update, matching VB6 timing)
-            if let Some(ref mut buf) = output_prob_history_buf {
-                use std::fmt::Write;
-                for (form_idx, form) in self.forms.iter().enumerate() {
-                    // VB6 bug: no separator between forms in data rows (header has tab separator)
-                    write!(buf, "{iter_num}\t").unwrap();
-                    for (cand_idx, _cand) in form.candidates.iter().enumerate() {
-                        write!(buf, "\t{}", predicted[form_idx][cand_idx]).unwrap();
-                    }
-                }
-                buf.push('\n');
-            }
-
-            // Step 2: Calculate expected violations
-            let mut expected = vec![0.0f64; nc];
-            for (form_idx, form) in self.forms.iter().enumerate() {
-                let total_freq = total_freq_per_form[form_idx];
-                for (cand_idx, cand) in form.candidates.iter().enumerate() {
-                    let pred_prob = predicted[form_idx][cand_idx];
-                    for (c_idx, exp) in expected.iter_mut().enumerate() {
-                        *exp += total_freq * pred_prob * cand.violations[c_idx] as f64;
-                    }
-                }
-            }
-
-            // Step 3: Update weights
-            for c_idx in 0..nc {
-                if use_prior {
-                    // Gaussian prior: Newton's method (Goodman 2002, p. 12)
-                    // Reproduces VB6 DeltaUsingPrior + the unexplained / 1000 scaling.
-                    let delta = delta_using_prior(
-                        expected[c_idx], observed[c_idx], weights[c_idx],
-                        slowing_factor, sigma_squared,
-                    );
-                    weights[c_idx] = (weights[c_idx] - delta / 1000.0).clamp(weight_min, weight_max);
-                } else {
-                    // Standard GIS (no prior)
-                    if expected[c_idx] <= 0.0 {
-                        continue;
-                    }
-                    let delta = (observed[c_idx] / expected[c_idx]).ln() / slowing_factor;
-                    weights[c_idx] = (weights[c_idx] - delta).clamp(weight_min, weight_max);
-                }
-            }
-
-            // Record history after each iteration
-            if let Some(ref mut buf) = history_buf {
-                use std::fmt::Write;
-                write!(buf, "{iter_num}").unwrap();
-                for w in &weights {
-                    write!(buf, "\t{w:.4}").unwrap();
-                }
-                buf.push('\n');
-            }
-        }
-
-        let learning_time_secs = {
-            let elapsed = chrono::Utc::now() - learning_start;
-            elapsed.num_milliseconds() as f64 / 1000.0
-        };
-
-        // Calculate final predicted probabilities
-        let predicted_probs = self.calculate_predicted_probs(&weights);
-
-        // Calculate log probability of data
-        let log_prob = self.calculate_log_prob(&weights, &predicted_probs);
-        crate::ot_log!("MaxEnt DONE: log_prob = {:.6} after {} iterations", log_prob, iterations);
-
-        MaxEntResult {
-            weights,
-            predicted_probs,
-            log_prob,
-            iterations,
-            use_prior,
-            sigma_squared,
-            history: history_buf,
-            output_prob_history: output_prob_history_buf,
-            learning_time_secs,
-        }
+        // The chunked runner is the single implementation of the GIS loop;
+        // the batch path just runs it to completion.
+        let mut runner = MaxEntRunner::from_parts(self.clone(), opts);
+        while !runner.run_chunk(usize::MAX) {}
+        runner.take_result()
     }
 
     /// Calculate softmax predicted probabilities for all forms/candidates.
@@ -537,6 +365,7 @@ pub struct MaxEntRunner {
 
     // ── Final result ───────────────────────────────────────────────────────────
     result: Option<MaxEntResult>,
+    learning_start: chrono::DateTime<chrono::Utc>,
 }
 
 #[wasm_bindgen]
@@ -544,6 +373,14 @@ impl MaxEntRunner {
     #[wasm_bindgen(constructor)]
     pub fn new(text: &str, opts: &crate::MaxEntOptions) -> Result<MaxEntRunner, String> {
         let tableau = Tableau::parse(text)?;
+        Ok(Self::from_parts(tableau, opts))
+    }
+}
+
+impl MaxEntRunner {
+    /// Build a runner from an already-parsed tableau. Shared by the WASM
+    /// constructor and the batch `Tableau::run_maxent`.
+    pub(crate) fn from_parts(tableau: Tableau, opts: &crate::MaxEntOptions) -> MaxEntRunner {
         let nc = tableau.constraints.len();
 
         let total_freq_per_form: Vec<f64> = tableau.forms.iter()
@@ -608,7 +445,7 @@ impl MaxEntRunner {
             None
         };
 
-        Ok(MaxEntRunner {
+        MaxEntRunner {
             total_iterations: opts.iterations,
             weight_min: opts.weight_min,
             weight_max: opts.weight_max,
@@ -622,9 +459,14 @@ impl MaxEntRunner {
             history_buf,
             output_prob_history_buf,
             result: None,
+            learning_start: chrono::Utc::now(),
             tableau,
-        })
+        }
     }
+}
+
+#[wasm_bindgen]
+impl MaxEntRunner {
 
     /// Advance up to `max_iters` GIS iterations. Returns true when complete.
     pub fn run_chunk(&mut self, max_iters: usize) -> bool {
@@ -728,7 +570,7 @@ impl MaxEntRunner {
             sigma_squared: self.sigma_squared,
             history: self.history_buf.take(),
             output_prob_history: self.output_prob_history_buf.take(),
-            learning_time_secs: 0.0, // Not tracked in chunked runner
+            learning_time_secs: (chrono::Utc::now() - self.learning_start).num_milliseconds() as f64 / 1000.0,
         });
     }
 }

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 
 import type { Tableau } from '../../pkg/ot_soft.js'
-import { format_nhg_output, NhgOptions, NhgRunner } from '../../pkg/ot_soft.js'
+import { NhgOptions, NhgRunner } from '../../pkg/ot_soft.js'
 import { useDownload } from '../contexts/downloadContext.ts'
 import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
 import { useLocalStorage } from '../hooks/useLocalStorage.ts'
@@ -97,11 +97,12 @@ function NhgPanel({ tableau, tableauText, inputFilename }: NhgPanelProps) {
         zeroPredictionWarning: r.zero_prediction_warning(),
         history: r.history() ?? undefined,
         fullHistory: r.full_history() ?? undefined,
+        formattedOutput: r.format_output(tableau, inputFilename || 'tableau.txt'),
       }
       r.free()
       return state
     },
-    [tableau],
+    [tableau, inputFilename],
   )
 
   const { state: runnerState, run: handleRun } = useChunkedRunner(createRunner, extractResult)
@@ -120,13 +121,8 @@ function NhgPanel({ tableau, tableauText, inputFilename }: NhgPanelProps) {
   }
 
   function handleDownload() {
-    try {
-      const opts = buildOpts()
-      const formattedOutput = format_nhg_output(tableauText, inputFilename || 'tableau.txt', opts)
-      download(formattedOutput, makeOutputFilename(inputFilename, 'NHGOutput'))
-    } catch (err) {
-      console.error('Download error:', err)
-      alert('Error generating download: ' + err)
+    if (successResult) {
+      download(successResult.formattedOutput, makeOutputFilename(inputFilename, 'NHGOutput'))
     }
   }
 

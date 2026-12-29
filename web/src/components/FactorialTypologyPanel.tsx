@@ -205,9 +205,7 @@ function FactorialTypologyPanel({
           <DownloadMenu
             items={[
               { label: 'Download Results', onClick: handleDownload },
-              ...(includeFtsum
-                ? [{ label: 'Download FTSum', onClick: handleDownloadFtsum }]
-                : []),
+              ...(includeFtsum ? [{ label: 'Download FTSum', onClick: handleDownloadFtsum }] : []),
               ...(includeCompactSum
                 ? [{ label: 'Download CompactSum', onClick: handleDownloadCompactSum }]
                 : []),

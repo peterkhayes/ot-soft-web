@@ -2,7 +2,7 @@
 status: open
 type: bug
 priority: medium
-depends_on: [dedupe-learning-loops]
+depends_on: []
 ---
 
 # NHG: transcribe GenerateAForm and the schedule branch-for-branch

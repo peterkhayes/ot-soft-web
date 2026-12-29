@@ -130,7 +130,7 @@ fn second_row_is_violations(cells: &[&str], num_constraints: usize) -> bool {
 
 /// Represents an OT tableau
 #[wasm_bindgen]
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Tableau {
     pub(crate) constraints: Vec<Constraint>,
     pub(crate) forms: Vec<InputForm>,

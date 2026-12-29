@@ -11,7 +11,6 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 ## Fidelity bugs
 
 ### Cross-cutting
-- [Collapse duplicated learning loops; fix online MaxEnt sign bug (live)](tasks/dedupe-learning-loops.md)
 - [Parse frequencies/violations with VB6 `Val` semantics (fractional frequencies → 0 today)](tasks/parser-values.md)
 - [Port VB6 winner/rival model + CheckSubsetRelations (fixes anttila_rcd_defaults)](tasks/winner-rival-model.md)
 - [Use VB6 exchange sort at every VB6 sort site](tasks/vb6-exchange-sort.md)

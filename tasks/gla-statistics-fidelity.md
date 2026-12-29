@@ -2,7 +2,7 @@
 status: open
 type: bug
 priority: high
-depends_on: [dedupe-learning-loops]
+depends_on: []
 ---
 
 # GLA: testing-phase statistics (likely root cause of stochastic-ot-accuracy)

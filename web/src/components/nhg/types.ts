@@ -18,6 +18,8 @@ export interface NhgResultState {
   zeroPredictionWarning: boolean
   history?: string
   fullHistory?: string
+  /** Download text for this exact run, formatted by Rust from the stored result. */
+  formattedOutput: string
 }
 
 export type NhgState = ResultState<NhgResultState>

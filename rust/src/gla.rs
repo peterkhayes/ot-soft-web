@@ -1027,47 +1027,6 @@ fn record_cand_prob_history(
     }
 }
 
-/// Run stochastic test grammar evaluation (StochasticOT mode).
-///
-/// Uses noise from the last schedule stage. Returns predicted probabilities.
-fn test_grammar_stochastic(
-    tableau: &Tableau,
-    ranking_values: &[f64],
-    is_faith: &[bool],
-    schedule: &LearningSchedule,
-    test_trials: usize,
-    rng: &mut Rng,
-) -> Vec<Vec<f64>> {
-    let last_stage = schedule.stages.last();
-    let noise_mark = last_stage.map(|s| s.noise_mark).unwrap_or(2.0);
-    let noise_faith = last_stage.map(|s| s.noise_faith).unwrap_or(2.0);
-
-    let mut counts: Vec<Vec<usize>> = tableau.forms.iter()
-        .map(|f| vec![0usize; f.candidates.len()])
-        .collect();
-    for _ in 0..test_trials {
-        for (fi, form) in tableau.forms.iter().enumerate() {
-            let winner = ot_evaluate(
-                &form.candidates,
-                ranking_values,
-                is_faith,
-                noise_mark,
-                noise_faith,
-                rng,
-            );
-            counts[fi][winner] += 1;
-        }
-    }
-    counts.iter().map(|form_counts| {
-        let total: usize = form_counts.iter().sum();
-        if total == 0 {
-            vec![0.0; form_counts.len()]
-        } else {
-            form_counts.iter().map(|&c| c as f64 / total as f64).collect()
-        }
-    }).collect()
-}
-
 /// Compute the squared error between observed and predicted proportions.
 ///
 /// Returns (error_term, total_rivals).
@@ -1153,155 +1112,11 @@ impl Tableau {
         apriori: &[Vec<bool>],
         opts: &crate::GlaOptions,
     ) -> GlaResult {
-        let maxent_mode = opts.maxent_mode;
-        let nc = self.constraints.len();
-
-        // Precomputed faithfulness flags for PlastMark vs PlastFaith distinction
-        let is_faith: Vec<bool> = self.constraints.iter().map(|c| c.is_faithfulness()).collect();
-
-        // ── Build training pool (weighted by frequency) ──────────────────────
-        let mut training_pool: Vec<(usize, usize)> = Vec::new();
-        for (fi, form) in self.forms.iter().enumerate() {
-            for (ci, cand) in form.candidates.iter().enumerate() {
-                for _ in 0..cand.frequency {
-                    training_pool.push((fi, ci));
-                }
-            }
-        }
-        let pool_size = training_pool.len();
-
-        // Round up schedule for exact proportions
-        let schedule = if opts.exact_proportions && pool_size > 0 {
-            let mut s = schedule.clone();
-            s.round_stages_to_multiple(pool_size);
-            s
-        } else {
-            schedule.clone()
-        };
-
-        // ── Initialize ranking values / weights ──────────────────────────────
-        let initial_value = if maxent_mode { 0.0 } else { 100.0 };
-        let mut ranking_values = vec![initial_value; nc];
-
-        // Apply initial a priori enforcement
-        if !apriori.is_empty() && !maxent_mode {
-            adjust_apriori_up(&mut ranking_values, apriori, opts.apriori_gap);
-            adjust_apriori_down(&mut ranking_values, apriori, opts.apriori_gap);
-        }
-
-        // ── History buffers ──────────────────────────────────────────────────
-        let mut bufs = init_history_buffers(self, maxent_mode, nc, opts);
-        let mut trial_number: usize = 0;
-
-        let mut rng = Rng::new(GaussianMode::Standard);
-        let learning_start = chrono::Utc::now();
-
-        let mode_name = if maxent_mode { "MaxEnt" } else { "StochasticOT" };
-        crate::ot_log!("Starting GLA ({}) with {} constraints, {} training exemplars, {} cycles",
-            mode_name, nc, pool_size, schedule.total_cycles());
-
-        // Start at pool_size so the first use triggers a shuffle
-        let mut pool_cursor: usize = pool_size;
-
-        // ── Main learning loop ────────────────────────────────────────────────
-        if pool_size > 0 {
-            for (stage_idx, stage) in schedule.stages.iter().enumerate() {
-                for _ in 0..stage.trials {
-                    trial_number += 1;
-
-                    let (sel_form, sel_cand) = select_training_exemplar(
-                        &mut training_pool, pool_size, &mut pool_cursor,
-                        opts.exact_proportions, &mut rng,
-                    );
-
-                    // Generate a form using the current grammar
-                    let generated = if maxent_mode {
-                        maxent_sample(&self.forms[sel_form].candidates, &ranking_values, &mut rng)
-                    } else {
-                        ot_evaluate(
-                            &self.forms[sel_form].candidates,
-                            &ranking_values,
-                            &is_faith,
-                            stage.noise_mark,
-                            stage.noise_faith,
-                            &mut rng,
-                        )
-                    };
-
-                    // Update weights and record histories on mismatch
-                    if generated != sel_cand {
-                        update_ranking_values(
-                            &mut ranking_values,
-                            &self.forms[sel_form].candidates[generated],
-                            &self.forms[sel_form].candidates[sel_cand],
-                            &is_faith,
-                            stage.plast_mark,
-                            stage.plast_faith,
-                            maxent_mode,
-                            opts.gaussian_prior,
-                            opts.sigma,
-                            opts.negative_weights_ok,
-                            opts.magri_update_rule,
-                            nc,
-                        );
-                        record_mismatch_histories(
-                            &mut bufs, self, &ranking_values, trial_number,
-                            sel_form, generated, sel_cand, &is_faith,
-                            stage.plast_mark, stage.plast_faith, maxent_mode, nc,
-                        );
-                    }
-
-                    record_cand_prob_history(
-                        &mut bufs.cand_prob, self, &ranking_values, trial_number,
-                    );
-                }
-                crate::ot_log!("GLA stage {}/{} complete (plast_mark={:.4}, plast_faith={:.4})",
-                    stage_idx + 1, schedule.stages.len(), stage.plast_mark, stage.plast_faith);
-            }
-        }
-
-        let learning_time_secs = {
-            let elapsed = chrono::Utc::now() - learning_start;
-            elapsed.num_milliseconds() as f64 / 1000.0
-        };
-
-        // ── Test grammar ──────────────────────────────────────────────────────
-        let test_probs = if maxent_mode {
-            maxent_predictions(self, &ranking_values)
-        } else {
-            test_grammar_stochastic(
-                self, &ranking_values, &is_faith, &schedule, opts.test_trials, &mut rng,
-            )
-        };
-
-        let (error_term, total_rivals) = compute_error_term(self, &test_probs);
-        let log_likelihood = compute_log_likelihood(self, &test_probs);
-
-        crate::ot_log!("GLA ({}) DONE: log_likelihood = {:.6}", mode_name, log_likelihood);
-
-        let active_constraints = compute_active_constraints(self, &ranking_values);
-
-        GlaResult {
-            ranking_values,
-            test_probs,
-            log_likelihood,
-            maxent_mode,
-            schedule_description: schedule.format_description(),
-            test_trials: opts.test_trials,
-            gaussian_prior: opts.gaussian_prior,
-            sigma: opts.sigma,
-            magri_update_rule: opts.magri_update_rule,
-            negative_weights_ok: opts.negative_weights_ok,
-            error_term,
-            total_rivals,
-            learning_time_secs,
-            apriori: apriori.to_vec(),
-            apriori_gap: opts.apriori_gap,
-            history: bufs.history,
-            full_history: bufs.full_history,
-            candidate_prob_history: bufs.cand_prob,
-            active_constraints,
-        }
+        // The chunked runner is the single implementation of the learning loop;
+        // the batch path just runs it to completion.
+        let mut runner = GlaRunner::from_parts(self.clone(), schedule.clone(), apriori.to_vec(), opts);
+        while !runner.run_chunk(usize::MAX) {}
+        runner.take_result()
     }
 }
 
@@ -1366,9 +1181,7 @@ pub struct GlaRunner {
     learning_start: chrono::DateTime<chrono::Utc>,
 
     // ── History buffers ─────────────────────────────────────────────────────
-    history_buf: Option<String>,
-    full_history_buf: Option<String>,
-    cand_prob_history_buf: Option<String>,
+    bufs: HistoryBuffers,
 
     // ── Testing state (StochasticOT) ────────────────────────────────────────
     test_counts: Vec<Vec<usize>>,
@@ -1387,129 +1200,7 @@ impl GlaRunner {
         let tableau = Tableau::parse(text)?;
         let schedule = crate::build_gla_schedule(opts)?;
         let apriori = crate::parse_gla_apriori(&tableau, opts)?;
-
-        let maxent_mode = opts.maxent_mode;
-        let nc = tableau.constraints.len();
-        let is_faith: Vec<bool> = tableau.constraints.iter().map(|c| c.is_faithfulness()).collect();
-
-        // Build training pool
-        let mut training_pool: Vec<(usize, usize)> = Vec::new();
-        for (fi, form) in tableau.forms.iter().enumerate() {
-            for (ci, cand) in form.candidates.iter().enumerate() {
-                for _ in 0..cand.frequency {
-                    training_pool.push((fi, ci));
-                }
-            }
-        }
-        let pool_size = training_pool.len();
-
-        // Round schedule for exact proportions
-        let schedule = if opts.exact_proportions && pool_size > 0 {
-            let mut s = schedule;
-            s.round_stages_to_multiple(pool_size);
-            s
-        } else {
-            schedule
-        };
-
-        let total_learning_trials = schedule.total_cycles();
-
-        // Initialize ranking values
-        let initial_value = if maxent_mode { 0.0 } else { 100.0 };
-        let mut ranking_values = vec![initial_value; nc];
-
-        // Apply initial a priori enforcement
-        if !apriori.is_empty() && !maxent_mode {
-            adjust_apriori_up(&mut ranking_values, &apriori, opts.apriori_gap);
-            adjust_apriori_down(&mut ranking_values, &apriori, opts.apriori_gap);
-        }
-
-        // History buffers
-        let history_buf = if opts.generate_history {
-            let mut header = String::from("Trial");
-            for c in &tableau.constraints {
-                header.push('\t');
-                header.push_str(&c.abbrev());
-            }
-            header.push('\n');
-            Some(header)
-        } else {
-            None
-        };
-
-        let full_history_buf = if opts.generate_full_history {
-            use std::fmt::Write;
-            let mut header = String::from("Trial #\tInput\tGenerated\tHeard");
-            for c in &tableau.constraints {
-                write!(header, "\t{}", c.abbrev()).unwrap();
-            }
-            header.push('\n');
-            header.push_str("(Initial)\t\t\t");
-            for _ in 0..nc {
-                write!(header, "\t{initial_value:.4}").unwrap();
-            }
-            header.push('\n');
-            Some(header)
-        } else {
-            None
-        };
-
-        let cand_prob_history_buf = if maxent_mode && opts.generate_candidate_prob_history {
-            use std::fmt::Write;
-            let mut header = String::from("Trial #");
-            for form in &tableau.forms {
-                for cand in &form.candidates {
-                    write!(header, "\t/{}/ -> {}", form.input, cand.form).unwrap();
-                }
-            }
-            header.push('\n');
-            let zero_weights = vec![0.0; nc];
-            let initial_preds = maxent_predictions(&tableau, &zero_weights);
-            header.push_str("(initial)");
-            for form_preds in &initial_preds {
-                for &p in form_preds {
-                    write!(header, "\t{}", p).unwrap();
-                }
-            }
-            header.push('\n');
-            Some(header)
-        } else {
-            None
-        };
-
-        Ok(GlaRunner {
-            schedule,
-            apriori,
-            maxent_mode,
-            test_trials: if maxent_mode { 0 } else { opts.test_trials },
-            negative_weights_ok: opts.negative_weights_ok,
-            gaussian_prior: opts.gaussian_prior,
-            sigma: opts.sigma,
-            magri_update_rule: opts.magri_update_rule,
-            exact_proportions: opts.exact_proportions,
-            apriori_gap: opts.apriori_gap,
-            is_faith,
-            total_learning_trials,
-            ranking_values,
-            pool_cursor: pool_size, // triggers shuffle on first use
-            rng: Rng::new(GaussianMode::Standard),
-            phase: GlaPhase::Learning,
-            current_stage: 0,
-            current_trial_in_stage: 0,
-            trials_completed: 0,
-            trial_number: 0,
-            learning_start: chrono::Utc::now(),
-            history_buf,
-            full_history_buf,
-            cand_prob_history_buf,
-            test_counts: tableau.forms.iter().map(|f| vec![0usize; f.candidates.len()]).collect(),
-            test_trials_completed: 0,
-            test_noise_mark: 2.0,
-            test_noise_faith: 2.0,
-            training_pool,
-            tableau,
-            result: None,
-        })
+        Ok(Self::from_parts(tableau, schedule, apriori, opts))
     }
 
     /// Advance up to `max_trials` trials. Returns true when all computation
@@ -1542,8 +1233,92 @@ impl GlaRunner {
         self.result.take().expect("GlaRunner: take_result called before completion")
     }
 }
-
 impl GlaRunner {
+
+    /// Build a runner from already-parsed parts. Shared by the WASM constructor
+    /// and the batch `Tableau::run_gla_with_schedule`.
+    pub(crate) fn from_parts(
+        tableau: Tableau,
+        schedule: LearningSchedule,
+        apriori: Vec<Vec<bool>>,
+        opts: &crate::GlaOptions,
+    ) -> GlaRunner {
+        let maxent_mode = opts.maxent_mode;
+        let nc = tableau.constraints.len();
+        let is_faith: Vec<bool> = tableau.constraints.iter().map(|c| c.is_faithfulness()).collect();
+
+        // Build training pool (weighted by frequency)
+        let mut training_pool: Vec<(usize, usize)> = Vec::new();
+        for (fi, form) in tableau.forms.iter().enumerate() {
+            for (ci, cand) in form.candidates.iter().enumerate() {
+                for _ in 0..cand.frequency {
+                    training_pool.push((fi, ci));
+                }
+            }
+        }
+        let pool_size = training_pool.len();
+
+        // Round schedule for exact proportions
+        let schedule = if opts.exact_proportions && pool_size > 0 {
+            let mut s = schedule;
+            s.round_stages_to_multiple(pool_size);
+            s
+        } else {
+            schedule
+        };
+
+        let total_learning_trials = schedule.total_cycles();
+
+        // Initialize ranking values / weights
+        let initial_value = if maxent_mode { 0.0 } else { 100.0 };
+        let mut ranking_values = vec![initial_value; nc];
+
+        // Apply initial a priori enforcement
+        if !apriori.is_empty() && !maxent_mode {
+            adjust_apriori_up(&mut ranking_values, &apriori, opts.apriori_gap);
+            adjust_apriori_down(&mut ranking_values, &apriori, opts.apriori_gap);
+        }
+
+        let bufs = init_history_buffers(&tableau, maxent_mode, nc, opts);
+
+        crate::ot_log!("Starting GLA ({}) with {} constraints, {} training exemplars, {} cycles",
+            if maxent_mode { "MaxEnt" } else { "StochasticOT" }, nc, pool_size, schedule.total_cycles());
+
+        GlaRunner {
+            schedule,
+            apriori,
+            maxent_mode,
+            test_trials: if maxent_mode { 0 } else { opts.test_trials },
+            negative_weights_ok: opts.negative_weights_ok,
+            gaussian_prior: opts.gaussian_prior,
+            sigma: opts.sigma,
+            magri_update_rule: opts.magri_update_rule,
+            exact_proportions: opts.exact_proportions,
+            apriori_gap: opts.apriori_gap,
+            is_faith,
+            total_learning_trials,
+            ranking_values,
+            pool_cursor: pool_size, // triggers shuffle on first use
+            rng: Rng::new(GaussianMode::Standard),
+            phase: GlaPhase::Learning,
+            current_stage: 0,
+            current_trial_in_stage: 0,
+            trials_completed: 0,
+            trial_number: 0,
+            learning_start: chrono::Utc::now(),
+            bufs,
+            test_counts: tableau.forms.iter().map(|f| vec![0usize; f.candidates.len()]).collect(),
+            test_trials_completed: 0,
+            test_noise_mark: 2.0,
+            test_noise_faith: 2.0,
+            training_pool,
+            tableau,
+            result: None,
+        }
+    }
+
+    /// Run up to `max_trials` learning trials. This is the one and only
+    /// implementation of the GLA learning loop (the batch path calls it too).
     fn run_learning_chunk(&mut self, max_trials: usize) -> bool {
         let pool_size = self.training_pool.len();
         if pool_size == 0 {
@@ -1577,25 +1352,12 @@ impl GlaRunner {
             self.trials_completed += 1;
             work_done += 1;
 
-            // Select observed exemplar
-            let (sel_form, sel_cand) = if self.exact_proportions {
-                if self.pool_cursor >= pool_size {
-                    for i in (1..pool_size).rev() {
-                        let j = (self.rng.uniform() * (i + 1) as f64) as usize;
-                        self.training_pool.swap(i, j);
-                    }
-                    self.pool_cursor = 0;
-                }
-                let pair = self.training_pool[self.pool_cursor];
-                self.pool_cursor += 1;
-                pair
-            } else {
-                let r = self.rng.uniform();
-                let idx = ((r * pool_size as f64) as usize).min(pool_size - 1);
-                self.training_pool[idx]
-            };
+            let (sel_form, sel_cand) = select_training_exemplar(
+                &mut self.training_pool, pool_size, &mut self.pool_cursor,
+                self.exact_proportions, &mut self.rng,
+            );
 
-            // Generate a form
+            // Generate a form using the current grammar
             let generated = if self.maxent_mode {
                 maxent_sample(
                     &self.tableau.forms[sel_form].candidates,
@@ -1613,100 +1375,33 @@ impl GlaRunner {
                 )
             };
 
-            // Update weights on mismatch
+            // Update weights and record histories on mismatch
             if generated != sel_cand {
-                let gen_cand = &self.tableau.forms[sel_form].candidates[generated];
-                let obs_cand = &self.tableau.forms[sel_form].candidates[sel_cand];
-
-                if self.maxent_mode {
-                    let sigma_sq = self.sigma * self.sigma;
-                    for (c, rv) in self.ranking_values.iter_mut().enumerate() {
-                        let plast = if self.is_faith[c] { stage.plast_faith } else { stage.plast_mark };
-                        let gen_v = gen_cand.violations[c] as f64;
-                        let obs_v = obs_cand.violations[c] as f64;
-                        let likelihood_change = plast * (gen_v - obs_v);
-                        let prior_change = if self.gaussian_prior {
-                            plast * *rv / sigma_sq / 2.0
-                        } else {
-                            0.0
-                        };
-                        *rv -= likelihood_change + prior_change;
-                        if !self.negative_weights_ok && *rv < 0.0 {
-                            *rv = 0.0;
-                        }
-                    }
-                } else {
-                    let promo_scale = if self.magri_update_rule {
-                        magri_promotion_amount(gen_cand, obs_cand, nc)
-                    } else {
-                        1.0
-                    };
-                    for (c, rv) in self.ranking_values.iter_mut().enumerate() {
-                        let plast = if self.is_faith[c] { stage.plast_faith } else { stage.plast_mark };
-                        let gen_v = gen_cand.violations[c];
-                        let obs_v = obs_cand.violations[c];
-                        if gen_v > obs_v {
-                            *rv += plast * promo_scale;
-                        } else if gen_v < obs_v {
-                            *rv -= plast;
-                        }
-                    }
-                }
-
-                // Record history
-                if let Some(ref mut buf) = self.history_buf {
-                    use std::fmt::Write;
-                    write!(buf, "{}", self.trial_number).unwrap();
-                    for rv in self.ranking_values.iter() {
-                        write!(buf, "\t{rv:.4}").unwrap();
-                    }
-                    buf.push('\n');
-                }
-
-                // Record full history
-                if let Some(ref mut buf) = self.full_history_buf {
-                    use std::fmt::Write;
-                    if !self.maxent_mode {
-                        let gen_cand = &self.tableau.forms[sel_form].candidates[generated];
-                        let obs_cand = &self.tableau.forms[sel_form].candidates[sel_cand];
-                        for c in 0..nc {
-                            let gen_v = gen_cand.violations[c];
-                            let obs_v = obs_cand.violations[c];
-                            let plast = if self.is_faith[c] { stage.plast_faith } else { stage.plast_mark };
-                            if gen_v > obs_v {
-                                write!(buf, "\t{plast}\t{:.4}", self.ranking_values[c]).unwrap();
-                            } else if gen_v < obs_v {
-                                write!(buf, "\t-{plast}\t{:.4}", self.ranking_values[c]).unwrap();
-                            } else {
-                                buf.push_str("\t\t");
-                            }
-                        }
-                    }
-                    write!(buf, "{}\t{}\t{}\t{}",
-                        self.trial_number,
-                        self.tableau.forms[sel_form].input,
-                        self.tableau.forms[sel_form].candidates[generated].form,
-                        self.tableau.forms[sel_form].candidates[sel_cand].form,
-                    ).unwrap();
-                    for rv in self.ranking_values.iter() {
-                        write!(buf, "\t{rv:.4}").unwrap();
-                    }
-                    buf.push('\n');
-                }
+                update_ranking_values(
+                    &mut self.ranking_values,
+                    &self.tableau.forms[sel_form].candidates[generated],
+                    &self.tableau.forms[sel_form].candidates[sel_cand],
+                    &self.is_faith,
+                    stage.plast_mark,
+                    stage.plast_faith,
+                    self.maxent_mode,
+                    self.gaussian_prior,
+                    self.sigma,
+                    self.negative_weights_ok,
+                    self.magri_update_rule,
+                    nc,
+                );
+                record_mismatch_histories(
+                    &mut self.bufs, &self.tableau, &self.ranking_values, self.trial_number,
+                    sel_form, generated, sel_cand, &self.is_faith,
+                    stage.plast_mark, stage.plast_faith, self.maxent_mode, nc,
+                );
             }
 
             // Candidate probability history (every trial, not just mismatches)
-            if let Some(ref mut buf) = self.cand_prob_history_buf {
-                use std::fmt::Write;
-                let preds = maxent_predictions(&self.tableau, &self.ranking_values);
-                write!(buf, "{}", self.trial_number).unwrap();
-                for form_preds in &preds {
-                    for &p in form_preds {
-                        write!(buf, "\t{}", p).unwrap();
-                    }
-                }
-                buf.push('\n');
-            }
+            record_cand_prob_history(
+                &mut self.bufs.cand_prob, &self.tableau, &self.ranking_values, self.trial_number,
+            );
         }
 
         false // not done yet
@@ -1777,31 +1472,10 @@ impl GlaRunner {
             }).collect()
         };
 
-        // Error term
-        let mut error_term = 0.0f64;
-        let mut total_rivals: usize = 0;
-        for (fi, form) in self.tableau.forms.iter().enumerate() {
-            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency as f64).sum();
-            total_rivals += form.candidates.len();
-            for (ci, cand) in form.candidates.iter().enumerate() {
-                let obs_prop = if total_freq > 0.0 { cand.frequency as f64 / total_freq } else { 0.0 };
-                let gen_prop = test_probs[fi][ci];
-                error_term += (obs_prop - gen_prop).powi(2);
-            }
-        }
-
-        // Log likelihood
-        let mut log_likelihood = 0.0f64;
-        for (fi, form) in self.tableau.forms.iter().enumerate() {
-            for (ci, cand) in form.candidates.iter().enumerate() {
-                if cand.frequency > 0 {
-                    let pred = test_probs[fi][ci];
-                    if pred > 0.0 {
-                        log_likelihood += cand.frequency as f64 * pred.ln();
-                    }
-                }
-            }
-        }
+        let (error_term, total_rivals) = compute_error_term(&self.tableau, &test_probs);
+        let log_likelihood = compute_log_likelihood(&self.tableau, &test_probs);
+        crate::ot_log!("GLA ({}) DONE: log_likelihood = {:.6}",
+            if self.maxent_mode { "MaxEnt" } else { "StochasticOT" }, log_likelihood);
 
         self.phase = GlaPhase::Done;
         self.result = Some(GlaResult {
@@ -1820,9 +1494,9 @@ impl GlaRunner {
             learning_time_secs,
             apriori: self.apriori.clone(),
             apriori_gap: self.apriori_gap,
-            history: self.history_buf.take(),
-            full_history: self.full_history_buf.take(),
-            candidate_prob_history: self.cand_prob_history_buf.take(),
+            history: self.bufs.history.take(),
+            full_history: self.bufs.full_history.take(),
+            candidate_prob_history: self.bufs.cand_prob.take(),
             active_constraints: compute_active_constraints(&self.tableau, &self.ranking_values),
         });
     }
@@ -2510,5 +2184,39 @@ mod tests {
         let result = runner.take_result();
         assert!(result.log_likelihood().is_finite());
         assert!(result.is_maxent_mode());
+    }
+
+    /// Two candidates for one input, observed 70/30. Candidate "A" (70) violates
+    /// C1 only; candidate "B" (30) violates C2 only. Both online and batch MaxEnt
+    /// must therefore give C2 a larger weight than C1.
+    const SEVENTY_THIRTY_TABLEAU: &str =
+        "\t\t\tC1\tC2\n\t\t\tC1\tC2\nx\tA\t70\t1\t\n\tB\t30\t\t1\n";
+
+    /// Regression test for the online MaxEnt sign bug: run through the chunked
+    /// runner (the web path) it must move weights toward the batch optimum.
+    #[test]
+    fn test_gla_runner_maxent_approaches_batch_maxent() {
+        let tableau = Tableau::parse(SEVENTY_THIRTY_TABLEAU).unwrap();
+
+        // Batch MaxEnt optimum: P(A) = 0.7, so w(C2) - w(C1) = ln(7/3) ~ 0.85.
+        let batch = tableau.run_maxent(&crate::MaxEntOptions { iterations: 500, ..Default::default() });
+        assert!(batch.get_weight(1) > batch.get_weight(0));
+        assert!((batch.get_predicted_prob(0, 0) - 0.7).abs() < 0.02);
+
+        let opts = crate::GlaOptions {
+            maxent_mode: true, cycles: 20_000, initial_plasticity: 0.5, final_plasticity: 0.01,
+            test_trials: 0, ..Default::default()
+        };
+        let mut runner = super::GlaRunner::new(SEVENTY_THIRTY_TABLEAU, &opts).unwrap();
+        while !runner.run_chunk(1_000) {}
+        let online = runner.take_result();
+
+        assert!(
+            online.get_ranking_value(1) > online.get_ranking_value(0),
+            "online MaxEnt should weight C2 above C1 (sign bug?): {} vs {}",
+            online.get_ranking_value(0), online.get_ranking_value(1),
+        );
+        let p_a = online.get_test_prob(0, 0);
+        assert!((p_a - 0.7).abs() < 0.12, "online P(A) = {p_a}, expected near 0.7");
     }
 }
