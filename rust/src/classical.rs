@@ -7,7 +7,9 @@
 
 use wasm_bindgen::prelude::*;
 use crate::tableau::{Candidate, InputForm, Tableau};
+use crate::error::OtError;
 use crate::fred::FRedResult;
+use crate::winners;
 
 
 /// Classification of constraint necessity
@@ -24,6 +26,110 @@ pub enum ConstraintNecessity {
 pub(crate) struct MinimalPairEvidence {
     pub(crate) form_idx: usize,
     pub(crate) rival_idx: usize,
+}
+
+/// `NumberOfRankingArguments < 5`: VB6 stores the first four minimal pairs of a ranking; later
+/// ones are counted but dropped (`Main.frm:6560`).
+const MINIMAL_PAIRS_STORED: usize = 4;
+/// Slots per ranking in `MinimalPairEvidence(.., 5, 2)`; slot 5 is never filled, so reading it
+/// gives form 0 (`Main.frm:6603`).
+const MINIMAL_PAIR_SLOTS: usize = 5;
+
+/// One minimal pair as the diagnostics list it. `evidence` is `None` for a slot VB6 never filled
+/// (it reads form 0 and prints empty strings); `show_derivation` is false where VB6 skips the
+/// derivation line but still prints the mini-tableau.
+#[derive(Clone, Copy)]
+pub(crate) struct ContradictionArgument {
+    pub(crate) evidence: Option<MinimalPairEvidence>,
+    pub(crate) show_derivation: bool,
+}
+
+/// The minimal pairs found for every ordered constraint pair (VB6 `MinimalPairEvidence` and
+/// `NumberOfRankingArguments`).
+pub(crate) struct MinimalPairs {
+    /// `counts[higher][lower]`: how many minimal pairs show that `higher` must dominate `lower`.
+    counts: Vec<Vec<usize>>,
+    /// The (at most four) stored pairs.
+    stored: Vec<Vec<Vec<MinimalPairEvidence>>>,
+}
+
+impl MinimalPairs {
+    /// A winner-rival pair is a minimal pair for `higher >> lower` if the rival violates `higher`
+    /// more, the winner violates `lower` more, and they are otherwise identical.
+    #[allow(clippy::needless_range_loop)] // bidirectional indexing into [higher][lower]
+    fn find(tableau: &Tableau) -> Self {
+        let nc = tableau.constraints.len();
+        let mut counts = vec![vec![0usize; nc]; nc];
+        let mut stored: Vec<Vec<Vec<MinimalPairEvidence>>> =
+            (0..nc).map(|_| (0..nc).map(|_| Vec::new()).collect()).collect();
+        for higher in 0..nc {
+            for lower in (0..nc).filter(|&l| l != higher) {
+                for (form_idx, form) in tableau.forms.iter().enumerate() {
+                    let winner_idx = form.winner_index();
+                    let winner = &form.candidates[winner_idx];
+                    for (rival_idx, rival) in form.candidates.iter().enumerate() {
+                        if rival_idx == winner_idx
+                            || rival.violations[higher] <= winner.violations[higher]
+                            || rival.violations[lower] >= winner.violations[lower]
+                        {
+                            continue;
+                        }
+                        let is_minimal = (0..nc)
+                            .all(|c| c == higher || c == lower || winner.violations[c] == rival.violations[c]);
+                        if is_minimal {
+                            counts[higher][lower] += 1;
+                            if counts[higher][lower] <= MINIMAL_PAIRS_STORED {
+                                stored[higher][lower].push(MinimalPairEvidence { form_idx, rival_idx });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        MinimalPairs { counts, stored }
+    }
+
+    /// Constraint pairs `(outer, inner)`, `outer < inner`, that need contradictory rankings.
+    pub(crate) fn contradictions(&self) -> Vec<(usize, usize)> {
+        let nc = self.counts.len();
+        (0..nc)
+            .flat_map(|outer| ((outer + 1)..nc).map(move |inner| (outer, inner)))
+            .filter(|&(outer, inner)| self.counts[outer][inner] > 0 && self.counts[inner][outer] > 0)
+            .collect()
+    }
+
+    /// The pairs listed under "`higher >> lower` is needed, because".
+    ///
+    /// In the first direction VB6 loops over every counted pair, but prints the derivation only
+    /// for the first five (`Main.frm:6595`) while the mini-tableau call (outside that `If`) reuses
+    /// the stale slot-5 indices. The second direction has no such guard.
+    pub(crate) fn arguments(&self, higher: usize, lower: usize, first_direction: bool) -> Vec<ContradictionArgument> {
+        let count = self.counts[higher][lower];
+        let listed = if first_direction { count } else { count.min(MINIMAL_PAIR_SLOTS) };
+        (1..=listed)
+            .map(|k| ContradictionArgument {
+                evidence: self.stored[higher][lower].get(k - 1).copied(),
+                show_derivation: !first_direction || k <= MINIMAL_PAIR_SLOTS,
+            })
+            .collect()
+    }
+
+    /// The second direction of a contradiction indexes `MinimalPairEvidence` by the running
+    /// count with no guard, so six or more pairs run off the 5-slot array (`Main.frm:6618`:
+    /// subscript out of range).
+    pub(crate) fn check_no_overflow(&self, tableau: &Tableau) -> Result<(), OtError> {
+        for (outer, inner) in self.contradictions() {
+            let count = self.counts[inner][outer];
+            if count > MINIMAL_PAIR_SLOTS {
+                return Err(OtError::MinimalPairsOverflow {
+                    higher: tableau.constraints[inner].full_name(),
+                    lower: tableau.constraints[outer].full_name(),
+                    count,
+                });
+            }
+        }
+        Ok(())
+    }
 }
 
 /// One form's filtered data for diagnostic tableaux.
@@ -59,9 +165,9 @@ pub struct RCDResult {
     /// FRed ranking-argumentation result (not exposed to WASM)
     #[wasm_bindgen(skip)]
     pub(crate) fred_result: Option<FRedResult>,
-    /// Mini-tableaux for ranking arguments (not exposed to WASM)
+    /// Mini-tableaux for ranking arguments; `None` when not requested (not exposed to WASM)
     #[wasm_bindgen(skip)]
-    pub(crate) mini_tableaux: Vec<MiniTableau>,
+    pub(crate) mini_tableaux: Option<Vec<MiniTableau>>,
     /// Whether BCD encountered tied faithfulness subsets (arbitrary choice made)
     pub(crate) tie_warning: bool,
 }
@@ -104,7 +210,7 @@ impl RCDResult {
             success,
             constraint_necessity: Vec::new(),
             fred_result: None,
-            mini_tableaux: Vec::new(),
+            mini_tableaux: None,
             tie_warning: false,
         }
     }
@@ -127,7 +233,7 @@ impl RCDResult {
         } else {
             tableau.run_fred_with_apriori(false, apriori)
         });
-        self.mini_tableaux = self.generate_mini_tableaux(tableau);
+        self.mini_tableaux = Some(self.generate_mini_tableaux(tableau));
     }
 
 
@@ -149,7 +255,7 @@ impl RCDResult {
     ) {
         if !opts.include_fred {
             self.fred_result = None;
-            self.mini_tableaux = Vec::new();
+            self.mini_tableaux = None;
             return;
         }
 
@@ -160,10 +266,20 @@ impl RCDResult {
         }
 
         if !opts.include_mini_tableaux {
-            self.mini_tableaux = Vec::new();
+            self.mini_tableaux = None;
         }
     }
 
+
+    /// The mini-tableaux to print: only when FRed ran past `FormTheOriginalERCs` (Fred.bas:116
+    /// calls `PrepareMiniTableaux` after `ReportResults`) and mini-tableaux were requested.
+    pub(crate) fn mini_tableaux_to_print(&self) -> Option<&[MiniTableau]> {
+        let fred = self.fred_result.as_ref()?;
+        if fred.abort.is_some() {
+            return None;
+        }
+        self.mini_tableaux.as_deref()
+    }
 
     /// Generate mini-tableaux showing simplified ranking arguments
     pub(crate) fn generate_mini_tableaux(&self, tableau: &Tableau) -> Vec<MiniTableau> {
@@ -291,54 +407,19 @@ impl RCDResult {
     }
 
 
-    /// Find all minimal-pair ranking arguments.
-    ///
-    /// Returns `evidence[higher][lower]` = list of (form, rival) pairs that prove
-    /// constraint `higher` must dominate constraint `lower` via a true minimal pair.
-    /// Matches VB6 `LookForMinimalPairs` logic.
-    #[allow(clippy::needless_range_loop)] // bidirectional indexing into evidence[higher][lower]
-    pub(crate) fn find_minimal_pair_evidence(tableau: &Tableau) -> Vec<Vec<Vec<MinimalPairEvidence>>> {
-        let nc = tableau.constraints.len();
-        let mut evidence: Vec<Vec<Vec<MinimalPairEvidence>>> =
-            (0..nc).map(|_| (0..nc).map(|_| Vec::new()).collect()).collect();
+    /// Find all minimal-pair ranking arguments (VB6 `LookForMinimalPairs`, `Main.frm:6481`).
+    pub(crate) fn find_minimal_pair_evidence(tableau: &Tableau) -> MinimalPairs {
+        MinimalPairs::find(tableau)
+    }
 
-        for higher in 0..nc {
-            for lower in 0..nc {
-                if higher == lower {
-                    continue;
-                }
-                for (form_idx, form) in tableau.forms.iter().enumerate() {
-                    let winner_idx = form.winner_index();
-                    let winner = &form.candidates[winner_idx];
-
-                    for (cand_idx, rival) in form.candidates.iter().enumerate() {
-                        if cand_idx == winner_idx {
-                            continue;
-                        }
-                        // Check: rival violates `higher` more than winner,
-                        //        winner violates `lower` more than rival
-                        if rival.violations[higher] <= winner.violations[higher] {
-                            continue;
-                        }
-                        if rival.violations[lower] >= winner.violations[lower] {
-                            continue;
-                        }
-                        // Check all other constraints are identical
-                        let is_minimal = (0..nc).all(|c| {
-                            c == higher || c == lower
-                                || winner.violations[c] == rival.violations[c]
-                        });
-                        if is_minimal && evidence[higher][lower].len() < 5 {
-                            evidence[higher][lower].push(MinimalPairEvidence {
-                                form_idx,
-                                rival_idx: cand_idx,
-                            });
-                        }
-                    }
-                }
-            }
+    /// The `OtError` for diagnostics that would crash VB6, or `Ok` when the report can be
+    /// formatted. Call before formatting a failed run when diagnostics are requested.
+    pub(crate) fn check_diagnostics(&self, tableau: &Tableau, diagnostics: bool) -> Result<(), OtError> {
+        // A problem with the constraint set skips the diagnostics altogether (`SkipHooeyPoint`).
+        if self.success || !diagnostics || !winners::find_subset_problems(tableau).is_empty() {
+            return Ok(());
         }
-        evidence
+        MinimalPairs::find(tableau).check_no_overflow(tableau)
     }
 
 

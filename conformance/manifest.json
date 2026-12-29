@@ -175,11 +175,7 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_defaults.txt",
-      "normalize": [
-        "whitespace"
-      ],
-      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_defaults.txt"
     },
     {
       "id": "ilokano_rcd_no_fred",
@@ -193,11 +189,7 @@
         "show_details": false,
         "include_mini_tableaux": false
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_no_fred.txt",
-      "normalize": [
-        "whitespace"
-      ],
-      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_no_fred.txt"
     },
     {
       "id": "ilokano_rcd_mib",
@@ -211,11 +203,7 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_mib.txt",
-      "normalize": [
-        "whitespace"
-      ],
-      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_mib.txt"
     },
     {
       "id": "ilokano_bcd_defaults",
@@ -230,11 +218,7 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/bcd_defaults.txt",
-      "normalize": [
-        "whitespace"
-      ],
-      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/bcd_defaults.txt"
     },
     {
       "id": "ilokano_lfcd_defaults",
@@ -248,11 +232,7 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/lfcd_defaults.txt",
-      "normalize": [
-        "whitespace"
-      ],
-      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/lfcd_defaults.txt"
     },
     {
       "id": "ilokano_lfcd_mib",
@@ -266,11 +246,7 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/lfcd_mib.txt",
-      "normalize": [
-        "whitespace"
-      ],
-      "normalize_reason": "Continuation lines of the 'Not necessary (but included...' text are indented to the longest constraint name in VB6 but at a fixed indent in Rust (see tasks/fred-output-fidelity.md)"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/lfcd_mib.txt"
     },
     {
       "id": "ilokano_maxent_defaults",
@@ -322,12 +298,7 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/rcd_defaults.htm",
-      "normalize": [
-        "html_shading",
-        "html_colons"
-      ],
-      "normalize_reason": "HTML: VB6 omits classes on unbordered header cells and uses cl9 (shaded) in mini-tableaux where Rust uses cl10; VB6 writes '/a/:' header text (see tasks/html-shading-options.md)"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/rcd_defaults.htm"
     },
     {
       "id": "TinyIllustrativeFile_bcd_defaults_html",
@@ -343,12 +314,7 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/bcd_defaults.htm",
-      "normalize": [
-        "html_shading",
-        "html_colons"
-      ],
-      "normalize_reason": "HTML: VB6 omits classes on unbordered header cells and uses cl9 (shaded) in mini-tableaux where Rust uses cl10; VB6 writes '/a/:' header text (see tasks/html-shading-options.md)"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/bcd_defaults.htm"
     },
     {
       "id": "TinyIllustrativeFile_lfcd_defaults_html",
@@ -363,12 +329,7 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/lfcd_defaults.htm",
-      "normalize": [
-        "html_shading",
-        "html_colons"
-      ],
-      "normalize_reason": "HTML: VB6 omits classes on unbordered header cells and uses cl9 (shaded) in mini-tableaux where Rust uses cl10; VB6 writes '/a/:' header text (see tasks/html-shading-options.md)"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/lfcd_defaults.htm"
     },
     {
       "id": "ilokano_rcd_defaults_html",
@@ -383,12 +344,7 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_defaults.htm",
-      "normalize": [
-        "html_shading",
-        "html_colons"
-      ],
-      "normalize_reason": "HTML: VB6 omits classes on unbordered header cells and uses cl9 (shaded) in mini-tableaux where Rust uses cl10; VB6 writes '/a/:' header text (see tasks/html-shading-options.md)"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/rcd_defaults.htm"
     },
     {
       "id": "anttila_rcd_defaults",

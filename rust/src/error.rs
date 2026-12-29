@@ -106,6 +106,12 @@ pub enum OtError {
     /// The initial-weights file has fewer lines than there are constraints: `Line Input`
     /// past the end of the file (VB6 runtime error 62, `NoisyHarmonicGrammar.frm:1441`).
     NhgInitialWeightsTooShort { lines: usize, constraints: usize },
+
+    // ── Classical diagnostics ──
+    /// Diagnostics for a failed ranking: six or more minimal pairs support the same ranking in
+    /// the second direction of a contradiction, overflowing the 5-slot evidence array in
+    /// `LookForMinimalPairs` (`Main.frm:6620`, subscript out of range).
+    MinimalPairsOverflow { higher: String, lower: String, count: usize },
 }
 
 impl OtError {
@@ -142,6 +148,7 @@ impl OtError {
             OtError::NhgExponentialPlasticityTooHigh { .. } => "nhg_exponential_plasticity_too_high",
             OtError::NhgInitialWeightsMissing { .. } => "nhg_initial_weights_missing",
             OtError::NhgInitialWeightsTooShort { .. } => "nhg_initial_weights_too_short",
+            OtError::MinimalPairsOverflow { .. } => "minimal_pairs_overflow",
         }
     }
 
@@ -280,6 +287,11 @@ impl fmt::Display for OtError {
                 f,
                 "The initial weights have {lines} line(s) but there are {constraints} constraints \
                  (the original OTSoft crashes reading past the end of the file)."
+            ),
+            OtError::MinimalPairsOverflow { higher, lower, count } => write!(
+                f,
+                "{count} minimal pairs show that {higher} must dominate {lower}, which is more than the \
+                 diagnostics can list (the original OTSoft crashes when there are more than 5)."
             ),
         }
     }

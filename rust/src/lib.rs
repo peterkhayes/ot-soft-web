@@ -103,6 +103,7 @@ pub fn format_rcd_output(
         tableau.run_rcd_with_apriori(&apriori)
     };
     result.apply_fred_options(&tableau, &apriori, fred_opts);
+    result.check_diagnostics(&tableau, fred_opts.diagnostics)?;
     Ok(result.format_output_with_options(
         &tableau,
         filename,
@@ -132,7 +133,7 @@ pub fn run_fred(text: &str, apriori_text: &str, use_mib: bool) -> Result<FRedRes
 
 /// Format FRed results as a standalone text output for download.
 #[wasm_bindgen]
-pub fn format_fred_output(text: &str, _filename: &str, apriori_text: &str, use_mib: bool) -> Result<String, OtError> {
+pub fn format_fred_output(text: &str, filename: &str, apriori_text: &str, use_mib: bool) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
     let result = if apriori.is_empty() {
@@ -140,7 +141,7 @@ pub fn format_fred_output(text: &str, _filename: &str, apriori_text: &str, use_m
     } else {
         tableau.run_fred_with_apriori(use_mib, &apriori)
     };
-    Ok(result.format_section_fred(4))
+    Ok(result.format_report(filename))
 }
 
 /// Run BCD on a parsed tableau
@@ -203,6 +204,7 @@ pub fn format_rcd_html_output(
         tableau.run_rcd_with_apriori(&apriori)
     };
     result.apply_fred_options(&tableau, &apriori, fred_opts);
+    result.check_diagnostics(&tableau, fred_opts.diagnostics)?;
     Ok(result.format_html_output_full(
         &tableau,
         filename,
@@ -227,6 +229,7 @@ pub fn format_bcd_html_output(
     let tableau = Tableau::parse(text)?;
     let mut result = tableau.run_bcd(specific);
     result.apply_fred_options(&tableau, &[], fred_opts);
+    result.check_diagnostics(&tableau, fred_opts.diagnostics)?;
     Ok(result.format_html_output_with_options(&tableau, filename, "Biased Constraint Demotion", axis_mode, fred_opts.diagnostics))
 }
 
@@ -248,6 +251,7 @@ pub fn format_lfcd_html_output(
         tableau.run_lfcd_with_apriori(&apriori)
     };
     result.apply_fred_options(&tableau, &[], fred_opts);
+    result.check_diagnostics(&tableau, fred_opts.diagnostics)?;
     Ok(result.format_html_output_full(
         &tableau,
         filename,
@@ -271,6 +275,7 @@ pub fn format_bcd_output(
     let tableau = Tableau::parse(text)?;
     let mut result = tableau.run_bcd(specific);
     result.apply_fred_options(&tableau, &[], fred_opts);
+    result.check_diagnostics(&tableau, fred_opts.diagnostics)?;
     Ok(result.format_output_with_algorithm(&tableau, filename, "Biased Constraint Demotion", fred_opts.diagnostics))
 }
 
@@ -312,6 +317,7 @@ pub fn format_lfcd_output(
         tableau.run_lfcd_with_apriori(&apriori)
     };
     result.apply_fred_options(&tableau, &[], fred_opts);
+    result.check_diagnostics(&tableau, fred_opts.diagnostics)?;
     Ok(result.format_output_with_options(
         &tableau,
         filename,

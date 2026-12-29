@@ -271,7 +271,7 @@ impl Tableau {
                     success: true,
                     constraint_necessity: Vec::new(),
                     fred_result: None,
-                    mini_tableaux: Vec::new(),
+                    mini_tableaux: None,
                     tie_warning: false,
                 };
 
@@ -297,7 +297,7 @@ impl Tableau {
                     success: false,
                     constraint_necessity: Vec::new(),
                     fred_result: None,
-                    mini_tableaux: Vec::new(),
+                    mini_tableaux: None,
                     tie_warning: false,
                 };
             }
@@ -331,7 +331,7 @@ impl Tableau {
                     success: false,
                     constraint_necessity: Vec::new(),
                     fred_result: None,
-                    mini_tableaux: Vec::new(),
+                    mini_tableaux: None,
                     tie_warning: false,
                 };
             }
@@ -520,6 +520,48 @@ mod tests {
         let text = result.format_output_with_options(&tableau, "t.txt", &opts(true), false);
         assert!(text.contains("Diagnostic Tableaux"));
         assert!(!text.contains("/a/"));
+    }
+
+
+    /// C1 >> C2 is shown by one pair; C2 >> C1 by `count` pairs.
+    fn lopsided_contradiction(count: usize) -> Tableau {
+        let mut text = String::from("\t\t\tC1\tC2\nf0\tw0\t1\t0\t1\n\tr0\t0\t1\t0\n");
+        for i in 1..=count {
+            text.push_str(&format!("f{i}\tw{i}\t1\t1\t0\n\tr{i}\t0\t0\t1\n"));
+        }
+        Tableau::parse(&text).expect("Failed to parse")
+    }
+
+    #[test]
+    fn test_contradiction_lists_derivations_and_mini_tableaux() {
+        let tableau = Tableau::parse(contradictory_tableau()).expect("Failed to parse");
+        let result = tableau.run_rcd();
+        result.check_diagnostics(&tableau, true).expect("two pairs cannot overflow");
+        let text = result.format_output_with_options(&tableau, "test.txt", &opts(true), false);
+        // Derivation, then the mini-tableau (PrintMiniTableaux.Main) with `!` on the fatal mark.
+        assert!(text.contains(
+            "The ranking C1 >> C2 is needed, because /input1/  -->  [winnerA], not *[rivalA]\n\
+             \n         C1|C2\n>winnerA   |1 \n*rivalA  1!|  \n"
+        ), "{text}");
+    }
+
+    #[test]
+    fn test_five_minimal_pairs_print_an_empty_fifth_slot_and_six_overflow() {
+        // VB6 stores four pairs and prints five: the fifth reads form 0.
+        let tableau = lopsided_contradiction(5);
+        let result = tableau.run_rcd();
+        result.check_diagnostics(&tableau, true).expect("five pairs fit the array");
+        let text = result.format_output_with_options(&tableau, "test.txt", &opts(true), false);
+        assert!(text.contains("//  -->  [], not *[]\n\n  \n> \n* \n"), "{text}");
+        assert_eq!(text.matches("-->").count(), 1 + 5);
+
+        // Six pairs in the second direction run off the array: VB6 crashes.
+        let tableau = lopsided_contradiction(6);
+        let result = tableau.run_rcd();
+        let err = result.check_diagnostics(&tableau, true).unwrap_err();
+        assert_eq!(err.code(), "minimal_pairs_overflow");
+        // Without diagnostics there is nothing to crash.
+        assert!(result.check_diagnostics(&tableau, false).is_ok());
     }
 
     #[test]
