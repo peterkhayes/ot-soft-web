@@ -314,6 +314,8 @@ mod rcd;
 mod bcd;
 mod lfcd;
 mod fred;
+mod classical;
+mod output;
 mod apriori;
 mod maxent;
 mod rng;
@@ -328,7 +330,7 @@ pub mod schedule;
 
 // Re-export public types
 pub use tableau::{Tableau, Constraint, Candidate, InputForm};
-pub use rcd::RCDResult;
+pub use classical::RCDResult;
 pub use fred::FRedResult;
 pub use maxent::MaxEntResult;
 pub use nhg::NhgResult;

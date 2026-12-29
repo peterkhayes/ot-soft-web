@@ -143,7 +143,7 @@ fn para_text(text: &str) -> String {
 
 /// VB6 `PrintPara` for HTML: `PARA` removed, wrapped in a paragraph.
 fn para_html(text: &str) -> String {
-    format!("<p>{}</p>\n", crate::rcd::html_escape(&text.replace("PARA", "")))
+    format!("<p>{}</p>\n", crate::output::classical_html::html_escape(&text.replace("PARA", "")))
 }
 
 /// Text of the "Cautionary Note" section body (after the numbered header) VB6
@@ -213,7 +213,7 @@ pub fn subset_problems_text(tableau: &Tableau, problems: &[SubsetProblem]) -> St
 
 /// HTML counterpart of [`subset_problems_text`].
 pub fn subset_problems_html(tableau: &Tableau, problems: &[SubsetProblem]) -> String {
-    use crate::rcd::html_escape;
+    use crate::output::classical_html::html_escape;
     let mut out = String::new();
     out.push_str(&format!("<p class=\"failure\">{PROBLEM_TITLE}</p>\n"));
     for (i, p) in problems.iter().enumerate() {

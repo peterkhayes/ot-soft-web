@@ -15,7 +15,7 @@
 //! Source: LowFaithfulnessConstraintDemotion.bas (programmed by Bruce Hayes)
 
 use crate::bcd::locate_violation_subsets;
-use crate::rcd::RCDResult;
+use crate::classical::RCDResult;
 use crate::tableau::Tableau;
 
 /// Check whether a rival candidate has a superset of the winner's violations.

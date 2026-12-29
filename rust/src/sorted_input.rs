@@ -6,7 +6,7 @@
 //!
 //! Matches VB6 `PrintTableaux.bas:SaveSortedInputFile`.
 
-use crate::rcd::RCDResult;
+use crate::classical::RCDResult;
 use crate::vb6::num::format_single;
 use crate::tableau::Tableau;
 

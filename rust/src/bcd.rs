@@ -7,7 +7,7 @@
 //! Source: BCD.bas (programmed by Bruce Tesar)
 //! Reference: Prince & Tesar (2004)
 
-use crate::rcd::RCDResult;
+use crate::classical::RCDResult;
 use crate::tableau::Tableau;
 
 /// Precompute violation subset relationships between constraints.
