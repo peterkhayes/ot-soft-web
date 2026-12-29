@@ -49,6 +49,7 @@ The rule is **"can user input reach it?"**
 | `schedule_bad_column_count`, `schedule_invalid_value`, `schedule_empty` | Custom learning schedule errors |
 | `invalid_argument` | Malformed call (unknown algorithm name, wrong vector length) |
 | `gla_exact_proportions` | VB6 crash: GLA exact proportions |
+| `gla_initial_rankings_missing`, `gla_initial_rankings_truncated`, `gla_prior_sigma_zero` | VB6 MsgBox-and-abandon / crashes: initial-values file missing, `Line Input` past end of file (error 62), Gaussian prior sigma 0 (division by zero, error 11) |
 | `gla_maxent_zero_normalizer`, `gla_maxent_sampling_fell_through` | VB6 `Stop`: online MaxEnt sampling (`Z = 0`; fell through the loop) |
 | `maxent_zero_expected_violations` | VB6 `Stop`: MaxEnt constraint never violated |
 | `maxent_no_data`, `maxent_log_of_zero`, `maxent_division_by_zero`, `maxent_overflow`, `maxent_newton_did_not_converge` | VB6 crashes in MaxEnt: no data (`End`), `Log(0)`, zero denominator, `Exp` overflow, Newton `Stop` |
@@ -60,6 +61,7 @@ Status: **implemented** (Rust returns the code) / **deferred-to-\<task\>** / **i
 | VB6 location | Rust location | Code | Status |
 |--------------|---------------|------|--------|
 | `boersma.frm:2555` exact proportions `Print #DebugFile` to an unopened file (runtime error 52); applies when all frequencies are whole | `gla.rs` `Tableau::validate_gla_options`, called by `GlaInputs::prepare` (every GLA WASM entry point) | `gla_exact_proportions` | implemented |
+| `boersma.frm:1505`, `:1515` initial-values file not found (MsgBox, run abandoned); `:1523`, `:1531` `Line Input` past end of file (error 62); `:2742`, `:2752` `/ (mSigma ^ 2)` with sigma 0 (error 11) | `learning/initial_rankings.rs` `initial_values`; `gla.rs` `update_ranking_values` | `gla_initial_rankings_missing`, `gla_initial_rankings_truncated`, `gla_prior_sigma_zero` | implemented |
 | `boersma.frm` exact proportions with a fractional frequency: MsgBox, option turned off, run continues | `learning/exemplars.rs` `ExemplarSelector::exact_fallback_warning` | warning (`GlaResult.warnings()`, shown under the log likelihood) | implemented |
 | NHG exact proportions with a fractional frequency (same MsgBox) | `nhg.rs` (selector falls back, only logged) | warning | deferred-to-nhg-output-literal |
 | `MyMaxEnt.frm:1134` `If mExpectedViolations(c) = 0 Then Stop` | `maxent.rs` `Tableau::validate_maxent_options` (up-front: no candidate of an attested input violates the constraint; skipped when iterations = 0); replaces the silent `continue` | `maxent_zero_expected_violations` | implemented |

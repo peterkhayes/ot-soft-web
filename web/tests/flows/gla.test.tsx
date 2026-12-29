@@ -303,3 +303,44 @@ test(
     expect(lines.length).toBeGreaterThan(2)
   },
 )
+
+test(
+  'GLA (Stochastic OT): fully customized initial values from the generated template',
+  { timeout: 30000 },
+  async () => {
+    renderApp()
+    await loadExample()
+
+    await page.getByText('Stochastic OT', { exact: true }).click()
+    await page.getByText('Use fully customized initial values').click()
+    await page
+      .getByTestId('gla-initial-rankings')
+      .getByRole('button', { name: 'Reset to default' })
+      .click()
+    await page.getByText('Run GLA').click()
+
+    await expect
+      .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
+      .toBeVisible()
+  },
+)
+
+test(
+  'GLA (MaxEnt): Gaussian prior with blank Sigma column reports the VB6 crash',
+  { timeout: 30000 },
+  async () => {
+    renderApp()
+    await loadExample()
+
+    await page.getByText('Stochastic OT', { exact: true }).click()
+    await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
+    await page.getByText(/Gaussian prior/).click()
+    await page
+      .getByTestId('gla-initial-rankings')
+      .getByRole('button', { name: 'Reset to default' })
+      .click()
+    await page.getByText('Run GLA').click()
+
+    await expect.element(page.getByText(/sigma = 0/)).toBeVisible()
+  },
+)

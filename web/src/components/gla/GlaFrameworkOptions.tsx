@@ -6,7 +6,7 @@ interface GlaFrameworkOptionsProps {
 }
 
 function GlaFrameworkOptions({ params, setParams }: GlaFrameworkOptionsProps) {
-  const { maxentMode, magriUpdateRule, negativeWeightsOk, gaussianPrior, sigma } = params
+  const { maxentMode, magriUpdateRule, negativeWeightsOk, gaussianPrior } = params
 
   return (
     <div className="nhg-options">
@@ -55,23 +55,8 @@ function GlaFrameworkOptions({ params, setParams }: GlaFrameworkOptionsProps) {
               checked={gaussianPrior}
               onChange={(e) => setParams({ gaussianPrior: e.target.checked })}
             />
-            Gaussian prior (L2 regularization)
+            Gaussian prior (Mu and Sigma per constraint, from the initial values below)
           </label>
-          {gaussianPrior && (
-            <label className="param-label" style={{ marginLeft: '3rem' }}>
-              σ
-              <input
-                type="number"
-                className="param-input"
-                value={sigma}
-                min={0.0001}
-                step={0.1}
-                onChange={(e) =>
-                  setParams({ sigma: Math.max(0.0001, parseFloat(e.target.value) || 1) })
-                }
-              />
-            </label>
-          )}
         </>
       )}
     </div>

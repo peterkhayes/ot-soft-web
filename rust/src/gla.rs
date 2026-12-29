@@ -16,6 +16,7 @@
 use crate::error::OtError;
 use wasm_bindgen::prelude::*;
 use crate::learning::exemplars::{has_only_whole_frequencies, ExemplarSelector, Precision};
+use crate::learning::initial_rankings::{initial_values, InitialRankingSpec, InitialValues};
 use crate::learning::rng::{Rng, GaussianMode};
 use crate::learning::schedule::LearningSchedule;
 use crate::learning::likelihood::calculate_log_likelihood;
@@ -257,9 +258,10 @@ pub struct GlaResult {
     pub(crate) schedule_description: String,
     /// Parameters stored for output formatting
     pub(crate) test_trials: usize,
-    /// Gaussian prior parameters (MaxEnt mode only)
+    /// Gaussian prior (MaxEnt mode only) and its per-constraint mu / sigma (VB6 mMu, mSigma).
     pub(crate) gaussian_prior: bool,
-    pub(crate) sigma: f64,
+    pub(crate) prior_mu: Vec<f64>,
+    pub(crate) prior_sigma: Vec<f64>,
     /// Whether the Magri update rule was active (StochasticOT only)
     pub(crate) magri_update_rule: bool,
     /// Whether negative weights were permitted
@@ -301,7 +303,8 @@ impl GlaResult {
             schedule_description: String::new(),
             test_trials: 0,
             gaussian_prior: false,
-            sigma: 0.0,
+            prior_mu: Vec::new(),
+            prior_sigma: Vec::new(),
             magri_update_rule: false,
             negative_weights_ok: false,
             error_term: 0.0,
@@ -346,8 +349,14 @@ impl GlaResult {
         self.gaussian_prior
     }
 
-    pub fn sigma(&self) -> f64 {
-        self.sigma
+    /// Prior mean for a constraint (0 unless read from the initial-values file).
+    pub fn prior_mu(&self, constraint_index: usize) -> f64 {
+        self.prior_mu.get(constraint_index).copied().unwrap_or(0.0)
+    }
+
+    /// Prior sigma for a constraint (0 unless read from the initial-values file).
+    pub fn prior_sigma(&self, constraint_index: usize) -> f64 {
+        self.prior_sigma.get(constraint_index).copied().unwrap_or(0.0)
     }
 
     /// Notices VB6 shows in a MsgBox before carrying on (e.g. exact proportions
@@ -530,7 +539,9 @@ struct UpdateRule<'a> {
     plasticity: Plasticity,
     maxent_mode: bool,
     gaussian_prior: bool,
-    sigma: f64,
+    /// Per-constraint prior mean and sigma (VB6 `mMu`, `mSigma`).
+    prior_mu: &'a [f64],
+    prior_sigma: &'a [f64],
     negative_weights_ok: bool,
     magri_update_rule: bool,
 }
@@ -552,27 +563,33 @@ struct TrialRecord {
 ///
 /// MaxEnt: likelihood-based gradient + optional Gaussian prior.
 /// StochasticOT: ±plasticity with optional Magri update rule.
+///
+/// Returns `Err(constraint_index)` where VB6 divides by zero: the prior's `mSigma ^ 2` is 0
+/// (runtime error 11, `:2742`/`:2752`).
 fn update_ranking_values(
     ranking_values: &mut [f64],
     gen_cand: &crate::tableau::Candidate,
     obs_cand: &crate::tableau::Candidate,
     rule: &UpdateRule,
-) {
+) -> Result<(), usize> {
     let nc = ranking_values.len();
     if rule.maxent_mode {
         // MaxEnt update (`:2725-2770`). VB6 holds LikelihoodBasedChange, PriorBasedChange and
         // RankingValueChange in `Single` variables, so each is rounded to f32 before the
         // (Double) weight is updated.
-        // PriorBasedChange = plasticity * (weight - mu) / sigma² / 2  (mu=0)
+        // PriorBasedChange = plasticity * (weight - mu) / sigma² / 2  (per-constraint mu, sigma)
         // The "/2" is "out of the blue" per the VB6 author's comment; reproduced for fidelity.
-        let sigma_sq = rule.sigma * rule.sigma;
         for (c, rv) in ranking_values.iter_mut().enumerate() {
             let plast = rule.plasticity.for_constraint(rule.is_faith[c]);
             let gen_v = gen_cand.violations[c] as f64;
             let obs_v = obs_cand.violations[c] as f64;
             let likelihood_change = to_single(plast * (obs_v - gen_v));
             let prior_change = if rule.gaussian_prior {
-                to_single(plast * *rv / sigma_sq / 2.0)
+                let sigma_sq = rule.prior_sigma[c] * rule.prior_sigma[c];
+                if sigma_sq == 0.0 {
+                    return Err(c);
+                }
+                to_single(plast * (*rv - rule.prior_mu[c]) / sigma_sq / 2.0)
             } else {
                 0.0
             };
@@ -600,6 +617,7 @@ fn update_ranking_values(
             }
         }
     }
+    Ok(())
 }
 
 /// Add the "(Initial)" row of the full history (VB6 `RecordInitialRankingValues`,
@@ -774,7 +792,7 @@ impl Tableau {
     ) -> Result<GlaResult, OtError> {
         // The chunked runner is the single implementation of the learning loop;
         // the batch path just runs it to completion.
-        let mut runner = GlaRunner::from_parts(self.clone(), schedule.clone(), apriori.to_vec(), opts);
+        let mut runner = GlaRunner::from_parts(self.clone(), schedule.clone(), apriori.to_vec(), opts)?;
         while !runner.run_chunk(usize::MAX)? {}
         Ok(runner.take_result())
     }
@@ -809,7 +827,8 @@ pub struct GlaRunner {
     test_trials: usize,
     negative_weights_ok: bool,
     gaussian_prior: bool,
-    sigma: f64,
+    prior_mu: Vec<f64>,
+    prior_sigma: Vec<f64>,
     magri_update_rule: bool,
     apriori_gap: f64,
     is_faith: Vec<bool>,
@@ -847,7 +866,7 @@ impl GlaRunner {
     #[wasm_bindgen(constructor)]
     pub fn new(text: &str, opts: &crate::GlaOptions) -> Result<GlaRunner, OtError> {
         let GlaInputs { tableau, schedule, apriori } = GlaInputs::prepare(text, opts)?;
-        Ok(Self::from_parts(tableau, schedule, apriori, opts))
+        Self::from_parts(tableau, schedule, apriori, opts)
     }
 
     /// Advance up to `max_trials` trials. Returns true when all computation
@@ -892,7 +911,7 @@ impl GlaRunner {
         schedule: LearningSchedule,
         apriori: Vec<Vec<bool>>,
         opts: &crate::GlaOptions,
-    ) -> GlaRunner {
+    ) -> Result<GlaRunner, OtError> {
         let maxent_mode = opts.maxent_mode;
         let nc = tableau.constraints.len();
         let is_faith: Vec<bool> = tableau.constraints.iter().map(|c| c.is_faithfulness()).collect();
@@ -912,9 +931,18 @@ impl GlaRunner {
 
         let total_learning_trials = schedule.total_cycles();
 
-        // Initialize ranking values / weights
-        let initial_value = if maxent_mode { 0.0 } else { 100.0 };
-        let mut ranking_values = vec![initial_value; nc];
+        // Initialize ranking values / weights (`InitialRankingValues`, `boersma.frm:1458`; VB6
+        // runs it after FrequencyThresholds and before the history files are opened).
+        let InitialValues { values: mut ranking_values, mu: prior_mu, sigma: prior_sigma } =
+            initial_values(&InitialRankingSpec {
+                choice: opts.initial_rankings,
+                custom_mark: opts.custom_rank_mark,
+                custom_faith: opts.custom_rank_faith,
+                file_text: &opts.initial_rankings_text,
+                is_faith: &is_faith,
+                maxent_mode,
+                gaussian_prior: opts.gaussian_prior,
+            })?;
 
         // History files are opened first (`boersma.frm:1370-1400`), then a priori rankings are
         // applied once, via AdjustAPrioriRankings_Up only, in MaxEnt mode too (`:1436`).
@@ -927,14 +955,15 @@ impl GlaRunner {
         crate::ot_log!("Starting GLA ({}) with {} constraints, {} training exemplars, {} cycles",
             if maxent_mode { "MaxEnt" } else { "StochasticOT" }, nc, pool_size, schedule.total_cycles());
 
-        GlaRunner {
+        Ok(GlaRunner {
             schedule,
             apriori,
             maxent_mode,
             test_trials: if maxent_mode { 0 } else { opts.test_trials },
             negative_weights_ok: opts.negative_weights_ok,
             gaussian_prior: opts.gaussian_prior,
-            sigma: opts.sigma,
+            prior_mu,
+            prior_sigma,
             magri_update_rule: opts.magri_update_rule,
             apriori_gap: opts.apriori_gap,
             is_faith,
@@ -955,7 +984,7 @@ impl GlaRunner {
             selector,
             tableau,
             result: None,
-        }
+        })
     }
 
     /// Run up to `max_trials` learning trials. This is the one and only
@@ -1013,7 +1042,8 @@ impl GlaRunner {
                 plasticity: Plasticity { mark: stage.plast_mark, faith: stage.plast_faith },
                 maxent_mode: self.maxent_mode,
                 gaussian_prior: self.gaussian_prior,
-                sigma: self.sigma,
+                prior_mu: &self.prior_mu,
+                prior_sigma: &self.prior_sigma,
                 negative_weights_ok: self.negative_weights_ok,
                 magri_update_rule: self.magri_update_rule,
             };
@@ -1031,7 +1061,8 @@ impl GlaRunner {
                     &form.candidates[generated],
                     &form.candidates[sel_cand],
                     &rule,
-                );
+                )
+                .map_err(|c| OtError::GlaPriorSigmaZero { constraint: self.tableau.constraints[c].abbrev() })?;
                 record_mismatch_deltas(
                     &mut self.bufs, &self.tableau, &self.ranking_values, trial, &rule,
                 );
@@ -1117,7 +1148,8 @@ impl GlaRunner {
             schedule_description: self.schedule.format_description(),
             test_trials: self.test_trials,
             gaussian_prior: self.gaussian_prior,
-            sigma: self.sigma,
+            prior_mu: self.prior_mu.clone(),
+            prior_sigma: self.prior_sigma.clone(),
             magri_update_rule: self.magri_update_rule,
             negative_weights_ok: self.negative_weights_ok,
             error_term,
@@ -1310,21 +1342,62 @@ mod tests {
         }
     }
 
-    #[test]
-    fn test_gla_maxent_gaussian_prior_runs() {
-        let tableau = Tableau::parse(&load_tiny()).unwrap();
-        let result = tableau.run_gla(&crate::GlaOptions {
-            maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
-            test_trials: 0, gaussian_prior: true, ..Default::default()
-        }).unwrap();
+    /// ModelParameters.txt text giving every constraint the same value, mu and sigma.
+    fn model_parameters(tableau: &Tableau, value: f64, mu: f64, sigma: &str) -> String {
+        let rows: String = tableau.constraints.iter()
+            .map(|c| format!("{}\t{value}\t{mu}\t{sigma}\n", c.abbrev()))
+            .collect();
+        format!("Constraint\tInitial value\tMu\tSigma\n{rows}")
+    }
 
-        let nc = tableau.constraint_count();
-        for c in 0..nc {
-            assert!(result.get_ranking_value(c).is_finite(), "weight {} should be finite with prior", c);
+    #[test]
+    fn test_gla_maxent_gaussian_prior_reads_per_constraint_values_from_file() {
+        let tableau = Tableau::parse(&load_tiny()).unwrap();
+        let opts = crate::GlaOptions {
+            maxent_mode: true, cycles: 0, test_trials: 0, gaussian_prior: true,
+            initial_rankings_text: model_parameters(&tableau, 7.0, 2.0, "3"),
+            ..Default::default()
+        };
+        let result = tableau.run_gla(&opts).unwrap();
+        assert!(result.gaussian_prior());
+        for c in 0..tableau.constraint_count() {
+            assert_eq!(result.get_ranking_value(c), 7.0);
+            assert_eq!((result.prior_mu(c), result.prior_sigma(c)), (2.0, 3.0));
         }
-        assert!(result.log_likelihood().is_finite());
-        assert!(result.gaussian_prior(), "gaussian_prior() should be true");
-        assert_eq!(result.sigma(), 1.0, "sigma() should be 1.0");
+    }
+
+    /// Prior pulls weights toward mu: with mu far above the start, learning raises them.
+    #[test]
+    fn test_gla_maxent_prior_update_uses_per_constraint_mu() {
+        let tableau = two_candidate_tableau();
+        let (x, y) = (&tableau.forms[0].candidates[0], &tableau.forms[0].candidates[0]);
+        let is_faith = [false, false];
+        let rule = super::UpdateRule {
+            is_faith: &is_faith,
+            plasticity: super::Plasticity { mark: 1.0, faith: 1.0 },
+            maxent_mode: true,
+            gaussian_prior: true,
+            prior_mu: &[10.0, 0.0],
+            prior_sigma: &[1.0, 2.0],
+            negative_weights_ok: true,
+            magri_update_rule: false,
+        };
+        let mut weights = [0.0, 8.0];
+        super::update_ranking_values(&mut weights, x, y, &rule).unwrap();
+        // change = plast * (w - mu) / sigma^2 / 2; weight -= change.
+        assert_eq!(weights, [5.0, 7.0]);
+    }
+
+    /// VB6 divides by zero when the prior's sigma is 0 (blank column in the file).
+    #[test]
+    fn test_gla_maxent_prior_with_zero_sigma_is_an_error() {
+        let tableau = Tableau::parse(&load_tiny()).unwrap();
+        let opts = crate::GlaOptions {
+            maxent_mode: true, cycles: 500, test_trials: 0, gaussian_prior: true,
+            initial_rankings_text: model_parameters(&tableau, 0.0, 0.0, ""),
+            ..Default::default()
+        };
+        assert_eq!(tableau.run_gla(&opts).unwrap_err().code(), "gla_prior_sigma_zero");
     }
 
     #[test]
@@ -1952,7 +2025,7 @@ mod tests {
         let tableau = two_candidate_tableau();
         let opts = crate::GlaOptions { maxent_mode: true, cycles: 10, test_trials: 0, ..Default::default() };
         let schedule = LearningSchedule::default_4stage(10, 2.0, 0.001);
-        let mut runner = super::GlaRunner::from_parts(tableau, schedule, vec![], &opts);
+        let mut runner = super::GlaRunner::from_parts(tableau, schedule, vec![], &opts).unwrap();
         runner.ranking_values = vec![105.0; 2];
         assert_eq!(runner.run_chunk(5).unwrap_err().code(), "gla_maxent_zero_normalizer");
     }
@@ -1971,12 +2044,13 @@ mod tests {
             plasticity: super::Plasticity { mark: 0.1, faith: 0.1 },
             maxent_mode: true,
             gaussian_prior: false,
-            sigma: 1.0,
+            prior_mu: &[0.0, 0.0],
+            prior_sigma: &[1.0, 1.0],
             negative_weights_ok: true,
             magri_update_rule: false,
         };
         let mut weights = [0.0, 0.0];
-        super::update_ranking_values(&mut weights, x, y, &rule);
+        super::update_ranking_values(&mut weights, x, y, &rule).unwrap();
         // generated = x, observed = y: weight -= plast * (observed - generated violations).
         assert_eq!(weights[0], -f64::from(0.1f32));
         assert_eq!(weights[1], f64::from(0.1f32));
@@ -1987,7 +2061,7 @@ mod tests {
     fn test_sot_learning_draws_one_noisy_grammar_per_trial() {
         let opts = crate::GlaOptions { cycles: 10, test_trials: 0, ..Default::default() };
         let schedule = LearningSchedule::default_4stage(10, 2.0, 0.001);
-        let mut runner = super::GlaRunner::from_parts(two_candidate_tableau(), schedule, vec![], &opts);
+        let mut runner = super::GlaRunner::from_parts(two_candidate_tableau(), schedule, vec![], &opts).unwrap();
         assert!(runner.run_chunk(3).is_ok());
         assert_eq!(runner.rng.gaussian_calls, 3 * 2, "nc Gaussians per trial");
     }
@@ -2030,11 +2104,11 @@ mod tests {
     #[test]
     fn test_collate_run_opts_keeps_options_and_drops_history() {
         let opts = crate::GlaOptions {
-            sigma: 3.5, magri_update_rule: true, generate_full_history: true,
+            custom_rank_mark: 3.5, magri_update_rule: true, generate_full_history: true,
             ..Default::default()
         };
         let run_opts = super::collate_run_opts(&opts);
-        assert_eq!(run_opts.sigma, 3.5);
+        assert_eq!(run_opts.custom_rank_mark, 3.5);
         assert!(run_opts.magri_update_rule);
         assert!(!run_opts.generate_full_history);
     }

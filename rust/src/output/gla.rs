@@ -10,6 +10,14 @@ use crate::vb6::num::format_single;
 
 #[wasm_bindgen]
 impl GlaResult {
+    /// Contents of the `MostRecentRankingValues.txt` VB6 saves after a run, for use as the
+    /// next run's initial values (`boersma.frm:3623-3626`): abbreviation, tab, value.
+    pub fn most_recent_ranking_values(&self, tableau: &Tableau) -> String {
+        tableau.constraints.iter().enumerate()
+            .map(|(c, constraint)| format!("{}\t{}\n", constraint.abbrev(), self.ranking_values[c]))
+            .collect()
+    }
+
     /// Format results as text output for download.
     /// Reproduces the structure of OTSoft's GLA text output.
     pub fn format_output(&self, tableau: &Tableau, filename: &str) -> String {
@@ -42,8 +50,11 @@ impl GlaResult {
         out.push_str(&self.schedule_description);
         out.push_str(&format!("   Times to test grammar: {}\n", self.test_trials));
         if self.maxent_mode && self.gaussian_prior {
-            out.push_str(&format!("   Sigma: {}\n", self.sigma));
             out.push_str("   A Gaussian prior for MaxEnt learning was in effect.\n");
+            out.push_str("   Constraint\tMu\tSigma\n");
+            for (c, constraint) in tableau.constraints.iter().enumerate() {
+                out.push_str(&format!("   {}\t{}\t{}\n", constraint.abbrev(), self.prior_mu[c], self.prior_sigma[c]));
+            }
         }
         if !self.maxent_mode && self.magri_update_rule {
             out.push_str("   The Magri update rule was employed.\n");

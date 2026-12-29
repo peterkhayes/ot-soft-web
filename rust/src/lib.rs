@@ -47,7 +47,7 @@ mod winners;
 pub mod learning;
 
 // Re-export public types
-pub use options::{AxisMode, FredOptions, FtOptions, GlaOptions, MaxEntOptions, NhgOptions};
+pub use options::{AxisMode, FredOptions, FtOptions, GlaOptions, InitialRankings, MaxEntOptions, NhgOptions};
 use options::{build_nhg_schedule, parse_apriori_text};
 pub use tableau::{Tableau, Constraint, Candidate, InputForm};
 pub use classical::RCDResult;
@@ -512,6 +512,15 @@ pub fn gla_hasse_dot(text: &str, ranking_values: Vec<f64>) -> Result<String, OtE
     }
     let abbrevs: Vec<&str> = abbrev_strings.iter().map(|s| s.as_str()).collect();
     Ok(output::hasse::gla_hasse_dot(&ranking_values, &abbrevs))
+}
+
+/// Starting contents of VB6's `ModelParameters.txt` for the GLA (initial values, plus blank
+/// Mu and Sigma columns for MaxEnt), as `MakeFileForFullyCustomizedModelParameters` writes it.
+#[wasm_bindgen]
+pub fn gla_model_parameters_template(text: &str, maxent_mode: bool) -> Result<String, OtError> {
+    let tableau = Tableau::parse(text)?;
+    let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
+    Ok(learning::initial_rankings::model_parameters_template(&abbrevs, maxent_mode))
 }
 
 /// Generate a GraphViz DOT string for a FRed Hasse diagram.

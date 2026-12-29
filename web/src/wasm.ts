@@ -196,7 +196,7 @@ function wrapClass<K extends ClassName>(name: K): WasmModule[K] {
   }) as WasmModule[K]
 }
 
-export { AxisMode } from '../pkg/ot_soft.js'
+export { AxisMode, InitialRankings } from '../pkg/ot_soft.js'
 
 export const clear_log = wrapFunction('clear_log')
 export const format_bcd_html_output = wrapFunction('format_bcd_html_output')
@@ -218,6 +218,7 @@ export const format_stringency_relations_output = wrapFunction('format_stringenc
 export const fred_hasse_dot = wrapFunction('fred_hasse_dot')
 export const get_log = wrapFunction('get_log')
 export const gla_hasse_dot = wrapFunction('gla_hasse_dot')
+export const gla_model_parameters_template = wrapFunction('gla_model_parameters_template')
 export const gla_pairwise_probabilities = wrapFunction('gla_pairwise_probabilities')
 export const gla_pairwise_probabilities_json = wrapFunction('gla_pairwise_probabilities_json')
 export const parse_tableau = wrapFunction('parse_tableau')

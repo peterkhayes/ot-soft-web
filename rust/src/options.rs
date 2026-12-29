@@ -72,6 +72,20 @@ impl NhgOptions {
     }
 }
 
+/// VB6 initial-ranking menu choices (`Module1.bas:134` `InitialRankingChoice`).
+#[wasm_bindgen]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InitialRankings {
+    /// All constraints start equal: 100 (Stochastic OT) or 0 (MaxEnt).
+    AllSame,
+    /// Separate starting values for Markedness and Faithfulness constraints.
+    MarkednessFaithfulness,
+    /// Per-constraint values (and Gaussian-prior mu/sigma) from `ModelParameters.txt`.
+    FullyCustomized,
+    /// The previous run's final values (`MostRecentRankingValues.txt`).
+    ValuesFromPreviousRun,
+}
+
 /// Options for the Gradual Learning Algorithm.
 #[wasm_bindgen]
 #[derive(Clone)]
@@ -82,9 +96,17 @@ pub struct GlaOptions {
     pub final_plasticity: f64,
     pub test_trials: usize,
     pub negative_weights_ok: bool,
-    /// Gaussian prior for online MaxEnt (mu=0, per-constraint sigma)
+    /// Gaussian prior for online MaxEnt (VB6 `mnuGaussianPrior`). Mu and sigma are read per
+    /// constraint from `initial_rankings_text`; turning the prior on forces
+    /// `InitialRankings::FullyCustomized` (`boersma.frm:1178`).
     pub gaussian_prior: bool,
-    pub sigma: f64,
+    /// Which initial ranking values/weights to start from (VB6 `InitialRankingChoice`).
+    pub initial_rankings: InitialRankings,
+    /// Initial value for Markedness constraints (VB6 `gCustomRankMark`), used by
+    /// `InitialRankings::MarkednessFaithfulness`.
+    pub custom_rank_mark: f64,
+    /// Initial value for Faithfulness constraints (VB6 `gCustomRankFaith`).
+    pub custom_rank_faith: f64,
     /// Magri update rule: scale promotion plasticity by demoted/(promoted+1) (StochasticOT only)
     pub magri_update_rule: bool,
     /// Present data in exact proportions (shuffled-array selection instead of random sampling).
@@ -104,6 +126,9 @@ pub struct GlaOptions {
     /// A priori rankings file text (tab-delimited constraint × constraint matrix).
     /// Empty string = no a priori rankings.
     pub(crate) apriori_text: String,
+    /// Contents of the initial-values file: `ModelParameters.txt` for FullyCustomized (and the
+    /// Gaussian prior), `MostRecentRankingValues.txt` for ValuesFromPreviousRun. Empty = no file.
+    pub(crate) initial_rankings_text: String,
 }
 
 impl Default for GlaOptions {
@@ -122,7 +147,9 @@ impl GlaOptions {
             test_trials: 10000,
             negative_weights_ok: false,
             gaussian_prior: false,
-            sigma: 1.0,
+            initial_rankings: InitialRankings::AllSame,
+            custom_rank_mark: 100.0,
+            custom_rank_faith: 100.0,
             magri_update_rule: false,
             exact_proportions: false,
             apriori_gap: 20.0,
@@ -131,6 +158,7 @@ impl GlaOptions {
             generate_candidate_prob_history: false,
             learning_schedule: String::new(),
             apriori_text: String::new(),
+            initial_rankings_text: String::new(),
         }
     }
 
@@ -152,6 +180,16 @@ impl GlaOptions {
     #[wasm_bindgen(setter)]
     pub fn set_apriori_text(&mut self, v: String) {
         self.apriori_text = v;
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn initial_rankings_text(&self) -> String {
+        self.initial_rankings_text.clone()
+    }
+
+    #[wasm_bindgen(setter)]
+    pub fn set_initial_rankings_text(&mut self, v: String) {
+        self.initial_rankings_text = v;
     }
 }
 
