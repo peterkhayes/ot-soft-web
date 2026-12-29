@@ -667,6 +667,24 @@ mod tests {
     }
 
     #[test]
+    fn test_maxent_gaussian_prior_shrinks_weights() {
+        // Non-VB6 option (VB6 hardcodes the prior off): a Gaussian prior pulls weights
+        // toward zero, and a tighter prior (smaller sigma^2) shrinks them more.
+        let tableau = Tableau::parse(&load_tiny_example()).unwrap();
+        let total_weight = |use_prior: bool, sigma_squared: f64| -> f64 {
+            let result = tableau.run_maxent(&crate::MaxEntOptions {
+                iterations: 100, use_prior, sigma_squared, ..Default::default()
+            });
+            (0..tableau.constraint_count()).map(|c| result.get_weight(c)).sum()
+        };
+        let none = total_weight(false, 1.0);
+        let tight = total_weight(true, 1.0);
+        let loose = total_weight(true, 10.0);
+        assert!(tight < loose && loose < none,
+            "expected prior shrinkage: sigma^2=1 ({tight}) < sigma^2=10 ({loose}) < no prior ({none})");
+    }
+
+    #[test]
     fn test_maxent_history_generation() {
         let text = load_tiny_example();
         let tableau = Tableau::parse(&text).unwrap();

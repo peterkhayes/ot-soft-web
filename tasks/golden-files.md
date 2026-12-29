@@ -24,7 +24,7 @@ Collect these with the hardened automation, in fresh OTSoft sessions:
 | `anttila_ft_defaults`, `anttila_ft_full_listing` | 11 constraints → tests VB6's `3.99168E+07` factorial formatting |
 | `TinyIllustrativeFile_lfcd_apriori` (recollect) | Current golden likely captured with a priori inactive ([classical-apriori-fixes](classical-apriori-fixes.md)) |
 
-Drop rather than collect (per [vb6-extra-options](vb6-extra-options.md)): every `*_maxent_prior`, `*_maxent_sigma10`, and `anttila_bcd_specific`.
+Dropped (not collectable, per [vb6-extra-options](done/vb6-extra-options.md)): the `*_maxent_prior`, `*_maxent_sigma10`, `ilokano_bcd_specific` and `anttila_bcd_specific` cases.
 
 ## Acceptance Criteria
 

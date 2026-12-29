@@ -148,36 +148,6 @@
       "golden_file": "conformance/golden/TinyIllustrativeFile/maxent_defaults.txt"
     },
     {
-      "id": "TinyIllustrativeFile_maxent_prior",
-      "description": "MaxEnt with Gaussian prior (sigma^2 = 1.0), 5 iterations",
-      "input_file": "examples/TinyIllustrativeFile.txt",
-      "apriori_file": null,
-      "algorithm": "maxent",
-      "params": {
-        "iterations": 5,
-        "weight_min": 0.0,
-        "weight_max": 50.0,
-        "use_prior": true,
-        "sigma_squared": 1.0
-      },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/maxent_prior.txt"
-    },
-    {
-      "id": "TinyIllustrativeFile_maxent_sigma10",
-      "description": "MaxEnt with Gaussian prior (sigma^2 = 10.0), 5 iterations",
-      "input_file": "examples/TinyIllustrativeFile.txt",
-      "apriori_file": null,
-      "algorithm": "maxent",
-      "params": {
-        "iterations": 5,
-        "weight_min": 0.0,
-        "weight_max": 50.0,
-        "use_prior": true,
-        "sigma_squared": 10.0
-      },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/maxent_sigma10.txt"
-    },
-    {
       "id": "TinyIllustrativeFile_ft_defaults",
       "description": "Factorial Typology with default settings (no full listing)",
       "input_file": "examples/TinyIllustrativeFile.txt",
@@ -268,21 +238,6 @@
       "golden_file": "conformance/golden/IlokanoHiatusResolution/bcd_defaults.txt"
     },
     {
-      "id": "ilokano_bcd_specific",
-      "description": "BCD with Favor Specificity heuristic enabled (golden file from Rust — VB6 hides this menu item so no valid VB6 reference exists)",
-      "input_file": "examples/IlokanoHiatusResolution.txt",
-      "apriori_file": null,
-      "algorithm": "bcd",
-      "params": {
-        "specific": true,
-        "include_fred": true,
-        "use_mib": false,
-        "show_details": false,
-        "include_mini_tableaux": true
-      },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/bcd_specific.txt"
-    },
-    {
       "id": "ilokano_lfcd_defaults",
       "description": "LFCD with default settings",
       "input_file": "examples/IlokanoHiatusResolution.txt",
@@ -324,36 +279,6 @@
         "sigma_squared": 1.0
       },
       "golden_file": "conformance/golden/IlokanoHiatusResolution/maxent_defaults.txt"
-    },
-    {
-      "id": "ilokano_maxent_prior",
-      "description": "MaxEnt with Gaussian prior (sigma^2 = 1.0), 5 iterations",
-      "input_file": "examples/IlokanoHiatusResolution.txt",
-      "apriori_file": null,
-      "algorithm": "maxent",
-      "params": {
-        "iterations": 5,
-        "weight_min": 0.0,
-        "weight_max": 50.0,
-        "use_prior": true,
-        "sigma_squared": 1.0
-      },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/maxent_prior.txt"
-    },
-    {
-      "id": "ilokano_maxent_sigma10",
-      "description": "MaxEnt with Gaussian prior (sigma^2 = 10.0), 5 iterations",
-      "input_file": "examples/IlokanoHiatusResolution.txt",
-      "apriori_file": null,
-      "algorithm": "maxent",
-      "params": {
-        "iterations": 5,
-        "weight_min": 0.0,
-        "weight_max": 50.0,
-        "use_prior": true,
-        "sigma_squared": 10.0
-      },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/maxent_sigma10.txt"
     },
     {
       "id": "ilokano_ft_defaults",
@@ -497,21 +422,6 @@
       "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/bcd_defaults.txt"
     },
     {
-      "id": "anttila_bcd_specific",
-      "description": "BCD with Favor Specificity heuristic enabled",
-      "input_file": "examples/AnttilaFinnishGenitivePlurals.txt",
-      "apriori_file": null,
-      "algorithm": "bcd",
-      "params": {
-        "specific": true,
-        "include_fred": true,
-        "use_mib": false,
-        "show_details": false,
-        "include_mini_tableaux": true
-      },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/bcd_specific.txt"
-    },
-    {
       "id": "anttila_lfcd_defaults",
       "description": "LFCD with default settings",
       "input_file": "examples/AnttilaFinnishGenitivePlurals.txt",
@@ -553,36 +463,6 @@
         "sigma_squared": 1.0
       },
       "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/maxent_defaults.txt"
-    },
-    {
-      "id": "anttila_maxent_prior",
-      "description": "MaxEnt with Gaussian prior (sigma^2 = 1.0), 5 iterations",
-      "input_file": "examples/AnttilaFinnishGenitivePlurals.txt",
-      "apriori_file": null,
-      "algorithm": "maxent",
-      "params": {
-        "iterations": 5,
-        "weight_min": 0.0,
-        "weight_max": 50.0,
-        "use_prior": true,
-        "sigma_squared": 1.0
-      },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/maxent_prior.txt"
-    },
-    {
-      "id": "anttila_maxent_sigma10",
-      "description": "MaxEnt with Gaussian prior (sigma^2 = 10.0), 5 iterations",
-      "input_file": "examples/AnttilaFinnishGenitivePlurals.txt",
-      "apriori_file": null,
-      "algorithm": "maxent",
-      "params": {
-        "iterations": 5,
-        "weight_min": 0.0,
-        "weight_max": 50.0,
-        "use_prior": true,
-        "sigma_squared": 10.0
-      },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/maxent_sigma10.txt"
     },
     {
       "id": "anttila_ft_defaults",

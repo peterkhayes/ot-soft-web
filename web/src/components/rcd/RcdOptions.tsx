@@ -1,3 +1,4 @@
+import { NOT_IN_VB6_NOTE, NOT_IN_VB6_SUFFIX } from '../../constants.ts'
 import TextFileEditor from '../TextFileEditor.tsx'
 import type { Algorithm, RcdParams, SetRcdParams } from './types.ts'
 
@@ -33,7 +34,9 @@ function RcdOptions({
         >
           <option value="rcd">RCD</option>
           <option value="bcd">BCD</option>
-          <option value="bcd-specific">BCD (Specific)</option>
+          <option value="bcd-specific" title={NOT_IN_VB6_NOTE}>
+            BCD (Specific) {NOT_IN_VB6_SUFFIX}
+          </option>
           <option value="lfcd">LFCD</option>
         </select>
       </div>
