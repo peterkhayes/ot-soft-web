@@ -13,6 +13,7 @@ export interface MaxEntResultState {
     }[]
   }[]
   logProb: number
+  warnings: string[]
   history?: string
   outputProbHistory?: string
 }

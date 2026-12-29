@@ -6,7 +6,7 @@ interface MaxEntParameterInputsProps {
 }
 
 function MaxEntParameterInputs({ params, setParams }: MaxEntParameterInputsProps) {
-  const { iterations, weightMin, weightMax } = params
+  const { iterations, weightMin, weightMax, decimalPlaces } = params
 
   return (
     <div className="maxent-params">
@@ -42,6 +42,15 @@ function MaxEntParameterInputs({ params, setParams }: MaxEntParameterInputsProps
           onChange={(e) =>
             setParams({ weightMax: Math.max(0.1, parseFloat(e.target.value) || 50) })
           }
+        />
+      </label>
+      <label className="param-label">
+        Decimal places
+        <input
+          type="text"
+          className="param-input"
+          value={decimalPlaces}
+          onChange={(e) => setParams({ decimalPlaces: e.target.value })}
         />
       </label>
     </div>

@@ -35,6 +35,7 @@ function MaxEntPanel({ tableau, tableauText, inputFilename }: MaxEntPanelProps) 
     generateHistory,
     generateOutputProbHistory,
     sortByWeight,
+    decimalPlaces,
   } = params
   const download = useDownload()
 
@@ -47,6 +48,7 @@ function MaxEntPanel({ tableau, tableauText, inputFilename }: MaxEntPanelProps) 
     opts.sigma_squared = sigmaSquared
     opts.generate_history = generateHistory
     opts.generate_output_prob_history = generateOutputProbHistory
+    opts.decimal_places_text = decimalPlaces
     return new MaxEntRunner(tableauText, opts)
   }, [
     tableauText,
@@ -57,6 +59,7 @@ function MaxEntPanel({ tableau, tableauText, inputFilename }: MaxEntPanelProps) 
     sigmaSquared,
     generateHistory,
     generateOutputProbHistory,
+    decimalPlaces,
   ])
 
   const extractResult = useCallback(
@@ -100,6 +103,7 @@ function MaxEntPanel({ tableau, tableauText, inputFilename }: MaxEntPanelProps) 
         weights,
         forms,
         logProb: r.log_prob(),
+        warnings: r.warnings(),
         history: r.history() ?? undefined,
         outputProbHistory: r.output_prob_history() ?? undefined,
       }
@@ -128,6 +132,7 @@ function MaxEntPanel({ tableau, tableauText, inputFilename }: MaxEntPanelProps) 
       opts.use_prior = usePrior
       opts.sigma_squared = sigmaSquared
       opts.sort_by_weight = sortByWeight
+      opts.decimal_places_text = decimalPlaces
       const formattedOutput = format_maxent_output(
         tableauText,
         inputFilename || 'tableau.txt',

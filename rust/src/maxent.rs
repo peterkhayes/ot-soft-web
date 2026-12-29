@@ -15,6 +15,30 @@
 //! to `Double`) and rounded to `f32` at every assignment, keeping VB6's loop order.
 //! Only `eHarmony` is a `Double`.
 //!
+//! ## Where VB6 rounds
+//!
+//! VB6 types an arithmetic result from its operands: `Single op Single` is `Single`
+//! (`/` too), `Single op Long` and anything with a `Double` operand is `Double`, and
+//! `Exp`/`Log` take and return `Double`. Whether a multi-operand expression rounds its
+//! intermediate `Single` results is not documented for natively compiled VB6 (the x87
+//! keeps them on the FPU stack and only rounds at the store), and no golden settles it
+//! yet, so every expression below is evaluated unrounded in `f64` and rounded once at the
+//! assignment. Site by site (VB6 operand types in parentheses):
+//!
+//! - `Harmony = Harmony + W * Viol` (S + S*L): the product is `Double` either way, so the
+//!   only rounding is the store. Exact.
+//! - `MyScoreSum`/`Z = Z + eHarmony` (S + D): `Double` sum, rounded at the store. Exact.
+//! - `Pred = eHarmony / MyScoreSum` (D / S), `Log(eHarmony / Z)`: `Double`. Exact.
+//! - `Buffer + LogProb * Freq` (S + S*S) and `Total * Pred * Viol` (S*S*L): the inner
+//!   `Single * Single` is the uncertain case (rounded to `Single` under per-operation
+//!   rounding). Evaluated unrounded here; this is the main golden-dependent guess.
+//! - `Log(Observed / Expected) / SlowingFactor` (S/S, then D/S): same uncertainty for the
+//!   quotient before `Log`.
+//! - `DeltaUsingPrior`: `Delta * SlowingFactor` (S*S, then `Exp`), `(W + Delta) / Sigma`
+//!   (S+S, then /S) have the same uncertainty; `Expected * Exp(..)` is `Double`.
+//! - `Abs(FunctionValue) < 0.00001` compares in `Double`; frequencies are rounded to
+//!   `Single` when parsed.
+//!
 //! VB6 crash paths (`Stop`, `Log(0)`, division by zero, overflow) are returned as
 //! [`OtError`]s; see `tasks/done/error-handling.md`.
 
@@ -35,6 +59,10 @@ const UNVIOLATED_OBSERVED_VIOLATIONS: f64 = 0.000000001;
 const PRIOR_UPDATE_DIVISOR: f64 = 1000.0;
 /// Smoothing in `DeltaUsingPrior`'s error fallback.
 const NEWTON_FALLBACK_SMOOTHING: f64 = 0.0001;
+/// `DeltaUsingPrior`'s error `MsgBox`: `"Error.  Function value is " + Str(FunctionValue) +
+/// ".  Delta is " + Str(Delta)`; `Str` supplies the sign slot after "is".
+const NEWTON_ERROR_PREFIX: &str = "Error.  Function value is";
+const NEWTON_ERROR_DELTA: &str = ".  Delta is";
 
 /// Result of running the MaxEnt algorithm
 #[wasm_bindgen]
@@ -61,6 +89,8 @@ pub struct MaxEntResult {
     pub(crate) learning_time_secs: f64,
     /// `txtDecimalPlaces`, used when reporting.
     pub(crate) decimal_places: i32,
+    /// Notices VB6 shows in a `MsgBox` before carrying on (the Newton-loop error fallback).
+    pub(crate) warnings: Vec<String>,
 }
 
 #[wasm_bindgen]
@@ -99,6 +129,11 @@ impl MaxEntResult {
 
     pub fn output_prob_history(&self) -> Option<String> {
         self.output_prob_history.clone()
+    }
+
+    /// Notices VB6 shows in a `MsgBox` before carrying on.
+    pub fn warnings(&self) -> Vec<String> {
+        self.warnings.clone()
     }
 }
 
@@ -139,6 +174,14 @@ fn checked_single(x: f64) -> Option<f32> {
     (x.is_finite() && x.abs() <= f64::from(f32::MAX)).then_some(x as f32)
 }
 
+/// Result of `DeltaUsingPrior`: the weight change, plus the `MsgBox` text VB6 shows when
+/// its `On Error` handler took over.
+#[derive(Debug)]
+struct NewtonOutcome {
+    delta: f32,
+    warning: Option<String>,
+}
+
 /// Newton's method for the Gaussian prior GIS update.
 ///
 /// Reproduces VB6 MyMaxEnt.frm:DeltaUsingPrior.
@@ -148,8 +191,9 @@ fn checked_single(x: f64) -> Option<f32> {
 ///
 /// Iterates until |function_value| < 1e-5. VB6 hits `Stop` after 100,000 iterations (which
 /// single precision can reach when it cannot resolve the root), reported as an error. A VB6
-/// runtime error (overflow, division by zero) falls back to a smoothed log ratio.
-fn delta_using_prior(problem: &NewtonProblem, constraint: &str) -> Result<f32, OtError> {
+/// runtime error (overflow, division by zero) shows a `MsgBox` and falls back to a
+/// smoothed log ratio; the `MsgBox` text is returned as the outcome's warning.
+fn delta_using_prior(problem: &NewtonProblem, constraint: &str) -> Result<NewtonOutcome, OtError> {
     let NewtonProblem {
         expected,
         observed,
@@ -160,28 +204,41 @@ fn delta_using_prior(problem: &NewtonProblem, constraint: &str) -> Result<f32, O
     let (expected, observed, weight) =
         (f64::from(expected), f64::from(observed), f64::from(weight));
     let (slowing, sigma_squared) = (f64::from(slowing_factor), f64::from(sigma_squared));
-    let fallback =
-        ((observed + NEWTON_FALLBACK_SMOOTHING) / (expected + NEWTON_FALLBACK_SMOOTHING)).ln()
-            / slowing;
 
     let mut delta = 0.0f32;
+    // `FunctionValue` keeps its old value when the failing statement is its own assignment,
+    // so the `MsgBox` can show a stale value.
+    let mut function_value = 0.0f32;
     let mut iteration = 1u32;
     loop {
         iteration += 1;
         let growth = (f64::from(delta) * slowing).exp();
-        let function_value = checked_single(
-            expected * growth + (weight + f64::from(delta)) / sigma_squared - observed,
-        );
-        let derivative = checked_single(expected * slowing * growth + 1.0 / sigma_squared);
-        let (Some(function_value), Some(derivative)) = (function_value, derivative) else {
-            return Ok(fallback as f32);
+        let step = (|| {
+            function_value = checked_single(
+                expected * growth + (weight + f64::from(delta)) / sigma_squared - observed,
+            )?;
+            let derivative = checked_single(expected * slowing * growth + 1.0 / sigma_squared)?;
+            if derivative == 0.0 {
+                return None;
+            }
+            checked_single(f64::from(delta) - f64::from(function_value) / f64::from(derivative))
+        })();
+        let Some(new_delta) = step else {
+            return Ok(NewtonOutcome {
+                delta: newton_fallback(expected, observed, slowing) as f32,
+                warning: Some(format!(
+                    "{NEWTON_ERROR_PREFIX}{}{NEWTON_ERROR_DELTA}{}",
+                    str_single(function_value),
+                    str_single(delta)
+                )),
+            });
         };
-        if derivative == 0.0 {
-            return Ok(fallback as f32);
-        }
-        delta = (f64::from(delta) - f64::from(function_value) / f64::from(derivative)) as f32;
+        delta = new_delta;
         if f64::from(function_value).abs() < NEWTON_TOLERANCE {
-            return Ok(delta);
+            return Ok(NewtonOutcome {
+                delta,
+                warning: None,
+            });
         }
         if iteration > NEWTON_ITERATION_LIMIT {
             return Err(OtError::MaxEntNewtonDidNotConverge {
@@ -189,6 +246,11 @@ fn delta_using_prior(problem: &NewtonProblem, constraint: &str) -> Result<f32, O
             });
         }
     }
+}
+
+/// `DeltaUsingPrior`'s `ErrorPoint` value: the smoothed log ratio of observed to expected.
+fn newton_fallback(expected: f64, observed: f64, slowing: f64) -> f64 {
+    ((observed + NEWTON_FALLBACK_SMOOTHING) / (expected + NEWTON_FALLBACK_SMOOTHING)).ln() / slowing
 }
 
 /// Output of `LogProbabilityOfData`: the log probability and the `eHarmony` array it fills.
@@ -416,6 +478,8 @@ pub struct MaxEntRunner {
     // ── Mutable state ─────────────────────────────────────────────────────────
     weights: Vec<f32>,
     current_iter: usize,
+    /// `MsgBox` notices so far (repeats are listed once).
+    warnings: Vec<String>,
 
     // ── History buffers ───────────────────────────────────────────────────────
     history_buf: Option<String>,
@@ -521,6 +585,7 @@ impl MaxEntRunner {
             slowing_factor: tableau.maxent_slowing_factor(),
             weights,
             current_iter: 0,
+            warnings: Vec::new(),
             history_buf,
             output_prob_history_buf,
             result: None,
@@ -549,7 +614,7 @@ impl MaxEntRunner {
     fn updated_weight(&mut self, c_idx: usize, expected: f32) -> Result<f32, OtError> {
         let weight = self.weights[c_idx];
         let updated = if self.use_prior {
-            let delta = delta_using_prior(
+            let outcome = delta_using_prior(
                 &NewtonProblem {
                     expected,
                     observed: self.observed[c_idx],
@@ -559,7 +624,12 @@ impl MaxEntRunner {
                 },
                 &self.tableau.constraints[c_idx].abbrev(),
             )?;
-            (f64::from(weight) - f64::from(delta) / PRIOR_UPDATE_DIVISOR) as f32
+            if let Some(warning) = outcome.warning {
+                if !self.warnings.contains(&warning) {
+                    self.warnings.push(warning);
+                }
+            }
+            (f64::from(weight) - f64::from(outcome.delta) / PRIOR_UPDATE_DIVISOR) as f32
         } else {
             // VB6 permanently replaces zero observed violations with a tiny positive value.
             if self.observed[c_idx] == 0.0 {
@@ -689,6 +759,7 @@ impl MaxEntRunner {
                 as f64
                 / 1000.0,
             decimal_places: self.decimal_places,
+            warnings: std::mem::take(&mut self.warnings),
         });
         Ok(())
     }
@@ -1081,6 +1152,27 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(run_error_code(text, &opts), Some("maxent_no_data"));
+    }
+
+    /// A VB6 runtime error inside `DeltaUsingPrior` shows a `MsgBox` and falls back to the
+    /// smoothed log ratio; here the `MsgBox` text becomes a warning.
+    #[test]
+    fn test_newton_error_fallback_warns() {
+        // The first function value overflows a `Single`, so `FunctionValue` is still 0.
+        let problem = super::NewtonProblem {
+            expected: 2.0,
+            observed: 3.0,
+            weight: 3.0e38,
+            slowing_factor: 1.0,
+            sigma_squared: 0.5,
+        };
+        let outcome = super::delta_using_prior(&problem, "C1").unwrap();
+        assert_eq!(
+            outcome.warning.as_deref(),
+            Some("Error.  Function value is 0.  Delta is 0")
+        );
+        let expected_delta = (((3.0f64 + 0.0001) / (2.0f64 + 0.0001)).ln()) as f32;
+        assert_eq!(outcome.delta, expected_delta);
     }
 
     /// VB6 crash site: `Stop` when the Newton loop passes 100000 iterations.

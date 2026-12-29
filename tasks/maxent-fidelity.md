@@ -20,12 +20,17 @@ Done (Dec 2026):
 - Report rebuilt on `para`/`SectionCounter`/`centered_text_table`; all `normalize` opt-outs removed (strict).
 - Iteration default: Rust keeps 5 (VB6's design-time `txtPrecision`; the real `Form_Load` value comes from the ini and is 0 if unset). Conformance cases pass `iterations` explicitly.
 
+- Web "Decimal places" text box (`MaxEntOptions.decimal_places_text`, Rust applies `Val`: blank/non-numeric is 0, non-whole or outside 0..=10 is `Str`), persisted in `otsoft:params:maxent`.
+- Newton `On Error` MsgBox is a warning on `MaxEntResult::warnings` (text `Error.  Function value is<Str>.  Delta is<Str>`, `FunctionValue` stale if its own assignment failed; duplicates listed once), shown in MaxEntResults. Delta-update overflow also falls back now.
+
+## Rounding review (Dec 2026, from `MyMaxEnt.frm`)
+
+VB6 types results from operands: Single op Single is Single (including `/`); Single with Long, or anything with Double, is Double; `Exp`/`Log` use Double. Native-compiled VB6 keeps intermediates on the x87 stack and rounds at stores (p-code would round per operation); undocumented, so unverified. Rust evaluates each expression unrounded in f64, rounding at the assignment. Exact (Double intermediates): `Harmony + W*Viol`, `Z + eHarmony`, `eHarmony / Z`, `Observed + Freq*Viol`, `Delta` update `W - Delta`. Uncertain (inner Single*Single or Single/Single): `Buffer + LogProb*Freq`, `Total*Pred*Viol`, `Log(Obs/Exp)/Slowing`, and in `DeltaUsingPrior` `Delta*Slowing` and `(W+Delta)/Sigma`. No clear mistakes found (frequencies are already Single-rounded at parse). Documented in the `maxent.rs` module doc.
+
 ## Remaining
 
-- [ ] Only `TinyIllustrativeFile` (0 iterations) has a golden. Collect VB6 goldens with iterations > 0 (Ilokano, Anttila, 100/1000 iterations; the prior is unreachable in VB6) and verify the f32 emulation: where VB6 rounds inside multi-operand `Single` expressions (e.g. `Single * Single` before adding) is a guess (whole expression in f64, round at assignment).
-- [ ] Web UI input for decimal places (option exists in Rust/WASM only).
+- [ ] Only `TinyIllustrativeFile` (0 iterations) has a golden (wanted goldens: `golden-files.md`). After collecting VB6 goldens with iterations > 0 (Ilokano, Anttila, 100/1000 iterations), verify the f32 emulation; the open question is whether VB6 rounds the inner `Single * Single` / `Single / Single` intermediates (see "Rounding review").
 - [ ] VB6 denormal handling in `SafeExp` (Rust keeps f32 denormals).
-- [ ] Newton-loop `MsgBox` fallback (runtime error inside `DeltaUsingPrior`) is applied silently; VB6 shows a MsgBox. The prior is not reachable in VB6 anyway (hardcoded off).
 
 ## Acceptance Criteria
 

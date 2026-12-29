@@ -250,6 +250,21 @@ impl GlaOptions {
     }
 }
 
+/// `Select Case Val(txtDecimalPlaces)`: the setting a text box's contents mean. Blank or
+/// non-numeric text is `Val` 0; a value that is not a whole number matches no `Case`, so it
+/// selects the `Case Else` (`Str`) formatting, which is any value outside 0..=10.
+fn decimal_places_from_text(text: &str) -> i32 {
+    let value = crate::vb6::num::val(text);
+    if value.fract() == 0.0 && value.abs() <= f64::from(i32::MAX) {
+        value as i32
+    } else {
+        FULL_PRECISION_DECIMAL_PLACES
+    }
+}
+
+/// A `decimal_places` value outside 0..=10, which selects `Str` formatting.
+const FULL_PRECISION_DECIMAL_PLACES: i32 = -1;
+
 /// Options for the Maximum Entropy algorithm.
 #[wasm_bindgen]
 pub struct MaxEntOptions {
@@ -294,6 +309,12 @@ impl MaxEntOptions {
             sort_by_weight: false,
             decimal_places: 3,
         }
+    }
+
+    /// Set `decimal_places` from the text box contents (VB6 `Val` semantics; blank is 0).
+    #[wasm_bindgen(setter)]
+    pub fn set_decimal_places_text(&mut self, text: String) {
+        self.decimal_places = decimal_places_from_text(&text);
     }
 }
 
@@ -405,5 +426,26 @@ pub(crate) fn build_gla_schedule(opts: &GlaOptions) -> Result<LearningSchedule, 
         ))
     } else {
         LearningSchedule::parse(&opts.learning_schedule)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decimal_places_text_follows_val() {
+        let places = |text: &str| {
+            let mut opts = MaxEntOptions::new();
+            opts.set_decimal_places_text(text.to_string());
+            opts.decimal_places
+        };
+        assert_eq!(places("4"), 4);
+        assert_eq!(places(" 10 "), 10);
+        assert_eq!(places(""), 0, "blank is Val 0");
+        assert_eq!(places("abc"), 0);
+        assert_eq!(places("2.5"), FULL_PRECISION_DECIMAL_PLACES);
+        assert!(!(0..=10).contains(&places("11")));
+        assert!(!(0..=10).contains(&places("-1")));
     }
 }

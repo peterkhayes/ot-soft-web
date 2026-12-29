@@ -30,6 +30,11 @@ function MaxEntResults({ result, constraintAbbrevs }: MaxEntResultsProps) {
           </tbody>
         </table>
         <div className="log-prob">Log probability of data: {result.logProb.toFixed(4)}</div>
+        {result.warnings.map((warning) => (
+          <div key={warning} className="rcd-status" role="note">
+            Note: {warning}
+          </div>
+        ))}
       </div>
 
       <div className="maxent-tableaux">

@@ -31,6 +31,8 @@ export interface MaxEntDefaults {
   generateHistory: boolean
   generateOutputProbHistory: boolean
   sortByWeight: boolean
+  /** Contents of the VB6 decimal-places text box (Rust interprets it with `Val`). */
+  decimalPlaces: string
 }
 
 let _maxent: MaxEntDefaults | null = null
@@ -46,6 +48,7 @@ export function maxentDefaults(): MaxEntDefaults {
       generateHistory: d.generate_history,
       generateOutputProbHistory: d.generate_output_prob_history,
       sortByWeight: d.sort_by_weight,
+      decimalPlaces: String(d.decimal_places),
     }
     d.free()
   }

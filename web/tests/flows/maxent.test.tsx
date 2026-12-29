@@ -165,3 +165,19 @@ test('MaxEnt: generate history of output probabilities and download', async () =
   // Last data row should be iteration 5
   expect(lines[5]).toMatch(/^5\t/)
 })
+
+test('MaxEnt: decimal places input controls the report formatting', async () => {
+  const { downloads } = renderApp()
+  await loadExample()
+
+  await page.getByLabelText('Decimal places').fill('1')
+  await page.getByText('Run MaxEnt').click()
+  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
+
+  await clickDownload('Download Results')
+  const weightLines = downloads[0].content
+    .split('\n')
+    .filter((line: string) => line.includes('*Coda') && /^\s*\d/.test(line))
+  // Section 1 lists weights with one decimal instead of the default three.
+  expect(weightLines[0]).toMatch(/^\s*20\.7\t\*Coda$/)
+})
