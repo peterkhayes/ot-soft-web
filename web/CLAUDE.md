@@ -64,7 +64,7 @@ web/
 │       ├── DownloadMenu.tsx     # WAI-ARIA menu button for download actions (used by all panels + Hasse)
 │       └── HasseDiagram.tsx     # Hasse diagram viewer (lazy-loads @viz-js/viz, SVG + PNG export)
 ├── tests/
-│   ├── setup.ts            # Suite-wide beforeEach (localStorage.clear, ?mute)
+│   ├── setup.ts            # Suite-wide beforeEach (localStorage.clear, AudioContext stub)
 │   ├── helpers.tsx         # Shared renderApp / loadExample / loadFile utilities
 │   ├── utils.test.ts       # Pure unit tests for makeOutputFilename
 │   └── flows/

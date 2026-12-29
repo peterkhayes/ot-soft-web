@@ -1,6 +1,6 @@
 // App sounds (Web Audio). Silenced by visiting with `?mute`.
 
-/** URL query parameter that silences app sounds, e.g. `?mute` (used by the web tests). */
+/** URL query parameter that silences app sounds, e.g. `?mute`. */
 export const MUTE_QUERY_PARAM = 'mute'
 
 function isMuted(): boolean {

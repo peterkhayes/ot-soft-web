@@ -1,12 +1,15 @@
 // In Vitest browser mode setupFiles, lifecycle globals (beforeEach etc.) are
 // injected automatically — do not import them from 'vitest'.
 /// <reference types="vitest/globals" />
-import { MUTE_QUERY_PARAM } from '../src/sound.ts'
+
+// No audio in tests: playCompletionSound() catches this and stays silent.
+// (Rewriting the URL to `?mute` was not reliable inside the Vitest browser runner.)
+window.AudioContext = class {
+  constructor() {
+    throw new Error('AudioContext disabled in tests')
+  }
+} as unknown as typeof AudioContext
 
 beforeEach(() => {
   localStorage.clear()
-  // Silence the completion chime during tests (same mechanism as visiting the app with `?mute`).
-  const url = new URL(window.location.href)
-  url.searchParams.set(MUTE_QUERY_PARAM, '')
-  window.history.replaceState(null, '', url)
 })
