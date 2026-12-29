@@ -1,0 +1,75 @@
+name: Test
+
+# Runs on pull requests and non-main branch pushes, and is called by deploy.yml (workflow_call) so that
+# deployment to main only happens when every check here passes.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+
+      - name: Install wasm-pack
+        run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+
+      - name: Cache Rust build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/target
+          key: ${{ runner.os }}-rust-${{ hashFiles('rust/Cargo.lock', 'rust/Cargo.toml') }}
+          restore-keys: ${{ runner.os }}-rust-
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install npm dependencies
+        run: npm ci
+        working-directory: web
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: web
+
+      - name: Rust lint
+        run: make lint
+
+      # Includes the conformance tests.
+      - name: Rust tests
+        run: make test
+
+      # Web tests and type-checks need the generated WASM package.
+      - name: Build WASM
+        run: make build
+
+      - name: Web lint
+        run: make web-lint
+
+      - name: Web format check
+        run: make web-fmt CHECK=1
+
+      - name: Web type-check
+        run: make web-check
+
+      - name: Web tests
+        run: make web-test

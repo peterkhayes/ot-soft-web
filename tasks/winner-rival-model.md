@@ -35,6 +35,6 @@ Build a VB6-style winner/rivals view once (a `WinnerRivalView` alongside `Tablea
 
 ## Acceptance Criteria
 
-- [ ] `anttila_rcd_defaults` passes
+- [ ] `anttila_rcd_defaults` passes (remove its `skip` in the manifest)
 - [ ] No module re-derives winners with a `frequency > 0` predicate
 - [ ] Multi-winner, all-zero, and max-frequency-not-first fixtures pass vs VB6

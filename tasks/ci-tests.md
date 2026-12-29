@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: infra
 priority: high
 depends_on: []
@@ -19,5 +19,5 @@ depends_on: []
 
 ## Acceptance Criteria
 
-- [ ] PRs show a green/red test check
-- [ ] Deploy does not run if tests fail
+- [x] PRs show a green/red test check
+- [x] Deploy does not run if tests fail (implemented via `needs: test` calling `test.yml`; verified only once it runs on GitHub)
