@@ -15,12 +15,13 @@ web/
 │   ├── constants.ts        # TINY_EXAMPLE tableau
 │   ├── types.ts            # Shared types (ResultState<T> generic)
 │   ├── utils.ts            # Shared helpers (makeOutputFilename, isAtDefaults)
+│   ├── sound.ts            # Completion chime; `?mute` query param silences it
 │   ├── wasmDefaults.ts     # Lazy-cached defaults read from Rust/WASM option constructors
 │   ├── contexts/
 │   │   ├── downloadContext.ts     # Injectable text download (DownloadProvider, useDownload)
 │   │   └── blobDownloadContext.ts # Injectable blob download (BlobDownloadProvider, useBlobDownload)
 │   ├── hooks/
-│   │   ├── useChunkedRunner.ts  # Chunked WASM computation with progress + completion sound
+│   │   ├── useChunkedRunner.ts  # Chunked WASM computation with progress (chimes via sound.ts)
 │   │   └── useLocalStorage.ts   # Persistent settings state
 │   └── components/
 │       ├── FrameworkPanel.tsx   # Framework selector (Classical/MaxEnt/SOT/NHG)

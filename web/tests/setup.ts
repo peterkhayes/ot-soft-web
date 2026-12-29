@@ -1,7 +1,7 @@
 // In Vitest browser mode setupFiles, lifecycle globals (beforeEach etc.) are
 // injected automatically — do not import them from 'vitest'.
 /// <reference types="vitest/globals" />
-import { MUTE_QUERY_PARAM } from '../src/hooks/useChunkedRunner.ts'
+import { MUTE_QUERY_PARAM } from '../src/sound.ts'
 
 beforeEach(() => {
   localStorage.clear()
