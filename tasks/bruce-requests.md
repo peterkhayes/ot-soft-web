@@ -1,0 +1,35 @@
+---
+status: open
+type: testing
+priority: medium
+depends_on: []
+---
+
+# Questions and data requests for Bruce
+
+## Data
+
+Real research datasets, especially ones with:
+
+- variation and frequency data
+- fractional frequencies or proportions
+- non-ASCII / IPA characters, ideally in their original Windows-1252 files
+- large constraint sets (15+)
+- known ranking failures
+- a priori ranking files
+
+Include the settings he used and VB6's output files, where available.
+
+## Questions
+
+1. **VB6 seed build.** Could he build a VB6 OTSoft with a hidden ini setting for a fixed `Rnd` seed (`Rnd -1: Randomize <seed>`)? This would make GLA/NHG goldens exact without seed recovery ([seeded-rng](seeded-rng.md)).
+2. **Rulings on VB6 behaviors we plan to reproduce:**
+   - `Main.frm:5974`: `TrulyNeeded(OuterConstraintIndex)` is always index 0 when a priori rankings are on.
+   - NHG variants C/E/F: the negative-weight check uses an unfilled `Perturbation` array.
+   - RCD.bas: without `Option Explicit`, HowIRanked lists every constraint as Markedness.
+   - MaxEnt iteration default comes from the shared ini value.
+
+   Does he want these reproduced (default policy), or fixed in both versions?
+3. **Stochastic OT accuracy.** Did his VB6 output show the "Caution" (zero-probability) line? (See [stochastic-ot-accuracy](stochastic-ot-accuracy.md).)
+4. **Hidden or dead options.** BCD "Favor specificity" (`mnuSpecificBCD`, `Visible=0`) and the MaxEnt prior (hardcoded off): intentionally hidden, or unfinished?
+5. **Source currency.** Is `source/vb6/` his current code? Some changes are recent (e.g. GLA sorting removed Dec 2025; FT step 1a commented out Feb 2026). Use `/update-source` to pull in anything newer.

@@ -2,31 +2,31 @@
 status: open
 type: testing
 priority: high
-depends_on: []
+depends_on: [automation-hardening, vb6-extra-options]
 ---
 
 # Collect remaining VB6 golden files
 
+(Merges the earlier "Collect golden files for BasicRCD_FT and Anttila" task. No BasicRCD_FT example exists.)
+
 ## Description
 
-5 of 31 conformance test cases skip at runtime because golden files are missing.
-All 5 are MaxEnt cases that need to be run in VB6 OTSoft to capture output.
+As of Dec 2026, `make conformance-test` runs 27 cases, skips 16 for missing goldens, and fails 1 (`anttila_rcd_defaults`; see [winner-rival-model](winner-rival-model.md)). No case has an explicit `skip` field any more.
 
-## Missing golden files
+Collect these with the hardened automation, in fresh OTSoft sessions:
 
-| Case ID | Golden file |
-|---------|-------------|
-| `TinyIllustrativeFile_maxent_prior` | `conformance/golden/TinyIllustrativeFile/maxent_prior.txt` |
-| `TinyIllustrativeFile_maxent_sigma10` | `conformance/golden/TinyIllustrativeFile/maxent_sigma10.txt` |
-| `ilokano_maxent_defaults` | `conformance/golden/IlokanoHiatusResolution/maxent_defaults.txt` |
-| `ilokano_maxent_prior` | `conformance/golden/IlokanoHiatusResolution/maxent_prior.txt` |
-| `ilokano_maxent_sigma10` | `conformance/golden/IlokanoHiatusResolution/maxent_sigma10.txt` |
+| Case | Notes |
+|---|---|
+| `ilokano_maxent_defaults` | |
+| `anttila_rcd_no_fred`, `anttila_rcd_mib` | Expect the "problem with the constraint set" output |
+| `anttila_bcd_defaults`, `anttila_lfcd_defaults`, `anttila_lfcd_mib` | |
+| `anttila_maxent_defaults` | |
+| `anttila_ft_defaults`, `anttila_ft_full_listing` | 11 constraints → tests VB6's `3.99168E+07` factorial formatting |
+| `TinyIllustrativeFile_lfcd_apriori` (recollect) | Current golden likely captured with a priori inactive ([classical-apriori-fixes](classical-apriori-fixes.md)) |
 
-Note: An additional 12 cases have explicit `skip` fields for known divergences (not missing files):
-- `TinyIllustrativeFile_maxent_defaults` — output structure mismatch (see `tasks/conformance-maxent-output.md`)
-- 7× Ilokano RCD/BCD/LFCD variants — constraint ordering within strata (see `tasks/conformance-ilokano-constraint-order.md`)
-- 4× HTML cases — VB6 HTML lacks `<table>` wrappers (see `tasks/conformance-html-table-extraction.md`)
+Drop rather than collect (per [vb6-extra-options](vb6-extra-options.md)): every `*_maxent_prior`, `*_maxent_sigma10`, and `anttila_bcd_specific`.
 
 ## Acceptance Criteria
-- [ ] All 5 missing MaxEnt golden files collected from VB6
-- [ ] No cases skip due to missing golden files
+
+- [ ] All listed goldens collected
+- [ ] `REQUIRE_GOLDEN=1 make conformance-test` reports no missing files

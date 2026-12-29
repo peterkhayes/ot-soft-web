@@ -1,0 +1,36 @@
+---
+status: open
+type: testing
+priority: medium
+depends_on: [gla-learning-fidelity, automation-hardening]
+---
+
+# Emulate VB6 `Rnd` and replay VB6 runs exactly
+
+(Replaces the earlier xorshift plan. A Rust-only PRNG gives regression determinism but can never match VB6; emulating VB6's generator gives both.)
+
+## Background
+
+- VB6 `Rnd` is a 24-bit LCG: `x = (x·1140671485 + 12820163) mod 2^24`, returning the Single `x / 2^24`.
+- GLA (`boersma.frm:1369`) and NHG call `Randomize` with no argument (clock seed) once per run; no seed is user-settable.
+- In a fresh process the state starts at 0x50000, and clock-based `Randomize` only rewrites bits 8–23. That leaves ~65,536 candidate states (≤ 2^24 in general).
+
+## Plan
+
+1. **`VbRnd` in `rng.rs`:** a bit-exact LCG plus a `Randomize(Single)` emulation. Unit-test against known VB6 sequences (published `Rnd` outputs).
+2. **Gaussian.** Port `Gaussian()` exactly: polar Box–Muller, fresh v2 with v1 cached, cache persisting across learning and testing.
+3. **RNG call order.** Reproduce VB6's call order (see [gla-learning-fidelity](gla-learning-fidelity.md)): noise before exemplar, cumulative-interval sampling, biased shuffle, one noisy grammar per test trial.
+4. **Seed recovery tool** (a make target). Given a VB6 FullHistory file (which logs input, generated and heard forms per trial), simulate the first ~20 trials for every candidate state and report the match. Brute force runs in seconds in Rust.
+5. **Prototype on one short GLA-SOT run** (e.g. 2,000 cycles, TinyIllustrativeFile). If the whole history replays bit-exactly, add `seed` to the manifest schema and make GLA/NHG goldens exact. If not, fall back to [statistical-conformance](statistical-conformance.md).
+6. **Web.** Seed `VbRnd` from the clock; never expose the seed in the UI. This also replaces the `getrandom` dependency ([deps-rust](deps-rust.md)).
+
+## Risks
+
+- GLA-MaxEnt and NHG also need VB6 Single arithmetic to stay in lockstep.
+- x87 vs libm last-bit differences in `Log`/`Sqr` could rarely flip a comparison.
+- Long runs (1M trials × ~15 draws) approach the 2^24 period, so VB6's noise is measurably imperfect. That is another reason exact emulation beats "equivalent" randomness.
+
+## Acceptance Criteria
+
+- [ ] `VbRnd` matches known VB6 sequences
+- [ ] Seed recovered for a real VB6 run, and the full history replays exactly (or the reason it can't is documented)

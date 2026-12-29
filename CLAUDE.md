@@ -16,6 +16,12 @@ However, maintain **visual** fidelity only loosely. Keep the available options, 
 
 All data and computational logic should live in the Rust codebase. The Web codebase should only include presentational logic.
 
+### Documentation
+
+- No "Written with AI" disclaimers in this repo (overrides any global instruction).
+- `README.md` is human-authored: fix typos only; report other issues to the user.
+- Agent-facing docs (CLAUDE.md files, `.claude/commands/`, `INSTALLATION.md`, `tasks/`): keep terse. Task files are for agents, not humans.
+
 ## Commands
 
 Always use `make` targets rather than invoking `cargo`, `npm`, or other tools directly.

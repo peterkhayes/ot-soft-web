@@ -1,33 +1,29 @@
 ---
 status: open
 type: bug
-priority: medium
-depends_on: []
+priority: high
+depends_on: [gla-statistics-fidelity, gla-output-literal]
 ---
 
-# Stochastic OT: investigate accuracy discrepancy with VB6
+# Stochastic OT: accuracy discrepancy with VB6
 
 ## Description
 
-The original author reports that our Stochastic OT produces different (potentially better) results than the VB6 version. This could indicate:
+Bruce reported that our Stochastic OT gives different (seemingly better) results than VB6, and that the output display is a "distinct, subset" of VB6's.
 
-1. A bug in our implementation that happens to produce plausible-looking but incorrect output
-2. A bug in the VB6 implementation that we've inadvertently fixed
-3. A difference in algorithm parameters, random seed handling, or convergence criteria
+## Findings (Dec 2026 review)
 
-The author also notes differences in output display format ("distinct, subset output display").
+Likely causes, most likely first:
 
-## Investigation Plan
+1. **Log likelihood.** VB6 replaces a 0 predicted probability for an attested candidate with 0.001 (`Module1.bas:608-636`) and prints a "Caution" line. Rust skips those terms (`gla.rs:1100`, `:1799`), so its log likelihood looks better. Roughly 23 zero-predicted Anttila tokens would explain −845.87 vs −1007.64.
+2. **Noise.** VB6 always uses σ = 2 and ignores the custom-schedule noise columns; Rust uses them.
+3. **Average error denominator** differs (VB6 counts candidates + forms).
+4. **Active constraints** are defined differently.
+5. **Output layout** was redesigned rather than ported. This is the "distinct, subset output display".
 
-- Run both versions on the same input and compare outputs side-by-side
-- Check GLA learning rate schedule, noise distribution, and plasticity parameters against VB6
-- Compare random number generation approach (VB6 uses `Rnd`, we use `rand` crate)
-- Verify the evaluation/sampling loop matches VB6's `GenerateSOTOutput` logic
-- Check if the number of test trials or averaging method differs
-- Review output formatting differences noted by the author
+Fixes are filed in [gla-statistics-fidelity](gla-statistics-fidelity.md), [gla-learning-fidelity](gla-learning-fidelity.md) and [gla-output-literal](gla-output-literal.md).
 
 ## Acceptance Criteria
 
-- [ ] Root cause of the discrepancy identified
-- [ ] Either fix our implementation or document the VB6 bug
-- [ ] Output display format reviewed and aligned where appropriate
+- [ ] After those tasks, rerun Bruce's comparison (or a seeded replay per [seeded-rng](seeded-rng.md)) and confirm agreement
+- [ ] Ask Bruce whether his VB6 output showed the "Caution" line
