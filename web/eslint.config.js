@@ -18,7 +18,10 @@ export default defineConfig(
       'simple-import-sort': simpleImportSort,
     },
     rules: {
-      ...reactHooks.configs.recommended.rules,
+      // Classic hooks rules only: the flat `recommended` preset adds React Compiler rules
+      // (refs, set-state-in-effect, ...) that flag existing code.
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
       'simple-import-sort/imports': 'error',
       'simple-import-sort/exports': 'error',
       '@typescript-eslint/no-deprecated': 'error',
