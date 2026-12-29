@@ -11,6 +11,7 @@ import {
   format_rcd_html_output,
   format_rcd_output,
   format_sorted_input_file,
+  format_stringency_relations_output,
   fred_hasse_dot,
   FredOptions,
   get_log,
@@ -196,6 +197,18 @@ function RcdPanel({
     }
   }
 
+  function handleDownloadStringency() {
+    try {
+      const content = format_stringency_relations_output(tableauText)
+      // VB6 names the file "StringencyRelationsAmongContraintsFor<file>.txt" (sic), using the input name without its suffix.
+      const baseName = (inputFilename ?? 'tableau').replace(/\.[^.]+$/, '')
+      download(content, `StringencyRelationsAmongContraintsFor${baseName}.txt`)
+    } catch (err) {
+      console.error('Stringency relations download error:', err)
+      alert('Error generating stringency relations: ' + err)
+    }
+  }
+
   return (
     <section className="analysis-panel">
       <div className="panel-header">
@@ -254,6 +267,7 @@ function RcdPanel({
               { label: 'Download Results', onClick: handleDownload },
               { label: 'Download HTML', onClick: handleDownloadHtml },
               { label: 'Download Sorted Input', onClick: handleDownloadSortedInput },
+              { label: 'Download Stringency Relations', onClick: handleDownloadStringency },
               { label: 'Download Log', onClick: handleDownloadLog },
             ]}
           />

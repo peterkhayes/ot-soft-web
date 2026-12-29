@@ -11,7 +11,7 @@ depends_on: [automation-hardening, vb6-extra-options]
 
 ## Description
 
-As of Dec 2026, `make conformance-test` runs 27 cases, skips 16 for missing goldens, and fails 1 (`anttila_rcd_defaults`; see [winner-rival-model](winner-rival-model.md)). No case has an explicit `skip` field any more.
+As of Dec 2026, `make conformance-test` runs 27 cases, skips 16 for missing goldens, and fails 1 (`anttila_rcd_defaults`; see [winner-rival-model](done/winner-rival-model.md)). No case has an explicit `skip` field any more.
 
 Collect these with the hardened automation, in fresh OTSoft sessions:
 

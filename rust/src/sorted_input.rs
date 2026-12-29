@@ -90,16 +90,15 @@ fn build_sorted_constraint_indices(tableau: &Tableau, result: &RCDResult) -> Vec
 
 /// Sort candidates within an input form by harmony.
 ///
-/// Returns indices into `form.candidates`. The winner (index 0, the candidate
-/// with frequency > 0) stays first; remaining candidates are sorted by
+/// Returns indices into `form.candidates`. The VB6 winner (highest frequency, see
+/// `winners.rs`) goes first; remaining candidates are sorted by
 /// lexicographic comparison of violations through the sorted constraints
 /// (fewer violations = more harmonic = earlier).
 fn sort_candidates_by_harmony(
     form: &crate::tableau::InputForm,
     sorted_constraint_indices: &[usize],
 ) -> Vec<usize> {
-    // Winner is always index 0 in the parsed tableau
-    let mut rival_indices: Vec<usize> = (1..form.candidates.len()).collect();
+    let mut rival_indices: Vec<usize> = form.rival_indices();
 
     rival_indices.sort_by(|&a, &b| {
         for &ci in sorted_constraint_indices {
@@ -115,7 +114,7 @@ fn sort_candidates_by_harmony(
     });
 
     let mut result = Vec::with_capacity(form.candidates.len());
-    result.push(0); // winner first
+    result.push(form.winner_index()); // VB6 winner first
     result.extend(rival_indices);
     result
 }
