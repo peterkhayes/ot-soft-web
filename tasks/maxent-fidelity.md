@@ -9,38 +9,25 @@ depends_on: [parser-values]
 
 ## Description
 
-Batch MaxEnt is deterministic, so with VB6's arithmetic it should match goldens exactly. That makes it the best target for synthetic conformance data.
+Batch MaxEnt is deterministic, so with VB6's arithmetic it should match goldens exactly.
 
-- **Precision.**
-  - VB6 stores almost everything in MaxEnt as `Single` (f32): weights, observed/expected violations, Z, probabilities, `Delta`. Only `eHarmony` is a Double.
-  - VB6 evaluation rules: Single×Long → Double; `Exp`/`Log` return Double; the result is rounded to Single on assignment.
-  - f32 `Exp(-H)` underflows to 0 once H > ~103 (reachable with weights capped at 50), which zeroes expected violations.
-  - Emulate this: store f32, evaluate each expression in f64, round to f32 at each assignment, keep VB6's loop order. Emulate `SafeExp`'s overflow to 0 (argument > ~88.7).
-- **Slowing factor.** VB6 initializes it to 0; Rust (`maxent.rs`) uses 1.0. It is computed once in preliminaries, not every iteration.
-- **Edge cases.**
-  - Expected violations = 0: VB6 hits `Stop` (~1134); Rust `continue`s.
-  - `LogProbabilityOfData` would do `Log(0)` for an attested candidate predicted at 0; Rust silently skips it.
-  - Rust guards Z with 1e-300; VB6 divides 0 by 0.
+Done (Dec 2026):
 
-  Expected violations = 0 is done (`maxent_zero_expected_violations`, checked up front). Remaining, per [error-handling](done/error-handling.md):
-  - [ ] `LogProbabilityOfData` `Log(0)` for an attested candidate predicted at exactly 0: return an `OtError` (needs the f32 emulation to know when it happens).
-  - [ ] Gaussian-prior Newton loop `If IterationIndex > 100000 Then Stop` (`MyMaxEnt.frm:1299`): return an `OtError` instead of looping.
-  - [ ] Add a test for each new code to `rust/src/maxent.rs`.
-- **History files.**
-  - `HistoryOfWeights`: VB6 formats with `Print #` on Singles; Rust uses `{:.4}` (`maxent.rs`).
-  - `HistoryOfOutputProbabilities`: VB6 uses `Trim(Str(Single))` (`.5`, `1.234568E-02`); Rust uses f64 `Display` (`maxent.rs`).
-  - Both histories default **on** in VB6 `Form_Load`; Rust has them off.
-- **Missing option.** "Decimal places" (`txtDecimalPlaces`); Rust hardcodes 3. Blank → `Str()` at 7 significant digits. Useful for strict conformance.
-- **Iteration default.** `Form_Load` takes it from the ini value `gNumberOfDataPresentations`, which is shared with GLA/NHG cycles (0 if unset). Pick the default deliberately and document it; the manifest descriptions currently contradict each other ("0 iterations" vs "5 iterations (VB6 default)").
-- Resolve `TinyIllustrativeFile_maxent_defaults` output-structure mismatch ([conformance-maxent-output](conformance-maxent-output.md)).
+- Single (f32) emulation in `rust/src/maxent.rs`: f32 storage, f64 expression evaluation, rounding at each assignment, VB6 loop order, `SafeExp` overflow to 0, slowing factor starts at 0, final predicted proportions recomputed with plain `Exp` (QuickiePrintout), `eHarmony` from the last `LogProbabilityOfData`.
+- Crash sites as `OtError` (see `done/error-handling.md`): zero expected violations (also mid-run on underflow), `Log(0)`, zero denominators, `Exp` overflow, Newton-loop `Stop` (f32 Newton), no data.
+- History files: `Print #` on Singles (`str_single` + trailing space), `Trim(Str())` for probabilities; both default on (VB6 `Form_Load`).
+- "Decimal places" (`MaxEntOptions::decimal_places`, `NDecimalPlaces` via `format_fixed`; outside 0..=10 uses `Str`). Note `Val("")` is 0, so a blank VB6 box means 0 decimals, not "full".
+- Report rebuilt on `para`/`SectionCounter`/`centered_text_table`; all `normalize` opt-outs removed (strict).
+- Iteration default: Rust keeps 5 (VB6's design-time `txtPrecision`; the real `Form_Load` value comes from the ini and is 0 if unset). Conformance cases pass `iterations` explicitly.
 
-- **Harness opt-outs** (`TinyIllustrativeFile_maxent_defaults` in `conformance/manifest.json`; remove when fixed):
-  - [ ] Whitespace: VB6 pads the matchup/tableau columns wide; Rust uses two-space separation.
-  - [ ] Floats: VB6 prints Singles at 7 significant digits (`-2.772589`); Rust prints full f64 (`-2.772588722239781`).
-  - [ ] Blank lines: Rust emits 2 extra blank lines.
+## Remaining
 
+- [ ] Only `TinyIllustrativeFile` (0 iterations) has a golden. Collect VB6 goldens with iterations > 0 (Ilokano, Anttila, 100/1000 iterations; the prior is unreachable in VB6) and verify the f32 emulation: where VB6 rounds inside multi-operand `Single` expressions (e.g. `Single * Single` before adding) is a guess (whole expression in f64, round at assignment).
+- [ ] Web UI input for decimal places (option exists in Rust/WASM only).
+- [ ] VB6 denormal handling in `SafeExp` (Rust keeps f32 denormals).
+- [ ] Newton-loop `MsgBox` fallback (runtime error inside `DeltaUsingPrior`) is applied silently; VB6 shows a MsgBox. The prior is not reachable in VB6 anyway (hardcoded off).
 
 ## Acceptance Criteria
 
 - [ ] Weights after 1, 2, 5, 10, 100 and 1000 iterations match VB6 to all printed digits on the synthetic MaxEnt set
-- [ ] History file formats match VB6
+- [x] History file formats match VB6

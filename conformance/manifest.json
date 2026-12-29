@@ -117,7 +117,7 @@
     },
     {
       "id": "TinyIllustrativeFile_maxent_defaults",
-      "description": "MaxEnt with 0 GIS iterations (golden collected with VB6 default), no prior",
+      "description": "MaxEnt with 0 GIS iterations (VB6 ini default when unset), no prior",
       "input_file": "examples/TinyIllustrativeFile.txt",
       "apriori_file": null,
       "algorithm": "maxent",
@@ -128,13 +128,7 @@
         "use_prior": false,
         "sigma_squared": 1.0
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/maxent_defaults.txt",
-      "normalize": [
-        "whitespace",
-        "floats",
-        "blank_lines"
-      ],
-      "normalize_reason": "MaxEnt: VB6 pads columns differently and prints Singles at 7 digits while Rust prints full f64 (see tasks/maxent-fidelity.md); blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/maxent_defaults.txt"
     },
     {
       "id": "TinyIllustrativeFile_ft_defaults",
@@ -280,7 +274,7 @@
     },
     {
       "id": "ilokano_maxent_defaults",
-      "description": "MaxEnt with 5 GIS iterations (VB6 default 'precision'), no prior",
+      "description": "MaxEnt with 5 GIS iterations, no prior",
       "input_file": "examples/IlokanoHiatusResolution.txt",
       "apriori_file": null,
       "algorithm": "maxent",
@@ -291,13 +285,7 @@
         "use_prior": false,
         "sigma_squared": 1.0
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/maxent_defaults.txt",
-      "normalize": [
-        "whitespace",
-        "floats",
-        "blank_lines"
-      ],
-      "normalize_reason": "MaxEnt: VB6 pads columns differently and prints Singles at 7 digits while Rust prints full f64 (see tasks/maxent-fidelity.md); blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/maxent_defaults.txt"
     },
     {
       "id": "ilokano_ft_defaults",
@@ -489,7 +477,7 @@
     },
     {
       "id": "anttila_maxent_defaults",
-      "description": "MaxEnt with 5 GIS iterations (VB6 default), no prior",
+      "description": "MaxEnt with 5 GIS iterations, no prior",
       "input_file": "examples/AnttilaFinnishGenitivePlurals.txt",
       "apriori_file": null,
       "algorithm": "maxent",
@@ -500,13 +488,7 @@
         "use_prior": false,
         "sigma_squared": 1.0
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/maxent_defaults.txt",
-      "normalize": [
-        "whitespace",
-        "floats",
-        "blank_lines"
-      ],
-      "normalize_reason": "MaxEnt: VB6 pads columns differently and prints Singles at 7 digits while Rust prints full f64 (see tasks/maxent-fidelity.md); blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/maxent_defaults.txt"
     },
     {
       "id": "anttila_ft_defaults",

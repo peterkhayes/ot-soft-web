@@ -39,6 +39,33 @@ impl SectionCounter {
 /// VB6 `PrintTextTable` (uncentered): every column padded to its widest cell,
 /// columns separated by two spaces, trailing spaces kept, then a blank line.
 pub(crate) fn text_table(rows: &[Vec<String>]) -> String {
+    table(rows, Alignment::Left)
+}
+
+/// VB6 `PrintTextTable` with `CenterCells`: as [`text_table`], but every column after the
+/// first is centered (`CenteredFillout`: the odd space goes on the right).
+pub(crate) fn centered_text_table(rows: &[Vec<String>]) -> String {
+    table(rows, Alignment::Centered)
+}
+
+#[derive(Clone, Copy)]
+enum Alignment {
+    Left,
+    Centered,
+}
+
+fn pad(text: &str, width: usize, alignment: Alignment) -> String {
+    let missing = width - text.chars().count();
+    match alignment {
+        Alignment::Left => format!("{text}{}", " ".repeat(missing)),
+        Alignment::Centered => {
+            let left = missing / 2;
+            format!("{}{text}{}", " ".repeat(left), " ".repeat(missing - left))
+        }
+    }
+}
+
+fn table(rows: &[Vec<String>], alignment: Alignment) -> String {
     let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
     let width = |c: usize| rows.iter().filter_map(|r| r.get(c)).map(|s| s.chars().count()).max().unwrap_or(0);
     let widths: Vec<usize> = (0..columns).map(width).collect();
@@ -47,7 +74,10 @@ pub(crate) fn text_table(rows: &[Vec<String>]) -> String {
         let line: Vec<String> = widths
             .iter()
             .enumerate()
-            .map(|(c, w)| format!("{:<w$}", row.get(c).map_or("", String::as_str), w = *w))
+            .map(|(c, w)| {
+                let cell = row.get(c).map_or("", String::as_str);
+                pad(cell, *w, if c == 0 { Alignment::Left } else { alignment })
+            })
             .collect();
         out.push_str(&line.join("  "));
         out.push('\n');
@@ -64,6 +94,16 @@ mod tests {
     fn para_splits_on_marker() {
         assert_eq!(para("a  PARAb"), "a  \nb\n\n");
         assert_eq!(para("plain"), "plain\n\n");
+    }
+
+    #[test]
+    fn centered_table_favors_left_and_keeps_first_column_left() {
+        let rows = vec![
+            vec!["Ab".to_string(), "Head".to_string()],
+            vec!["x".to_string(), "ab".to_string()],
+            vec!["y".to_string(), "abc".to_string()],
+        ];
+        assert_eq!(centered_text_table(&rows), "Ab  Head\nx    ab \ny   abc \n\n");
     }
 
     #[test]

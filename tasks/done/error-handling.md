@@ -51,6 +51,7 @@ The rule is **"can user input reach it?"**
 | `gla_exact_proportions` | VB6 crash: GLA exact proportions |
 | `gla_maxent_zero_normalizer`, `gla_maxent_sampling_fell_through` | VB6 `Stop`: online MaxEnt sampling (`Z = 0`; fell through the loop) |
 | `maxent_zero_expected_violations` | VB6 `Stop`: MaxEnt constraint never violated |
+| `maxent_no_data`, `maxent_log_of_zero`, `maxent_division_by_zero`, `maxent_overflow`, `maxent_newton_did_not_converge` | VB6 crashes in MaxEnt: no data (`End`), `Log(0)`, zero denominator, `Exp` overflow, Newton `Stop` |
 
 ### VB6 crash-site audit
 
@@ -62,8 +63,10 @@ Status: **implemented** (Rust returns the code) / **deferred-to-\<task\>** / **i
 | `boersma.frm` exact proportions with a fractional frequency: MsgBox, option turned off, run continues | `learning/exemplars.rs` `ExemplarSelector::exact_fallback_warning` | warning (`GlaResult.warnings()`, shown under the log likelihood) | implemented |
 | NHG exact proportions with a fractional frequency (same MsgBox) | `nhg.rs` (selector falls back, only logged) | warning | deferred-to-nhg-output-literal |
 | `MyMaxEnt.frm:1134` `If mExpectedViolations(c) = 0 Then Stop` | `maxent.rs` `Tableau::validate_maxent_options` (up-front: no candidate of an attested input violates the constraint; skipped when iterations = 0); replaces the silent `continue` | `maxent_zero_expected_violations` | implemented |
-| `MyMaxEnt.frm` `LogProbabilityOfData`: `Log(0)` for an attested candidate predicted at 0 | `maxent.rs` `calculate_log_prob` (skips), `learning/likelihood.rs` (0.001 substitution) | (none yet) | deferred-to-maxent-fidelity (needs f32 emulation to know when the probability is exactly 0) |
-| `MyMaxEnt.frm:1299` `If IterationIndex > 100000 Then Stop` in the Gaussian-prior Newton loop | `maxent.rs` `delta_using_prior` | (none yet) | deferred-to-maxent-fidelity |
+| `MyMaxEnt.frm` `LogProbabilityOfData`: `Log(0)` for an attested candidate predicted at 0 (also zero Z, `Exp` overflow) | `maxent.rs` `Tableau::maxent_log_probability` | `maxent_log_of_zero`, `maxent_division_by_zero`, `maxent_overflow` | implemented |
+| `MyMaxEnt.frm:1299` `If IterationIndex > 100000 Then Stop` in the Gaussian-prior Newton loop | `maxent.rs` `delta_using_prior` (f32 Newton) | `maxent_newton_did_not_converge` | implemented |
+| `MyMaxEnt.frm` `CalculatePredictedRivalProportions` divides by a zero score sum (all `SafeExp` underflow); `CalculateExpectedViolations` `Stop` when expected underflows to 0 mid-run | `maxent.rs` `maxent_predicted_proportions`, `run_chunk` | `maxent_division_by_zero`, `maxent_zero_expected_violations` | implemented |
+| `CalculateObservedProportions`: total frequency 0, MsgBox then `End` | `maxent.rs` `validate_maxent_options` | `maxent_no_data` | implemented |
 | `PrintMiniTableaux.bas` / `Fred.bas`: FRed with 6+ minimal pairs overflows the 4-argument array | `fred.rs` | (none yet) | deferred-to-fred-output-fidelity |
 | `boersma.frm:2667` `If Z = 0 Then Stop` (Z is a `Single`, so large harmonies underflow it) | `gla.rs` `maxent_single_probabilities`, surfaced by the fallible `ChunkedRunner::run_chunk` | `gla_maxent_zero_normalizer` | implemented |
 | `boersma.frm:2688` `Stop` after the sampling loop (online MaxEnt; `Single` accumulated probability never reaches the draw) | `gla.rs` `sample_by_accumulated_probability` | `gla_maxent_sampling_fell_through` | implemented |

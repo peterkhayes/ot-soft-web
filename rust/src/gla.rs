@@ -1852,7 +1852,7 @@ mod tests {
         let tableau = Tableau::parse(SEVENTY_THIRTY_TABLEAU).unwrap();
 
         // Batch MaxEnt optimum: P(A) = 0.7, so w(C2) - w(C1) = ln(7/3) ~ 0.85.
-        let batch = tableau.run_maxent(&crate::MaxEntOptions { iterations: 500, ..Default::default() });
+        let batch = tableau.run_maxent(&crate::MaxEntOptions { iterations: 500, ..Default::default() }).unwrap();
         assert!(batch.get_weight(1) > batch.get_weight(0));
         assert!((batch.get_predicted_prob(0, 0) - 0.7).abs() < 0.02);
 

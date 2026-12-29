@@ -60,6 +60,69 @@ pub fn str_single(value: f32) -> String {
     format!("{sign}{body}")
 }
 
+/// VB6 `CStr(<Single>)` (implicit Single-to-String conversion). Unlike `Str` it has no sign
+/// slot and keeps the leading zero below 1 (`0.5`, not `.5`).
+pub fn cstr_single(value: f32) -> String {
+    let trimmed = str_single(value).trim().to_string();
+    match trimmed.strip_prefix('-') {
+        Some(rest) if rest.starts_with('.') => format!("-0{rest}"),
+        _ if trimmed.starts_with('.') => format!("0{trimmed}"),
+        _ => trimmed,
+    }
+}
+
+/// What VB6 `Print #file, <Single>;` writes: the `Str` text plus a trailing space.
+pub fn print_single(value: f32) -> String {
+    format!("{} ", str_single(value))
+}
+
+/// Digits of the decimal expansion kept when rounding in [`format_fixed`]; far more than
+/// any `Single` needs to resolve a tie.
+const FIXED_EXPANSION_DIGITS: usize = 40;
+
+/// VB6 `Format(<Single>, "##,##0.000...")` with `places` decimals: thousands separators,
+/// exact value of the `Single`, ties rounded away from zero, and the minus sign kept for
+/// negative values that round to zero (`-0.000`).
+pub fn format_fixed(value: f32, places: usize) -> String {
+    let exact = format!("{:.FIXED_EXPANSION_DIGITS$}", (value as f64).abs());
+    let (int_part, frac_part) = exact.split_once('.').expect("fixed format has a point");
+    let kept = int_part.len() + places;
+    let digits: Vec<u8> = format!("{int_part}{frac_part}").bytes().map(|b| b - b'0').collect();
+    let mut rounded: Vec<u8> = digits[..kept].to_vec();
+    if digits[kept] >= 5 {
+        let mut i = kept;
+        loop {
+            if i == 0 {
+                rounded.insert(0, 1);
+                break;
+            }
+            i -= 1;
+            if rounded[i] == 9 {
+                rounded[i] = 0;
+            } else {
+                rounded[i] += 1;
+                break;
+            }
+        }
+    }
+    let int_len = rounded.len() - places;
+    let to_text = |ds: &[u8]| -> String { ds.iter().map(|d| (d + b'0') as char).collect() };
+    let int_digits = to_text(&rounded[..int_len]);
+    let mut grouped = String::new();
+    for (i, ch) in int_digits.chars().enumerate() {
+        if i > 0 && (int_digits.len() - i) % 3 == 0 {
+            grouped.push(',');
+        }
+        grouped.push(ch);
+    }
+    let sign = if value < 0.0 { "-" } else { "" };
+    if places == 0 {
+        format!("{sign}{grouped}")
+    } else {
+        format!("{sign}{grouped}.{}", to_text(&rounded[int_len..]))
+    }
+}
+
 /// VB6 `Val`: parse the longest numeric prefix of `s`, returning 0 if none.
 ///
 /// - Spaces, tabs, CR and LF are ignored everywhere (`Val("1 2 3") = 123`).
@@ -315,5 +378,28 @@ mod tests {
         assert_eq!(format_single(parse_frequency("33.3")), "33.3");
         assert_eq!(format_single(parse_frequency("2abc")), "2");
         assert_eq!(format_single(parse_frequency("0.5")), "0.5");
+    }
+
+    #[test]
+    fn cstr_and_print_single() {
+        assert_eq!(cstr_single(0.5), "0.5");
+        assert_eq!(cstr_single(-0.25), "-0.25");
+        assert_eq!(cstr_single(3.0), "3");
+        assert_eq!(cstr_single(0.0001), "1E-04");
+        assert_eq!(print_single(0.0), " 0 ");
+        assert_eq!(print_single(-1.5), "-1.5 ");
+    }
+
+    #[test]
+    fn format_fixed_matches_vb6_format() {
+        assert_eq!(format_fixed(0.0, 3), "0.000");
+        assert_eq!(format_fixed(1.0, 3), "1.000");
+        assert_eq!(format_fixed(-2.772589, 3), "-2.773");
+        assert_eq!(format_fixed(1234.5, 3), "1,234.500");
+        assert_eq!(format_fixed(0.5, 0), "1");
+        assert_eq!(format_fixed(0.125, 2), "0.13");
+        assert_eq!(format_fixed(999.9996, 3), "1,000.000");
+        assert_eq!(format_fixed(-0.0001, 3), "-0.000");
+        assert_eq!(format_fixed(1234567.0, 1), "1,234,567.0");
     }
 }

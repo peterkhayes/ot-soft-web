@@ -158,18 +158,24 @@ impl GlaOptions {
 /// Options for the Maximum Entropy algorithm.
 #[wasm_bindgen]
 pub struct MaxEntOptions {
+    /// Number of GIS iterations. VB6 takes the form's initial value from the ini setting
+    /// `gNumberOfDataPresentations`, shared with the GLA/NHG cycle counts (0 if unset); we
+    /// default to 5, the design-time value of `txtPrecision`, so a fresh run learns something.
     pub iterations: usize,
     pub weight_min: f64,
     pub weight_max: f64,
     /// Gaussian prior regularization (L2, mu=0)
     pub use_prior: bool,
     pub sigma_squared: f64,
-    /// Generate a history of weights at every GIS iteration.
+    /// Generate a history of weights at every GIS iteration (VB6 default: on).
     pub generate_history: bool,
-    /// Generate a history of output probabilities at every GIS iteration.
+    /// Generate a history of output probabilities at every GIS iteration (VB6 default: on).
     pub generate_output_prob_history: bool,
     /// Sort constraints by weight (descending) in output. VB6 default: false.
     pub sort_by_weight: bool,
+    /// `txtDecimalPlaces`: decimals in the report (VB6 `NDecimalPlaces`). 0..=10 use fixed
+    /// notation; any other value (VB6 `Case Else`) prints full-precision `Str()` numbers.
+    pub decimal_places: i32,
 }
 
 impl Default for MaxEntOptions {
@@ -186,9 +192,10 @@ impl MaxEntOptions {
             weight_max: 50.0,
             use_prior: false,
             sigma_squared: 1.0,
-            generate_history: false,
-            generate_output_prob_history: false,
+            generate_history: true,  // VB6 Form_Load checks both history menu items
+            generate_output_prob_history: true,
             sort_by_weight: false,
+            decimal_places: 3,
         }
     }
 }

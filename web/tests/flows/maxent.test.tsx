@@ -33,7 +33,6 @@ test('MaxEnt: load example, run, see results, download', async () => {
     TabbedOutput.txt, located in the folder FilesForTinyIllustrativeFile.
 
 
-
     1. Constraints and weights
 
 
@@ -46,27 +45,26 @@ test('MaxEnt: load example, run, see results, download', async () => {
     2. Inputs, candidates, input frequencies, input proportions, predicted probabilities
 
     Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
-    a    0  0.000  0.000
-      ?a  1  1.000  1.000
-      a  0  0.000  0.000
+    a                           0                  0.000               0.000         
+                ?a              1                  1.000               1.000         
+                a               0                  0.000               0.000         
 
 
     Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
-    tat    0  0.000  0.000
-      ta  1  1.000  1.000
-      tat  0  0.000  0.000
+    tat                         0                  0.000               0.000         
+                ta              1                  1.000               1.000         
+               tat              0                  0.000               0.000         
 
 
     Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
-    at    0  0.000  0.000
-      ?a  1  1.000  1.000
-      ?at  0  0.000  0.000
-      a  0  0.000  0.000
-      at  0  0.000  0.000
+    at                          0                  0.000               0.000         
+                ?a              1                  1.000               1.000         
+               ?at              0                  0.000               0.000         
+                a               0                  0.000               0.000         
+                at              0                  0.000               0.000         
 
 
-    Probability of data = -0.000000003991123878821702
-
+    Probability of data =  0
 
 
     3. Weights Found
@@ -78,22 +76,22 @@ test('MaxEnt: load example, run, see results, download', async () => {
 
     4. Tableaux
 
-    Input  Candidate  Harmony  exp(-H)  Predicted  Observed  *NoOns  *Coda  Max  Dep
-                                                              20.725  20.725  0.000  0.000
-      ?a  0.000  1.000  1.000  1.000                            *
-      a  20.725  0.000  0.000  0.000       *                     
+    Input  Candidate  Harmony  exp(-H)  Predicted  Observed  *NoOns  *Coda    Max    Dep 
+                                                             20.725  20.725  0.000  0.000
+              ?a       0.000    1.000     1.000     1.000                             *  
+               a      20.725    0.000     0.000     0.000      *                         
 
-    Input  Candidate  Harmony  exp(-H)  Predicted  Observed  *NoOns  *Coda  Max  Dep
-                                                              20.725  20.725  0.000  0.000
-      ta  0.000  1.000  1.000  1.000                     *       
-      tat  20.725  0.000  0.000  0.000              *              
+    Input  Candidate  Harmony  exp(-H)  Predicted  Observed  *NoOns  *Coda    Max    Dep 
+                                                             20.725  20.725  0.000  0.000
+              ta       0.000    1.000     1.000     1.000                      *         
+              tat     20.725    0.000     0.000     0.000              *                 
 
-    Input  Candidate  Harmony  exp(-H)  Predicted  Observed  *NoOns  *Coda  Max  Dep
-                                                              20.725  20.725  0.000  0.000
-      ?a  0.000  1.000  1.000  1.000                     *      *
-      ?at  20.725  0.000  0.000  0.000              *             *
-      a  20.725  0.000  0.000  0.000       *             *       
-      at  41.451  0.000  0.000  0.000       *      *              
+    Input  Candidate  Harmony  exp(-H)  Predicted  Observed  *NoOns  *Coda    Max    Dep 
+                                                             20.725  20.725  0.000  0.000
+              ?a       0.000    1.000     1.000     1.000                      *      *  
+              ?at     20.725    0.000     0.000     0.000              *              *  
+               a      20.725    0.000     0.000     0.000      *               *         
+              at      41.451    0.000     0.000     0.000      *       *                 
 
     Learning time:  0.000 minutes
 
@@ -106,8 +104,7 @@ test('MaxEnt: generate history of weights and download', async () => {
   const { downloads } = renderApp()
   await loadExample()
 
-  // Enable history generation
-  await page.getByText('Generate history of weights').click()
+  // History generation is on by default (as in VB6 Form_Load)
 
   // Run MaxEnt
   await page.getByText('Run MaxEnt').click()
@@ -137,8 +134,7 @@ test('MaxEnt: generate history of output probabilities and download', async () =
   const { downloads } = renderApp()
   await loadExample()
 
-  // Enable output probability history
-  await page.getByText('Generate history of output probabilities').click()
+  // Output probability history is on by default (as in VB6 Form_Load)
 
   // Run MaxEnt
   await page.getByText('Run MaxEnt').click()
