@@ -16,7 +16,6 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 - [A priori rankings: LFCD recollection](tasks/classical-apriori-fixes.md)
 - [FRed / mini-tableaux / HowIRanked output fidelity](tasks/fred-output-fidelity.md)
 - [Factorial typology output fidelity](tasks/ft-fidelity.md)
-- [Sorted input file fidelity](tasks/sorted-input-fidelity.md)
 
 ### Stochastic / MaxEnt
 - [Stochastic OT: accuracy discrepancy with VB6 (root cause found)](tasks/stochastic-ot-accuracy.md)

@@ -1,7 +1,7 @@
 ---
 status: open
 type: bug
-priority: high
+priority: medium
 depends_on: [gla-output-literal]
 ---
 
@@ -34,5 +34,6 @@ Fixes: [gla-statistics-fidelity](done/gla-statistics-fidelity.md) (done), [gla-l
 
 ## Acceptance Criteria
 
-- [ ] After those tasks, rerun Bruce's comparison (or a seeded replay per [seeded-rng](seeded-rng.md)) and confirm agreement
+- [x] Items 1-4 above fixed and merged (log likelihood 0.001 rule in `learning/likelihood.rs`; noise, denominator, active constraints per [gla-learning-fidelity](done/gla-learning-fidelity.md) and [gla-statistics-fidelity](done/gla-statistics-fidelity.md)). Remaining cause is item 5 (output layout), tracked in [gla-output-literal](gla-output-literal.md), still open
+- [ ] After gla-output-literal, rerun Bruce's comparison (or a seeded replay per [seeded-rng](seeded-rng.md)) and confirm agreement
 - [ ] Ask Bruce whether his VB6 output showed the "Caution" line

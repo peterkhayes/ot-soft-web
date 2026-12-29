@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 
 import type { Tableau } from '../../pkg/ot_soft.js'
-import { AxisMode, format_sorted_input_file, parse_tableau } from '../wasm.ts'
+import { AxisMode, format_sorted_tableau_for_display, parse_tableau } from '../wasm.ts'
 import TableauPanel from './TableauPanel.tsx'
 
 interface TableauAnalysisPanelProps {
@@ -29,7 +29,7 @@ export default function TableauAnalysisPanel({
   const sortedTableau = useMemo(() => {
     if (!sortByHarmony || !tableauText) return null
     try {
-      const sortedText = format_sorted_input_file(tableauText, '', 'rcd')
+      const sortedText = format_sorted_tableau_for_display(tableauText)
       return parse_tableau(sortedText)
     } catch {
       return null

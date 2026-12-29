@@ -329,11 +329,13 @@ pub fn format_lfcd_output(
 /// Reorders constraints by ranking stratum and sorts candidates by harmony.
 /// `algorithm`: one of "rcd", "bcd", "bcd-specific", "lfcd".
 /// `apriori_text`: contents of an a priori rankings file, or empty string for none.
+/// `sort_candidates`: VB6 `mnuSortCandidatesByHarmony`.
 #[wasm_bindgen]
 pub fn format_sorted_input_file(
     text: &str,
     apriori_text: &str,
     algorithm: &str,
+    sort_candidates: bool,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
@@ -348,7 +350,25 @@ pub fn format_sorted_input_file(
         "bcd-specific" => tableau.run_bcd(true),
         _ => return Err(OtError::invalid_argument(format!("Unknown algorithm: {algorithm}"))),
     };
-    Ok(output::sorted_input::format_sorted_input(&tableau, &result))
+    let options = output::sorted_input::SortedInputOptions {
+        sort_candidates,
+        frequencies: output::sorted_input::FrequencyPlacement::Vb6Literal,
+    };
+    Ok(output::sorted_input::format_sorted_input(&tableau, &result, options))
+}
+
+/// Tableau text with constraints sorted by RCD stratum and candidates sorted by harmony, for
+/// re-parsing into a display tableau. Unlike the Sorted.txt file this keeps each frequency with
+/// its candidate (VB6 leaves them in place), so the winner is unchanged.
+#[wasm_bindgen]
+pub fn format_sorted_tableau_for_display(text: &str) -> Result<String, OtError> {
+    let tableau = Tableau::parse(text)?;
+    let result = tableau.run_rcd();
+    let options = output::sorted_input::SortedInputOptions {
+        sort_candidates: true,
+        frequencies: output::sorted_input::FrequencyPlacement::FollowCandidate,
+    };
+    Ok(output::sorted_input::format_sorted_input(&tableau, &result, options))
 }
 
 /// Run the Gradual Learning Algorithm (GLA) on a tableau.

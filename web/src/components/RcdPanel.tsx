@@ -33,6 +33,7 @@ interface RcdPanelProps {
   tableauText: string
   inputFilename: string | null
   axisMode?: AxisMode
+  sortByHarmony?: boolean
 }
 
 function RcdPanel({
@@ -40,6 +41,7 @@ function RcdPanel({
   tableauText,
   inputFilename,
   axisMode = AxisMode.SwitchAll,
+  sortByHarmony = true,
 }: RcdPanelProps) {
   const [rcdResult, setRcdResult] = useState<RcdState | null>(null)
   const [params, setParams] = useLocalStorage<RcdParams>('otsoft:params:rcd', rcdDefaults())
@@ -189,7 +191,7 @@ function RcdPanel({
     try {
       const apriori = supportsApriori ? aprioriText : ''
       const alg = algorithm === 'bcd-specific' ? 'bcd-specific' : algorithm
-      const content = format_sorted_input_file(tableauText, apriori, alg)
+      const content = format_sorted_input_file(tableauText, apriori, alg, sortByHarmony)
       download(content, makeOutputFilename(inputFilename, 'Sorted'))
     } catch (err) {
       console.error('Sorted input download error:', err)

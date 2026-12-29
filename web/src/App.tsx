@@ -203,6 +203,7 @@ function App() {
                   tableauText={currentTableauText!}
                   inputFilename={currentInputFilename}
                   axisMode={axisMode}
+                  sortByHarmony={sortByHarmony}
                 />
               </ExpandableSection>
             )}
