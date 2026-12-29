@@ -3,7 +3,7 @@
 //! Mirrors the text output of VB6 `PrintTableaux.bas` and `PrintMiniTableaux.bas`
 //! (plus the diagnostic sections written by `RCD.bas`).
 
-use super::{ClassicalReportOptions, BROKEN_BAR};
+use super::{ClassicalReportOptions, BROKEN_BAR, FATAL_MARK, NO_FATAL_MARK};
 use crate::classical::{ConstraintNecessity, MiniTableau, RCDResult};
 use crate::tableau::Tableau;
 use crate::winners;
@@ -16,7 +16,7 @@ use crate::winners;
 /// VB6 centering: `leading = floor(col_width/2) - digit_count`, value, then
 /// `trailing = col_width - floor(col_width/2)` for non-fatal, or `-1` for fatal (to
 /// accommodate the `!`).
-pub(crate) fn format_violation(col_width: usize, viols: i32, is_fatal: bool) -> String {
+pub(crate) fn format_violation(col_width: usize, viols: i32, is_fatal: bool, fatal_mark: char) -> String {
     if viols == 0 {
         return " ".repeat(col_width);
     }
@@ -27,7 +27,7 @@ pub(crate) fn format_violation(col_width: usize, viols: i32, is_fatal: bool) -> 
     let leading = half.saturating_sub(digit_count);
     let content = if is_fatal {
         let trailing = effective_width.saturating_sub(half + 1);
-        format!("{}{viol_str}!{}", " ".repeat(leading), " ".repeat(trailing))
+        format!("{}{viol_str}{fatal_mark}{}", " ".repeat(leading), " ".repeat(trailing))
     } else {
         let trailing = effective_width - half;
         format!("{}{viol_str}{}", " ".repeat(leading), " ".repeat(trailing))
@@ -94,28 +94,29 @@ impl RCDResult {
             output.push_str(&format!("{}. Cautionary Note\n\n", section));
             output.push_str(&super::classical_notes::cautionary_note_text(algorithm_name, view.global_tie));
         }
-        self.fmt_text_result(&mut output, &mut section, tableau);
+        self.fmt_text_result(&mut output, &mut section, tableau, diagnostics);
 
         if show_apriori_section && !apriori.is_empty() {
             Self::fmt_text_apriori(&mut output, &mut section, tableau, apriori);
         }
 
-        self.fmt_text_tableaux(&mut output, &mut section, tableau);
+        if self.success {
+            self.fmt_text_tableaux(&mut output, &mut section, tableau, FATAL_MARK);
 
-        if !self.constraint_necessity.is_empty() {
-            self.fmt_text_necessity(&mut output, &mut section, tableau, apriori);
-        }
+            if !self.constraint_necessity.is_empty() {
+                self.fmt_text_necessity(&mut output, &mut section, tableau, apriori);
+            }
 
-        if let Some(ref fred) = self.fred_result {
-            section += 1;
-            output.push_str(&fred.format_section_fred(section));
-        }
+            if let Some(ref fred) = self.fred_result {
+                section += 1;
+                output.push_str(&fred.format_section_fred(section));
+            }
 
-        if !self.mini_tableaux.is_empty() {
-            self.fmt_text_mini_tableaux(&mut output, &mut section, tableau);
-        }
-
-        if !self.success && diagnostics {
+            if !self.mini_tableaux.is_empty() {
+                self.fmt_text_mini_tableaux(&mut output, &mut section, tableau);
+            }
+        } else if diagnostics {
+            // VB6 Main.frm:5370-5382: on failure only the optional diagnostics follow the Result.
             self.fmt_text_diagnostics(&mut output, &mut section, tableau);
         }
 
@@ -143,15 +144,16 @@ impl RCDResult {
     }
 
 
-    pub(crate) fn fmt_text_result(&self, out: &mut String, section: &mut usize, tableau: &Tableau) {
+    pub(crate) fn fmt_text_result(&self, out: &mut String, section: &mut usize, tableau: &Tableau, diagnostics: bool) {
         *section += 1;
         out.push_str(&format!("{}. Result\n\n", section));
 
-        if self.success {
-            out.push_str("A ranking was found that generates the correct outputs.\n\n");
-        } else {
-            out.push_str("No ranking was found.\n\n");
+        if !self.success {
+            // VB6 SummarizeRankerResults (Main.frm:5589-5598): no strata are listed.
+            out.push_str(&super::classical_notes::ranking_failure_text(diagnostics));
+            return;
         }
+        out.push_str("A ranking was found that generates the correct outputs.\n\n");
 
         for stratum in 1..=self.num_strata {
             out.push_str(&format!("   Stratum #{}\n", stratum));
@@ -198,7 +200,7 @@ impl RCDResult {
     }
 
 
-    pub(crate) fn fmt_text_tableaux(&self, out: &mut String, section: &mut usize, tableau: &Tableau) {
+    pub(crate) fn fmt_text_tableaux(&self, out: &mut String, section: &mut usize, tableau: &Tableau, fatal_mark: char) {
         *section += 1;
         out.push_str(&format!("{}. Tableaux\n\n", section));
 
@@ -266,7 +268,7 @@ impl RCDResult {
                     }
 
                     let is_fatal = first_fatal_idx == Some(pos);
-                    out.push_str(&format_violation(col_width, viols, is_fatal));
+                    out.push_str(&format_violation(col_width, viols, is_fatal, fatal_mark));
                 }
                 out.push('\n');
             }
@@ -404,7 +406,7 @@ impl RCDResult {
                 }
             }
 
-            output.push_str(&format_violation(col_width, winner.violations[c_idx], false));
+            output.push_str(&format_violation(col_width, winner.violations[c_idx], false, FATAL_MARK));
         }
         output.push('\n');
 
@@ -427,7 +429,7 @@ impl RCDResult {
                 }
             }
 
-            output.push_str(&format_violation(col_width, loser.violations[c_idx], false));
+            output.push_str(&format_violation(col_width, loser.violations[c_idx], false, FATAL_MARK));
         }
         output.push_str("\n\n");
     }
@@ -515,65 +517,13 @@ impl RCDResult {
         section: &mut usize,
         tableau: &Tableau,
     ) {
-        let diag = self.compute_diagnostic_filter(tableau);
-        if diag.is_empty() {
-            return;
-        }
-
+        // VB6 always prints both headers, even when nothing survives the filter, and then uses
+        // the standard tableau printer on the filtered data (Main.frm:7019-7097).
         *section += 1;
         out.push_str(&format!("\n\n{}. Diagnostic Tableaux\n\n", section));
-        out.push_str("The following tables are provided for diagnosis. They omit all constraints \
-            that were ranked before the algorithm crashed, and all data that are explained \
-            by rankable constraints. They also exclude all constraints that prefer neither \
-            winners nor losers in the remaining data.\n\n");
-
-        for entry in &diag {
-            let form = &tableau.forms[entry.form_idx];
-            let winner = &form.candidates[entry.winner_idx];
-
-            // Header with constraint abbreviations
-            let first_col_width = std::iter::once(winner.form.len())
-                .chain(entry.rival_indices.iter().map(|&ri| form.candidates[ri].form.len()))
-                .max()
-                .unwrap_or(0)
-                + 4; // padding for ">" prefix and spacing
-
-            out.push_str(&format!("{:width$}", form.input, width = first_col_width));
-            for &c_idx in &entry.constraint_indices {
-                out.push_str(&format!("  {}", tableau.constraints[c_idx].abbrev()));
-            }
-            out.push('\n');
-
-            // Winner row
-            out.push_str(&format!(">{:<width$}", winner.form, width = first_col_width - 1));
-            for &c_idx in &entry.constraint_indices {
-                let v = winner.violations[c_idx];
-                let col_w = tableau.constraints[c_idx].abbrev().len().max(2);
-                if v == 0 {
-                    out.push_str(&format!("  {:>width$}", "", width = col_w));
-                } else {
-                    out.push_str(&format!("  {:>width$}", v, width = col_w));
-                }
-            }
-            out.push('\n');
-
-            // Rival rows
-            for &rival_idx in &entry.rival_indices {
-                let rival = &form.candidates[rival_idx];
-                out.push_str(&format!(" {:<width$}", rival.form, width = first_col_width - 1));
-                for &c_idx in &entry.constraint_indices {
-                    let v = rival.violations[c_idx];
-                    let col_w = tableau.constraints[c_idx].abbrev().len().max(2);
-                    if v == 0 {
-                        out.push_str(&format!("  {:>width$}", "", width = col_w));
-                    } else {
-                        out.push_str(&format!("  {:>width$}", v, width = col_w));
-                    }
-                }
-                out.push('\n');
-            }
-            out.push('\n');
-        }
+        out.push_str(&super::classical_notes::diagnostic_tableaux_intro_text());
+        let (sub_tableau, sub_result) = self.diagnostic_subtableau(tableau);
+        sub_result.fmt_text_tableaux(out, section, &sub_tableau, NO_FATAL_MARK);
     }
 
 

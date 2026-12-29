@@ -6,7 +6,7 @@
 //! `output/classical_html.rs`.
 
 use wasm_bindgen::prelude::*;
-use crate::tableau::Tableau;
+use crate::tableau::{Candidate, InputForm, Tableau};
 use crate::fred::FRedResult;
 
 
@@ -86,6 +86,16 @@ impl RCDResult {
 }
 
 impl RCDResult {
+    /// VB6 RCD/LFCD failure: constraints still unranked (stratum 0) are put in the
+    /// pseudo-stratum `stratum` (RecursiveConstraintDemotion.bas:229-241), so diagnostics treat
+    /// them as the problematic last stratum.
+    pub(crate) fn assign_pseudo_stratum(constraint_strata: &mut [usize], stratum: usize) {
+        for s in constraint_strata.iter_mut().filter(|s| **s == 0) {
+            *s = stratum;
+        }
+    }
+
+
     /// Create a new RCDResult (used by BCD to construct results)
     pub(crate) fn new(constraint_strata: Vec<usize>, num_strata: usize, success: bool) -> Self {
         RCDResult {
@@ -334,8 +344,11 @@ impl RCDResult {
 
     /// Compute the filtered set of forms, rivals, and constraints for diagnostic tableaux.
     ///
-    /// Mirrors VB6 `PrepareDiagnosticTableaux` filtering logic:
-    /// 1. Exclude rivals eliminated by constraints ranked before the final stratum.
+    /// Mirrors VB6 `PrepareDiagnosticTableaux` filtering logic (Main.frm:6957-7020):
+    /// 1. Exclude rivals eliminated by constraints ranked before the final stratum. As in VB6
+    ///    (Main.frm:6962) "before" means `stratum < NumberOfStrata`, which includes stratum 0,
+    ///    so after a BCD failure (unranked constraints stay at 0) every rival that some
+    ///    unranked constraint disfavors is dropped.
     /// 2. Exclude rivals not preferred by any constraint in the final stratum.
     /// 3. Include only forms that have surviving rivals.
     /// 4. Include only constraints in the final stratum that distinguish winners from losers.
@@ -352,7 +365,6 @@ impl RCDResult {
                 // Check: no ranked constraint eliminates this rival
                 !(0..nc).any(|c| {
                     self.constraint_strata[c] < last_stratum
-                        && self.constraint_strata[c] > 0
                         && rival.violations[c] > form.candidates[wi].violations[c]
                 })
             }).collect()
@@ -423,6 +435,32 @@ impl RCDResult {
             });
         }
         entries
+    }
+
+
+    /// Build the tableau VB6 `PrepareDiagnosticTableaux` hands to `PrintTableaux`
+    /// (Main.frm:7022-7086): only the surviving forms, winner plus surviving rivals, and the
+    /// surviving constraints, all in a single stratum (`SentStratum = 1`). Returns the
+    /// filtered tableau with the matching one-stratum result, so the standard tableau
+    /// printers can render it. The winner comes first and carries the only positive frequency.
+    pub(crate) fn diagnostic_subtableau(&self, tableau: &Tableau) -> (Tableau, RCDResult) {
+        let entries = self.compute_diagnostic_filter(tableau);
+        let constraint_indices: Vec<usize> = entries.first().map(|e| e.constraint_indices.clone()).unwrap_or_default();
+        let constraints = constraint_indices.iter().map(|&c| tableau.constraints[c].clone()).collect();
+        let forms = entries.iter().map(|entry| {
+            let form = &tableau.forms[entry.form_idx];
+            let pick = |cand_idx: usize, frequency: f64| Candidate {
+                form: form.candidates[cand_idx].form.clone(),
+                frequency,
+                violations: constraint_indices.iter().map(|&c| form.candidates[cand_idx].violations[c]).collect(),
+            };
+            let candidates = std::iter::once(pick(entry.winner_idx, 1.0))
+                .chain(entry.rival_indices.iter().map(|&r| pick(r, 0.0)))
+                .collect();
+            InputForm { input: form.input.clone(), candidates }
+        }).collect();
+        let result = RCDResult::new(vec![1; constraint_indices.len()], 1, true);
+        (Tableau { constraints, forms }, result)
     }
 
 }

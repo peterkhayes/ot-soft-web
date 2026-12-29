@@ -7,6 +7,11 @@ pub mod classical_text;
 
 /// Broken bar (¦, U+00A6) — used by VB6 as the separator in ranked constraint lists.
 pub(crate) const BROKEN_BAR: char = '\u{00A6}';
+
+/// Mark VB6 `PrintTableaux` prints after a rival's fatal violation (`mEx`): `!` normally, a
+/// space when the tableau type declines exclamation points (diagnostic tableaux).
+pub(crate) const FATAL_MARK: char = '!';
+pub(crate) const NO_FATAL_MARK: char = ' ';
 pub mod factorial_typology;
 pub mod fred;
 pub mod gla;

@@ -86,7 +86,9 @@ impl Tableau {
             }
 
             if !added_any {
-                return RCDResult::new(constraint_strata, current_stratum - 1, false);
+                // VB6 FactorialTypology.bas:1599-1613: failure keeps the pseudo-stratum.
+                RCDResult::assign_pseudo_stratum(&mut constraint_strata, current_stratum);
+                return RCDResult::new(constraint_strata, current_stratum, false);
             }
 
             informative_pairs.retain(|&(form_idx, winner_idx, loser_idx)| {
@@ -286,9 +288,12 @@ impl Tableau {
                 crate::ot_log!("");
                 crate::ot_log!("Ranking has failed. This constraint set cannot derive only winners.");
                 crate::ot_log!("RCD FAILED: no constraints added to stratum {}", current_stratum);
+                // VB6 RecursiveConstraintDemotion.bas:229-241, 247-248: unrankable constraints get a
+                // pseudo-stratum and NumberOfStrata = CurrentStratum.
+                RCDResult::assign_pseudo_stratum(&mut constraint_strata, current_stratum);
                 return RCDResult {
                     constraint_strata,
-                    num_strata: current_stratum - 1,
+                    num_strata: current_stratum,
                     success: false,
                     constraint_necessity: Vec::new(),
                     fred_result: None,
@@ -445,6 +450,76 @@ mod tests {
             &tableau, "test.txt", &opts(true), crate::AxisMode::default(),
         );
         assert!(html.contains("Contradiction Located"), "HTML output should contain contradiction header");
+    }
+
+    /// Three-way cycle C1>>C2>>C3>>C1 over three forms, plus an always-satisfied C0
+    /// (RCD ranks C0 in stratum 1 and then fails at stratum 2).
+    fn cycle_tableau() -> Tableau {
+        Tableau::parse(
+            "\t\t\tC0\tC1\tC2\tC3\n\
+             a\twa\t1\t0\t0\t1\t0\n\
+             \tra\t0\t0\t1\t0\t0\n\
+             b\twb\t1\t0\t0\t0\t1\n\
+             \trb\t0\t0\t0\t1\t0\n\
+             c\twc\t1\t0\t1\t0\t0\n\
+             \trc\t0\t0\t0\t0\t1",
+        ).expect("Failed to parse")
+    }
+
+    #[test]
+    fn test_failure_gets_pseudo_stratum() {
+        // VB6 RecursiveConstraintDemotion.bas:229-248
+        let result = cycle_tableau().run_rcd();
+        assert!(!result.success);
+        assert_eq!(result.num_strata, 2);
+        assert_eq!(result.constraint_strata, vec![1, 2, 2, 2]);
+    }
+
+    #[test]
+    fn test_failure_report_with_diagnostics() {
+        let tableau = cycle_tableau();
+        let result = tableau.run_rcd();
+        let text = result.format_output_with_options(&tableau, "t.txt", &opts(true), false);
+        assert!(text.contains("There is no ranking of the proposed constraints"));
+        assert!(!text.contains("Stratum #"), "failure lists no strata");
+        assert!(!text.contains("To obtain diagnostic tableaux"));
+        // Diagnostic tableaux hold the three forms and only the unrankable constraints.
+        let diag = text.split("Diagnostic Tableaux").nth(1).expect("diagnostic section");
+        assert!(diag.contains("Tableaux\n"), "VB6 prints a Tableaux header after the intro");
+        for input in ["/a/", "/b/", "/c/"] {
+            assert!(diag.contains(input), "{input} missing");
+        }
+        assert!(!diag.contains("C0"), "stratum-1 constraint is omitted");
+        assert!(!diag.contains('!'), "diagnostic tableaux print no exclamation points");
+        let html = result.format_html_output_full(&tableau, "t.txt", &opts(true), crate::AxisMode::default());
+        assert!(html.contains("Diagnostic Tableaux"));
+        assert!(!html.contains("No ranking was found"));
+    }
+
+    #[test]
+    fn test_failure_report_without_diagnostics() {
+        let tableau = cycle_tableau();
+        let result = tableau.run_rcd();
+        let text = result.format_output_with_options(&tableau, "t.txt", &opts(false), false);
+        assert!(text.contains("To obtain diagnostic tableaux"));
+        assert!(text.contains("You can also diagnose by selecting Show How Ranking Was Done"));
+        assert!(!text.contains("Tableaux\n\n/a/"), "no tableaux are printed on failure");
+        assert!(!text.contains("Diagnostic Tableaux"));
+    }
+
+    #[test]
+    fn test_bcd_failure_keeps_zero_strata_and_prints_empty_diagnostics() {
+        // VB6 BCD.bas:366-376 sets NumberOfStrata = CurrentStratum and leaves leftovers at 0,
+        // so the diagnostic filter (Main.frm:6962, `Stratum < NumberOfStrata`) drops everything.
+        let tableau = cycle_tableau();
+        let result = tableau.run_bcd(false);
+        assert!(!result.success);
+        assert_eq!(result.num_strata, 2);
+        assert_eq!(result.constraint_strata, vec![1, 0, 0, 0]);
+        assert!(result.compute_diagnostic_filter(&tableau).is_empty());
+        let text = result.format_output_with_options(&tableau, "t.txt", &opts(true), false);
+        assert!(text.contains("Diagnostic Tableaux"));
+        assert!(!text.contains("/a/"));
     }
 
     #[test]

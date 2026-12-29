@@ -2,7 +2,7 @@
 //!
 //! Mirrors the HTML output of VB6 `PrintTableaux.bas` / `PrintMiniTableaux.bas`.
 
-use super::ClassicalReportOptions;
+use super::{ClassicalReportOptions, FATAL_MARK, NO_FATAL_MARK};
 use crate::classical::{ConstraintNecessity, MiniTableau, MinimalPairEvidence, RCDResult};
 use crate::fred::FRedResult;
 use crate::tableau::Tableau;
@@ -64,19 +64,19 @@ pub(crate) fn html_cell_class(is_shaded: bool, is_last_col: bool, has_right_bord
 /// - 1–9 violations → repeated asterisks (e.g., `**` for 2)
 /// - ≥10 violations → the number
 /// - Fatal violations → asterisks up to `winner_viols + 1`, then `!`, then remaining
-pub(crate) fn format_html_viol(viols: i32, winner_viols: i32, is_fatal: bool) -> String {
+pub(crate) fn format_html_viol(viols: i32, winner_viols: i32, is_fatal: bool, fatal_mark: char) -> String {
     if viols == 0 {
         return "&nbsp;".to_string();
     }
     if !(0..10).contains(&viols) {
-        return if is_fatal { format!("{}!", viols) } else { viols.to_string() };
+        return if is_fatal { format!("{viols}{fatal_mark}") } else { viols.to_string() };
     }
     // Safe: we already returned for viols < 0 above
     let v = viols as usize;
     if is_fatal {
         let before = (winner_viols + 1).max(0) as usize;
         let after = v.saturating_sub(before);
-        format!("{}!{}", "*".repeat(before), "*".repeat(after))
+        format!("{}{fatal_mark}{}", "*".repeat(before), "*".repeat(after))
     } else {
         "*".repeat(v)
     }
@@ -140,28 +140,29 @@ impl RCDResult {
             out.push_str(&format!("<h2>{}. Cautionary Note</h2>\n", section));
             out.push_str(&super::classical_notes::cautionary_note_html(algorithm_name, view.global_tie));
         }
-        self.fmt_html_result(&mut out, &mut section, tableau);
+        self.fmt_html_result(&mut out, &mut section, tableau, diagnostics);
 
         if !apriori.is_empty() {
             Self::fmt_html_apriori(&mut out, &mut section, tableau, apriori);
         }
 
-        self.fmt_html_tableaux(&mut out, &mut section, tableau, axis_mode);
+        if self.success {
+            self.fmt_html_tableaux(&mut out, &mut section, tableau, axis_mode, FATAL_MARK);
 
-        if !self.constraint_necessity.is_empty() {
-            self.fmt_html_necessity(&mut out, &mut section, tableau, apriori);
-        }
+            if !self.constraint_necessity.is_empty() {
+                self.fmt_html_necessity(&mut out, &mut section, tableau, apriori);
+            }
 
-        if let Some(ref fred) = self.fred_result {
-            Self::fmt_html_fred(&mut out, &mut section, fred);
-        }
+            if let Some(ref fred) = self.fred_result {
+                Self::fmt_html_fred(&mut out, &mut section, fred);
+            }
 
-        if !self.mini_tableaux.is_empty() {
-            self.fmt_html_mini_tableaux(&mut out, &mut section, tableau);
-        }
-
-        if !self.success && diagnostics {
-            self.fmt_html_diagnostics(&mut out, &mut section, tableau);
+            if !self.mini_tableaux.is_empty() {
+                self.fmt_html_mini_tableaux(&mut out, &mut section, tableau);
+            }
+        } else if diagnostics {
+            // VB6 Main.frm:5370-5382: on failure only the optional diagnostics follow the Result.
+            self.fmt_html_diagnostics(&mut out, &mut section, tableau, axis_mode);
         }
 
         out.push_str("</body>\n</html>\n");
@@ -201,14 +202,15 @@ impl RCDResult {
     }
 
 
-    pub(crate) fn fmt_html_result(&self, out: &mut String, section: &mut usize, tableau: &Tableau) {
+    pub(crate) fn fmt_html_result(&self, out: &mut String, section: &mut usize, tableau: &Tableau, diagnostics: bool) {
         *section += 1;
         out.push_str(&format!("<h2>{}. Result</h2>\n", section));
-        if self.success {
-            out.push_str("<p class=\"success\">A ranking was found that generates the correct outputs.</p>\n");
-        } else {
-            out.push_str("<p class=\"failure\">No ranking was found.</p>\n");
+        if !self.success {
+            // VB6 SummarizeRankerResults (Main.frm:5589-5598): no strata are listed.
+            out.push_str(&super::classical_notes::ranking_failure_html(diagnostics));
+            return;
         }
+        out.push_str("<p class=\"success\">A ranking was found that generates the correct outputs.</p>\n");
         out.push_str("<table>\n");
         out.push_str("  <tr><td><b>Stratum</b></td><td><b>Constraint Name</b></td><td><b>Abbreviation</b></td></tr>\n");
         for stratum in 1..=self.num_strata {
@@ -261,7 +263,14 @@ impl RCDResult {
     }
 
 
-    pub(crate) fn fmt_html_tableaux(&self, out: &mut String, section: &mut usize, tableau: &Tableau, axis_mode: AxisMode) {
+    pub(crate) fn fmt_html_tableaux(
+        &self,
+        out: &mut String,
+        section: &mut usize,
+        tableau: &Tableau,
+        axis_mode: AxisMode,
+        fatal_mark: char,
+    ) {
         *section += 1;
         out.push_str(&format!("<h2>{}. Tableaux</h2>\n", section));
 
@@ -289,7 +298,7 @@ impl RCDResult {
             if use_reversed {
                 out.push_str(&self.format_html_reversed_form_table(tableau, form, winner_idx, &sorted));
             } else {
-                out.push_str(&self.format_html_form_table(tableau, form, winner_idx, &sorted));
+                out.push_str(&self.format_html_form_table(tableau, form, winner_idx, &sorted, fatal_mark));
             }
         }
     }
@@ -427,6 +436,7 @@ impl RCDResult {
         form: &crate::tableau::InputForm,
         winner_idx: Option<usize>,
         sorted: &[usize],
+        fatal_mark: char,
     ) -> String {
         let num_constraints = sorted.len();
         let mut out = String::new();
@@ -503,7 +513,7 @@ impl RCDResult {
                     let next_stratum = if is_last { usize::MAX } else { self.constraint_strata[sorted[pos + 1]] };
                     let has_border = !is_last && self.constraint_strata[c_idx] != next_stratum;
                     let class = html_cell_class(is_shaded, is_last, has_border);
-                    let content = format_html_viol(candidate.violations[c_idx], 0, false);
+                    let content = format_html_viol(candidate.violations[c_idx], 0, false, FATAL_MARK);
                     out.push_str(&format!("    <td class=\"{class}\">{content}</td>\n"));
                 }
             } else {
@@ -529,7 +539,7 @@ impl RCDResult {
                         .map(|wi| form.candidates[wi].violations[c_idx])
                         .unwrap_or(0);
                     let content =
-                        format_html_viol(candidate.violations[c_idx], winner_viols, is_fatal);
+                        format_html_viol(candidate.violations[c_idx], winner_viols, is_fatal, fatal_mark);
                     out.push_str(&format!("    <td class=\"{class}\">{content}</td>\n"));
                     if is_fatal {
                         fatal_seen = true;
@@ -601,7 +611,7 @@ impl RCDResult {
                     .unwrap_or(0);
                 // In transposed layout we don't mark fatal violations (matches VB6 comment:
                 // "this needs work ... HTML output does not have stratal separators")
-                let content = format_html_viol(viols, winner_viols, false);
+                let content = format_html_viol(viols, winner_viols, false, FATAL_MARK);
                 let td_class = if stratum_break { " class=\"stratum-break\"" } else { "" };
                 out.push_str(&format!("    <td{td_class}>{content}</td>\n"));
             }
@@ -655,7 +665,7 @@ impl RCDResult {
             let has_border = !is_last
                 && self.constraint_strata[c_idx] != self.constraint_strata[included[i + 1]];
             let class = html_cell_class(false, is_last, has_border);
-            let content = format_html_viol(winner.violations[c_idx], 0, false);
+            let content = format_html_viol(winner.violations[c_idx], 0, false, FATAL_MARK);
             out.push_str(&format!("    <td class=\"{class}\">{content}</td>\n"));
         }
         out.push_str("  </tr>\n");
@@ -671,7 +681,7 @@ impl RCDResult {
             let has_border = !is_last
                 && self.constraint_strata[c_idx] != self.constraint_strata[included[i + 1]];
             let class = html_cell_class(false, is_last, has_border);
-            let content = format_html_viol(loser.violations[c_idx], 0, false);
+            let content = format_html_viol(loser.violations[c_idx], 0, false, FATAL_MARK);
             out.push_str(&format!("    <td class=\"{class}\">{content}</td>\n"));
         }
         out.push_str("  </tr>\n");
@@ -788,7 +798,7 @@ impl RCDResult {
             let is_last = i + 1 == constraints.len();
             let has_border = !is_last; // stratum break between the two
             let class = html_cell_class(false, is_last, has_border);
-            let content = format_html_viol(winner.violations[c_idx], 0, false);
+            let content = format_html_viol(winner.violations[c_idx], 0, false, FATAL_MARK);
             out.push_str(&format!("    <td class=\"{class}\">{content}</td>\n"));
         }
         out.push_str("  </tr>\n");
@@ -806,6 +816,7 @@ impl RCDResult {
                 rival.violations[c_idx],
                 if c_idx == higher { winner_higher_viols } else { 0 },
                 is_fatal,
+                FATAL_MARK,
             );
             out.push_str(&format!("    <td class=\"{class}\">{content}</td>\n"));
         }
@@ -819,82 +830,15 @@ impl RCDResult {
         out: &mut String,
         section: &mut usize,
         tableau: &Tableau,
+        axis_mode: AxisMode,
     ) {
-        let diag = self.compute_diagnostic_filter(tableau);
-        if diag.is_empty() {
-            return;
-        }
-
+        // VB6 always prints both headers, even when nothing survives the filter, and then uses
+        // the standard tableau printer on the filtered data (Main.frm:7019-7097).
         *section += 1;
         out.push_str(&format!("<h2>{}. Diagnostic Tableaux</h2>\n", section));
-        out.push_str(
-            "<p>The following tables are provided for diagnosis. They omit all constraints \
-             that were ranked before the algorithm crashed, and all data that are explained \
-             by rankable constraints. They also exclude all constraints that prefer neither \
-             winners nor losers in the remaining data.</p>\n",
-        );
-
-        // Group into a single table
-        out.push_str("<table>\n  <tr>\n    <th></th>\n");
-        // Use constraints from the first entry (all entries share the same constraint set)
-        if let Some(first) = diag.first() {
-            for &c_idx in &first.constraint_indices {
-                out.push_str(&format!(
-                    "    <th>{}</th>\n",
-                    html_escape(&tableau.constraints[c_idx].abbrev())
-                ));
-            }
-        }
-        out.push_str("  </tr>\n");
-
-        for entry in &diag {
-            let form = &tableau.forms[entry.form_idx];
-            let winner = &form.candidates[entry.winner_idx];
-
-            // Winner row
-            out.push_str("  <tr>\n");
-            out.push_str(&format!(
-                "    <td>/{}/  &#x261E;&nbsp;{}</td>\n",
-                html_escape(&form.input),
-                html_escape(&winner.form),
-            ));
-            for (i, &c_idx) in entry.constraint_indices.iter().enumerate() {
-                let is_last = i + 1 == entry.constraint_indices.len();
-                let content = format_html_viol(winner.violations[c_idx], 0, false);
-                out.push_str(&format!(
-                    "    <td class=\"{}\">{}</td>\n",
-                    html_cell_class(false, is_last, false),
-                    content,
-                ));
-            }
-            out.push_str("  </tr>\n");
-
-            // Rival rows
-            for &rival_idx in &entry.rival_indices {
-                let rival = &form.candidates[rival_idx];
-                out.push_str("  <tr>\n");
-                out.push_str(&format!(
-                    "    <td>&nbsp;&nbsp;&nbsp;{}</td>\n",
-                    html_escape(&rival.form),
-                ));
-                for (i, &c_idx) in entry.constraint_indices.iter().enumerate() {
-                    let is_last = i + 1 == entry.constraint_indices.len();
-                    let is_fatal = rival.violations[c_idx] > winner.violations[c_idx];
-                    let content = format_html_viol(
-                        rival.violations[c_idx],
-                        winner.violations[c_idx],
-                        is_fatal,
-                    );
-                    out.push_str(&format!(
-                        "    <td class=\"{}\">{}</td>\n",
-                        html_cell_class(false, is_last, false),
-                        content,
-                    ));
-                }
-                out.push_str("  </tr>\n");
-            }
-        }
-        out.push_str("</table>\n");
+        out.push_str(&super::classical_notes::diagnostic_tableaux_intro_html());
+        let (sub_tableau, sub_result) = self.diagnostic_subtableau(tableau);
+        sub_result.fmt_html_tableaux(out, section, &sub_tableau, axis_mode, NO_FATAL_MARK);
     }
 
 
@@ -904,9 +848,10 @@ impl RCDResult {
         out: &mut String,
         section: &mut usize,
         tableau: &Tableau,
+        axis_mode: AxisMode,
     ) {
         if !self.fmt_html_contradictions(out, section, tableau) {
-            self.fmt_html_diagnostic_tableaux(out, section, tableau);
+            self.fmt_html_diagnostic_tableaux(out, section, tableau, axis_mode);
         }
     }
 

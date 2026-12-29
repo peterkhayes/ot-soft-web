@@ -212,3 +212,45 @@ fn narrow((inner, outer): (bool, bool), diff: i32) -> (bool, bool) {
         std::cmp::Ordering::Equal => (inner, outer),
     }
 }
+
+const FAILURE_RESULT: &str = "There is no ranking of the proposed constraints which yields the correct outputs.  PARAYou can learn more about why the constraints fail by selecting Show How Ranking Was Done from the View menu.";
+const FAILURE_HINT_DIAGNOSTICS: &str = "To obtain diagnostic tableaux, try running the program again, first checking the PARADiagnostics if Ranking Fails box.";
+const FAILURE_HINT_HOW_RANKED: &str = "You can also diagnose by selecting Show How Ranking Was Done from the View menu.";
+const DIAGNOSTIC_TABLEAUX_INTRO: &str = "The following tables are provided for diagnosis.  They omit all constraints PARAthat were ranked before the algorithm crashed, and all data that are explained PARAby rankable constraints.  They also exclude all constraints that prefer neither winners nor losers in the remaining data.";
+
+/// Paragraphs of the failure "Result" section body (VB6 `SummarizeRankerResults`,
+/// Main.frm:5589-5598); the hints about diagnostics appear only when they are off.
+fn ranking_failure_paragraphs(diagnostics: bool) -> Vec<&'static str> {
+    let mut paras = vec![FAILURE_RESULT];
+    if !diagnostics {
+        paras.extend([FAILURE_HINT_DIAGNOSTICS, FAILURE_HINT_HOW_RANKED]);
+    }
+    paras
+}
+
+/// Plain-text body of the "Result" section when no ranking exists. VB6 prints an extra
+/// blank line (`Print #mTmpFile,`) before the hints.
+pub fn ranking_failure_text(diagnostics: bool) -> String {
+    let paras = ranking_failure_paragraphs(diagnostics);
+    let mut out = para_text(paras[0]);
+    if !diagnostics {
+        out.push('\n');
+    }
+    out.extend(paras[1..].iter().map(|p| para_text(p)));
+    out
+}
+
+/// HTML body of the "Result" section when no ranking exists.
+pub fn ranking_failure_html(diagnostics: bool) -> String {
+    ranking_failure_paragraphs(diagnostics).iter().map(|p| para_html(p)).collect()
+}
+
+/// Intro paragraph of the "Diagnostic Tableaux" section (text).
+pub fn diagnostic_tableaux_intro_text() -> String {
+    para_text(DIAGNOSTIC_TABLEAUX_INTRO)
+}
+
+/// Intro paragraph of the "Diagnostic Tableaux" section (HTML).
+pub fn diagnostic_tableaux_intro_html() -> String {
+    para_html(DIAGNOSTIC_TABLEAUX_INTRO)
+}

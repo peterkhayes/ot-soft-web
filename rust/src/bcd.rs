@@ -532,7 +532,9 @@ impl Tableau {
                 crate::ot_log!("");
                 crate::ot_log!("Ranking has failed. This constraint set cannot derive only winners.");
                 crate::ot_log!("BCD FAILED: no constraints added to stratum {}", current_stratum);
-                let mut result = RCDResult::new(strata, current_stratum - 1, false);
+                // VB6 BCD.bas:366-376: NumberOfStrata = CurrentStratum (the empty failing stratum);
+                // unranked constraints stay at 0 (no pseudo-stratum, unlike RCD/LFCD).
+                let mut result = RCDResult::new(strata, current_stratum, false);
                 result.set_tie_warning(upper_tie_flag || tie_flag);
                 return result;
             }
