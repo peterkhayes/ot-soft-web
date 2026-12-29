@@ -125,6 +125,9 @@ test('GLA: multiple runs downloads CollateRuns.txt', { timeout: 60000 }, async (
 
   await page.getByText('Stochastic OT', { exact: true }).click()
 
+  // 10 full-length runs are too slow for CI; this test checks the download flow, not convergence.
+  await page.getByLabelText('Cycles').fill('50000')
+
   // Click "Run 10 times & Download" (default is 10 runs)
   await page.getByText('Run 10 times & Download').click()
 
