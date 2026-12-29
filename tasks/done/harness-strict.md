@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: testing
 priority: high
 depends_on: []
@@ -30,7 +30,7 @@ depends_on: []
 
 ## Acceptance Criteria
 
-- [ ] Strict mode exists and is used by at least the Tiny/Ilokano RCD cases (expect new failures; file them)
-- [ ] Full diff output on failure
-- [ ] HTML shading compared
-- [ ] `conformance/CLAUDE.md` accurate
+- [x] Strict mode exists and is used by at least the Tiny/Ilokano RCD cases (expect new failures; file them)
+- [x] Full diff output on failure
+- [x] HTML shading compared
+- [x] `conformance/CLAUDE.md` accurate

@@ -28,6 +28,12 @@ The FastRCD core and pattern order match VB6. The output details don't:
 - **Unported options.** "Include tableaux" (`mnuIncludeTableaux`) and FRed for FT (`chkArguerOn`).
 - **Step 1a.** "Install winners as candidates" was commented out in VB6 in Feb 2026 (`:136`); confirm Rust matches.
 
+- **Harness opt-outs** (`normalize` in `conformance/manifest.json` for `*_ft_*` cases; remove each when fixed):
+  - [ ] Whitespace: Rust pads the "Output #n" table columns narrower than VB6 and leaves no trailing space after `/a/:` lines.
+  - [ ] `tabbed_listing`: VB6 prints "For a tabbed listing of the t-order found here, see the file" plus a path line; Rust omits both.
+  - [ ] `blank_lines`: blank-line count/placement between sections differs (Rust has 1-3 extra blank lines).
+
+
 ## Acceptance Criteria
 
 - [ ] Fixtures for each bullet match VB6 (strict whitespace)

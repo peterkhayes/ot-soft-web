@@ -18,6 +18,7 @@ Each test case has:
 - **id**: Unique identifier (e.g. `TinyIllustrativeFile_rcd_defaults`)
 - **description**: Human-readable description
 - **skip** (optional): Reason string — skips the case with a logged message
+- **normalize** (optional): List of documented leniencies relaxing strict comparison (see below). Requires **normalize_reason** (string describing the actual divergence); the runner fails the case without it. When adding one, also record the divergence as a checklist item in the relevant `tasks/*.md`.
 - **ignore_sections** (optional): List of section header substrings to strip before comparison. Sections matching `N. <header containing substring>` through the next numbered section are removed from both expected and actual output. Use for known VB6 bugs where we intentionally diverge.
 - **input_file**: Path to input file relative to repo root
 - **apriori_file**: Path to a priori rankings file, or `null`
@@ -34,7 +35,25 @@ Each test case has:
 
 ## Comparison Strategies
 
-- **Text**: Normalizes, then compares exactly (after optional `ignore_sections` stripping). Normalizations: remove `\r`; replace date lines and `OTSoft <version>` lines with placeholders; U+FFFD (lossy Latin-1 read of `¦`) → `¦`; tab → space; per line, trim trailing whitespace and collapse runs of spaces; round floats with 5+ decimals to 4 decimals; strip VB6-only "For a tabbed listing..." line plus the path line after it; replace learning times with a placeholder; collapse 4+ newlines to 3.
-- **HTML**: Splits on `</table>` and extracts rows/cells by `<tr>` and `<td`/`<th` openings (handles VB6's missing `</td>`). Each cell is (text with tags stripped and whitespace collapsed, class), where class is reduced to border (`cl4`/`cl8`) or none (`cl9`/`cl10`/absent). Compares every table in order (table, row, and cell counts, then class, then text with trailing colons trimmed). No table filtering or sorting.
+Comparison is **strict by default**. Always normalized: CRLF, date lines, `OTSoft <version>` lines, `Learning time:` values. Goldens are decoded as UTF-8, else Latin-1 (so VB6's `0xA6` is `¦`). Failures print a unified-style diff (`-` golden, `+` Rust) of all differing lines, capped at 60 per case.
 
-Tests skip gracefully when golden files are missing.
+- **Text**: exact line comparison after `ignore_sections` stripping.
+- **HTML**: Splits on `</table>` and extracts rows/cells by `<tr>` and `<td`/`<th` openings (handles VB6's missing `</td>`). Each cell is (text with tags stripped, whitespace collapsed; class `cl4`/`cl8`/`cl9`/`cl10`/none). Every table, row, cell, class and text is compared in order, one diff line per row. No table filtering or sorting.
+
+### `normalize` leniencies
+
+| Name | Effect |
+|------|--------|
+| `whitespace` | Text: tabs to spaces, collapse space runs, trim trailing space |
+| `blank_lines` | Text: drop all blank lines |
+| `floats` | Text: round floats with 5+ decimals to 4 |
+| `broken_bar` | Text: U+FFFD to `¦` (rarely needed now that goldens decode as Latin-1) |
+| `tabbed_listing` | Text: drop VB6-only "For a tabbed listing..." line and the path line after it |
+| `html_shading` | HTML: compare only border (`cl4`/`cl8`) vs none (`cl9`/`cl10`/absent) |
+| `html_colons` | HTML: ignore trailing colons in cell text |
+
+Use the narrowest set that passes.
+
+## Environment
+
+- `REQUIRE_GOLDEN=1`: a missing golden file fails the case instead of skipping it. Works as `make conformance-test REQUIRE_GOLDEN=1`. Currently fails for cases whose goldens are not yet collected (see `tasks/golden-files.md`).
