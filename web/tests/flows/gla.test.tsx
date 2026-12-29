@@ -1,5 +1,5 @@
-import { page } from '@vitest/browser/context'
 import { expect, test, vi } from 'vitest'
+import { page } from 'vitest/browser'
 
 import { clickDownload, loadExample, renderApp } from '../helpers'
 

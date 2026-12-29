@@ -8,7 +8,8 @@ React + TypeScript + Vite presentation layer. All computational logic lives in R
 web/
 ├── index.html
 ├── style.css               # All styling
-├── vitest.config.ts        # Vitest browser mode config (Playwright/Chromium)
+├── vite.config.ts          # Vite 8 (base /ot-soft-web/, es2022 target; no wasm/top-level-await plugins)
+├── vitest.config.ts        # Vitest 4 browser mode (provider: playwright() from @vitest/browser-playwright)
 ├── src/
 │   ├── main.tsx            # Entry point
 │   ├── App.tsx             # Layout, WASM init, framework routing
@@ -103,7 +104,9 @@ Section sub-headers (`.nhg-options-label`) must:
 
 Tests use **Vitest browser mode** (Playwright/Chromium provider). WASM runs in a real browser so no mocking of `fetch` or `WebAssembly` is needed.
 
-Run with `make web-test`.
+Import `page` from `vitest/browser` (not `@vitest/browser/context`). Run with `make web-test`.
+
+ESLint uses only the classic react-hooks rules (`rules-of-hooks`, `exhaustive-deps`), not the React Compiler rules in the plugin's `recommended` preset.
 
 ### Adding tests for a new feature
 
