@@ -189,10 +189,11 @@ pub fn subset_problems_text(tableau: &Tableau, problems: &[SubsetProblem]) -> St
         let form = &tableau.forms[p.form_index];
         let winner = &form.candidates[form.winner_index()];
         let rival = &form.candidates[p.rival_index];
-        out.push('\n');
         if i == 0 {
+            // The header already ends with the blank lines VB6 prints before the title.
             out.push_str(&format!("{PROBLEM_TITLE}\n\nF"));
         } else {
+            out.push('\n');
             out.push_str("Moreover, f");
         }
         // VB6 ends the line after the rival, then prints the relation on the next line.
