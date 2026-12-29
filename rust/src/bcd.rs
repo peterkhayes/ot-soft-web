@@ -30,10 +30,7 @@ pub(crate) fn locate_violation_subsets(tableau: &Tableau) -> Vec<Vec<bool>> {
             let mut has_any_violation = false;
 
             'form_loop: for form in &tableau.forms {
-                let winner = match form.candidates.iter().find(|c| c.frequency > 0.0) {
-                    Some(w) => w,
-                    None => continue,
-                };
+                let winner = &form.candidates[form.winner_index()];
 
                 // Compare winner violations
                 if winner.violations[outer] > winner.violations[inner] {
@@ -45,7 +42,7 @@ pub(crate) fn locate_violation_subsets(tableau: &Tableau) -> Vec<Vec<bool>> {
                 }
 
                 // Compare rival violations
-                for rival in form.candidates.iter().filter(|c| c.frequency == 0.0) {
+                for rival in form.rival_indices().into_iter().map(|i| &form.candidates[i]) {
                     if rival.violations[outer] > rival.violations[inner] {
                         is_subset = false;
                         break 'form_loop;
@@ -107,12 +104,9 @@ fn check_markedness_release(
                 continue;
             }
             for (form_idx, form) in tableau.forms.iter().enumerate() {
-                let winner = match form.candidates.iter().find(|c| c.frequency > 0.0) {
-                    Some(w) => w,
-                    None => continue,
-                };
+                let winner = &form.candidates[form.winner_index()];
                 for (rival_idx, rival) in form.candidates.iter().enumerate() {
-                    if rival.frequency > 0.0 {
+                    if rival_idx == form.winner_index() {
                         continue;
                     }
                     if rival.violations[c_idx] > winner.violations[c_idx] {
@@ -128,12 +122,9 @@ fn check_markedness_release(
         let mut demotable = vec![false; nc];
 
         for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let winner = match form.candidates.iter().find(|c| c.frequency > 0.0) {
-                Some(w) => w,
-                None => continue,
-            };
+            let winner = &form.candidates[form.winner_index()];
             for (rival_idx, rival) in form.candidates.iter().enumerate() {
-                if rival.frequency > 0.0 {
+                if rival_idx == form.winner_index() {
                     continue;
                 }
                 if !local_informative[form_idx][rival_idx] {
@@ -235,12 +226,9 @@ fn mark_demotable_and_active(
     let mut active = vec![false; nc];
 
     for (form_idx, form) in tableau.forms.iter().enumerate() {
-        let winner = match form.candidates.iter().find(|c| c.frequency > 0.0) {
-            Some(w) => w,
-            None => continue,
-        };
+        let winner = &form.candidates[form.winner_index()];
         for (rival_idx, rival) in form.candidates.iter().enumerate() {
-            if rival.frequency > 0.0 || !still_informative[form_idx][rival_idx] {
+            if rival_idx == form.winner_index() || !still_informative[form_idx][rival_idx] {
                 continue;
             }
             for c_idx in 0..nc {
@@ -431,12 +419,9 @@ fn update_informativeness(
             continue;
         }
         for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let winner = match form.candidates.iter().find(|c| c.frequency > 0.0) {
-                Some(w) => w,
-                None => continue,
-            };
+            let winner = &form.candidates[form.winner_index()];
             for (rival_idx, rival) in form.candidates.iter().enumerate() {
-                if rival.frequency > 0.0 {
+                if rival_idx == form.winner_index() {
                     continue;
                 }
                 if rival.violations[c_idx] > winner.violations[c_idx] {
@@ -475,7 +460,7 @@ impl Tableau {
             self.forms.iter().enumerate()
                 .map(|(fi, form)| {
                     form.candidates.iter().enumerate()
-                        .filter(|&(ri, c)| c.frequency == 0.0 && si[fi][ri])
+                        .filter(|&(ri, _)| ri != form.winner_index() && si[fi][ri])
                         .count()
                 })
                 .sum()

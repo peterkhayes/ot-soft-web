@@ -322,6 +322,7 @@ mod gla;
 mod factorial_typology;
 mod hasse;
 mod sorted_input;
+mod winners;
 pub mod schedule;
 
 // Re-export public types
@@ -547,6 +548,14 @@ pub fn format_bcd_output(
     let mut result = tableau.run_bcd(specific);
     result.apply_fred_options(&tableau, fred_opts);
     Ok(result.format_output_with_algorithm(&tableau, filename, "Biased Constraint Demotion", fred_opts.diagnostics))
+}
+
+/// Format the stringency-relations report VB6 writes as
+/// `StringencyRelationsAmongContraintsFor<file>.txt` on every RCD/BCD/LFCD run.
+#[wasm_bindgen]
+pub fn format_stringency_relations_output(text: &str) -> Result<String, String> {
+    let tableau = Tableau::parse(text)?;
+    Ok(winners::format_stringency_relations(&tableau))
 }
 
 /// Run Low Faithfulness Constraint Demotion on a parsed tableau.

@@ -8,6 +8,7 @@ use wasm_bindgen::prelude::*;
 use crate::tableau::Tableau;
 use crate::fred::FRedResult;
 use crate::AxisMode;
+use crate::winners;
 
 /// Broken bar (¦, U+00A6) — used by VB6 as the separator in ranked constraint lists.
 const BROKEN_BAR: char = '\u{00A6}';
@@ -37,7 +38,7 @@ td:first-child, th:first-child { text-align: left; border: 1px solid #ddd; }
 </style>"#;
 
 /// Escape a string for safe inclusion in HTML content.
-fn html_escape(s: &str) -> String {
+pub(crate) fn html_escape(s: &str) -> String {
     s.replace('&', "&amp;")
      .replace('<', "&lt;")
      .replace('>', "&gt;")
@@ -260,18 +261,13 @@ impl RCDResult {
 
         for (form_idx, form) in tableau.forms.iter().enumerate() {
             // Find the winner
-            let winner_idx = match form.candidates.iter().position(|c| c.frequency > 0.0) {
-                Some(idx) => idx,
-                None => continue,
-            };
+            let winner_idx = form.winner_index();
 
             let winner = &form.candidates[winner_idx];
 
             // Check each loser
-            for (loser_idx, loser) in form.candidates.iter().enumerate() {
-                if loser.frequency > 0.0 {
-                    continue; // Skip winners
-                }
+            for &loser_idx in &form.rival_indices() {
+                let loser = &form.candidates[loser_idx];
 
                 // Count constraints preferring each candidate
                 let mut winner_preferring = Vec::new();
@@ -350,11 +346,9 @@ impl RCDResult {
         form: &crate::tableau::InputForm,
         sorted_constraints: &[usize],
     ) -> Vec<usize> {
-        let winner_idx = form.candidates.iter().position(|c| c.frequency > 0.0);
+        let winner_idx = form.winner_index();
 
-        let mut rival_indices: Vec<usize> = (0..form.candidates.len())
-            .filter(|&i| Some(i) != winner_idx)
-            .collect();
+        let mut rival_indices: Vec<usize> = form.rival_indices();
 
         rival_indices.sort_by(|&a, &b| {
             for &c_idx in sorted_constraints {
@@ -370,9 +364,7 @@ impl RCDResult {
         });
 
         let mut result = Vec::with_capacity(form.candidates.len());
-        if let Some(wi) = winner_idx {
-            result.push(wi);
-        }
+        result.push(winner_idx);
         result.extend(rival_indices);
         result
     }
@@ -406,6 +398,19 @@ impl RCDResult {
         let mut section = 0usize;
 
         self.fmt_text_header(&mut output, algorithm_name, filename);
+        let problems = winners::find_subset_problems(tableau);
+        if !problems.is_empty() {
+            // VB6 `GoTo SkipHooeyPoint`: nothing but the problem report is printed.
+            output.push_str(&winners::subset_problems_text(tableau, &problems));
+            let trimmed = output.trim_end_matches('\n');
+            return format!("{}\n\n", trimmed);
+        }
+        let view = winners::deduce_winners(tableau);
+        if view.more_than_one_winner {
+            section += 1;
+            output.push_str(&format!("{}. Cautionary Note\n\n", section));
+            output.push_str(&winners::cautionary_note_text(algorithm_name, view.global_tie));
+        }
         self.fmt_text_result(&mut output, &mut section, tableau);
 
         if show_apriori_section && !apriori.is_empty() {
@@ -541,7 +546,7 @@ impl RCDResult {
             out.push_str(&header);
             out.push('\n');
 
-            let winner_idx = form.candidates.iter().position(|c| c.frequency > 0.0);
+            let winner_idx = Some(form.winner_index());
             let sorted_cands = self.sorted_candidate_indices(form, &sorted);
 
             for &orig_cand_idx in &sorted_cands {
@@ -806,6 +811,18 @@ impl RCDResult {
         let mut section = 0usize;
 
         self.fmt_html_header(&mut out, algorithm_name, filename);
+        let problems = winners::find_subset_problems(tableau);
+        if !problems.is_empty() {
+            out.push_str(&winners::subset_problems_html(tableau, &problems));
+            out.push_str("</body>\n</html>\n");
+            return out;
+        }
+        let view = winners::deduce_winners(tableau);
+        if view.more_than_one_winner {
+            section += 1;
+            out.push_str(&format!("<h2>{}. Cautionary Note</h2>\n", section));
+            out.push_str(&winners::cautionary_note_html(algorithm_name, view.global_tie));
+        }
         self.fmt_html_result(&mut out, &mut section, tableau);
 
         if !apriori.is_empty() {
@@ -933,7 +950,7 @@ impl RCDResult {
 
         let sorted = self.sorted_constraint_indices(tableau.constraints.len());
         for form in &tableau.forms {
-            let winner_idx = form.candidates.iter().position(|c| c.frequency > 0.0);
+            let winner_idx = Some(form.winner_index());
             let use_reversed = match axis_mode {
                 AxisMode::SwitchAll => true,
                 AxisMode::NeverSwitch => false,
@@ -1465,10 +1482,7 @@ impl RCDResult {
                     continue;
                 }
                 for (form_idx, form) in tableau.forms.iter().enumerate() {
-                    let winner_idx = match form.candidates.iter().position(|c| c.frequency > 0.0) {
-                        Some(i) => i,
-                        None => continue,
-                    };
+                    let winner_idx = form.winner_index();
                     let winner = &form.candidates[winner_idx];
 
                     for (cand_idx, rival) in form.candidates.iter().enumerate() {
@@ -1505,7 +1519,7 @@ impl RCDResult {
     /// `/input/ --> [winner], not *[loser]`
     fn fmt_text_derivation(out: &mut String, tableau: &Tableau, form_idx: usize, rival_idx: usize) {
         let form = &tableau.forms[form_idx];
-        let winner = form.candidates.iter().find(|c| c.frequency > 0.0);
+        let winner = form.candidates.get(form.winner_index());
         let rival = &form.candidates[rival_idx];
         if let Some(winner) = winner {
             out.push_str(&format!(
@@ -1518,7 +1532,7 @@ impl RCDResult {
     /// Format a derivation line for HTML output.
     fn fmt_html_derivation(out: &mut String, tableau: &Tableau, form_idx: usize, rival_idx: usize) {
         let form = &tableau.forms[form_idx];
-        let winner = form.candidates.iter().find(|c| c.frequency > 0.0);
+        let winner = form.candidates.get(form.winner_index());
         let rival = &form.candidates[rival_idx];
         if let Some(winner) = winner {
             out.push_str(&format!(
@@ -1544,10 +1558,7 @@ impl RCDResult {
         lower: usize,
     ) {
         let form = &tableau.forms[form_idx];
-        let winner_idx = match form.candidates.iter().position(|c| c.frequency > 0.0) {
-            Some(i) => i,
-            None => return,
-        };
+        let winner_idx = form.winner_index();
         let winner = &form.candidates[winner_idx];
         let rival = &form.candidates[rival_idx];
         let constraints = [higher, lower];
@@ -1760,9 +1771,8 @@ impl RCDResult {
         // Step 1: For each form/rival, check if any ranked constraint (stratum < last)
         // eliminates the rival (rival violates it more than winner).
         let mut rival_ok: Vec<Vec<bool>> = tableau.forms.iter().map(|form| {
-            let winner_idx = form.candidates.iter().position(|c| c.frequency > 0.0);
+            let wi = form.winner_index();
             form.candidates.iter().enumerate().map(|(cand_idx, rival)| {
-                let Some(wi) = winner_idx else { return false };
                 if cand_idx == wi { return false; } // Not a rival
                 // Check: no ranked constraint eliminates this rival
                 !(0..nc).any(|c| {
@@ -1776,10 +1786,7 @@ impl RCDResult {
         // Step 2: Among surviving rivals, keep only those preferred by at least one
         // constraint in the final stratum.
         for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let winner_idx = match form.candidates.iter().position(|c| c.frequency > 0.0) {
-                Some(i) => i,
-                None => continue,
-            };
+            let winner_idx = form.winner_index();
             let winner = &form.candidates[winner_idx];
             for (cand_idx, rival) in form.candidates.iter().enumerate() {
                 if !rival_ok[form_idx][cand_idx] {
@@ -1805,10 +1812,7 @@ impl RCDResult {
             if !form_ok[form_idx] {
                 continue;
             }
-            let winner_idx = match form.candidates.iter().position(|c| c.frequency > 0.0) {
-                Some(i) => i,
-                None => continue,
-            };
+            let winner_idx = form.winner_index();
             let winner = &form.candidates[winner_idx];
             for (cand_idx, rival) in form.candidates.iter().enumerate() {
                 if !rival_ok[form_idx][cand_idx] {
@@ -1832,10 +1836,7 @@ impl RCDResult {
             if !form_ok[form_idx] {
                 continue;
             }
-            let winner_idx = match form.candidates.iter().position(|c| c.frequency > 0.0) {
-                Some(i) => i,
-                None => continue,
-            };
+            let winner_idx = form.winner_index();
             let rival_indices: Vec<usize> = (0..form.candidates.len())
                 .filter(|&ci| rival_ok[form_idx][ci])
                 .collect();
@@ -2053,13 +2054,9 @@ impl Tableau {
         // Build list of all winner-loser pairs
         // (form_index, winner_index, loser_index)
         for (form_idx, form) in self.forms.iter().enumerate() {
-            // Winner is the candidate with non-zero frequency
-            if let Some(winner_idx) = form.candidates.iter().position(|c| c.frequency > 0.0) {
-                for (loser_idx, candidate) in form.candidates.iter().enumerate() {
-                    if loser_idx != winner_idx && candidate.frequency == 0.0 {
-                        informative_pairs.push((form_idx, winner_idx, loser_idx));
-                    }
-                }
+            let winner_idx = form.winner_index();
+            for loser_idx in form.rival_indices() {
+                informative_pairs.push((form_idx, winner_idx, loser_idx));
             }
         }
 
@@ -2292,11 +2289,8 @@ impl Tableau {
 
         // Step 1: check for any winner-rival pair that becomes identical after zeroing
         for form in &self.forms {
-            let winner = match form.candidates.iter().find(|c| c.frequency > 0.0) {
-                Some(w) => w,
-                None => continue,
-            };
-            for rival in form.candidates.iter().filter(|c| c.frequency == 0.0) {
+            let winner = &form.candidates[form.winner_index()];
+            for rival in form.rival_indices().into_iter().map(|i| &form.candidates[i]) {
                 let identical = (0..nc).all(|c_idx| {
                     let w_v = if c_idx == constraint_idx { 0 } else { winner.violations[c_idx] };
                     let r_v = if c_idx == constraint_idx { 0 } else { rival.violations[c_idx] };
@@ -2317,12 +2311,9 @@ impl Tableau {
     /// Check if any winner violates this constraint
     fn is_violated_by_winner(&self, constraint_idx: usize) -> bool {
         for form in &self.forms {
-            // Find the winner (candidate with non-zero frequency)
-            if let Some(winner) = form.candidates.iter().find(|c| c.frequency > 0.0) {
-                if winner.violations[constraint_idx] > 0 {
+            if form.candidates[form.winner_index()].violations[constraint_idx] > 0 {
                     return true;
                 }
-            }
         }
         false
     }

@@ -350,7 +350,6 @@
     },
     {
       "id": "anttila_rcd_defaults",
-      "skip": "Known divergence: Rust lacks VB6 DeduceWinners + CheckSubsetRelations. Remove this skip in tasks/winner-rival-model.md.",
       "description": "RCD with default settings (Skeletal Basis, FRed enabled, mini-tableaux)",
       "input_file": "examples/AnttilaFinnishGenitivePlurals.txt",
       "apriori_file": null,

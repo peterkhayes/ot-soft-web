@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: bug
 priority: high
 depends_on: [parser-values]
@@ -35,6 +35,6 @@ Build a VB6-style winner/rivals view once (a `WinnerRivalView` alongside `Tablea
 
 ## Acceptance Criteria
 
-- [ ] `anttila_rcd_defaults` passes (remove its `skip` in the manifest)
-- [ ] No module re-derives winners with a `frequency > 0` predicate
-- [ ] Multi-winner, all-zero, and max-frequency-not-first fixtures pass vs VB6
+- [x] `anttila_rcd_defaults` passes (remove its `skip` in the manifest)
+- [x] No module re-derives winners with a `frequency > 0` predicate
+- [x] Multi-winner, all-zero, and max-frequency-not-first fixtures pass vs VB6

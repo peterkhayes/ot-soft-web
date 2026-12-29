@@ -8,6 +8,7 @@ Core data structures, parsing, and algorithms compiled to WebAssembly. No presen
 src/
   lib.rs        WASM exports, stateful logger (ot_log! macro + thread-local buffer)
   tableau.rs    Data structures and tab-delimited file parsing
+  winners.rs    VB6 winner/rival model (DeduceWinners), CheckSubsetRelations, Cautionary Note, stringency report
   apriori.rs    A priori rankings (partial orderings fed into RCD/LFCD)
   rcd.rs        Recursive Constraint Demotion
   bcd.rs        Biased Constraint Demotion (faithfulness delay + specificity)

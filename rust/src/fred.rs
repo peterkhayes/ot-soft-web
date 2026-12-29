@@ -633,14 +633,11 @@ impl Tableau {
 
         // Add ERCs from winner-rival pairs.
         for form in &self.forms {
-            let winner_idx = match form.candidates.iter().position(|c| c.frequency > 0.0) {
-                Some(i) => i,
-                None => continue,
-            };
+            let winner_idx = form.winner_index();
             let winner = &form.candidates[winner_idx];
 
             for (rival_idx, rival) in form.candidates.iter().enumerate() {
-                if rival_idx == winner_idx || rival.frequency > 0.0 {
+                if rival_idx == winner_idx {
                     continue;
                 }
 
