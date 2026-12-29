@@ -14,6 +14,21 @@ impl FRedResult {
     /// Section title: `PrintAHeaderForRankingReport`.
     const TITLE: &'static str = "Ranking Arguments, based on the Fusional Reduction Algorithm";
 
+    /// The ERCs of `Valhalla` in the order `ReportResults` lists them (Fred.bas:862-885): one
+    /// W first, then several, then (failed runs) none.
+    pub(crate) fn ercs_in_report_order(&self) -> Vec<String> {
+        let groups: [fn(usize) -> bool; 3] = [|w| w == 1, |w| w > 1, |w| w == 0];
+        groups
+            .into_iter()
+            .flat_map(|in_group| {
+                self.valhalla
+                    .iter()
+                    .filter(move |e| in_group(w_count(e)))
+                    .cloned()
+            })
+            .collect()
+    }
+
     pub(crate) fn basis_name(&self) -> &'static str {
         if self.use_skeletal_basis {
             "Skeletal Basis"
@@ -216,16 +231,7 @@ impl FRedResult {
         // Verbose: the bare ERCs, in the order of the rankings below; for failed runs those
         // with no W come last.
         if self.verbose {
-            let groups: [fn(usize) -> bool; 3] = [|w| w == 1, |w| w > 1, |w| w == 0];
-            for in_group in groups {
-                let ercs: Vec<String> = self
-                    .valhalla
-                    .iter()
-                    .filter(|e| in_group(w_count(e)))
-                    .cloned()
-                    .collect();
-                out.push_str(&Self::erc_lines(&ercs));
-            }
+            out.push_str(&Self::erc_lines(&self.ercs_in_report_order()));
         }
 
         out.push('\n');
@@ -267,17 +273,5 @@ impl FredAbort {
                 "None of the constraints prefers a loser, so no ranking is possible or necessary.".to_string()
             }
         }
-    }
-}
-
-impl FRedResult {
-    /// Standalone FRed report for download: the usual "Results of Applying ... to <file>"
-    /// title (as `fmt_text_header` writes for the classical reports), then the FRed section.
-    pub(crate) fn format_report(&self, filename: &str) -> String {
-        let mut section = 0;
-        format!(
-            "Results of Applying the Fusional Reduction Algorithm to {filename}\n\n\n{}",
-            self.format_section_fred(&mut section)
-        )
     }
 }

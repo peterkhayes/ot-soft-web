@@ -256,8 +256,9 @@ struct StratumInputs<'a> {
 }
 
 /// Apply the faithfulness delay and subset search to assign constraints to the current stratum.
-/// Returns the tie_flag for this iteration.
-fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs) -> bool {
+/// `tie_flag` is VB6's module-level `mTieFlag` (BCD.bas:29): it persists across strata and is
+/// only cleared when a strictly better subset is found. Returns its new value.
+fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs, mut tie_flag: bool) -> bool {
     let StratumInputs {
         tableau,
         current_stratum,
@@ -269,7 +270,6 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs) -> bool {
         still_informative,
     } = inputs;
     let nc = strata.len();
-    let mut tie_flag = false;
 
     // --- Faithfulness Delay ---
     crate::ot_log!("Faithfulness Delay:");
@@ -349,7 +349,6 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs) -> bool {
                         tableau.constraints[c_idx].abbrev(),
                         tableau.constraints[inner].abbrev()
                     );
-                    break;
                 }
             }
         }
@@ -369,17 +368,11 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs) -> bool {
         })
         .collect();
 
+    // VB6 BCD.bas:468-492, 511-514, 521: with Favor Specificity, every active faithfulness
+    // constraint can be Subsetted, so RFCount = 0 and nothing is ranked; the caller then sees
+    // no constraint added to the stratum and reports failure.
     if rankable_faith.is_empty() {
-        for c_idx in 0..nc {
-            if strata[c_idx] == 0 && !demotable[c_idx] {
-                crate::ot_log!(
-                    "  Faithfulness constraint {} joins stratum #{} by default.",
-                    tableau.constraints[c_idx].abbrev(),
-                    current_stratum
-                );
-                strata[c_idx] = current_stratum;
-            }
-        }
+        crate::ot_log!("  No subset released any markedness constraints.");
         return tie_flag;
     }
 
@@ -397,7 +390,7 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs) -> bool {
         current_subset: Vec::new(),
         best_subset: Vec::new(),
         best_mark_count: 0,
-        tie_flag: false,
+        tie_flag,
     };
     for subset_size in 1..=rankable_faith.len() {
         crate::ot_log!("  Subset size = {}", subset_size);
@@ -532,9 +525,10 @@ impl Tableau {
                     specific_bcd,
                     still_informative: &still_informative,
                 },
+                tie_flag,
             );
 
-            self.log_results_so_far(&strata, current_stratum);
+            self.log_results_so_far(&strata, current_stratum, &is_faithfulness);
 
             // Check termination
             let unranked_remain = strata.contains(&0);
@@ -551,7 +545,7 @@ impl Tableau {
                 crate::ot_log!("Ranking is complete and yields successful grammar.");
                 crate::ot_log!("BCD SUCCEEDED with {} strata", current_stratum);
                 let mut result = RCDResult::new(strata, current_stratum, true);
-                result.set_tie_warning(upper_tie_flag || tie_flag);
+                result.set_tie_warning(upper_tie_flag);
                 result.compute_extra_analyses(self, &[], true);
                 return result;
             }
@@ -568,7 +562,7 @@ impl Tableau {
                 // VB6 BCD.bas:366-376: NumberOfStrata = CurrentStratum (the empty failing stratum);
                 // unranked constraints stay at 0 (no pseudo-stratum, unlike RCD/LFCD).
                 let mut result = RCDResult::new(strata, current_stratum, false);
-                result.set_tie_warning(upper_tie_flag || tie_flag);
+                result.set_tie_warning(upper_tie_flag);
                 return result;
             }
 
@@ -584,7 +578,7 @@ impl Tableau {
                     current_stratum
                 );
                 let mut result = RCDResult::new(strata, current_stratum, false);
-                result.set_tie_warning(upper_tie_flag || tie_flag);
+                result.set_tie_warning(upper_tie_flag);
                 return result;
             }
         }

@@ -131,24 +131,6 @@ pub fn run_fred(text: &str, apriori_text: &str, use_mib: bool) -> Result<FRedRes
     }
 }
 
-/// Format FRed results as a standalone text output for download.
-#[wasm_bindgen]
-pub fn format_fred_output(
-    text: &str,
-    filename: &str,
-    apriori_text: &str,
-    use_mib: bool,
-) -> Result<String, OtError> {
-    let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(&tableau, apriori_text)?;
-    let result = if apriori.is_empty() {
-        tableau.run_fred(use_mib)
-    } else {
-        tableau.run_fred_with_apriori(use_mib, &apriori)
-    };
-    Ok(result.format_report(filename))
-}
-
 /// Run BCD on a parsed tableau
 #[wasm_bindgen]
 pub fn run_bcd(text: &str, specific: bool) -> Result<RCDResult, OtError> {

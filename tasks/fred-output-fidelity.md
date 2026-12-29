@@ -15,19 +15,20 @@ Done (ported branch-for-branch from `Fred.bas`, `PrintMiniTableaux.bas`, `Main.f
 - [x] Contradiction text now lists a mini-tableau per minimal pair (`PrintMiniTableaux.Main`, with `!` on the fatal violation).
 - [x] Messages: FRed "None of the constraints prefers a loser...", the unsatisfiable/duplicate warnings (the duplicate one omits the input form, as VB6 does), "No such tableaux could be created...". FRed that stops there prints no rankings and no mini-tableaux.
 - [x] Verbose FRed text is transcribed from `RecursiveRoutine` / `FusionOfTotalResidue` / `EntailmentCheck` / `ReportResults` (typed trace in `FRedResult::trace`, rendered in `output/fred.rs`); the "Final result" heading is a numbered level-1 heading. No golden covers verbose output yet ([golden-files](golden-files.md)).
-- [x] `format_section_fred` uses `FRedResult::ranking_groups` (shared with `ranking_strings`); `format_fred_output` uses its filename.
+- [x] `format_section_fred` uses `FRedResult::ranking_groups` (shared with `ranking_strings`).
 - [x] "Not necessary (but included...)" continuation indent (longest abbreviation + 8).
 - [x] HTML: unbordered header cells carry no class, header text `/a/:`, mini-tableau shading follows `PrintTableaux.Main` (`cl9` after the winner's first winning constraint). All harness `normalize` opt-outs for the Ilokano and Tiny RCD/BCD/LFCD cases are gone.
 
+- [x] BCD tie warning: now only the UI warning (`RCDResult::tie_warning`), no report text. Matches `BCDExitTasks` (BCD.bas:771): only `mUpperTieFlag`, so a tie in the final stratum never warns; `mTieFlag` persists across strata (BCD.bas:156, 581-588).
+- [x] BCD specific edge case (option removed from the UI, kept minimal): with every active faithfulness constraint Subsetted, nothing is ranked and BCD fails (BCD.bas:468-492). "Favor Specificity" logs every blocker like VB6 (no `break`).
+- [x] HowIRanked log: RCD text transcribed from RecursiveConstraintDemotion.bas (headers, a priori lines, "joins new stratum", failure text, results after the informativeness update); `log_results_so_far` ports `PrintResultsOfRankingSoFar` (blank lines, faithfulness passed in). RCD passes all-False faithfulness (VB6 `mFaithfulness` quirk), so it lists every constraint as markedness. Necessity/mass-deletion reruns and FRed run under `log::suppressed`. The "Input file:" line is omitted (no path in the library).
+- [x] HTML FRed: verbose adds the two-column ERC table (Fred.bas:862-898) and both tables use one helper (`PrintHTMTable` cell format). Headings/paragraphs stay `<h2>`/`<p>` (the harness compares only tables).
+- [x] `format_fred_output` and `FRedResult::format_report` removed (no caller).
+
 Open:
 
-- [ ] **BCD specific edge case.** If every active faithfulness constraint is Subsetted, VB6 gets `RFCount = 0`, ranks nothing and fails. Rust (`bcd.rs` `rankable_faith.is_empty()`) ranks the leftovers.
-- [ ] **BCD tie warning.** In VB6 this is only a MsgBox, shown when `mUpperTieFlag` is set (never for a tie in the final stratum). Rust writes a "Caution" paragraph into the output and includes final-stratum ties. Move it to a UI warning.
-- [ ] **HowIRanked log.**
-  - The message text differs.
-  - Rust includes the necessity/mass-deletion reruns and FRed lines.
-  - VB6 `RCD.bas` has no `Option Explicit`, so `mNumberOfConstraints` is implicitly 0 and `mFaithfulness` stays all-False (`RCD.bas:83`). VB6 therefore lists every constraint as "Markedness still unranked". Reproduce this.
-- [ ] HTML FRed section is still a loose approximation (verbose detail in `<pre>`, rankings table); VB6 HTML FRed output is not compared by the harness.
+- [ ] BCD/LFCD HowIRanked message texts are still Rust's own ("Starting BCD with N pairs", "After stratum", ...); only the shared "Results so far" block is transcribed.
+- [ ] HTML FRed verbose search-tree detail is still a `<pre>` (VB6 prints `PrintHTMTable` per ERC set, Fred.bas:292-351, 645).
 - [ ] HTML contradictions skip the mini-tableau for the unfilled slot-5 evidence.
 
 Notes:
@@ -38,4 +39,4 @@ Notes:
 
 - [ ] Remaining open items above
 - [x] Fixtures (6+ minimal pairs; no loser-preferrers; unsatisfiable/duplicate warnings) covered by unit tests in `rcd.rs` and `fred.rs`. Still unverified against VB6: see the FRed rows in [golden-files](golden-files.md).
-- [ ] `format_fred_output` (standalone FRed file) has no web caller and no VB6 equivalent (its title is invented). Remove the export unless a UI needs it.
+- [x] `format_fred_output` removed.

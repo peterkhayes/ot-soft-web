@@ -32,6 +32,26 @@ td:first-child, th:first-child { text-align: left; border: 1px solid #ddd; }
 </style>"#;
 
 /// Escape a string for safe inclusion in HTML content.
+/// A table of plain text cells, as `s.PrintHTMTable` prints them (s.bas:266-327): empty cells
+/// become `&nbsp;` so that they get borders.
+fn html_text_table(rows: &[Vec<String>]) -> String {
+    let mut out = String::from("<table>\n");
+    for row in rows {
+        out.push_str("<tr>\n");
+        for cell in row {
+            let cell = if cell.is_empty() {
+                "&nbsp;".to_string()
+            } else {
+                html_escape(cell)
+            };
+            out.push_str(&format!("<td>\n{cell}\n</td>\n"));
+        }
+        out.push_str("</tr>\n");
+    }
+    out.push_str("</table>\n");
+    out
+}
+
 pub(crate) fn html_escape(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -225,15 +245,6 @@ impl RCDResult {
             .to_lowercase();
         out.push_str(&format!("<p>{}</p>\n", html_escape(&timestamp)));
         out.push_str(&format!("<p>{}</p>\n", crate::VERSION_STRING));
-
-        if self.tie_warning {
-            out.push_str(
-                "<p class=\"warning\">Caution: The BCD algorithm has selected arbitrarily \
-                 among tied Faithfulness constraint subsets. You may wish to try changing \
-                 the order of the Faithfulness constraints in the input file, to see whether \
-                 this results in a different ranking.</p>\n",
-            );
-        }
     }
 
     pub(crate) fn fmt_html_result(
@@ -475,15 +486,27 @@ impl RCDResult {
             }
         }
 
-        out.push_str("<p>The final rankings obtained are as follows:</p>\n");
-        out.push_str("<table>\n");
-        for ranking in fred.ranking_strings() {
-            out.push_str(&format!(
-                "  <tr><td>{}</td><td>&nbsp;</td></tr>\n",
-                html_escape(&ranking)
-            ));
+        // Verbose: the bare ERCs in a two-column table (Fred.bas:862-898).
+        if fred.verbose {
+            let mut rows = vec![vec![
+                "This constraint".to_string(),
+                "Must dominate these constraints".to_string(),
+            ]];
+            rows.extend(
+                fred.ercs_in_report_order()
+                    .into_iter()
+                    .map(|erc| vec![erc, String::new()]),
+            );
+            out.push_str(&html_text_table(&rows));
         }
-        out.push_str("</table>\n");
+
+        out.push_str("<p>The final rankings obtained are as follows:</p>\n");
+        let rankings: Vec<Vec<String>> = fred
+            .ranking_strings()
+            .into_iter()
+            .map(|ranking| vec![ranking, String::new()])
+            .collect();
+        out.push_str(&html_text_table(&rankings));
     }
 
     pub(crate) fn fmt_html_mini_tableaux(

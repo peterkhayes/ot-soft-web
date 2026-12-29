@@ -170,12 +170,6 @@ impl RCDResult {
         out.push_str(crate::VERSION_STRING);
         out.push('\n');
         out.push_str("\n\n");
-
-        if self.tie_warning {
-            out.push_str("Caution: The BCD algorithm has selected arbitrarily among tied Faithfulness constraint subsets.\n");
-            out.push_str("You may wish to try changing the order of the Faithfulness constraints in the input file,\n");
-            out.push_str("to see whether this results in a different ranking.\n\n\n");
-        }
     }
 
     pub(crate) fn fmt_text_result(

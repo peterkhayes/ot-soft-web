@@ -1,15 +1,34 @@
 //! Stateful logger: `ot_log!` writes to the browser console (WASM) or stderr
 //! (native) and appends to a thread-local buffer exposed via `get_log()`.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use wasm_bindgen::prelude::*;
 
 thread_local! {
     static LOG_BUFFER: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    static SUPPRESSED: Cell<bool> = const { Cell::new(false) };
 }
 
 pub(crate) fn log_buffer_push(msg: String) {
+    if SUPPRESSED.with(Cell::get) {
+        return;
+    }
     LOG_BUFFER.with(|buf| buf.borrow_mut().push(msg));
+}
+
+/// Run `f` with `ot_log!` output captured nowhere (not buffered, not echoed).
+/// Used for helper reruns (necessity, mass deletion) that VB6 does not write to the
+/// "HowIRanked" file.
+pub(crate) fn suppressed<T>(f: impl FnOnce() -> T) -> T {
+    let was = SUPPRESSED.with(|s| s.replace(true));
+    let out = f();
+    SUPPRESSED.with(|s| s.set(was));
+    out
+}
+
+/// False while inside [`suppressed`].
+pub(crate) fn is_enabled() -> bool {
+    !SUPPRESSED.with(Cell::get)
 }
 
 /// Clear the log buffer. Call before an algorithm run to start fresh.
@@ -30,6 +49,7 @@ pub fn get_log() -> String {
 macro_rules! ot_log {
     ($($arg:tt)*) => {
         {
+            if $crate::log::is_enabled() {
             let msg = format!($($arg)*);
             $crate::log::log_buffer_push(msg.clone());
             #[cfg(target_arch = "wasm32")]
@@ -45,6 +65,7 @@ macro_rules! ot_log {
             #[cfg(not(target_arch = "wasm32"))]
             {
                 eprintln!("{}", msg);
+            }
             }
         }
     };

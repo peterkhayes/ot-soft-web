@@ -201,6 +201,9 @@ impl RCDResult {
         self.constraint_strata.get(constraint_index).copied()
     }
 
+    /// True if BCD chose arbitrarily among tied faithfulness subsets in a non-final stratum.
+    /// VB6 shows this only as a MsgBox (`BCD.bas:771`, from `mUpperTieFlag`), so it is a UI
+    /// warning, not report text.
     pub fn tie_warning(&self) -> bool {
         self.tie_warning
     }
@@ -240,11 +243,14 @@ impl RCDResult {
         apriori: &[Vec<bool>],
         include_apriori_in_fred: bool,
     ) {
-        self.constraint_necessity = tableau.compute_constraint_necessity(self, apriori);
-        self.fred_result = Some(if apriori.is_empty() || !include_apriori_in_fred {
-            tableau.run_fred(false)
-        } else {
-            tableau.run_fred_with_apriori(false, apriori)
+        // None of this is part of VB6's "HowIRanked" file, so it stays out of the log.
+        crate::log::suppressed(|| {
+            self.constraint_necessity = tableau.compute_constraint_necessity(self, apriori);
+            self.fred_result = Some(if apriori.is_empty() || !include_apriori_in_fred {
+                tableau.run_fred(false)
+            } else {
+                tableau.run_fred_with_apriori(false, apriori)
+            });
         });
         self.mini_tableaux = Some(self.generate_mini_tableaux(tableau));
     }
@@ -273,11 +279,9 @@ impl RCDResult {
         // Re-run FRed if options differ from the default (SB, no verbose).
         // Default was computed in compute_extra_analyses as run_fred(false).
         if opts.use_mib || opts.show_details {
-            self.fred_result = Some(tableau.run_fred_with_apriori_verbose(
-                opts.use_mib,
-                apriori,
-                opts.show_details,
-            ));
+            self.fred_result = Some(crate::log::suppressed(|| {
+                tableau.run_fred_with_apriori_verbose(opts.use_mib, apriori, opts.show_details)
+            }));
         }
 
         if !opts.include_mini_tableaux {
@@ -416,7 +420,7 @@ impl RCDResult {
         if modified_tableau.has_identical_winner_rival_pair() {
             return false;
         }
-        modified_tableau.run_rcd_internal(false, apriori).success
+        crate::log::suppressed(|| modified_tableau.run_rcd_internal(false, apriori).success)
     }
 
     /// Find all minimal-pair ranking arguments (VB6 `LookForMinimalPairs`, `Main.frm:6481`).
@@ -637,7 +641,7 @@ impl Tableau {
         if !apriori.is_empty() {
             return false;
         }
-        !zeroed.run_rcd_internal(false, apriori).success
+        !crate::log::suppressed(|| zeroed.run_rcd_internal(false, apriori).success)
     }
 
     /// True if some rival has exactly the winner's violations on every constraint
