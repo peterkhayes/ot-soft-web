@@ -307,6 +307,8 @@ macro_rules! ot_log {
     };
 }
 
+mod vb6;
+mod exemplars;
 mod tableau;
 mod rcd;
 mod bcd;

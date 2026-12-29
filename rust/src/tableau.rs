@@ -52,7 +52,7 @@ impl Constraint {
 #[derive(Debug, Clone)]
 pub struct Candidate {
     pub(crate) form: String,
-    pub(crate) frequency: usize,
+    pub(crate) frequency: f64,
     pub(crate) violations: Vec<i32>,
 }
 
@@ -64,7 +64,7 @@ impl Candidate {
     }
 
     #[wasm_bindgen(getter)]
-    pub fn frequency(&self) -> usize {
+    pub fn frequency(&self) -> f64 {
         self.frequency
     }
 
@@ -233,7 +233,7 @@ impl Tableau {
             }
 
             // Parse frequency
-            let frequency = frequency_cell.parse::<usize>().unwrap_or(0);
+            let frequency = crate::vb6::num::parse_frequency(frequency_cell);
 
             // If there's an input form, start a new input group
             if !input_cell.is_empty() {
@@ -261,7 +261,7 @@ impl Tableau {
                 let col_index = 3 + i;
                 if col_index < parts.len() {
                     let viol_str = parts[col_index].trim();
-                    violations.push(viol_str.parse::<i32>().unwrap_or(0));
+                    violations.push(crate::vb6::num::parse_violation(viol_str));
                 } else {
                     violations.push(0);
                 }
@@ -368,7 +368,7 @@ mod tests {
         // Test first candidate of "a" -> "?a" with frequency 1
         let cand_0 = form_0.get_candidate(0).unwrap();
         assert_eq!(cand_0.form(), "?a");
-        assert_eq!(cand_0.frequency(), 1);
+        assert_eq!(cand_0.frequency(), 1.0);
         assert_eq!(cand_0.get_violation(0), Some(0)); // *NoOns
         assert_eq!(cand_0.get_violation(1), Some(0)); // *Coda
         assert_eq!(cand_0.get_violation(2), Some(0)); // Max
@@ -377,7 +377,7 @@ mod tests {
         // Test second candidate of "a" -> "a" with frequency 0
         let cand_1 = form_0.get_candidate(1).unwrap();
         assert_eq!(cand_1.form(), "a");
-        assert_eq!(cand_1.frequency(), 0);
+        assert_eq!(cand_1.frequency(), 0.0);
         assert_eq!(cand_1.get_violation(0), Some(1)); // *NoOns
         assert_eq!(cand_1.get_violation(1), Some(0)); // *Coda
         assert_eq!(cand_1.get_violation(2), Some(0)); // Max
@@ -397,7 +397,7 @@ mod tests {
         // Test "tat" -> "ta"
         let cand_0 = form_1.get_candidate(0).unwrap();
         assert_eq!(cand_0.form(), "ta");
-        assert_eq!(cand_0.frequency(), 1);
+        assert_eq!(cand_0.frequency(), 1.0);
         assert_eq!(cand_0.get_violation(0), Some(0)); // *NoOns
         assert_eq!(cand_0.get_violation(1), Some(0)); // *Coda
         assert_eq!(cand_0.get_violation(2), Some(1)); // Max (deleted t)
@@ -406,11 +406,25 @@ mod tests {
         // Test "tat" -> "tat"
         let cand_1 = form_1.get_candidate(1).unwrap();
         assert_eq!(cand_1.form(), "tat");
-        assert_eq!(cand_1.frequency(), 0);
+        assert_eq!(cand_1.frequency(), 0.0);
         assert_eq!(cand_1.get_violation(0), Some(0)); // *NoOns
         assert_eq!(cand_1.get_violation(1), Some(1)); // *Coda
         assert_eq!(cand_1.get_violation(2), Some(0)); // Max
         assert_eq!(cand_1.get_violation(3), Some(0)); // Dep
+    }
+
+    #[test]
+    fn test_parse_fractional_frequencies_and_violations() {
+        let text = "\t\t\tC1\tC2\tC3\tC4\tC5\n\t\t\tC1\tC2\tC3\tC4\tC5\nin\ta\t0.5\t1.0\t1.5\t2.5\tx\t\nin2\tb\t33.3\t0\t0\t0\t0\t0\n\tc\t1e2\t0\t0\t0\t0\t0\n\td\t2abc\t0\t0\t0\t0\t0\n";
+        let t = Tableau::parse(text).unwrap();
+        let a = t.get_form(0).unwrap().get_candidate(0).unwrap();
+        assert_eq!(a.frequency() as f32, 0.5_f32);
+        let v: Vec<i32> = (0..5).map(|i| a.get_violation(i).unwrap()).collect();
+        assert_eq!(v, vec![1, 2, 2, 0, 0]);
+        let f = |c: usize| t.get_form(1).unwrap().get_candidate(c).unwrap().frequency();
+        assert_eq!(f(0) as f32, 33.3_f32);
+        assert_eq!(f(1), 100.0);
+        assert_eq!(f(2), 2.0);
     }
 
     #[test]
@@ -434,7 +448,7 @@ mod tests {
         for (i, (form, freq, viols)) in candidates.iter().enumerate() {
             let cand = form_2.get_candidate(i).unwrap();
             assert_eq!(cand.form(), *form);
-            assert_eq!(cand.frequency(), *freq);
+            assert_eq!(cand.frequency(), *freq as f64);
             for (j, expected_viol) in viols.iter().enumerate() {
                 assert_eq!(
                     cand.get_violation(j),

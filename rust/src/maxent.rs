@@ -8,6 +8,7 @@
 //! violation counts match the observed counts.
 
 use wasm_bindgen::prelude::*;
+use crate::vb6::num::format_single;
 use crate::tableau::Tableau;
 
 /// Result of running the MaxEnt algorithm
@@ -135,10 +136,10 @@ impl MaxEntResult {
             ));
 
             // Candidate rows (VB6 RivalIndex=1..N)
-            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency as f64).sum();
+            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency).sum();
             for (cand_idx, cand) in form.candidates.iter().enumerate() {
                 let obs_prop = if total_freq > 0.0 {
-                    cand.frequency as f64 / total_freq
+                    cand.frequency / total_freq
                 } else {
                     0.0
                 };
@@ -149,7 +150,7 @@ impl MaxEntResult {
                     .unwrap_or(0.0);
                 out.push_str(&format!(
                     "  {}  {}  {:.3}  {:.3}\n",
-                    cand.form, cand.frequency, obs_prop, pred_prob
+                    cand.form, format_single(cand.frequency), obs_prop, pred_prob
                 ));
             }
             out.push_str("\n\n");
@@ -182,7 +183,7 @@ impl MaxEntResult {
         // predicted, observed, and constraint violation columns.
         out.push_str("\n4. Tableaux\n\n");
         for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency as f64).sum();
+            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency).sum();
 
             // Header row
             out.push_str("Input  Candidate  Harmony  exp(-H)  Predicted  Observed");
@@ -202,7 +203,7 @@ impl MaxEntResult {
             // Candidate rows
             for (cand_idx, cand) in form.candidates.iter().enumerate() {
                 let obs_prop = if total_freq > 0.0 {
-                    cand.frequency as f64 / total_freq
+                    cand.frequency / total_freq
                 } else {
                     0.0
                 };
@@ -322,10 +323,10 @@ impl Tableau {
         let mut log_prob = 0.0f64;
         for (form_idx, form) in self.forms.iter().enumerate() {
             for (cand_idx, cand) in form.candidates.iter().enumerate() {
-                if cand.frequency > 0 {
+                if cand.frequency > 0.0 {
                     let prob = predicted_probs[form_idx][cand_idx];
                     if prob > 0.0 {
-                        log_prob += cand.frequency as f64 * prob.ln();
+                        log_prob += cand.frequency * prob.ln();
                     }
                 }
             }
@@ -384,13 +385,13 @@ impl MaxEntRunner {
         let nc = tableau.constraints.len();
 
         let total_freq_per_form: Vec<f64> = tableau.forms.iter()
-            .map(|form| form.candidates.iter().map(|c| c.frequency as f64).sum())
+            .map(|form| form.candidates.iter().map(|c| c.frequency).sum())
             .collect();
 
         let mut observed = vec![0.0f64; nc];
         for form in &tableau.forms {
             for cand in &form.candidates {
-                let freq = cand.frequency as f64;
+                let freq = cand.frequency;
                 for (c_idx, obs) in observed.iter_mut().enumerate() {
                     *obs += freq * cand.violations[c_idx] as f64;
                 }
@@ -606,6 +607,15 @@ mod tests {
         // Log prob should be finite and negative
         assert!(result.log_prob().is_finite(), "Log prob should be finite");
         assert!(result.log_prob() < 0.0, "Log prob should be negative");
+    }
+
+    #[test]
+    fn test_maxent_uses_fractional_frequencies() {
+        let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nin\ta\t0.6\t1\t0\n\tb\t0.2\t0\t1\n";
+        let tableau = Tableau::parse(text).unwrap();
+        let result = tableau.run_maxent(&crate::MaxEntOptions { iterations: 50, ..Default::default() });
+        // Fractional frequencies must not be zeroed: the more frequent candidate wins.
+        assert!(result.get_predicted_prob(0, 0) > 0.6, "got {}", result.get_predicted_prob(0, 0));
     }
 
     #[test]

@@ -1,0 +1,156 @@
+//! Training-exemplar selection shared by GLA and NHG, following VB6's
+//! `FrequencyThresholds` / `SelectExemplars`.
+//!
+//! Each candidate with positive frequency owns a sub-interval of [0, 1) whose
+//! width is its share of the total frequency. One uniform random number is
+//! drawn per trial and the candidate whose interval contains it is selected,
+//! so fractional frequencies work. In exact-proportions mode a shuffled token
+//! pool is used instead, which requires whole-number frequencies; as in VB6,
+//! exact mode is silently disabled when any frequency is fractional.
+
+use crate::rng::Rng;
+use crate::tableau::Tableau;
+use crate::vb6::num::to_single;
+
+/// Arithmetic precision of VB6's interval variables (GLA uses `Double`, NHG
+/// uses `Single`).
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Precision {
+    Double,
+    Single,
+}
+
+impl Precision {
+    fn round(self, value: f64) -> f64 {
+        match self {
+            Precision::Double => value,
+            Precision::Single => to_single(value),
+        }
+    }
+}
+
+/// A candidate's interval `[lower, upper)` within [0, 1).
+#[derive(Debug, Clone)]
+struct Interval {
+    form: usize,
+    candidate: usize,
+    lower: f64,
+    upper: f64,
+}
+
+/// Selects (form index, candidate index) training exemplars.
+#[derive(Debug, Clone)]
+pub(crate) struct ExemplarSelector {
+    precision: Precision,
+    intervals: Vec<Interval>,
+    /// Token pool for exact-proportions mode; empty otherwise.
+    pool: Vec<(usize, usize)>,
+    pool_cursor: usize,
+    exact: bool,
+    /// VB6 leaves the previous selection untouched when no interval matches.
+    last: Option<(usize, usize)>,
+}
+
+impl ExemplarSelector {
+    /// Build the selector from a tableau's frequencies.
+    pub(crate) fn new(tableau: &Tableau, precision: Precision, exact_requested: bool) -> Self {
+        let positive = || {
+            tableau.forms.iter().enumerate().flat_map(|(fi, form)| {
+                form.candidates.iter().enumerate().map(move |(ci, c)| (fi, ci, c.frequency))
+            })
+        };
+        let total = positive().fold(0.0, |acc, (_, _, f)| precision.round(acc + f));
+        let mut upper_bound = 0.0;
+        let intervals: Vec<Interval> = positive()
+            .filter(|&(_, _, f)| f > 0.0)
+            .map(|(form, candidate, f)| {
+                let share = precision.round(f / total);
+                let lower = upper_bound;
+                upper_bound = precision.round(upper_bound + share);
+                Interval { form, candidate, lower, upper: upper_bound }
+            })
+            .collect();
+
+        let all_whole = positive().all(|(_, _, f)| f == f.floor());
+        let exact = exact_requested && all_whole;
+        if exact_requested && !all_whole {
+            crate::ot_log!("Exact proportions requested, but frequencies are not all whole numbers; using inexact frequency matching.");
+        }
+        let pool: Vec<(usize, usize)> = if exact {
+            positive()
+                .flat_map(|(fi, ci, f)| std::iter::repeat_n((fi, ci), f as usize))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let pool_cursor = pool.len(); // triggers shuffle on first use
+        ExemplarSelector { precision, intervals, pool, pool_cursor, exact, last: None }
+    }
+
+    /// True if no candidate has positive frequency (nothing to train on).
+    pub(crate) fn is_empty(&self) -> bool {
+        self.intervals.is_empty()
+    }
+
+    /// Size of the exact-proportions token pool, if exact mode is active.
+    pub(crate) fn exact_pool_size(&self) -> Option<usize> {
+        (self.exact && !self.pool.is_empty()).then_some(self.pool.len())
+    }
+
+    /// Number of distinct training exemplars (for logging): the pool size in
+    /// exact mode, else the number of candidates with positive frequency.
+    pub(crate) fn exemplar_count(&self) -> usize {
+        if self.exact { self.pool.len() } else { self.intervals.len() }
+    }
+
+    /// Draw the next exemplar. Calls the RNG once per trial (inexact mode);
+    /// in exact mode, once per pool element on each reshuffle.
+    pub(crate) fn select(&mut self, rng: &mut Rng) -> (usize, usize) {
+        if self.exact {
+            let size = self.pool.len();
+            if self.pool_cursor >= size {
+                for i in (1..size).rev() {
+                    let j = (rng.uniform() * (i + 1) as f64) as usize;
+                    self.pool.swap(i, j);
+                }
+                self.pool_cursor = 0;
+            }
+            let pair = self.pool[self.pool_cursor];
+            self.pool_cursor += 1;
+            return pair;
+        }
+        let r = self.precision.round(rng.uniform());
+        if let Some(iv) = self.intervals.iter().find(|iv| r >= iv.lower && r < iv.upper) {
+            self.last = Some((iv.form, iv.candidate));
+        }
+        // Round-off can leave the top of [0,1) uncovered; VB6 then keeps the
+        // previous selection. Before any selection, fall back to the last interval.
+        self.last.unwrap_or_else(|| {
+            let iv = self.intervals.last().expect("select called with no training data");
+            (iv.form, iv.candidate)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TABLEAU: &str = "\t\t\tC1\n\t\t\tC1\ninput\ta\t0.5\t1\n\tb\t1.5\t0\n\tc\t0\t0\n";
+
+    #[test]
+    fn fractional_frequencies_get_proportional_intervals() {
+        let tableau = Tableau::parse(TABLEAU).unwrap();
+        let sel = ExemplarSelector::new(&tableau, Precision::Double, false);
+        assert_eq!(sel.intervals.len(), 2);
+        assert!((sel.intervals[0].upper - 0.25).abs() < 1e-12);
+        assert!((sel.intervals[1].upper - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn exact_mode_disabled_for_fractional_frequencies() {
+        let tableau = Tableau::parse(TABLEAU).unwrap();
+        let sel = ExemplarSelector::new(&tableau, Precision::Double, true);
+        assert_eq!(sel.exact_pool_size(), None);
+    }
+}

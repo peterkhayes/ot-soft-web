@@ -41,12 +41,12 @@ fn mark_loser_preferring(
     crate::ot_log!("Avoid Preference For Losers:");
     let mut found_one = false;
     for (form_idx, form) in tableau.forms.iter().enumerate() {
-        let winner = match form.candidates.iter().find(|c| c.frequency > 0) {
+        let winner = match form.candidates.iter().find(|c| c.frequency > 0.0) {
             Some(w) => w,
             None => continue,
         };
         for (rival_idx, rival) in form.candidates.iter().enumerate() {
-            if rival.frequency > 0 || !still_informative[form_idx][rival_idx] {
+            if rival.frequency > 0.0 || !still_informative[form_idx][rival_idx] {
                 continue;
             }
             for (c_idx, &stratum) in strata.iter().enumerate() {
@@ -148,12 +148,12 @@ fn apply_faithfulness_heuristics(
             continue;
         }
         'find_active_pair: for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let winner = match form.candidates.iter().find(|c| c.frequency > 0) {
+            let winner = match form.candidates.iter().find(|c| c.frequency > 0.0) {
                 Some(w) => w,
                 None => continue,
             };
             for (rival_idx, rival) in form.candidates.iter().enumerate() {
-                if rival.frequency > 0 || !still_informative[form_idx][rival_idx] {
+                if rival.frequency > 0.0 || !still_informative[form_idx][rival_idx] {
                     continue;
                 }
                 if is_superset_rival(&winner.violations, &rival.violations) {
@@ -242,12 +242,12 @@ fn apply_favor_autonomy(
     let mut num_helpers = vec![usize::MAX; nc];
 
     for (form_idx, form) in tableau.forms.iter().enumerate() {
-        let winner = match form.candidates.iter().find(|c| c.frequency > 0) {
+        let winner = match form.candidates.iter().find(|c| c.frequency > 0.0) {
             Some(w) => w,
             None => continue,
         };
         for (rival_idx, rival) in form.candidates.iter().enumerate() {
-            if rival.frequency > 0 || !still_informative[form_idx][rival_idx] {
+            if rival.frequency > 0.0 || !still_informative[form_idx][rival_idx] {
                 continue;
             }
             if is_superset_rival(&winner.violations, &rival.violations) {
@@ -333,12 +333,12 @@ fn update_informativeness(
             continue;
         }
         for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let winner = match form.candidates.iter().find(|c| c.frequency > 0) {
+            let winner = match form.candidates.iter().find(|c| c.frequency > 0.0) {
                 Some(w) => w,
                 None => continue,
             };
             for (rival_idx, rival) in form.candidates.iter().enumerate() {
-                if rival.frequency > 0 {
+                if rival.frequency > 0.0 {
                     continue;
                 }
                 if rival.violations[c_idx] > winner.violations[c_idx] {
@@ -377,7 +377,7 @@ impl Tableau {
             self.forms.iter().enumerate()
                 .map(|(fi, form)| {
                     form.candidates.iter().enumerate()
-                        .filter(|&(ri, c)| c.frequency == 0 && si[fi][ri])
+                        .filter(|&(ri, c)| c.frequency == 0.0 && si[fi][ri])
                         .count()
                 })
                 .sum()
