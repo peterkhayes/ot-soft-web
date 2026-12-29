@@ -8,6 +8,7 @@ React + TypeScript + Vite presentation layer. All computational logic lives in R
 web/
 ├── index.html
 ├── style.css               # All styling
+├── public/favicon.svg      # "OT / SOFT" favicon (burgundy + cream from style.css)
 ├── vite.config.ts          # Vite 8 (base /ot-soft-web/, es2022 target; no wasm/top-level-await plugins)
 ├── vitest.config.ts        # Vitest 4 browser mode (provider: playwright() from @vitest/browser-playwright)
 ├── src/
