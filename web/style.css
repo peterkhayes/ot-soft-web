@@ -1807,3 +1807,8 @@ table.pairwise-table .pairwise-empty {
     color: var(--charcoal);
     pointer-events: none;
 }
+
+.not-in-vb6 {
+  color: #666;
+  font-size: 0.85em;
+}

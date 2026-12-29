@@ -1,3 +1,4 @@
+import { NOT_IN_VB6_NOTE, NOT_IN_VB6_SUFFIX } from '../../constants.ts'
 import type { MaxEntParams, SetMaxEntParams } from './types.ts'
 
 interface MaxEntOptionsProps {
@@ -19,7 +20,10 @@ function MaxEntOptions({ params, setParams }: MaxEntOptionsProps) {
             checked={usePrior}
             onChange={(e) => setParams({ usePrior: e.target.checked })}
           />
-          Gaussian prior (L2 regularization)
+          Gaussian prior (L2 regularization){' '}
+          <span className="not-in-vb6" title={NOT_IN_VB6_NOTE}>
+            {NOT_IN_VB6_SUFFIX}
+          </span>
         </label>
         {usePrior && (
           <label className="param-label" style={{ marginLeft: '1.5rem' }}>
