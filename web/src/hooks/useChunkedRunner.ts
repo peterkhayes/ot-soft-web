@@ -6,7 +6,10 @@ import { handleWasmError } from '../wasm.ts'
 /** Only chime for runs that took long enough for the user to look away. */
 const COMPLETION_SOUND_THRESHOLD_MS = 3_000
 
-/** Mirrors the Rust ChunkedRunner trait. */
+/**
+ * Mirrors the Rust ChunkedRunner trait. `run_chunk` returns `Result<bool, OtError>` in Rust, so it
+ * throws an `OtError` when the run reaches a VB6 crash path (caught in `step` below).
+ */
 export interface ChunkedRunner {
   run_chunk(max_work: number): boolean
   progress(): Float64Array

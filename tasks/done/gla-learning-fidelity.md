@@ -1,8 +1,8 @@
 ---
-status: open
+status: done
 type: bug
 priority: medium
-depends_on: [parser-values]
+depends_on: []
 ---
 
 # GLA: learning loop, sampling and history files
@@ -27,9 +27,15 @@ Statistically these mostly don't matter, but each one breaks exact RNG replay ([
   - Rust (`output/gla.rs`, `append_collate_run`) skips the first candidate, numbers from 0, and multiplies probabilities by 100.
   - G records use the abbreviation; VB6 uses the full name.
 - **Exact-proportions crash.** Done in [error-handling](done/error-handling.md): whole frequencies return `gla_exact_proportions`, fractional ones add a result warning.
-- [ ] Online MaxEnt sampling `Z = 0` and fall-through (`boersma.frm:2667`, `:2688`) hit `Stop` in VB6; Rust `maxent_sample` silently returns the last candidate. Return an `OtError` (needs a fallible `run_chunk`). Table in [error-handling](done/error-handling.md).
+- Online MaxEnt sampling `Z = 0` and fall-through (`boersma.frm:2667`, `:2688`) hit `Stop` in VB6; Rust `maxent_sample` silently returns the last candidate. Done: `gla_maxent_zero_normalizer` / `gla_maxent_sampling_fell_through`; `ChunkedRunner::run_chunk` now returns `Result<bool, OtError>`. Table in [error-handling](done/error-handling.md).
 
 ## Acceptance Criteria
 
-- [ ] Each item ported; RNG draws happen in VB6's order
-- `gla.rs` `collate_run_opts` hand-copies every `GlaOptions` field; a new option would be silently dropped for CollateRuns. Use struct update syntax (`..opts.clone()`) when fixing CollateRuns.
+- [x] Each item ported; RNG draws happen in VB6's order
+- [x] `collate_run_opts` uses struct update syntax.
+
+## Notes (done)
+
+- Already done earlier: cumulative-interval selection, biased exact-proportions shuffle.
+- Single (f32) emulation in online MaxEnt sampling and the MaxEnt/Magri update; `Rnd()` draws are rounded to Single.
+- Not changed: history number formatting (`{:.4}`, no VB6 `Print` spacing) and CollateRuns number formatting (`{:.3}` ranking values) stay with [gla-output-literal](../gla-output-literal.md). `Exp` overflow of a Single (runtime error 6) and testing with zero test trials (0/0, error 11) are not yet errors.

@@ -390,8 +390,8 @@ impl MaxEntRunner {
 }
 
 impl crate::learning::runner::ChunkedRunner for MaxEntRunner {
-    fn run_chunk(&mut self, max_work: usize) -> bool {
-        MaxEntRunner::run_chunk(self, max_work)
+    fn run_chunk(&mut self, max_work: usize) -> Result<bool, crate::error::OtError> {
+        Ok(MaxEntRunner::run_chunk(self, max_work))
     }
     fn progress(&self) -> [f64; 2] {
         let p = MaxEntRunner::progress(self);

@@ -20,6 +20,7 @@ use crate::learning::rng::{Rng, GaussianMode};
 use crate::learning::schedule::LearningSchedule;
 use crate::learning::likelihood::calculate_log_likelihood;
 use crate::tableau::Tableau;
+use crate::vb6::num::to_single;
 
 // ─── OT Evaluation (Stochastic OT) ──────────────────────────────────────────
 //
@@ -32,17 +33,30 @@ const VB6_EVALUATION_NOISE_SD: f64 = 2.0;
 
 /// Draw a noisy ranking (VB6 `LocalRankingValue = RankingValue + Gaussian`) and
 /// return the constraint indices sorted from highest to lowest noisy value.
+///
+/// Reproduces `DetermineSelectionPointsAndSort` (`boersma.frm:2489-2526`) and
+/// `FormAGrammarAgain` (`:3393-3420`): one Gaussian per constraint, in
+/// constraint order, then VB6's exchange sort.
 fn noisy_constraint_order(ranking_values: &[f64], rng: &mut Rng) -> Vec<usize> {
-    let noisy_rv: Vec<f64> = ranking_values
+    let mut noisy_rv: Vec<f64> = ranking_values
         .iter()
         .map(|&rv| rv + VB6_EVALUATION_NOISE_SD * rng.gaussian())
         .collect();
-    let mut sorted: Vec<usize> = (0..ranking_values.len()).collect();
-    sorted.sort_by(|&a, &b| noisy_rv[b].partial_cmp(&noisy_rv[a]).unwrap_or(std::cmp::Ordering::Equal));
-    sorted
+    let mut slot_filler: Vec<usize> = (0..ranking_values.len()).collect();
+    // `For i = 2 To n: For j = 1 To i - 1: If LRV(j) < LRV(i) Then swap(i, j)`.
+    for i in 1..noisy_rv.len() {
+        for j in 0..i {
+            if noisy_rv[j] < noisy_rv[i] {
+                noisy_rv.swap(i, j);
+                slot_filler.swap(i, j);
+            }
+        }
+    }
+    slot_filler
 }
 
 /// King-of-the-hill OT evaluation under a constraint order (highest first).
+/// VB6 `GenerateAFormStochasticOT` (`boersma.frm:2592-2616`) / `GenerateAFormForTest`.
 fn evaluate_with_order(candidates: &[crate::tableau::Candidate], order: &[usize]) -> usize {
     let mut best = 0;
     for ci in 1..candidates.len() {
@@ -58,16 +72,6 @@ fn evaluate_with_order(candidates: &[crate::tableau::Candidate], order: &[usize]
         }
     }
     best
-}
-
-/// One noisy stochastic-OT evaluation (VB6 FormAGrammarAgain + GenerateAFormForTest).
-fn ot_evaluate(
-    candidates: &[crate::tableau::Candidate],
-    ranking_values: &[f64],
-    rng: &mut Rng,
-) -> usize {
-    let order = noisy_constraint_order(ranking_values, rng);
-    evaluate_with_order(candidates, &order)
 }
 
 /// VB6 boersma.frm:3445-3462. For each rival of the winner, the first
@@ -97,33 +101,62 @@ fn mark_active_constraints(
 
 // ─── MaxEnt Sampling ─────────────────────────────────────────────────────────
 //
-// Reproduces VB6 boersma.frm:MaxEntSampledCandidate.
+// Reproduces VB6 boersma.frm:MaxEntSampledCandidate (2627-2689). Its local
+// arrays (Harmony, eHarmony, Probability, Z, the random number and the running
+// total) are all `Single`, so each intermediate is rounded to f32.
 
-fn maxent_sample(
+/// VB6 `Harmony`/`eHarmony`/`Probability` for one form (`:2640-2667`), as `Single`s.
+///
+/// Fails with [`OtError::GlaMaxEntZeroNormalizer`] where VB6 has `If Z = 0 Then Stop` (`:2667`).
+fn maxent_single_probabilities(
+    input: &str,
     candidates: &[crate::tableau::Candidate],
     weights: &[f64],
-    rng: &mut Rng,
-) -> usize {
-    let nc = weights.len();
+) -> Result<Vec<f64>, OtError> {
+    let e_harmonies: Vec<f64> = candidates
+        .iter()
+        .map(|cand| {
+            let harmony = weights.iter().zip(&cand.violations).fold(0.0, |h, (&w, &v)| {
+                to_single(h + f64::from(v) * w)
+            });
+            to_single((-harmony).exp())
+        })
+        .collect();
+    let z = e_harmonies.iter().fold(0.0, |z, &e| to_single(z + e));
+    if z == 0.0 {
+        return Err(OtError::GlaMaxEntZeroNormalizer { input: input.to_string() });
+    }
+    Ok(e_harmonies.iter().map(|&e| to_single(e / z)).collect())
+}
 
-    // Compute exp(-harmony) for each candidate
-    let e_harmonies: Vec<f64> = candidates.iter().map(|cand| {
-        let h: f64 = (0..nc).map(|c| weights[c] * cand.violations[c] as f64).sum();
-        (-h).exp()
-    }).collect();
-
-    let z: f64 = e_harmonies.iter().sum();
-
-    // Sample proportionally to e_harmonies
-    let r = rng.uniform() * z;
-    let mut cumsum = 0.0;
-    for (ci, &eh) in e_harmonies.iter().enumerate() {
-        cumsum += eh;
-        if cumsum >= r {
-            return ci;
+/// VB6 accumulation loop (`:2675-2688`): the first candidate whose running
+/// `Single` total reaches `draw`. Fails with [`OtError::GlaMaxEntSamplingFellThrough`]
+/// where VB6 falls out of the loop to `Stop`.
+fn sample_by_accumulated_probability(
+    input: &str,
+    probabilities: &[f64],
+    draw: f64,
+) -> Result<usize, OtError> {
+    let mut accumulated = 0.0;
+    for (ci, &p) in probabilities.iter().enumerate() {
+        accumulated = to_single(accumulated + p);
+        if accumulated >= draw {
+            return Ok(ci);
         }
     }
-    candidates.len() - 1
+    Err(OtError::GlaMaxEntSamplingFellThrough { input: input.to_string() })
+}
+
+/// Sample a candidate of `form` from the MaxEnt grammar. The RNG is drawn only
+/// after the `Z = 0` check, as in VB6, and the draw is a `Single` (`Rnd()`).
+fn maxent_sample(
+    form: &crate::tableau::InputForm,
+    weights: &[f64],
+    rng: &mut Rng,
+) -> Result<usize, OtError> {
+    let probabilities = maxent_single_probabilities(&form.input, &form.candidates, weights)?;
+    let draw = to_single(rng.uniform());
+    sample_by_accumulated_probability(&form.input, &probabilities, draw)
 }
 
 // ─── MaxEnt Exact Probabilities ──────────────────────────────────────────────
@@ -177,13 +210,15 @@ fn magri_promotion_amount(
 
 // ─── A priori ranking enforcement ────────────────────────────────────────────
 //
-// Reproduces VB6 boersma.frm:AdjustAPrioriRankings_Up and :AdjustAPrioriRankings_Down.
+// Reproduces VB6 boersma.frm:AdjustAPrioriRankings_Up (2118). VB6 calls it once, at
+// initialization (1436), in both Stochastic OT and MaxEnt modes. The in-learning calls
+// (`AdjustAPrioriRankings_Up/_Down`, 2869 and 2888) are commented out, and
+// `AdjustAPrioriRankings_Down` (2169) is never called, so it is not ported.
 //
 // table[i][j] = true means constraint i a priori dominates constraint j (i >> j),
 // so ranking_values[i] must be >= ranking_values[j] + gap.
 
-/// Raise dominators until all a priori gaps are satisfied.
-/// Called after a constraint is strengthened (raised). Loops until stable.
+/// Raise dominators until all a priori gaps are satisfied. Loops until stable.
 fn adjust_apriori_up(rv: &mut [f64], apriori: &[Vec<bool>], gap: f64) {
     let nc = rv.len();
     loop {
@@ -195,27 +230,6 @@ fn adjust_apriori_up(rv: &mut [f64], apriori: &[Vec<bool>], gap: f64) {
                     // VB6 uses gap - 0.0001 to avoid floating-point equality issues
                     if margin < gap - 0.0001 {
                         rv[i] = rv[j] + gap;
-                        changed = true;
-                    }
-                }
-            }
-        }
-        if !changed { break; }
-    }
-}
-
-/// Lower dominated constraints until all a priori gaps are satisfied.
-/// Called after a constraint is weakened (lowered). Loops until stable.
-fn adjust_apriori_down(rv: &mut [f64], apriori: &[Vec<bool>], gap: f64) {
-    let nc = rv.len();
-    loop {
-        let mut changed = false;
-        for i in 0..nc {
-            for j in 0..nc {
-                if apriori[i][j] {
-                    let margin = rv[i] - rv[j];
-                    if margin < gap {
-                        rv[j] = rv[i] - gap;
                         changed = true;
                     }
                 }
@@ -412,22 +426,12 @@ fn parse_apriori_from_opts(
 /// Build a stripped-down GlaOptions for collate runs (no history, no schedule/apriori text).
 fn collate_run_opts(opts: &crate::GlaOptions) -> crate::GlaOptions {
     crate::GlaOptions {
-        maxent_mode: opts.maxent_mode,
-        cycles: opts.cycles,
-        initial_plasticity: opts.initial_plasticity,
-        final_plasticity: opts.final_plasticity,
-        test_trials: opts.test_trials,
-        negative_weights_ok: opts.negative_weights_ok,
-        gaussian_prior: opts.gaussian_prior,
-        sigma: opts.sigma,
-        magri_update_rule: opts.magri_update_rule,
-        exact_proportions: opts.exact_proportions,
-        apriori_gap: opts.apriori_gap,
         generate_history: false,
         generate_full_history: false,
         generate_candidate_prob_history: false,
         learning_schedule: String::new(),
         apriori_text: String::new(),
+        ..opts.clone()
     }
 }
 
@@ -444,10 +448,15 @@ struct HistoryBuffers {
 }
 
 /// Initialize the three optional history buffers with their header rows.
+///
+/// `initial_values` are the ranking values/weights before the a priori adjustment: VB6 opens
+/// the candidate-probability file (and records its first row) before applying a priori
+/// rankings (`boersma.frm:1370-1436`). The full history's "(Initial)" row is added later by
+/// [`record_initial_row`], once the a priori adjustment has been applied.
 fn init_history_buffers(
     tableau: &Tableau,
     maxent_mode: bool,
-    nc: usize,
+    initial_values: &[f64],
     opts: &crate::GlaOptions,
 ) -> HistoryBuffers {
     use std::fmt::Write;
@@ -470,13 +479,6 @@ fn init_history_buffers(
             write!(header, "\t{}", c.abbrev()).unwrap();
         }
         header.push('\n');
-        // Initial row: starting values before learning begins
-        header.push_str("(Initial)\t\t\t");
-        let initial_value = if maxent_mode { 0.0 } else { 100.0 };
-        for _ in 0..nc {
-            write!(header, "\t{initial_value:.4}").unwrap();
-        }
-        header.push('\n');
         Some(header)
     } else {
         None
@@ -490,9 +492,8 @@ fn init_history_buffers(
             }
         }
         header.push('\n');
-        // Initial row: predictions with zero weights
-        let zero_weights = vec![0.0; nc];
-        let initial_preds = maxent_predictions(tableau, &zero_weights);
+        // Initial row: predictions under the initial weights
+        let initial_preds = maxent_predictions(tableau, initial_values);
         header.push_str("(initial)");
         for form_preds in &initial_preds {
             for &p in form_preds {
@@ -534,9 +535,9 @@ struct UpdateRule<'a> {
     magri_update_rule: bool,
 }
 
-/// One trial on which the generated form differed from the observed form.
+/// One completed trial: what was selected, what the grammar generated.
 #[derive(Clone, Copy)]
-struct Mismatch {
+struct TrialRecord {
     trial_number: usize,
     /// Index of the selected input form.
     form: usize,
@@ -547,6 +548,7 @@ struct Mismatch {
 }
 
 /// Update ranking values after a mismatch (generated != observed).
+/// Reproduces VB6 `RankingValueAdjustment` (`boersma.frm:2693`).
 ///
 /// MaxEnt: likelihood-based gradient + optional Gaussian prior.
 /// StochasticOT: ±plasticity with optional Magri update rule.
@@ -558,7 +560,9 @@ fn update_ranking_values(
 ) {
     let nc = ranking_values.len();
     if rule.maxent_mode {
-        // MaxEnt update: reproduces VB6 RankingValueAdjustment (MaxEnt branch).
+        // MaxEnt update (`:2725-2770`). VB6 holds LikelihoodBasedChange, PriorBasedChange and
+        // RankingValueChange in `Single` variables, so each is rounded to f32 before the
+        // (Double) weight is updated.
         // PriorBasedChange = plasticity * (weight - mu) / sigma² / 2  (mu=0)
         // The "/2" is "out of the blue" per the VB6 author's comment; reproduced for fidelity.
         let sigma_sq = rule.sigma * rule.sigma;
@@ -566,22 +570,24 @@ fn update_ranking_values(
             let plast = rule.plasticity.for_constraint(rule.is_faith[c]);
             let gen_v = gen_cand.violations[c] as f64;
             let obs_v = obs_cand.violations[c] as f64;
-            let likelihood_change = plast * (obs_v - gen_v);
+            let likelihood_change = to_single(plast * (obs_v - gen_v));
             let prior_change = if rule.gaussian_prior {
-                plast * *rv / sigma_sq / 2.0
+                to_single(plast * *rv / sigma_sq / 2.0)
             } else {
                 0.0
             };
-            *rv -= likelihood_change + prior_change;
+            let change = to_single(likelihood_change + prior_change);
+            *rv -= change;
             if !rule.negative_weights_ok && *rv < 0.0 {
                 *rv = 0.0;
             }
         }
     } else {
-        // StochasticOT update: ±plasticity per constraint.
-        // Magri update rule: promotion scaled by demoted/promoted ratio.
+        // StochasticOT update (`:2775-2845`): ±plasticity per constraint.
+        // Magri update rule: promotion scaled by demoted/promoted ratio
+        // (`PromotionAmount` is a `Single`).
         let promo_scale = if rule.magri_update_rule {
-            magri_promotion_amount(gen_cand, obs_cand, nc)
+            to_single(magri_promotion_amount(gen_cand, obs_cand, nc))
         } else {
             1.0
         };
@@ -596,16 +602,61 @@ fn update_ranking_values(
     }
 }
 
-/// Record mismatch to history buffer and full history buffer.
-fn record_mismatch_histories(
+/// Add the "(Initial)" row of the full history (VB6 `RecordInitialRankingValues`,
+/// `boersma.frm:2209`): the actual starting values, after any a priori adjustment.
+fn record_initial_row(bufs: &mut HistoryBuffers, initial_values: &[f64]) {
+    use std::fmt::Write;
+    if let Some(ref mut buf) = bufs.full_history {
+        buf.push_str("(Initial)\t\t\t");
+        for v in initial_values {
+            write!(buf, "\t{v}").unwrap();
+        }
+        buf.push('\n');
+    }
+}
+
+/// StochasticOT full history: the per-constraint change columns that VB6
+/// `RankingValueAdjustment` prints (`:2780-2835`) before the trial's own row.
+/// Written on mismatched trials only, after the update.
+fn record_mismatch_deltas(
     bufs: &mut HistoryBuffers,
     tableau: &Tableau,
     ranking_values: &[f64],
-    mismatch: Mismatch,
+    trial: TrialRecord,
     rule: &UpdateRule,
 ) {
     use std::fmt::Write;
-    let Mismatch { trial_number, form: sel_form, generated, observed: sel_cand } = mismatch;
+    let Some(ref mut buf) = bufs.full_history else { return };
+    if rule.maxent_mode {
+        return;
+    }
+    let candidates = &tableau.forms[trial.form].candidates;
+    let gen_cand = &candidates[trial.generated];
+    let obs_cand = &candidates[trial.observed];
+    for (c, rv) in ranking_values.iter().enumerate() {
+        let gen_v = gen_cand.violations[c];
+        let obs_v = obs_cand.violations[c];
+        let plast = rule.plasticity.for_constraint(rule.is_faith[c]);
+        if gen_v > obs_v {
+            write!(buf, "\t{plast}\t{rv:.4}").unwrap();
+        } else if gen_v < obs_v {
+            write!(buf, "\t-{plast}\t{rv:.4}").unwrap();
+        } else {
+            buf.push_str("\t\t");
+        }
+    }
+}
+
+/// Record a completed trial in the History and FullHistory files. VB6 GLACore
+/// (`boersma.frm:2386-2413`) writes a row on *every* trial, matched or not.
+fn record_trial_histories(
+    bufs: &mut HistoryBuffers,
+    tableau: &Tableau,
+    ranking_values: &[f64],
+    trial: TrialRecord,
+) {
+    use std::fmt::Write;
+    let TrialRecord { trial_number, form, generated, observed } = trial;
 
     if let Some(ref mut buf) = bufs.history {
         write!(buf, "{}", trial_number).unwrap();
@@ -616,29 +667,12 @@ fn record_mismatch_histories(
     }
 
     if let Some(ref mut buf) = bufs.full_history {
-        // VB6 StochasticOT: per-constraint delta + value written first
-        if !rule.maxent_mode {
-            let gen_cand = &tableau.forms[sel_form].candidates[generated];
-            let obs_cand = &tableau.forms[sel_form].candidates[sel_cand];
-            for (c, rv) in ranking_values.iter().enumerate() {
-                let gen_v = gen_cand.violations[c];
-                let obs_v = obs_cand.violations[c];
-                let plast = rule.plasticity.for_constraint(rule.is_faith[c]);
-                if gen_v > obs_v {
-                    write!(buf, "\t{plast}\t{:.4}", rv).unwrap();
-                } else if gen_v < obs_v {
-                    write!(buf, "\t-{plast}\t{:.4}", rv).unwrap();
-                } else {
-                    buf.push_str("\t\t");
-                }
-            }
-        }
-        // GLACore part: trial#, input, generated, heard, final values
+        let form = &tableau.forms[form];
         write!(buf, "{}\t{}\t{}\t{}",
             trial_number,
-            tableau.forms[sel_form].input,
-            tableau.forms[sel_form].candidates[generated].form,
-            tableau.forms[sel_form].candidates[sel_cand].form,
+            form.input,
+            form.candidates[generated].form,
+            form.candidates[observed].form,
         ).unwrap();
         for rv in ranking_values.iter() {
             write!(buf, "\t{rv:.4}").unwrap();
@@ -695,33 +729,32 @@ impl Tableau {
     ///
     /// This is a convenience wrapper around `run_gla_with_schedule`.
     /// Reproduces VB6 boersma.frm:GLACore and related subroutines.
-    pub fn run_gla(&self, opts: &crate::GlaOptions) -> GlaResult {
+    pub fn run_gla(&self, opts: &crate::GlaOptions) -> Result<GlaResult, OtError> {
         let schedule = LearningSchedule::default_4stage(opts.cycles, opts.initial_plasticity, opts.final_plasticity);
-        let apriori = parse_apriori_from_opts(self, opts)
-            .expect("Invalid a priori rankings text in GlaOptions");
+        let apriori = parse_apriori_from_opts(self, opts)?;
         self.run_gla_with_schedule(&schedule, &apriori, opts)
     }
 
     /// Run GLA `run_count` times and format results as `CollateRuns.txt` content.
     ///
     /// Reproduces VB6 `boersma.frm:MultipleRuns`. Each run appends:
-    ///   - **G records**: `G\t{run}\t{constraint_abbrev}\t{ranking_value}` (one per constraint)
+    ///   - **G records**: `G\t{run}\t{constraint_name}\t{ranking_value}` (one per constraint)
     ///   - **O records**: `O\t{run}\t{form_idx}\t{input}\t{rival_idx}\t{rival_form}\t{freq}\t{pct_gen}`
-    ///     (one per non-first candidate per form; VB6 skips candidate 0, the winner)
+    ///     (one per candidate per form, numbered from 1)
     pub fn format_collate_runs_output(
         &self,
         run_count: usize,
         schedule: &LearningSchedule,
         apriori: &[Vec<bool>],
         opts: &crate::GlaOptions,
-    ) -> String {
+    ) -> Result<String, OtError> {
         let run_opts = collate_run_opts(opts);
         let mut out = String::new();
         for run_idx in 1..=run_count {
-            let result = self.run_gla_with_schedule(schedule, apriori, &run_opts);
+            let result = self.run_gla_with_schedule(schedule, apriori, &run_opts)?;
             crate::output::gla::append_collate_run(self, run_idx, &result, &mut out);
         }
-        out
+        Ok(out)
     }
 
     /// Run the Gradual Learning Algorithm with an explicit learning schedule.
@@ -730,18 +763,20 @@ impl Tableau {
     /// (PlastMark / PlastFaith per stage), matching VB6 behavior.
     ///
     /// `apriori`: parsed a priori rankings table (empty = no a priori constraints).
-    /// Reproduces VB6 boersma.frm:AdjustAPrioriRankings_Up / _Down.
+    /// Reproduces VB6 boersma.frm:AdjustAPrioriRankings_Up.
+    ///
+    /// Fails where VB6 crashes mid-run (see [`OtError::GlaMaxEntZeroNormalizer`]).
     pub fn run_gla_with_schedule(
         &self,
         schedule: &LearningSchedule,
         apriori: &[Vec<bool>],
         opts: &crate::GlaOptions,
-    ) -> GlaResult {
+    ) -> Result<GlaResult, OtError> {
         // The chunked runner is the single implementation of the learning loop;
         // the batch path just runs it to completion.
         let mut runner = GlaRunner::from_parts(self.clone(), schedule.clone(), apriori.to_vec(), opts);
-        while !runner.run_chunk(usize::MAX) {}
-        runner.take_result()
+        while !runner.run_chunk(usize::MAX)? {}
+        Ok(runner.take_result())
     }
 }
 
@@ -817,11 +852,14 @@ impl GlaRunner {
 
     /// Advance up to `max_trials` trials. Returns true when all computation
     /// (learning + testing) is complete.
-    pub fn run_chunk(&mut self, max_trials: usize) -> bool {
+    ///
+    /// Fails where VB6 crashes mid-run (online MaxEnt sampling, `boersma.frm:2667`, `:2688`);
+    /// the runner must not be used afterwards.
+    pub fn run_chunk(&mut self, max_trials: usize) -> Result<bool, OtError> {
         match self.phase {
             GlaPhase::Learning => self.run_learning_chunk(max_trials),
-            GlaPhase::Testing => self.run_testing_chunk(max_trials),
-            GlaPhase::Done => true,
+            GlaPhase::Testing => Ok(self.run_testing_chunk(max_trials)),
+            GlaPhase::Done => Ok(true),
         }
     }
 
@@ -878,13 +916,13 @@ impl GlaRunner {
         let initial_value = if maxent_mode { 0.0 } else { 100.0 };
         let mut ranking_values = vec![initial_value; nc];
 
-        // Apply initial a priori enforcement
-        if !apriori.is_empty() && !maxent_mode {
+        // History files are opened first (`boersma.frm:1370-1400`), then a priori rankings are
+        // applied once, via AdjustAPrioriRankings_Up only, in MaxEnt mode too (`:1436`).
+        let mut bufs = init_history_buffers(&tableau, maxent_mode, &ranking_values, opts);
+        if !apriori.is_empty() {
             adjust_apriori_up(&mut ranking_values, &apriori, opts.apriori_gap);
-            adjust_apriori_down(&mut ranking_values, &apriori, opts.apriori_gap);
         }
-
-        let bufs = init_history_buffers(&tableau, maxent_mode, nc, opts);
+        record_initial_row(&mut bufs, &ranking_values);
 
         crate::ot_log!("Starting GLA ({}) with {} constraints, {} training exemplars, {} cycles",
             if maxent_mode { "MaxEnt" } else { "StochasticOT" }, nc, pool_size, schedule.total_cycles());
@@ -922,9 +960,13 @@ impl GlaRunner {
 
     /// Run up to `max_trials` learning trials. This is the one and only
     /// implementation of the GLA learning loop (the batch path calls it too).
-    fn run_learning_chunk(&mut self, max_trials: usize) -> bool {
+    ///
+    /// Transcribes VB6 `GLACore` (`boersma.frm:2316-2478`) in its order, which
+    /// fixes the order of RNG draws: (Stochastic OT) the noisy grammar first, then the
+    /// exemplar, then (MaxEnt) the sampling draw.
+    fn run_learning_chunk(&mut self, max_trials: usize) -> Result<bool, OtError> {
         if self.selector.is_empty() {
-            return self.maybe_start_testing();
+            return Ok(self.maybe_start_testing());
         }
 
         let mut work_done = 0;
@@ -932,7 +974,7 @@ impl GlaRunner {
         while work_done < max_trials {
             // Check if current stage is exhausted
             if self.current_stage >= self.schedule.stages.len() {
-                return self.maybe_start_testing();
+                return Ok(self.maybe_start_testing());
             }
 
             let stage = &self.schedule.stages[self.current_stage];
@@ -951,59 +993,59 @@ impl GlaRunner {
             self.trials_completed += 1;
             work_done += 1;
 
+            // Stochastic OT forms its noisy grammar before choosing the exemplar
+            // (`DetermineSelectionPointsAndSort` `:2489`, before SelectExemplars `:2528`; the task notes `2373` before `2380`).
+            let noisy_order = (!self.maxent_mode)
+                .then(|| noisy_constraint_order(&self.ranking_values, &mut self.rng));
+
             let (sel_form, sel_cand) = self.selector.select(&mut self.rng);
             self.actual_frequency_share[sel_form][sel_cand] += 1;
 
             // Generate a form using the current grammar
-            let generated = if self.maxent_mode {
-                maxent_sample(
-                    &self.tableau.forms[sel_form].candidates,
-                    &self.ranking_values,
-                    &mut self.rng,
-                )
-            } else {
-                ot_evaluate(
-                    &self.tableau.forms[sel_form].candidates,
-                    &self.ranking_values,
-                    &mut self.rng,
-                )
+            let form = &self.tableau.forms[sel_form];
+            let generated = match &noisy_order {
+                Some(order) => evaluate_with_order(&form.candidates, order),
+                None => maxent_sample(form, &self.ranking_values, &mut self.rng)?,
             };
 
-            // Update weights and record histories on mismatch
+            let rule = UpdateRule {
+                is_faith: &self.is_faith,
+                plasticity: Plasticity { mark: stage.plast_mark, faith: stage.plast_faith },
+                maxent_mode: self.maxent_mode,
+                gaussian_prior: self.gaussian_prior,
+                sigma: self.sigma,
+                negative_weights_ok: self.negative_weights_ok,
+                magri_update_rule: self.magri_update_rule,
+            };
+            let trial = TrialRecord {
+                trial_number: self.trial_number,
+                form: sel_form,
+                generated,
+                observed: sel_cand,
+            };
+
+            // RankingValueAdjustment does nothing when generated == observed.
             if generated != sel_cand {
-                let rule = UpdateRule {
-                    is_faith: &self.is_faith,
-                    plasticity: Plasticity { mark: stage.plast_mark, faith: stage.plast_faith },
-                    maxent_mode: self.maxent_mode,
-                    gaussian_prior: self.gaussian_prior,
-                    sigma: self.sigma,
-                    negative_weights_ok: self.negative_weights_ok,
-                    magri_update_rule: self.magri_update_rule,
-                };
                 update_ranking_values(
                     &mut self.ranking_values,
-                    &self.tableau.forms[sel_form].candidates[generated],
-                    &self.tableau.forms[sel_form].candidates[sel_cand],
+                    &form.candidates[generated],
+                    &form.candidates[sel_cand],
                     &rule,
                 );
-                let mismatch = Mismatch {
-                    trial_number: self.trial_number,
-                    form: sel_form,
-                    generated,
-                    observed: sel_cand,
-                };
-                record_mismatch_histories(
-                    &mut self.bufs, &self.tableau, &self.ranking_values, mismatch, &rule,
+                record_mismatch_deltas(
+                    &mut self.bufs, &self.tableau, &self.ranking_values, trial, &rule,
                 );
             }
 
-            // Candidate probability history (every trial, not just mismatches)
+            // History rows are written on every trial (`:2386-2413`), then the
+            // candidate probabilities (MaxEnt only).
+            record_trial_histories(&mut self.bufs, &self.tableau, &self.ranking_values, trial);
             record_cand_prob_history(
                 &mut self.bufs.cand_prob, &self.tableau, &self.ranking_values, self.trial_number,
             );
         }
 
-        false // not done yet
+        Ok(false) // not done yet
     }
 
     fn maybe_start_testing(&mut self) -> bool {
@@ -1020,8 +1062,10 @@ impl GlaRunner {
     fn run_testing_chunk(&mut self, max_trials: usize) -> bool {
         let mut work_done = 0;
         while work_done < max_trials && self.test_trials_completed < self.test_trials {
+            // VB6 GLATestGrammar forms one noisy grammar per trial (FormAGrammarAgain, `:3393`)
+            // and uses it for every form (`:3179-3200`).
+            let order = noisy_constraint_order(&self.ranking_values, &mut self.rng);
             for (fi, form) in self.tableau.forms.iter().enumerate() {
-                let order = noisy_constraint_order(&self.ranking_values, &mut self.rng);
                 let winner = evaluate_with_order(&form.candidates, &order);
                 mark_active_constraints(&form.candidates, winner, &order, &mut self.test_active);
                 self.test_counts[fi][winner] += 1;
@@ -1094,7 +1138,7 @@ impl GlaRunner {
 }
 
 impl crate::learning::runner::ChunkedRunner for GlaRunner {
-    fn run_chunk(&mut self, max_work: usize) -> bool {
+    fn run_chunk(&mut self, max_work: usize) -> Result<bool, OtError> {
         GlaRunner::run_chunk(self, max_work)
     }
 
@@ -1142,14 +1186,15 @@ impl GlaMultipleRunsRunner {
     }
 
     /// Run up to `max_runs` complete GLA runs. Returns true when all runs are done.
-    pub fn run_chunk(&mut self, max_runs: usize) -> bool {
+    /// Fails where a run crashes VB6 (see [`GlaRunner::run_chunk`]).
+    pub fn run_chunk(&mut self, max_runs: usize) -> Result<bool, OtError> {
         let end = (self.runs_completed + max_runs).min(self.run_count);
         for run_idx in (self.runs_completed + 1)..=end {
-            let result = self.tableau.run_gla_with_schedule(&self.schedule, &self.apriori, &self.run_opts);
+            let result = self.tableau.run_gla_with_schedule(&self.schedule, &self.apriori, &self.run_opts)?;
             crate::output::gla::append_collate_run(&self.tableau, run_idx, &result, &mut self.output);
         }
         self.runs_completed = end;
-        self.runs_completed >= self.run_count
+        Ok(self.runs_completed >= self.run_count)
     }
 
     /// Progress as [completed_runs, total_runs].
@@ -1164,7 +1209,7 @@ impl GlaMultipleRunsRunner {
 }
 
 impl crate::learning::runner::ChunkedRunner for GlaMultipleRunsRunner {
-    fn run_chunk(&mut self, max_work: usize) -> bool {
+    fn run_chunk(&mut self, max_work: usize) -> Result<bool, OtError> {
         GlaMultipleRunsRunner::run_chunk(self, max_work)
     }
 
@@ -1192,7 +1237,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
             ..Default::default()
-        });
+        }).unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
@@ -1207,7 +1252,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
             test_trials: 0, ..Default::default()
-        });
+        }).unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
@@ -1223,7 +1268,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
             test_trials: 0, ..Default::default()
-        });
+        }).unwrap();
 
         for fi in 0..tableau.form_count() {
             let form = tableau.get_form(fi).unwrap();
@@ -1242,7 +1287,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             cycles: 0, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 100,
             ..Default::default()
-        });
+        }).unwrap();
         let nc = tableau.constraint_count();
         for c in 0..nc {
             assert_eq!(result.get_ranking_value(c), 100.0,
@@ -1257,7 +1302,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             maxent_mode: true, cycles: 0, initial_plasticity: 2.0, final_plasticity: 0.001,
             test_trials: 0, ..Default::default()
-        });
+        }).unwrap();
         let nc = tableau.constraint_count();
         for c in 0..nc {
             assert_eq!(result.get_ranking_value(c), 0.0,
@@ -1271,7 +1316,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
             test_trials: 0, gaussian_prior: true, ..Default::default()
-        });
+        }).unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
@@ -1288,7 +1333,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
             magri_update_rule: true, ..Default::default()
-        });
+        }).unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
@@ -1314,7 +1359,7 @@ mod tests {
             &schedule,
             &[],
             &crate::GlaOptions { test_trials: 200, ..Default::default() },
-        );
+        ).unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
@@ -1331,7 +1376,7 @@ mod tests {
             &schedule,
             &[],
             &crate::GlaOptions { test_trials: 200, ..Default::default() },
-        );
+        ).unwrap();
 
         let nc = tableau.constraint_count();
         let lines: Vec<&str> = output.lines().collect();
@@ -1342,7 +1387,19 @@ mod tests {
 
         // Count O records (one per rival per form across all runs)
         let o_lines: Vec<&&str> = lines.iter().filter(|l| l.starts_with("O\t")).collect();
-        assert!(!o_lines.is_empty(), "should have O records");
+        // VB6 loops over every candidate of every form (`boersma.frm:1137-1156`).
+        let total_candidates: usize = tableau.forms.iter().map(|f| f.candidates.len()).sum();
+        assert_eq!(o_lines.len(), 3 * total_candidates, "one O record per candidate per run");
+        assert!(o_lines.iter().any(|l| l.split('\t').nth(4) == Some("1")), "candidates are numbered from 1");
+        assert!(o_lines.iter().all(|l| l.split('\t').nth(4) != Some("0")));
+        // Proportions generated, not percentages.
+        for line in &o_lines {
+            let p: f64 = line.split('\t').nth(7).unwrap().parse().unwrap();
+            assert!((0.0..=1.0).contains(&p), "proportion out of range: {line}");
+        }
+        // G records carry the full constraint name, not the abbreviation.
+        let first = &tableau.constraints[0];
+        assert!(g_lines.iter().any(|l| l.split('\t').nth(2) == Some(first.full_name().as_str())));
 
         // G records have 4 tab-separated fields
         for line in &g_lines {
@@ -1372,7 +1429,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
             ..Default::default()
-        });
+        }).unwrap();
 
         let table = result.format_pairwise_probabilities(&tableau, 5);
         assert!(table.contains("5. Ranking Value to Ranking Probability Conversion"));
@@ -1394,7 +1451,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
             ..Default::default()
-        });
+        }).unwrap();
 
         let json_str = result.pairwise_probabilities_json(&tableau);
         let parsed: serde_json::Value = serde_json::from_str(&json_str).unwrap();
@@ -1429,7 +1486,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
             ..Default::default()
-        });
+        }).unwrap();
 
         let output = result.format_output(&tableau, "test.txt");
         assert!(output.contains("5. Ranking Value to Ranking Probability Conversion"),
@@ -1442,7 +1499,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
             ..Default::default()
-        });
+        }).unwrap();
 
         let output = result.format_output(&tableau, "test.txt");
         assert!(output.contains("3. Testing the Grammar: Details"),
@@ -1463,7 +1520,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
             test_trials: 0, ..Default::default()
-        });
+        }).unwrap();
 
         let output = result.format_output(&tableau, "test.txt");
         assert!(!output.contains("Testing the Grammar: Details"),
@@ -1476,7 +1533,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
             test_trials: 0, ..Default::default()
-        });
+        }).unwrap();
 
         let output = result.format_output(&tableau, "test.txt");
         assert!(!output.contains("Ranking Value to Ranking Probability Conversion"),
@@ -1494,7 +1551,7 @@ mod tests {
             &schedule,
             &[],
             &crate::GlaOptions { test_trials: 200, ..Default::default() },
-        );
+        ).unwrap();
         let output = result.format_output(&tableau, "test.txt");
 
         // Custom schedule should mention stages in the output
@@ -1508,7 +1565,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
             exact_proportions: true, ..Default::default()
-        });
+        }).unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
@@ -1524,7 +1581,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             maxent_mode: true, cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001,
             test_trials: 0, exact_proportions: true, ..Default::default()
-        });
+        }).unwrap();
 
         let nc = tableau.constraint_count();
         for c in 0..nc {
@@ -1542,7 +1599,7 @@ mod tests {
             &schedule,
             &[],
             &crate::GlaOptions { test_trials: 200, generate_history: true, ..Default::default() },
-        );
+        ).unwrap();
 
         let history = result.history().expect("history should be Some when generate_history=true");
         let lines: Vec<&str> = history.lines().collect();
@@ -1553,8 +1610,8 @@ mod tests {
         let header_cols: Vec<&str> = lines[0].split('\t').collect();
         assert_eq!(header_cols.len(), nc + 1, "header should have Trial + {} constraint columns", nc);
 
-        // Should have at least some data rows (mismatches)
-        assert!(lines.len() > 1, "history should have data rows");
+        // VB6 writes a row on every trial, not only on mismatches (`boersma.frm:2386-2413`).
+        assert_eq!(lines.len(), 1 + schedule.total_cycles(), "one history row per trial");
 
         // Each data row should have trial number + nc values
         for line in &lines[1..] {
@@ -1571,7 +1628,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
             ..Default::default()
-        });
+        }).unwrap();
         assert!(result.history().is_none(), "history should be None when generate_history=false");
     }
 
@@ -1583,7 +1640,7 @@ mod tests {
             &schedule,
             &[],
             &crate::GlaOptions { test_trials: 200, generate_full_history: true, ..Default::default() },
-        );
+        ).unwrap();
 
         let fh = result.full_history().expect("full_history should be Some when enabled");
         let lines: Vec<&str> = fh.lines().collect();
@@ -1602,17 +1659,24 @@ mod tests {
         let init_cols: Vec<&str> = lines[1].split('\t').collect();
         assert_eq!(init_cols.len(), nc + 4, "initial row should have same column count as header");
 
-        // Data rows (at least some mismatches should occur)
-        // StochasticOT: per-constraint delta+value (2 cols each) written first by
-        // RankingValueAdjustment, then trial/input/gen/heard + final values by GLACore.
-        // Total columns = nc*2 (deltas) + 4 (trial info) + nc (final values) = nc*3 + 4.
-        let expected_data_cols = nc * 3 + 4;
-        assert!(lines.len() > 2, "should have data rows after header + initial");
+        // One row per trial. Matched trials print only trial/input/generated/heard + values
+        // (nc + 4 columns); mismatched StochasticOT trials print per-constraint deltas first.
+        assert_eq!(lines.len(), 2 + schedule.total_cycles(), "one full-history row per trial");
+        let matched_cols = nc + 4;
+        let mismatched_cols = nc * 3 + 4;
+        let mut saw_matched = false;
+        let mut saw_mismatched = false;
         for line in &lines[2..] {
             let cols: Vec<&str> = line.split('\t').collect();
-            assert_eq!(cols.len(), expected_data_cols,
-                "each data row should have {} columns (nc*3+4), got {}", expected_data_cols, cols.len());
+            if cols.len() == matched_cols {
+                saw_matched = true;
+                assert_eq!(cols[2], cols[3], "matched trial: generated == heard");
+            } else {
+                saw_mismatched = true;
+                assert_eq!(cols.len(), mismatched_cols, "unexpected column count in {line:?}");
+            }
         }
+        assert!(saw_matched && saw_mismatched);
     }
 
     #[test]
@@ -1621,7 +1685,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.001, test_trials: 200,
             ..Default::default()
-        });
+        }).unwrap();
         assert!(result.full_history().is_none(), "full_history should be None when disabled");
     }
 
@@ -1638,7 +1702,7 @@ mod tests {
                 maxent_mode: true, test_trials: 0, generate_candidate_prob_history: true,
                 ..Default::default()
             },
-        );
+        ).unwrap();
 
         let cph = result.candidate_prob_history()
             .expect("candidate_prob_history should be Some when enabled in MaxEnt mode");
@@ -1680,7 +1744,7 @@ mod tests {
         let result = tableau.run_gla(&crate::GlaOptions {
             maxent_mode: true, cycles: 50, initial_plasticity: 2.0, final_plasticity: 0.001,
             test_trials: 0, ..Default::default()
-        });
+        }).unwrap();
         assert!(result.candidate_prob_history().is_none(),
             "candidate_prob_history should be None when not requested");
     }
@@ -1697,7 +1761,7 @@ mod tests {
                 test_trials: 200, generate_candidate_prob_history: true,
                 ..Default::default()
             },
-        );
+        ).unwrap();
         assert!(result.candidate_prob_history().is_none(),
             "candidate_prob_history should be None in Stochastic OT mode");
     }
@@ -1722,7 +1786,7 @@ mod tests {
             &crate::learning::schedule::LearningSchedule::default_4stage(0, 2.0, 0.001),
             &apriori,
             &crate::GlaOptions { test_trials: 0, apriori_gap: gap, ..Default::default() },
-        );
+        ).unwrap();
 
         let rv0 = result.get_ranking_value(0);
         let rv1 = result.get_ranking_value(1);
@@ -1743,7 +1807,7 @@ mod tests {
 
         // Run in small chunks until done
         let mut iterations = 0;
-        while !runner.run_chunk(100) {
+        while !runner.run_chunk(100).unwrap() {
             iterations += 1;
             let p = runner.progress();
             assert!(p[0] <= p[1], "completed should not exceed total");
@@ -1768,7 +1832,7 @@ mod tests {
         };
         let mut runner = super::GlaRunner::new(&text, &opts).unwrap();
 
-        while !runner.run_chunk(100) {}
+        while !runner.run_chunk(100).unwrap() {}
 
         let result = runner.take_result();
         assert!(result.log_likelihood().is_finite());
@@ -1797,7 +1861,7 @@ mod tests {
             test_trials: 0, ..Default::default()
         };
         let mut runner = super::GlaRunner::new(SEVENTY_THIRTY_TABLEAU, &opts).unwrap();
-        while !runner.run_chunk(1_000) {}
+        while !runner.run_chunk(1_000).unwrap() {}
         let online = runner.take_result();
 
         assert!(
@@ -1855,7 +1919,123 @@ mod tests {
             cycles: 100, test_trials: 10, exact_proportions: true, ..Default::default()
         };
         let mut runner = super::GlaRunner::new(text, &opts).unwrap();
-        while !runner.run_chunk(1_000) {}
+        while !runner.run_chunk(1_000).unwrap() {}
         assert_eq!(runner.take_result().warnings().len(), 1);
+    }
+
+    // ── MaxEnt sampling crash sites (boersma.frm:2667, :2688) ──────────────────
+
+    /// A harmony of 105 underflows `Exp(-105)` to 0 as a VB6 `Single` (not as an f64).
+    #[test]
+    fn test_maxent_single_underflow_hits_z_equals_zero() {
+        let tableau = two_candidate_tableau();
+        let form = &tableau.forms[0];
+        let err = super::maxent_single_probabilities(&form.input, &form.candidates, &[105.0, 105.0])
+            .unwrap_err();
+        assert_eq!(err.code(), "gla_maxent_zero_normalizer");
+        let ok = super::maxent_single_probabilities(&form.input, &form.candidates, &[5.0, 0.0]).unwrap();
+        assert!((ok.iter().sum::<f64>() - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_maxent_sampling_picks_by_accumulated_probability_or_falls_through() {
+        use super::sample_by_accumulated_probability as sample;
+        assert_eq!(sample("x", &[0.25, 0.75], 0.5).unwrap(), 1);
+        assert_eq!(sample("x", &[0.25, 0.75], 0.25).unwrap(), 0);
+        // Accumulated probability short of the draw: VB6 falls out of the loop to `Stop`.
+        assert_eq!(sample("x", &[0.3, 0.3], 0.9).unwrap_err().code(), "gla_maxent_sampling_fell_through");
+    }
+
+    /// The runner reports the crash through `run_chunk`.
+    #[test]
+    fn test_runner_returns_error_when_maxent_normalizer_underflows() {
+        let tableau = two_candidate_tableau();
+        let opts = crate::GlaOptions { maxent_mode: true, cycles: 10, test_trials: 0, ..Default::default() };
+        let schedule = LearningSchedule::default_4stage(10, 2.0, 0.001);
+        let mut runner = super::GlaRunner::from_parts(tableau, schedule, vec![], &opts);
+        runner.ranking_values = vec![105.0; 2];
+        assert_eq!(runner.run_chunk(5).unwrap_err().code(), "gla_maxent_zero_normalizer");
+    }
+
+    // ── Fidelity of the learning loop ──────────────────────────────────────────
+
+    /// MaxEnt: RankingValueChange is a `Single` (`boersma.frm:2693`), so a plasticity of 0.1
+    /// moves the weight by `0.1f32`, not by the f64 `0.1`.
+    #[test]
+    fn test_maxent_update_rounds_change_to_single() {
+        let tableau = two_candidate_tableau();
+        let (x, y) = (&tableau.forms[0].candidates[0], &tableau.forms[0].candidates[1]);
+        let is_faith = [false, false];
+        let rule = super::UpdateRule {
+            is_faith: &is_faith,
+            plasticity: super::Plasticity { mark: 0.1, faith: 0.1 },
+            maxent_mode: true,
+            gaussian_prior: false,
+            sigma: 1.0,
+            negative_weights_ok: true,
+            magri_update_rule: false,
+        };
+        let mut weights = [0.0, 0.0];
+        super::update_ranking_values(&mut weights, x, y, &rule);
+        // generated = x, observed = y: weight -= plast * (observed - generated violations).
+        assert_eq!(weights[0], -f64::from(0.1f32));
+        assert_eq!(weights[1], f64::from(0.1f32));
+    }
+
+    /// Stochastic OT draws one noisy ranking per learning trial.
+    #[test]
+    fn test_sot_learning_draws_one_noisy_grammar_per_trial() {
+        let opts = crate::GlaOptions { cycles: 10, test_trials: 0, ..Default::default() };
+        let schedule = LearningSchedule::default_4stage(10, 2.0, 0.001);
+        let mut runner = super::GlaRunner::from_parts(two_candidate_tableau(), schedule, vec![], &opts);
+        assert!(runner.run_chunk(3).is_ok());
+        assert_eq!(runner.rng.gaussian_calls, 3 * 2, "nc Gaussians per trial");
+    }
+
+    /// GLATestGrammar forms one noisy grammar per test trial and shares it across forms.
+    #[test]
+    fn test_testing_shares_one_noisy_grammar_across_forms() {
+        let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\na\tx\t1\t\t1\n\ty\t1\t1\t\nb\tx\t1\t\t1\n\ty\t1\t1\t\n";
+        let opts = crate::GlaOptions { cycles: 0, test_trials: 7, ..Default::default() };
+        let schedule = LearningSchedule::default_4stage(0, 2.0, 0.001);
+        let mut runner = super::GlaRunner::new(text, &opts).unwrap();
+        runner.schedule = schedule;
+        while !runner.run_chunk(1_000).unwrap() {}
+        assert_eq!(runner.rng.gaussian_calls, 7 * 2, "nc Gaussians per test trial, not per form");
+        // Same grammar for both forms, so both forms produce the same candidate each trial.
+        let result = runner.take_result();
+        assert_eq!(result.get_test_prob(0, 0), result.get_test_prob(1, 0));
+    }
+
+    /// A priori rankings apply once at initialization, in MaxEnt mode too, and the history's
+    /// "(Initial)" row shows the adjusted values (VB6 `RecordInitialRankingValues`).
+    #[test]
+    fn test_apriori_applies_to_maxent_and_initial_history_row_shows_values() {
+        let tableau = two_candidate_tableau();
+        let apriori = vec![vec![false, true], vec![false, false]];
+        let result = tableau.run_gla_with_schedule(
+            &LearningSchedule::default_4stage(0, 2.0, 0.001),
+            &apriori,
+            &crate::GlaOptions {
+                maxent_mode: true, test_trials: 0, apriori_gap: 20.0, generate_full_history: true,
+                ..Default::default()
+            },
+        ).unwrap();
+        assert_eq!(result.get_ranking_value(0), 20.0);
+        assert_eq!(result.get_ranking_value(1), 0.0);
+        let history = result.full_history().unwrap();
+        assert_eq!(history.lines().nth(1).unwrap(), "(Initial)\t\t\t\t20\t0");
+    }
+
+    #[test]
+    fn test_collate_run_opts_keeps_options_and_drops_history() {
+        let opts = crate::GlaOptions {
+            sigma: 3.5, magri_update_rule: true, generate_full_history: true,
+            ..Default::default()
+        };
+        let run_opts = super::collate_run_opts(&opts);
+        assert_eq!(run_opts.sigma, 3.5);
+        assert!(run_opts.magri_update_rule);
+        assert!(!run_opts.generate_full_history);
     }
 }

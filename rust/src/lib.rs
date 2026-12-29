@@ -353,14 +353,14 @@ pub fn format_sorted_input_file(
 #[wasm_bindgen]
 pub fn run_gla(text: &str, opts: &GlaOptions) -> Result<GlaResult, OtError> {
     let gla::GlaInputs { tableau, schedule, apriori } = gla::GlaInputs::prepare(text, opts)?;
-    Ok(tableau.run_gla_with_schedule(&schedule, &apriori, opts))
+    tableau.run_gla_with_schedule(&schedule, &apriori, opts)
 }
 
 /// Format GLA results as text for download.
 #[wasm_bindgen]
 pub fn format_gla_output(text: &str, filename: &str, opts: &GlaOptions) -> Result<String, OtError> {
     let gla::GlaInputs { tableau, schedule, apriori } = gla::GlaInputs::prepare(text, opts)?;
-    let result = tableau.run_gla_with_schedule(&schedule, &apriori, opts);
+    let result = tableau.run_gla_with_schedule(&schedule, &apriori, opts)?;
     Ok(result.format_output(&tableau, filename))
 }
 
@@ -379,7 +379,7 @@ pub fn format_gla_multiple_runs_output(
     opts: &GlaOptions,
 ) -> Result<String, OtError> {
     let gla::GlaInputs { tableau, schedule, apriori } = gla::GlaInputs::prepare(text, opts)?;
-    Ok(tableau.format_collate_runs_output(run_count as usize, &schedule, &apriori, opts))
+    tableau.format_collate_runs_output(run_count as usize, &schedule, &apriori, opts)
 }
 
 

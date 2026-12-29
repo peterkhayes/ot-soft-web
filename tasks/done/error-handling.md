@@ -49,6 +49,7 @@ The rule is **"can user input reach it?"**
 | `schedule_bad_column_count`, `schedule_invalid_value`, `schedule_empty` | Custom learning schedule errors |
 | `invalid_argument` | Malformed call (unknown algorithm name, wrong vector length) |
 | `gla_exact_proportions` | VB6 crash: GLA exact proportions |
+| `gla_maxent_zero_normalizer`, `gla_maxent_sampling_fell_through` | VB6 `Stop`: online MaxEnt sampling (`Z = 0`; fell through the loop) |
 | `maxent_zero_expected_violations` | VB6 `Stop`: MaxEnt constraint never violated |
 
 ### VB6 crash-site audit
@@ -64,7 +65,9 @@ Status: **implemented** (Rust returns the code) / **deferred-to-\<task\>** / **i
 | `MyMaxEnt.frm` `LogProbabilityOfData`: `Log(0)` for an attested candidate predicted at 0 | `maxent.rs` `calculate_log_prob` (skips), `learning/likelihood.rs` (0.001 substitution) | (none yet) | deferred-to-maxent-fidelity (needs f32 emulation to know when the probability is exactly 0) |
 | `MyMaxEnt.frm:1299` `If IterationIndex > 100000 Then Stop` in the Gaussian-prior Newton loop | `maxent.rs` `delta_using_prior` | (none yet) | deferred-to-maxent-fidelity |
 | `PrintMiniTableaux.bas` / `Fred.bas`: FRed with 6+ minimal pairs overflows the 4-argument array | `fred.rs` | (none yet) | deferred-to-fred-output-fidelity |
-| `boersma.frm:2667` `If Z = 0 Then Stop` and `:2688` fall-through after the sampling loop (online MaxEnt) | `gla.rs` `maxent_sample` (falls back to the last candidate) | (none yet) | deferred-to-gla-learning-fidelity (needs a fallible `run_chunk`) |
+| `boersma.frm:2667` `If Z = 0 Then Stop` (Z is a `Single`, so large harmonies underflow it) | `gla.rs` `maxent_single_probabilities`, surfaced by the fallible `ChunkedRunner::run_chunk` | `gla_maxent_zero_normalizer` | implemented |
+| `boersma.frm:2688` `Stop` after the sampling loop (online MaxEnt; `Single` accumulated probability never reaches the draw) | `gla.rs` `sample_by_accumulated_probability` | `gla_maxent_sampling_fell_through` | implemented |
+| `boersma.frm` `GLATestGrammar` `NumberGenerated / LocalSum` with zero test trials (division by zero, error 11) and `Exp` overflow of a `Single` (error 6) | `gla.rs` (not detected) | (none yet) | deferred-to-gla-output-literal |
 | `boersma.frm:3188` `LocalWinner = 0`, `:3461` winner-preferring constraint | `gla.rs` `evaluate_with_order` / `mark_active_constraints` always yield a winner | none | invariant |
 | `boersma.frm:2104` `Stop` under `mnuDebug` | not ported (debug menu) | none | n/a |
 | `NoisyHarmonicGrammar.frm:2018`, `:2226` NHG with a priori rankings: "not implemented" `Stop` | `NhgOptions` has no a priori option | none | n/a (any future NHG a priori option must return an `OtError`) |

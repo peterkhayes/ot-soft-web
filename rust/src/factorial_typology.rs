@@ -559,8 +559,8 @@ impl FtRunner {
 }
 
 impl crate::learning::runner::ChunkedRunner for FtRunner {
-    fn run_chunk(&mut self, max_work: usize) -> bool {
-        FtRunner::run_chunk(self, max_work)
+    fn run_chunk(&mut self, max_work: usize) -> Result<bool, crate::error::OtError> {
+        Ok(FtRunner::run_chunk(self, max_work))
     }
     fn progress(&self) -> [f64; 2] {
         let p = FtRunner::progress(self);

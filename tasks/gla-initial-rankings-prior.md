@@ -2,7 +2,7 @@
 status: open
 type: feature
 priority: low
-depends_on: [gla-learning-fidelity]
+depends_on: []
 ---
 
 # GLA: initial-ranking options and Gaussian prior as VB6 implements them
