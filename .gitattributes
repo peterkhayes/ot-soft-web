@@ -1,0 +1,7 @@
+# Our code and docs: LF.
+* text=auto eol=lf
+
+# Verbatim copies and test data: keep exact bytes (CRLF, Windows-1252).
+source/vb6/** -text
+examples/** -text
+conformance/golden/** -text
