@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 
 import type { Tableau } from '../../pkg/ot_soft.js'
-import { AxisMode, format_sorted_input_file, parse_tableau } from '../../pkg/ot_soft.js'
+import { AxisMode, format_sorted_input_file, parse_tableau } from '../wasm.ts'
 import TableauPanel from './TableauPanel.tsx'
 
 interface TableauAnalysisPanelProps {

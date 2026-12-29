@@ -17,6 +17,7 @@
 //!
 //! 4. Derive candidate_derivable and T-order from the final pattern set.
 
+use crate::error::OtError;
 use wasm_bindgen::prelude::*;
 use crate::tableau::Tableau;
 
@@ -503,7 +504,7 @@ pub struct FtRunner {
 #[wasm_bindgen]
 impl FtRunner {
     #[wasm_bindgen(constructor)]
-    pub fn new(text: &str, apriori_text: &str) -> Result<FtRunner, String> {
+    pub fn new(text: &str, apriori_text: &str) -> Result<FtRunner, OtError> {
         let tableau = Tableau::parse(text)?;
         let apriori = if apriori_text.trim().is_empty() {
             Vec::new()

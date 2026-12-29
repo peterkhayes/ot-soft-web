@@ -30,3 +30,5 @@ depends_on: [vb6-exchange-sort]
 
 - [ ] Output files match VB6 layout
 - [ ] Initial-weight modes ported
+
+- [ ] NHG exact proportions with a fractional frequency: VB6 shows a MsgBox and carries on. Rust only logs it; add `warnings` to `NhgResult` like `GlaResult::warnings()` (see [error-handling](done/error-handling.md)).

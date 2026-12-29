@@ -2,6 +2,7 @@
 //! helpers that turn option text (learning schedule, a priori rankings) into
 //! parsed values.
 
+use crate::error::OtError;
 use wasm_bindgen::prelude::*;
 use crate::learning::schedule::LearningSchedule;
 use crate::tableau::Tableau;
@@ -253,7 +254,7 @@ pub enum AxisMode {
     NeverSwitch,
 }
 
-pub(crate) fn build_nhg_schedule(opts: &NhgOptions) -> Result<LearningSchedule, String> {
+pub(crate) fn build_nhg_schedule(opts: &NhgOptions) -> Result<LearningSchedule, OtError> {
     if opts.learning_schedule.trim().is_empty() {
         Ok(LearningSchedule::default_4stage(
             opts.cycles, opts.initial_plasticity, opts.final_plasticity,
@@ -264,7 +265,7 @@ pub(crate) fn build_nhg_schedule(opts: &NhgOptions) -> Result<LearningSchedule, 
 }
 
 /// Parse an a priori rankings file. Returns an empty Vec if the text is blank.
-pub(crate) fn parse_apriori_text(tableau: &Tableau, apriori_text: &str) -> Result<Vec<Vec<bool>>, String> {
+pub(crate) fn parse_apriori_text(tableau: &Tableau, apriori_text: &str) -> Result<Vec<Vec<bool>>, OtError> {
     if apriori_text.trim().is_empty() {
         return Ok(Vec::new());
     }
@@ -272,11 +273,11 @@ pub(crate) fn parse_apriori_text(tableau: &Tableau, apriori_text: &str) -> Resul
     crate::apriori::parse_apriori(apriori_text, &abbrevs)
 }
 
-pub(crate) fn parse_gla_apriori(tableau: &Tableau, opts: &GlaOptions) -> Result<Vec<Vec<bool>>, String> {
+pub(crate) fn parse_gla_apriori(tableau: &Tableau, opts: &GlaOptions) -> Result<Vec<Vec<bool>>, OtError> {
     parse_apriori_text(tableau, &opts.apriori_text())
 }
 
-pub(crate) fn build_gla_schedule(opts: &GlaOptions) -> Result<LearningSchedule, String> {
+pub(crate) fn build_gla_schedule(opts: &GlaOptions) -> Result<LearningSchedule, OtError> {
     if opts.learning_schedule.trim().is_empty() {
         Ok(LearningSchedule::default_4stage(
             opts.cycles, opts.initial_plasticity, opts.final_plasticity,

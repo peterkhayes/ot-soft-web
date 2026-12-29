@@ -1,17 +1,17 @@
 import { useCallback, useState } from 'react'
 
 import type { Tableau } from '../../pkg/ot_soft.js'
+import { useDownload } from '../contexts/downloadContext.ts'
+import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
+import { useLocalStorage } from '../hooks/useLocalStorage.ts'
+import { makeOutputFilename } from '../utils.ts'
 import {
   format_compact_sum_output,
   format_factorial_typology_output,
   format_ft_sum,
   FtOptions,
   FtRunner,
-} from '../../pkg/ot_soft.js'
-import { useDownload } from '../contexts/downloadContext.ts'
-import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
-import { useLocalStorage } from '../hooks/useLocalStorage.ts'
-import { makeOutputFilename } from '../utils.ts'
+} from '../wasm.ts'
 import { ftDefaults } from '../wasmDefaults.ts'
 import DownloadMenu from './DownloadMenu.tsx'
 import FtOptionsComponent from './ft/FtOptions.tsx'

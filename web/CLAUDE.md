@@ -18,6 +18,7 @@ web/
 │   ├── utils.ts            # Shared helpers (makeOutputFilename, isAtDefaults)
 │   ├── sound.ts            # Completion chime; `?mute` query param silences it
 │   ├── wasmDefaults.ts     # Lazy-cached defaults read from Rust/WASM option constructors
+│   ├── wasm.ts             # Only gateway to pkg/ot_soft.js: error mapping + panic recovery (see Key Patterns)
 │   ├── contexts/
 │   │   ├── downloadContext.ts     # Injectable text download (DownloadProvider, useDownload)
 │   │   └── blobDownloadContext.ts # Injectable blob download (BlobDownloadProvider, useBlobDownload)
@@ -72,6 +73,7 @@ web/
 │   ├── helpers.tsx         # Shared renderApp / loadExample / loadFile utilities
 │   ├── utils.test.ts       # Pure unit tests for makeOutputFilename
 │   └── flows/
+│       ├── internal-error.test.tsx  # OtError passthrough + panic recovery
 │       ├── axis-mode.test.tsx  # Tableau axis toggle (switch all / transposed)
 │       ├── rcd.test.tsx    # Classical OT full flow + file upload
 │       ├── maxent.test.tsx
@@ -97,7 +99,8 @@ Section sub-headers (`.nhg-options-label`) must:
 
 ## Key Patterns
 
-- WASM is initialized in `App.tsx` via dynamic import + `useEffect`
+- Import WASM functions and classes from `src/wasm.ts`, never from `pkg/ot_soft.js` (type-only imports are fine). Wrapped calls throw `WasmError` (`kind` `'ot'` with the Rust `OtError` `code`, or `'internal'`); `String(err)` is the user-facing message, so panels' existing error displays work unchanged. Code calling runner methods directly (`useChunkedRunner`) must pass caught errors through `handleWasmError`. A Rust panic (`WebAssembly.RuntimeError`) is shown as "Internal error — please report: <panic message>", the module is re-created, and `App` re-parses the tableau and remounts panels (`useWasmGeneration`, `useInternalError`). WASM objects held across a re-creation are dead, so keep long-lived state as plain data. Test recovery with `debug_panic()` (`tests/flows/internal-error.test.tsx`).
+- WASM is initialized in `App.tsx` via `initWasm()` (from `wasm.ts`) in a `useEffect`
 - WASM types from `pkg/ot_soft.d.ts` are used directly (fully type-safe)
 - Each algorithm panel manages its own result state and is self-contained
 - Algorithm params are persisted to localStorage via the `useLocalStorage` hook

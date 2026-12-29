@@ -26,7 +26,8 @@ Statistically these mostly don't matter, but each one breaks exact RNG replay ([
   - VB6 `MultipleRuns` (`1137-1156`) loops `RivalIndex = 1 To N` (all candidates).
   - Rust (`output/gla.rs`, `append_collate_run`) skips the first candidate, numbers from 0, and multiplies probabilities by 100.
   - G records use the abbreviation; VB6 uses the full name.
-- **Exact-proportions crash.** VB6 `boersma.frm:2555` prints to an unopened `DebugFile` (runtime error 52) → `OtError` per [error-handling](error-handling.md).
+- **Exact-proportions crash.** Done in [error-handling](done/error-handling.md): whole frequencies return `gla_exact_proportions`, fractional ones add a result warning.
+- [ ] Online MaxEnt sampling `Z = 0` and fall-through (`boersma.frm:2667`, `:2688`) hit `Stop` in VB6; Rust `maxent_sample` silently returns the last candidate. Return an `OtError` (needs a fallible `run_chunk`). Table in [error-handling](done/error-handling.md).
 
 ## Acceptance Criteria
 

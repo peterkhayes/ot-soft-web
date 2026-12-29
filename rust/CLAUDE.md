@@ -7,6 +7,8 @@ Core data structures, parsing, and algorithms compiled to WebAssembly. No presen
 ```
 src/
   lib.rs        wasm-bindgen exports only (run_*/format_*), delegating to the modules below
+  error.rs      OtError (stable `code()`, Display, JS Error conversion)
+  panic.rs      Panic hook + last_panic_message() + debug_panic() test hook
   options.rs    JS-facing option types (Nhg/Gla/MaxEnt/Ft/FredOptions, AxisMode) + schedule/a priori text helpers
   log.rs        Stateful logger (ot_log! macro + thread-local buffer)
   tableau.rs    Data structures and tab-delimited file parsing
@@ -50,4 +52,5 @@ Run `make lint` to check Clippy linting. All warnings are treated as errors (`-D
 
 - Computation never formats reports: add report text to `output/`, named after what it prints.
 - VB6 runtime quirks (number formatting, sorting, `Rnd`) go in `vb6/`, not inline in an algorithm.
+- Errors: if user input can reach a failure (including every VB6 crash or `Stop` path), return `OtError` (`error.rs`); add a variant with a stable `code()`, and list the VB6 site in `tasks/done/error-handling.md`. Unreachable invariants (Rust bugs) stay `unwrap`/`expect`/indexing panics. VB6 MsgBox-and-continue cases are warnings on the result (see `GlaResult::warnings`), not errors.
 - Functions with more than 5 parameters take a small context/options struct.

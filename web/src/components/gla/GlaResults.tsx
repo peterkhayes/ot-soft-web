@@ -33,6 +33,11 @@ function GlaResults({ result, inputFilename }: GlaResultsProps) {
           </tbody>
         </table>
         <div className="log-prob">Log likelihood of data: {result.logLikelihood.toFixed(4)}</div>
+        {result.warnings.map((warning) => (
+          <div key={warning} className="rcd-status" role="note">
+            Note: {warning}
+          </div>
+        ))}
       </div>
 
       <div className="maxent-tableaux">

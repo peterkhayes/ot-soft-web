@@ -1,10 +1,10 @@
 # OTSoft: Open Tasks
 
-Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into errors (see error-handling). Options VB6 can't reach but that fit the program's goals stay, with VB6 defaults; only test them in unit tests. Respect `depends_on` in each task's frontmatter.
+Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into errors (see tasks/done/error-handling.md). Options VB6 can't reach but that fit the program's goals stay, with VB6 defaults; only test them in unit tests. Respect `depends_on` in each task's frontmatter.
 
 ## Foundation
 
-- [Error-handling strategy (Rust/WASM ↔ JS)](tasks/error-handling.md)
+- [Run WASM computation in a Web Worker](tasks/web-worker.md)
 
 ## Fidelity bugs
 

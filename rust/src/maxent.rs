@@ -7,6 +7,7 @@
 //! The algorithm iteratively adjusts constraint weights so that the expected
 //! violation counts match the observed counts.
 
+use crate::error::OtError;
 use wasm_bindgen::prelude::*;
 use crate::tableau::Tableau;
 
@@ -187,11 +188,34 @@ pub struct MaxEntRunner {
     learning_start: chrono::DateTime<chrono::Utc>,
 }
 
+impl Tableau {
+    /// Reject inputs where VB6 MaxEnt hits `Stop`.
+    ///
+    /// `CalculateExpectedViolations` stops when a constraint's expected violations are
+    /// exactly zero (`MyMaxEnt.frm:1134`). With all weights finite every candidate has
+    /// positive probability, so that happens exactly when no candidate of any attested
+    /// input violates the constraint. (Rust previously skipped such constraints.)
+    pub(crate) fn validate_maxent_options(&self, opts: &crate::MaxEntOptions) -> Result<(), OtError> {
+        if opts.iterations == 0 {
+            return Ok(());
+        }
+        let attested = || self.forms.iter().filter(|f| f.candidates.iter().any(|c| c.frequency > 0.0));
+        for (c_idx, constraint) in self.constraints.iter().enumerate() {
+            let violated = attested().any(|f| f.candidates.iter().any(|c| c.violations[c_idx] > 0));
+            if !violated {
+                return Err(OtError::MaxEntZeroExpectedViolations { constraint: constraint.abbrev() });
+            }
+        }
+        Ok(())
+    }
+}
+
 #[wasm_bindgen]
 impl MaxEntRunner {
     #[wasm_bindgen(constructor)]
-    pub fn new(text: &str, opts: &crate::MaxEntOptions) -> Result<MaxEntRunner, String> {
+    pub fn new(text: &str, opts: &crate::MaxEntOptions) -> Result<MaxEntRunner, OtError> {
         let tableau = Tableau::parse(text)?;
+        tableau.validate_maxent_options(opts)?;
         Ok(Self::from_parts(tableau, opts))
     }
 }
@@ -575,5 +599,18 @@ mod tests {
 
         // Last data row should start with "10\t"
         assert!(lines[10].starts_with("10\t"), "last data row should be iteration 10");
+    }
+
+    /// VB6 crash site: zero expected violations (`MyMaxEnt.frm:1134`).
+    #[test]
+    fn test_never_violated_constraint_is_an_error() {
+        let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nx\tA\t7\t1\t\n\tB\t3\t1\t\n";
+        let opts = crate::MaxEntOptions { iterations: 5, ..Default::default() };
+        let err = super::MaxEntRunner::new(text, &opts).err().unwrap();
+        assert_eq!(err.code(), "maxent_zero_expected_violations");
+        assert!(err.to_string().contains("C2"));
+        // No iterations, no CalculateExpectedViolations, no Stop.
+        let no_iterations = crate::MaxEntOptions { iterations: 0, ..Default::default() };
+        assert!(super::MaxEntRunner::new(text, &no_iterations).is_ok());
     }
 }
