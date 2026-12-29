@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: feature
 priority: low
 depends_on: []
@@ -16,5 +16,5 @@ Port VB6's behavior. If the global-sigma variant is worth keeping, treat it unde
 
 ## Acceptance Criteria
 
-- [ ] Initial-ranking options ported
-- [ ] Prior reads per-constraint mu/sigma like VB6
+- [x] Initial-ranking options ported (`learning/initial_rankings.rs`, `GlaInitialRankingsOptions.tsx`)
+- [x] Prior reads per-constraint mu/sigma like VB6 (global sigma dropped; prior forces the customized file)

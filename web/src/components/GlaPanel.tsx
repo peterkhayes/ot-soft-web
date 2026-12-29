@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { GlaResult, Tableau } from '../../pkg/ot_soft.js'
 import { useDownload } from '../contexts/downloadContext.ts'
 import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
-import { useLocalStorage } from '../hooks/useLocalStorage.ts'
+import { useLocalStorage, useLocalStorageValue } from '../hooks/useLocalStorage.ts'
 import { isAtDefaults, makeOutputFilename } from '../utils.ts'
 import {
   gla_hasse_dot,
@@ -11,11 +11,13 @@ import {
   GlaMultipleRunsRunner,
   GlaOptions,
   GlaRunner,
+  InitialRankings,
 } from '../wasm.ts'
 import { glaDefaults } from '../wasmDefaults.ts'
 import DownloadMenu from './DownloadMenu.tsx'
 import GlaAprioriOptions from './gla/GlaAprioriOptions.tsx'
 import GlaFrameworkOptions from './gla/GlaFrameworkOptions.tsx'
+import GlaInitialRankingsOptions from './gla/GlaInitialRankingsOptions.tsx'
 import GlaOptionsGrid from './gla/GlaOptionsGrid.tsx'
 import GlaParameterInputs from './gla/GlaParameterInputs.tsx'
 import GlaResults from './gla/GlaResults.tsx'
@@ -29,10 +31,35 @@ interface GlaPanelProps {
   inputFilename: string | null
 }
 
+/** Text of the initial-values file the chosen option reads (empty when none applies). */
+function initialRankingsText(params: GlaParams, previousRunValuesText: string): string {
+  const effective =
+    params.maxentMode && params.gaussianPrior
+      ? InitialRankings.FullyCustomized
+      : params.initialRankings
+  switch (effective) {
+    case InitialRankings.FullyCustomized:
+      return params.initialRankingsText
+    case InitialRankings.ValuesFromPreviousRun:
+      return previousRunValuesText
+    case InitialRankings.AllSame:
+    case InitialRankings.MarkednessFaithfulness:
+      return ''
+    default: {
+      const unreachable: never = effective
+      return unreachable
+    }
+  }
+}
+
 function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
   const [params, setParams] = useLocalStorage<GlaParams>('otsoft:params:gla', glaDefaults())
   const { maxentMode, multipleRunsCount } = params
 
+  const [previousRunValuesText, setPreviousRunValuesText] = useLocalStorageValue<string>(
+    'otsoft:gla:previousRunValues',
+    '',
+  )
   const [scheduleError, setScheduleError] = useState<string | null>(null)
   const download = useDownload()
 
@@ -47,7 +74,10 @@ function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
     opts.test_trials = params.maxentMode ? 0 : params.testTrials
     opts.negative_weights_ok = params.negativeWeightsOk
     opts.gaussian_prior = params.maxentMode && params.gaussianPrior
-    opts.sigma = params.sigma
+    opts.initial_rankings = params.initialRankings
+    opts.custom_rank_mark = params.customRankMark
+    opts.custom_rank_faith = params.customRankFaith
+    opts.initial_rankings_text = initialRankingsText(params, previousRunValuesText)
     opts.magri_update_rule = !params.maxentMode && params.magriUpdateRule
     opts.exact_proportions = params.exactProportions
     if (!params.maxentMode && params.aprioriText.trim()) {
@@ -61,7 +91,7 @@ function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
       opts.learning_schedule = params.customSchedule
     }
     return opts
-  }, [params])
+  }, [params, previousRunValuesText])
 
   const createRunner = useCallback(() => {
     setScheduleError(null)
@@ -135,10 +165,12 @@ function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
         candidateProbHistory: r.candidate_prob_history() ?? undefined,
         formattedOutput: r.format_output(tableau, inputFilename || 'tableau.txt'),
       }
+      // VB6 saves MostRecentRankingValues.txt after every run (`boersma.frm:3623`).
+      setPreviousRunValuesText(r.most_recent_ranking_values(tableau))
       r.free()
       return extracted
     },
-    [tableau, tableauText, maxentMode, inputFilename],
+    [tableau, tableauText, maxentMode, inputFilename, setPreviousRunValuesText],
   )
 
   const { state: runnerState, run: handleRun } = useChunkedRunner(createRunner, extractResult)
@@ -222,6 +254,12 @@ function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
         setScheduleError={setScheduleError}
       />
       {!maxentMode && <GlaAprioriOptions params={params} setParams={setParams} />}
+      <GlaInitialRankingsOptions
+        params={params}
+        setParams={setParams}
+        tableauText={tableauText}
+        previousRunValuesText={previousRunValuesText}
+      />
 
       <div className="action-bar" data-testid="action-bar">
         <RunButton isLoading={isLoading} onClick={handleRun} label="Run GLA" />

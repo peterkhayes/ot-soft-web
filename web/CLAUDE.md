@@ -39,6 +39,7 @@ web/
 │       │   ├── GlaParameterInputs.tsx    # Cycles, plasticity, test trials
 │       │   ├── GlaOptionsGrid.tsx        # Learning schedule, multiple runs, output options
 │       │   ├── GlaAprioriOptions.tsx     # A priori rankings
+│       │   ├── GlaInitialRankingsOptions.tsx  # Initial values choice + ModelParameters.txt editor
 │       │   └── GlaResults.tsx            # Result display (values, forms, Hasse, pairwise, active)
 │       ├── NhgPanel.tsx         # Noisy Harmonic Grammar
 │       ├── nhg/                 # NHG sub-components

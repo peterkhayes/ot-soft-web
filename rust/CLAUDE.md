@@ -26,6 +26,7 @@ src/
   learning/     Shared by GLA/NHG/MaxEnt/FT runners
     schedule.rs   Multi-stage learning schedule (default or custom)
     exemplars.rs  Training-exemplar selection (VB6 FrequencyThresholds)
+    initial_rankings.rs  GLA initial values + per-constraint Gaussian-prior mu/sigma (VB6 InitialRankingValues)
     likelihood.rs Log likelihood with the VB6 0.001 zero-probability rule
     rng.rs        Gaussian RNG (Box-Muller, matches VB6 Gaussian())
     runner.rs     ChunkedRunner trait

@@ -3,6 +3,7 @@
 //! chunked-runner contract.
 
 pub mod exemplars;
+pub mod initial_rankings;
 pub mod likelihood;
 pub mod rng;
 pub mod runner;

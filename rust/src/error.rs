@@ -64,6 +64,15 @@ pub enum OtError {
     /// GLA "exact proportions" with whole-number frequencies: VB6 writes to an
     /// unopened `DebugFile` (`boersma.frm:2555`, runtime error 52).
     GlaExactProportions,
+    /// GLA: the file of initial values is missing; VB6 shows a MsgBox and abandons the run
+    /// (`boersma.frm:1505`, `:1515`).
+    GlaInitialRankingsMissing { file: String },
+    /// GLA: the initial-values file has fewer lines than constraints; `Line Input` past the end
+    /// of the file is runtime error 62 (`boersma.frm:1523`, `:1531`).
+    GlaInitialRankingsTruncated { file: String },
+    /// Online MaxEnt with a Gaussian prior: sigma is 0, so `/ (mSigma ^ 2)` is a division by
+    /// zero, runtime error 11 (`boersma.frm:2742`, `:2752`).
+    GlaPriorSigmaZero { constraint: String },
     /// Online MaxEnt: the normalizer Z of a form's candidates is 0 (`Single` underflow of
     /// every `Exp(-harmony)`), so VB6 hits `If Z = 0 Then Stop` (`boersma.frm:2667`).
     GlaMaxEntZeroNormalizer { input: String },
@@ -108,6 +117,9 @@ impl OtError {
             OtError::ScheduleEmpty => "schedule_empty",
             OtError::InvalidArgument { .. } => "invalid_argument",
             OtError::GlaExactProportions => "gla_exact_proportions",
+            OtError::GlaInitialRankingsMissing { .. } => "gla_initial_rankings_missing",
+            OtError::GlaInitialRankingsTruncated { .. } => "gla_initial_rankings_truncated",
+            OtError::GlaPriorSigmaZero { .. } => "gla_prior_sigma_zero",
             OtError::GlaMaxEntZeroNormalizer { .. } => "gla_maxent_zero_normalizer",
             OtError::GlaMaxEntSamplingFellThrough { .. } => "gla_maxent_sampling_fell_through",
             OtError::MaxEntZeroExpectedViolations { .. } => "maxent_zero_expected_violations",
@@ -186,6 +198,18 @@ impl fmt::Display for OtError {
                 f,
                 "Presenting data in exact proportions is not available: the original OTSoft crashes \
                  here (it writes to a debug file that was never opened). Turn off \"exact proportions\"."
+            ),
+            OtError::GlaInitialRankingsMissing { file } => write!(
+                f,
+                "Sorry, I can't find the file containing your initial rankings. It is supposed to be named {file}."
+            ),
+            OtError::GlaInitialRankingsTruncated { file } => write!(
+                f,
+                "The initial rankings file {file} has fewer lines than there are constraints, which stops the original OTSoft."
+            ),
+            OtError::GlaPriorSigmaZero { constraint } => write!(
+                f,
+                "Online MaxEnt cannot continue: the Gaussian prior has sigma = 0 for constraint {constraint} (division by zero in the original OTSoft). Give each constraint a nonzero Sigma in the initial values file."
             ),
             OtError::GlaMaxEntZeroNormalizer { input } => write!(
                 f,

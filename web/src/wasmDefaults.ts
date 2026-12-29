@@ -10,6 +10,7 @@
  */
 
 import { DEFAULT_SCHEDULE_TEMPLATE } from './constants.ts'
+import type { InitialRankings } from './wasm.ts'
 import { FredOptions, FtOptions, GlaOptions, MaxEntOptions, NhgOptions } from './wasm.ts'
 
 // ─── MaxEnt ──────────────────────────────────────────────────────────────────
@@ -54,7 +55,9 @@ export interface GlaDefaults {
   testTrials: number
   negativeWeightsOk: boolean
   gaussianPrior: boolean
-  sigma: number
+  initialRankings: InitialRankings
+  customRankMark: number
+  customRankFaith: number
   magriUpdateRule: boolean
   exactProportions: boolean
   aprioriText: string
@@ -64,6 +67,8 @@ export interface GlaDefaults {
   generateCandidateProbHistory: boolean
   // UI-only (no Rust equivalent)
   showApriori: boolean
+  /** Contents of ModelParameters.txt (fully customized initial values, Gaussian prior). */
+  initialRankingsText: string
   useCustomSchedule: boolean
   customSchedule: string
   multipleRunsCount: number
@@ -81,7 +86,9 @@ export function glaDefaults(): GlaDefaults {
       testTrials: d.test_trials,
       negativeWeightsOk: d.negative_weights_ok,
       gaussianPrior: d.gaussian_prior,
-      sigma: d.sigma,
+      initialRankings: d.initial_rankings,
+      customRankMark: d.custom_rank_mark,
+      customRankFaith: d.custom_rank_faith,
       magriUpdateRule: d.magri_update_rule,
       exactProportions: d.exact_proportions,
       aprioriText: d.apriori_text,
@@ -89,6 +96,7 @@ export function glaDefaults(): GlaDefaults {
       generateHistory: d.generate_history,
       generateFullHistory: d.generate_full_history,
       generateCandidateProbHistory: d.generate_candidate_prob_history,
+      initialRankingsText: '',
       showApriori: false,
       useCustomSchedule: false,
       customSchedule: DEFAULT_SCHEDULE_TEMPLATE,
