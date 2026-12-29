@@ -21,6 +21,7 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 ### Stochastic / MaxEnt
 - [Stochastic OT: accuracy discrepancy with VB6 (root cause found)](tasks/stochastic-ot-accuracy.md)
 - [GLA: output layout literal port](tasks/gla-output-literal.md)
+- [GLA web UI gaps](tasks/gla-web-gaps.md)
 - [NHG: output files and initial-weight options](tasks/nhg-output-literal.md)
 - [MaxEnt: Single-precision emulation and remaining divergences](tasks/maxent-fidelity.md)
 
