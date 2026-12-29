@@ -14,8 +14,10 @@
 //! GLATestGrammar, GenerateMaxEntPredictions.
 
 use wasm_bindgen::prelude::*;
+use crate::exemplars::{ExemplarSelector, Precision};
 use crate::rng::{Rng, GaussianMode};
 use crate::schedule::LearningSchedule;
+use crate::vb6::num::format_single;
 use crate::tableau::Tableau;
 
 // ─── OT Evaluation (Stochastic OT) ──────────────────────────────────────────
@@ -454,7 +456,7 @@ impl GlaResult {
         // VB6 shows proportions (0–1) with 4 decimal places, plus raw counts.
         out.push_str("2. Matchup to Input Frequencies\n\n");
         for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency as f64).sum();
+            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency).sum();
             out.push_str(&format!("/{}/\n", form.input));
 
             let max_cand_width = form.candidates.iter()
@@ -482,7 +484,7 @@ impl GlaResult {
 
             for (cand_idx, cand) in form.candidates.iter().enumerate() {
                 let obs_prop = if total_freq > 0.0 {
-                    cand.frequency as f64 / total_freq
+                    cand.frequency / total_freq
                 } else {
                     0.0
                 };
@@ -491,12 +493,12 @@ impl GlaResult {
                     .and_then(|f| f.get(cand_idx))
                     .copied()
                     .unwrap_or(0.0);
-                let marker = if cand.frequency > 0 { ">" } else { " " };
+                let marker = if cand.frequency > 0.0 { ">" } else { " " };
 
                 if self.maxent_mode {
                     out.push_str(&format!(
                         "  {}{:<width$}  {:>10.4}  {:>10.4}  {:>8}\n",
-                        marker, cand.form, obs_prop, gen_prop, cand.frequency,
+                        marker, cand.form, obs_prop, gen_prop, format_single(cand.frequency),
                         width = max_cand_width
                     ));
                 } else {
@@ -504,7 +506,7 @@ impl GlaResult {
                     let gen_count = (gen_prop * self.test_trials as f64).round() as usize;
                     out.push_str(&format!(
                         "  {}{:<width$}  {:>10.4}  {:>10.4}  {:>8}  {:>8}\n",
-                        marker, cand.form, obs_prop, gen_prop, cand.frequency, gen_count,
+                        marker, cand.form, obs_prop, gen_prop, format_single(cand.frequency), gen_count,
                         width = max_cand_width
                     ));
                 }
@@ -778,7 +780,7 @@ fn append_collate_run(tableau: &Tableau, run_idx: usize, result: &GlaResult, out
             let pct_gen = result.test_probs.get(fi).and_then(|f| f.get(ri)).copied().unwrap_or(0.0) * 100.0;
             out.push_str(&format!(
                 "O\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\n",
-                run_idx, fi + 1, form.input, ri, cand.form, cand.frequency, pct_gen,
+                run_idx, fi + 1, form.input, ri, cand.form, format_single(cand.frequency), pct_gen,
             ));
         }
     }
@@ -859,36 +861,6 @@ fn init_history_buffers(
     };
 
     HistoryBuffers { history, full_history, cand_prob }
-}
-
-/// Select the next training exemplar from the pool.
-///
-/// With exact proportions, uses Fisher-Yates shuffle and sequential cursor.
-/// Otherwise, selects uniformly at random.
-fn select_training_exemplar(
-    training_pool: &mut [(usize, usize)],
-    pool_size: usize,
-    pool_cursor: &mut usize,
-    exact_proportions: bool,
-    rng: &mut Rng,
-) -> (usize, usize) {
-    if exact_proportions {
-        if *pool_cursor >= pool_size {
-            // Fisher-Yates shuffle
-            for i in (1..pool_size).rev() {
-                let j = (rng.uniform() * (i + 1) as f64) as usize;
-                training_pool.swap(i, j);
-            }
-            *pool_cursor = 0;
-        }
-        let pair = training_pool[*pool_cursor];
-        *pool_cursor += 1;
-        pair
-    } else {
-        let r = rng.uniform();
-        let idx = ((r * pool_size as f64) as usize).min(pool_size - 1);
-        training_pool[idx]
-    }
 }
 
 /// Update ranking values after a mismatch (generated != observed).
@@ -1034,11 +1006,11 @@ fn compute_error_term(tableau: &Tableau, test_probs: &[Vec<f64>]) -> (f64, usize
     let mut error_term = 0.0f64;
     let mut total_rivals: usize = 0;
     for (fi, form) in tableau.forms.iter().enumerate() {
-        let total_freq: f64 = form.candidates.iter().map(|c| c.frequency as f64).sum();
+        let total_freq: f64 = form.candidates.iter().map(|c| c.frequency).sum();
         total_rivals += form.candidates.len();
         for (ci, cand) in form.candidates.iter().enumerate() {
             let obs_prop = if total_freq > 0.0 {
-                cand.frequency as f64 / total_freq
+                cand.frequency / total_freq
             } else {
                 0.0
             };
@@ -1054,10 +1026,10 @@ fn compute_log_likelihood(tableau: &Tableau, test_probs: &[Vec<f64>]) -> f64 {
     let mut log_likelihood = 0.0f64;
     for (fi, form) in tableau.forms.iter().enumerate() {
         for (ci, cand) in form.candidates.iter().enumerate() {
-            if cand.frequency > 0 {
+            if cand.frequency > 0.0 {
                 let pred = test_probs[fi][ci];
                 if pred > 0.0 {
-                    log_likelihood += cand.frequency as f64 * pred.ln();
+                    log_likelihood += cand.frequency * pred.ln();
                 }
             }
         }
@@ -1162,15 +1134,13 @@ pub struct GlaRunner {
     gaussian_prior: bool,
     sigma: f64,
     magri_update_rule: bool,
-    exact_proportions: bool,
     apriori_gap: f64,
     is_faith: Vec<bool>,
     total_learning_trials: usize,
 
     // ── Mutable algorithm state ─────────────────────────────────────────────
     ranking_values: Vec<f64>,
-    training_pool: Vec<(usize, usize)>,
-    pool_cursor: usize,
+    selector: ExemplarSelector,
     rng: Rng,
     phase: GlaPhase,
     /// Current position: (stage_index, trial_within_stage)
@@ -1247,19 +1217,12 @@ impl GlaRunner {
         let nc = tableau.constraints.len();
         let is_faith: Vec<bool> = tableau.constraints.iter().map(|c| c.is_faithfulness()).collect();
 
-        // Build training pool (weighted by frequency)
-        let mut training_pool: Vec<(usize, usize)> = Vec::new();
-        for (fi, form) in tableau.forms.iter().enumerate() {
-            for (ci, cand) in form.candidates.iter().enumerate() {
-                for _ in 0..cand.frequency {
-                    training_pool.push((fi, ci));
-                }
-            }
-        }
-        let pool_size = training_pool.len();
+        // Cumulative-interval exemplar selection (VB6 FrequencyThresholds).
+        let selector = ExemplarSelector::new(&tableau, Precision::Double, opts.exact_proportions);
+        let pool_size = selector.exemplar_count();
 
         // Round schedule for exact proportions
-        let schedule = if opts.exact_proportions && pool_size > 0 {
+        let schedule = if let Some(pool_size) = selector.exact_pool_size() {
             let mut s = schedule;
             s.round_stages_to_multiple(pool_size);
             s
@@ -1293,12 +1256,10 @@ impl GlaRunner {
             gaussian_prior: opts.gaussian_prior,
             sigma: opts.sigma,
             magri_update_rule: opts.magri_update_rule,
-            exact_proportions: opts.exact_proportions,
             apriori_gap: opts.apriori_gap,
             is_faith,
             total_learning_trials,
             ranking_values,
-            pool_cursor: pool_size, // triggers shuffle on first use
             rng: Rng::new(GaussianMode::Standard),
             phase: GlaPhase::Learning,
             current_stage: 0,
@@ -1311,7 +1272,7 @@ impl GlaRunner {
             test_trials_completed: 0,
             test_noise_mark: 2.0,
             test_noise_faith: 2.0,
-            training_pool,
+            selector,
             tableau,
             result: None,
         }
@@ -1320,8 +1281,7 @@ impl GlaRunner {
     /// Run up to `max_trials` learning trials. This is the one and only
     /// implementation of the GLA learning loop (the batch path calls it too).
     fn run_learning_chunk(&mut self, max_trials: usize) -> bool {
-        let pool_size = self.training_pool.len();
-        if pool_size == 0 {
+        if self.selector.is_empty() {
             self.finish_learning();
             return self.maybe_start_testing();
         }
@@ -1352,10 +1312,7 @@ impl GlaRunner {
             self.trials_completed += 1;
             work_done += 1;
 
-            let (sel_form, sel_cand) = select_training_exemplar(
-                &mut self.training_pool, pool_size, &mut self.pool_cursor,
-                self.exact_proportions, &mut self.rng,
-            );
+            let (sel_form, sel_cand) = self.selector.select(&mut self.rng);
 
             // Generate a form using the current grammar
             let generated = if self.maxent_mode {

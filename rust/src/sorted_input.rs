@@ -7,6 +7,7 @@
 //! Matches VB6 `PrintTableaux.bas:SaveSortedInputFile`.
 
 use crate::rcd::RCDResult;
+use crate::vb6::num::format_single;
 use crate::tableau::Tableau;
 
 /// Format a sorted copy of the input file based on an RCD/BCD/LFCD result.
@@ -60,8 +61,8 @@ pub fn format_sorted_input(tableau: &Tableau, result: &RCDResult) -> String {
             out.push('\t');
 
             // Column 3: frequency (blank if 0)
-            if cand.frequency > 0 {
-                out.push_str(&cand.frequency.to_string());
+            if cand.frequency != 0.0 {
+                out.push_str(&format_single(cand.frequency));
             }
 
             // Columns 4+: violations in sorted constraint order (blank if 0)

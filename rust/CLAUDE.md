@@ -21,6 +21,8 @@ src/
   sorted_input.rs  Sorted input file (reorder constraints/candidates by ranking)
   rng.rs        Shared Gaussian RNG (Box-Muller, matches VB6 Gaussian()) for GLA/NHG
   schedule.rs   Multi-stage learning schedule (default or custom) for GLA/NHG
+  exemplars.rs  Training-exemplar selection for GLA/NHG (VB6 FrequencyThresholds cumulative intervals)
+  vb6/          VB6-emulation helpers (num.rs: Val, IsNumeric, CLng, Single formatting)
 ```
 
 ## Testing

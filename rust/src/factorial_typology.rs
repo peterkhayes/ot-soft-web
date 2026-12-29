@@ -934,7 +934,7 @@ impl FactorialTypologyResult {
                 // When the first-listed candidate has freq=0, the install doesn't mark a winner
                 // and the condition is never met.
                 let is_actual = ci == form.candidates.len() - 1
-                    && form.candidates[0].frequency > 0;
+                    && form.candidates[0].frequency > 0.0;
                 let actual_label = if is_actual { " (actual)" } else { "" };
                 // VB6: candidate + " " + optional(" (actual)") — note trailing space always present
                 out.push_str(&format!(

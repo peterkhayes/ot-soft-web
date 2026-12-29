@@ -10,8 +10,10 @@
 //! Reproduces VB6 NoisyHarmonicGrammar.frm.
 
 use wasm_bindgen::prelude::*;
+use crate::exemplars::{ExemplarSelector, Precision};
 use crate::rng::{Rng, GaussianMode};
 use crate::schedule::LearningSchedule;
+use crate::vb6::num::format_single;
 use crate::tableau::Tableau;
 
 // ─── Form generation ─────────────────────────────────────────────────────────
@@ -388,7 +390,7 @@ impl NhgResult {
         out.push_str("2. Matchup to Input Frequencies\n\n");
 
         for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency as f64).sum();
+            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency).sum();
 
             out.push_str(&format!("/{}/\n", form.input));
 
@@ -408,7 +410,7 @@ impl NhgResult {
 
             for (cand_idx, cand) in form.candidates.iter().enumerate() {
                 let obs_prop = if total_freq > 0.0 {
-                    cand.frequency as f64 / total_freq
+                    cand.frequency / total_freq
                 } else {
                     0.0
                 };
@@ -419,10 +421,10 @@ impl NhgResult {
                     .unwrap_or(0.0);
                 let gen_count = (gen_prop * self.test_trials as f64).round() as usize;
 
-                let marker = if cand.frequency > 0 { ">" } else { " " };
+                let marker = if cand.frequency > 0.0 { ">" } else { " " };
                 // VB6: blank Input # when candidate has zero input frequency
-                let input_count_str = if cand.frequency > 0 {
-                    format!("{:>8}", cand.frequency)
+                let input_count_str = if cand.frequency > 0.0 {
+                    format!("{:>8}", format_single(cand.frequency))
                 } else {
                     "        ".to_string()
                 };
@@ -507,14 +509,12 @@ pub struct NhgRunner {
     total_learning_trials: usize,
     is_faith: Vec<bool>,
     variant_config: NhgVariantConfig,
-    exact_proportions: bool,
     exponential_nhg: bool,
     negative_weights_ok: bool,
 
     // ── Mutable algorithm state ───────────────────────────────────────────────
     weights: Vec<f64>,
-    training_pool: Vec<(usize, usize)>,
-    pool_cursor: usize,
+    selector: ExemplarSelector,
     rng: Rng,
     phase: NhgPhase,
     current_stage: usize,
@@ -563,17 +563,10 @@ impl NhgRunner {
         let is_faith: Vec<bool> = tableau.constraints.iter().map(|c| c.is_faithfulness()).collect();
         let noise_std = if opts.exponential_nhg { 0.1 } else { 1.0 };
 
-        let mut training_pool: Vec<(usize, usize)> = Vec::new();
-        for (fi, form) in tableau.forms.iter().enumerate() {
-            for (ci, cand) in form.candidates.iter().enumerate() {
-                for _ in 0..cand.frequency {
-                    training_pool.push((fi, ci));
-                }
-            }
-        }
-        let pool_size = training_pool.len();
+        // Cumulative-interval exemplar selection (VB6 FrequencyThresholds).
+        let selector = ExemplarSelector::new(&tableau, Precision::Single, opts.exact_proportions);
 
-        let schedule = if opts.exact_proportions && pool_size > 0 {
+        let schedule = if let Some(pool_size) = selector.exact_pool_size() {
             let mut s = schedule;
             s.round_stages_to_multiple(pool_size);
             s
@@ -621,12 +614,10 @@ impl NhgRunner {
             total_learning_trials,
             is_faith,
             variant_config: NhgVariantConfig::from_opts(opts),
-            exact_proportions: opts.exact_proportions,
             exponential_nhg: opts.exponential_nhg,
             negative_weights_ok: opts.negative_weights_ok,
             weights: vec![0.0f64; nc],
-            training_pool,
-            pool_cursor: pool_size, // triggers shuffle on first use
+            selector,
             rng: Rng::new(gaussian_mode),
             phase: NhgPhase::Learning,
             current_stage: 0,
@@ -686,10 +677,9 @@ impl crate::gla::ChunkedRunner for NhgRunner {
 
 impl NhgRunner {
     fn run_learning_chunk(&mut self, max_trials: usize) -> bool {
-        let pool_size = self.training_pool.len();
         let nc = self.weights.len();
 
-        if pool_size == 0 {
+        if self.selector.is_empty() {
             return self.start_testing();
         }
 
@@ -710,22 +700,7 @@ impl NhgRunner {
             }
 
             // Select training exemplar
-            let (selected_form, selected_cand) = if self.exact_proportions {
-                if self.pool_cursor >= pool_size {
-                    for i in (1..pool_size).rev() {
-                        let j = (self.rng.uniform() * (i + 1) as f64) as usize;
-                        self.training_pool.swap(i, j);
-                    }
-                    self.pool_cursor = 0;
-                }
-                let pair = self.training_pool[self.pool_cursor];
-                self.pool_cursor += 1;
-                pair
-            } else {
-                let r = self.rng.uniform();
-                let idx = ((r * pool_size as f64) as usize).min(pool_size - 1);
-                self.training_pool[idx]
-            };
+            let (selected_form, selected_cand) = self.selector.select(&mut self.rng);
 
             let generated = generate_form(
                 &self.tableau.forms[selected_form].candidates,
@@ -858,15 +833,15 @@ impl NhgRunner {
         let mut log_likelihood = 0.0f64;
         let mut zero_prediction_warning = false;
         for (fi, form) in self.tableau.forms.iter().enumerate() {
-            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency as f64).sum();
+            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency).sum();
             if total_freq <= 0.0 { continue; }
             for (ci, cand) in form.candidates.iter().enumerate() {
-                if cand.frequency > 0 {
+                if cand.frequency > 0.0 {
                     let pred = test_probs[fi][ci];
                     if pred > 0.0 {
-                        log_likelihood += cand.frequency as f64 * pred.ln();
+                        log_likelihood += cand.frequency * pred.ln();
                     } else {
-                        log_likelihood += cand.frequency as f64 * 0.001_f64.ln();
+                        log_likelihood += cand.frequency * 0.001_f64.ln();
                         zero_prediction_warning = true;
                     }
                 }
@@ -963,7 +938,7 @@ mod tests {
             let form = tableau.get_form(form_idx).unwrap();
             // Find the winner (cand with frequency > 0)
             let winner_ci = (0..form.candidate_count())
-                .find(|&ci| form.get_candidate(ci).unwrap().frequency > 0);
+                .find(|&ci| form.get_candidate(ci).unwrap().frequency > 0.0);
             if let Some(wi) = winner_ci {
                 let winner_prob = result.get_test_prob(form_idx, wi);
                 // Winner should have a reasonable probability after learning
