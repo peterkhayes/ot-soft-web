@@ -33,6 +33,7 @@ src/
   output/       All report formatting (each file's doc names the VB6 module it mirrors)
     mod.rs          BROKEN_BAR, ClassicalReportOptions
     text_print.rs   VB6 PrintPara / PrintLevel1Header / PrintTextTable ports (shared text-report primitives)
+    vb6_tableaux.rs  Literal PrintTableaux.Main draft-file printer (GLA style, "other" style for NHG) + PrepareApproximateTableaux helpers
     classical_text.rs / classical_html.rs   RCD/BCD/LFCD reports (PrintTableaux/PrintMiniTableaux)
     classical_notes.rs   Cautionary note, constraint-set problem, stringency report
     fred.rs, maxent.rs, nhg.rs, gla.rs, factorial_typology.rs   Per-algorithm reports

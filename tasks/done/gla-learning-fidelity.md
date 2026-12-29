@@ -38,4 +38,4 @@ Statistically these mostly don't matter, but each one breaks exact RNG replay ([
 
 - Already done earlier: cumulative-interval selection, biased exact-proportions shuffle.
 - Single (f32) emulation in online MaxEnt sampling and the MaxEnt/Magri update; `Rnd()` draws are rounded to Single.
-- Not changed: history number formatting (`{:.4}`, no VB6 `Print` spacing) and CollateRuns number formatting (`{:.3}` ranking values) stay with [gla-output-literal](../gla-output-literal.md). `Exp` overflow of a Single (runtime error 6) and testing with zero test trials (0/0, error 11) are not yet errors.
+- Not changed: history number formatting (`{:.4}`, no VB6 `Print` spacing) and CollateRuns number formatting (`{:.3}` ranking values) stay with [gla-output-literal](gla-output-literal.md). `Exp` overflow of a Single (runtime error 6) and testing with zero test trials (0/0, error 11) are not yet errors.

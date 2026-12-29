@@ -11,7 +11,7 @@ depends_on: [vb6-exchange-sort]
 
 Everything else in `output/nhg.rs` now follows VB6 `PrintNHGResults` / `NHGTestGrammar` / `PrintFinalDetails` (draft file only), and the TabbedOutput and MostRecentWeights files are produced. Initial-weight modes, warnings, and the 201-trial history cadence are done.
 
-Left: `PrepareApproximateTableaux`, printed after the matchup when the user ticks "include tableaux" (no NHG option exists yet; default of VB6's `IncludeTableauxInGLAOutput` is the remembered choice). It needs the shared `PrintTableaux.Main` text printer (normal and reversed axes, `mnuSortCandidatesByHarmony`, stratum separators), which has no literal Rust port yet; share it with [gla-output-literal](gla-output-literal.md).
+Left: `PrepareApproximateTableaux`, printed after the matchup when the user ticks "include tableaux" (no NHG option exists yet; default of VB6's `IncludeTableauxInGLAOutput` is the remembered choice). It needs the shared `PrintTableaux.Main` text printer (normal and reversed axes, `mnuSortCandidatesByHarmony`, stratum separators), is ported in `output/vb6_tableaux.rs` (use `TableauStyle::Other`, `approximate_form`, `pseudostrata`; see `output/gla.rs` `format_approximate_tableaux`). NHG still needs the include-tableaux option, its weights-based labels, and the call.
 
 VB6 quirks to reproduce when porting:
 

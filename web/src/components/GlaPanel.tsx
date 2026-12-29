@@ -6,6 +6,7 @@ import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
 import { useLocalStorage, useLocalStorageValue } from '../hooks/useLocalStorage.ts'
 import { isAtDefaults, makeOutputFilename } from '../utils.ts'
 import {
+  AxisMode,
   gla_hasse_dot,
   gla_pairwise_probabilities_json,
   GlaMultipleRunsRunner,
@@ -29,6 +30,8 @@ interface GlaPanelProps {
   tableau: Tableau
   tableauText: string
   inputFilename: string | null
+  axisMode: AxisMode
+  sortByHarmony: boolean
 }
 
 /** Text of the initial-values file the chosen option reads (empty when none applies). */
@@ -52,7 +55,7 @@ function initialRankingsText(params: GlaParams, previousRunValuesText: string): 
   }
 }
 
-function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
+function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony }: GlaPanelProps) {
   const [params, setParams] = useLocalStorage<GlaParams>('otsoft:params:gla', glaDefaults())
   const { maxentMode, multipleRunsCount } = params
 
@@ -80,6 +83,9 @@ function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
     opts.initial_rankings_text = initialRankingsText(params, previousRunValuesText)
     opts.magri_update_rule = !params.maxentMode && params.magriUpdateRule
     opts.exact_proportions = params.exactProportions
+    opts.include_tableaux = !params.maxentMode && params.includeTableaux
+    opts.axis_mode = axisMode
+    opts.sort_candidates_by_harmony = sortByHarmony
     if (!params.maxentMode && params.aprioriText.trim()) {
       opts.apriori_text = params.aprioriText
       opts.apriori_gap = params.aprioriGap
@@ -91,7 +97,7 @@ function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
       opts.learning_schedule = params.customSchedule
     }
     return opts
-  }, [params, previousRunValuesText])
+  }, [params, previousRunValuesText, axisMode, sortByHarmony])
 
   const createRunner = useCallback(() => {
     setScheduleError(null)
@@ -158,6 +164,7 @@ function GlaPanel({ tableau, tableauText, inputFilename }: GlaPanelProps) {
         logLikelihood: r.log_likelihood(),
         maxentMode: r.is_maxent_mode(),
         warnings: r.warnings(),
+        likelihoodCaution: r.likelihood_caution() ?? undefined,
         hasseDot,
         pairwiseData,
         history: r.history() ?? undefined,

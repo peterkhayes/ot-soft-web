@@ -163,6 +163,13 @@ pub struct GlaOptions {
     pub generate_full_history: bool,
     /// Generate a history of candidate probabilities at every trial (MaxEnt mode only).
     pub generate_candidate_prob_history: bool,
+    /// Print approximate tableaux after the matchup (VB6 `mnuIncludeTableaux`,
+    /// `IncludeTableauxInGLAOutput`). Stochastic OT only: VB6 skips them for MaxEnt.
+    pub include_tableaux: bool,
+    /// Orientation of those tableaux (VB6 `optSwitchAll` / `optSwitchSomeAxes` / `optNeverSwitchAxes`).
+    pub axis_mode: AxisMode,
+    /// Sort the tableaux' candidates by harmony (VB6 `mnuSortCandidatesByHarmony`, default on).
+    pub sort_candidates_by_harmony: bool,
     /// Custom learning schedule text. If empty, the default 4-stage geometric schedule is used.
     /// Format: header row + data rows with columns: Trials PlastMark PlastFaith NoiseMark NoiseFaith
     pub(crate) learning_schedule: String,
@@ -199,6 +206,9 @@ impl GlaOptions {
             generate_history: false,
             generate_full_history: false,
             generate_candidate_prob_history: false,
+            include_tableaux: false,
+            axis_mode: AxisMode::default(),
+            sort_candidates_by_harmony: true,
             learning_schedule: String::new(),
             apriori_text: String::new(),
             initial_rankings_text: String::new(),
@@ -332,7 +342,7 @@ impl FredOptions {
 ///
 /// Mirrors VB6's "Options for crowded tableaux" radio buttons.
 #[wasm_bindgen]
-#[derive(Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum AxisMode {
     /// Constraints on vertical axis, candidates horizontal (VB6 default).
     #[default]

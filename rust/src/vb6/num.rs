@@ -8,16 +8,6 @@ pub fn to_single(value: f64) -> f64 {
     (value as f32) as f64
 }
 
-/// Format a VB6 `Single` the way `Print`/`Str` show it: the shortest decimal
-/// that round-trips through `f32` (so `33.3` prints as `33.3`, and whole
-/// numbers print without a decimal point).
-///
-/// Note: VB6 switches to `E` notation for very large/small magnitudes; that
-/// is not reproduced here.
-pub fn format_single(value: f64) -> String {
-    format!("{}", value as f32)
-}
-
 /// Significant digits VB6 shows for a `Single`.
 const SINGLE_SIGNIFICANT_DIGITS: usize = 7;
 /// Significant digits VB6 shows for a `Double`.
@@ -92,9 +82,14 @@ pub fn print_double(value: f64) -> String {
     format!("{} ", str_double(value))
 }
 
+/// VB6 `Str()` of a `Long`: a sign slot, then the digits (` 5`, `-5`).
+pub fn str_long(value: i64) -> String {
+    if value < 0 { value.to_string() } else { format!(" {value}") }
+}
+
 /// What VB6 `Print #file, <Long>;` writes: a sign slot, the digits, and a trailing space.
 pub fn print_long(value: i64) -> String {
-    if value < 0 { format!("{value} ") } else { format!(" {value} ") }
+    format!("{} ", str_long(value))
 }
 
 /// Digits of the decimal expansion kept when rounding in [`format_fixed`]; far more than
@@ -105,7 +100,12 @@ const FIXED_EXPANSION_DIGITS: usize = 40;
 /// exact value of the `Single`, ties rounded away from zero, and the minus sign kept for
 /// negative values that round to zero (`-0.000`).
 pub fn format_fixed(value: f32, places: usize) -> String {
-    let exact = format!("{:.FIXED_EXPANSION_DIGITS$}", (value as f64).abs());
+    format_fixed_double(f64::from(value), places)
+}
+
+/// VB6 `Format(<Double>, "##,##0.000...")`: as [`format_fixed`] for a `Double`.
+pub fn format_fixed_double(value: f64, places: usize) -> String {
+    let exact = format!("{:.FIXED_EXPANSION_DIGITS$}", value.abs());
     let (int_part, frac_part) = exact.split_once('.').expect("fixed format has a point");
     let kept = int_part.len() + places;
     let digits: Vec<u8> = format!("{int_part}{frac_part}").bytes().map(|b| b - b'0').collect();
@@ -406,9 +406,8 @@ mod tests {
     #[test]
     fn single_precision_round_trip() {
         assert_eq!(parse_frequency("33.3") as f32, 33.3_f32);
-        assert_eq!(format_single(parse_frequency("33.3")), "33.3");
-        assert_eq!(format_single(parse_frequency("2abc")), "2");
-        assert_eq!(format_single(parse_frequency("0.5")), "0.5");
+        assert_eq!(parse_frequency("2abc"), 2.0);
+        assert_eq!(parse_frequency("0.5"), 0.5);
     }
 
     #[test]
