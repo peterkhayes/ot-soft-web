@@ -1,5 +1,5 @@
 ---
-status: open
+status: superseded
 type: testing
 priority: medium
 depends_on: []

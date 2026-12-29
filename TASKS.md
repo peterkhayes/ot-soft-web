@@ -4,11 +4,9 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 ## Foundation
 
-- [Run tests in CI](tasks/ci-tests.md)
 - [Error-handling strategy (Rust/WASM ↔ JS)](tasks/error-handling.md)
 - [Make the conformance harness strict](tasks/harness-strict.md)
 - [Options unreachable in VB6: keep, default to VB6, drop impossible goldens](tasks/vb6-extra-options.md)
-- [Repository hygiene (Cargo.lock, .gitignore, archive done tasks)](tasks/repo-hygiene.md)
 
 ## Fidelity bugs
 
