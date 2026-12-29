@@ -2,7 +2,7 @@
 status: open
 type: bug
 priority: low
-depends_on: [winner-rival-model, error-handling]
+depends_on: [winner-rival-model]
 ---
 
 # FRed / mini-tableaux / misc classical output fidelity
@@ -12,7 +12,8 @@ depends_on: [winner-rival-model, error-handling]
 - **Minimal pairs.**
   - VB6 stores up to 4 arguments (`< 5`), prints up to `<=5` (the 5th reads a zeroed slot), and the reverse loop has no limit, so 6+ arguments crash it.
   - Rust stores 5.
-  - Reproduce the 4/5 quirk; turn the crash into an `OtError` (see [error-handling](error-handling.md)).
+  - Reproduce the 4/5 quirk; turn the crash into an `OtError` (see [error-handling](done/error-handling.md)).
+  - [ ] 6+ minimal pairs: return an `OtError` at the point VB6 overflows its array, with a unit test (site listed in the error-handling audit table).
 - **Per-argument mini-tableaux.** Rust's text output omits the ones VB6 prints (`PrintMiniTableaux.Main`).
 - **Missing messages:**
   - FRed: "None of the constraints prefers a loser, so no ranking is possible or necessary."

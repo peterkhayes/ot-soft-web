@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: infra
 priority: high
 depends_on: []
@@ -34,12 +34,55 @@ The rule is **"can user input reach it?"**
 
    Strongly consider running computations in a Web Worker. Recovery then becomes "terminate and respawn the worker", and long GLA/NHG runs leave the main thread (today `useChunkedRunner` chunks on the main thread).
 
+## Implementation (Dec 2026)
+
+- Rust: `rust/src/error.rs` (`OtError`, `code()`, `Display`, `From<OtError> for JsValue` building a JS `Error` with `name === "OtError"` and `code`). Every `Result<_, String>` export and constructor now returns `Result<_, OtError>`.
+- Rust: `rust/src/panic.rs` (panic hook keeping `console_error_panic_hook` output and storing the message; exports `last_panic_message()` and the test hook `debug_panic()`).
+- Web: `web/src/wasm.ts` is the only module that imports `pkg/ot_soft.js`; see `web/CLAUDE.md`.
+
+### Error codes
+
+| Code | Meaning |
+|------|---------|
+| `tableau_too_short`, `no_constraints`, `constraint_name_mismatch`, `output_without_input`, `no_input_forms` | Tableau file parse errors |
+| `apriori_too_few_lines`, `apriori_header_mismatch`, `apriori_row_label_mismatch`, `apriori_self_domination`, `apriori_mutual_domination`, `apriori_circular` | A priori rankings errors |
+| `schedule_bad_column_count`, `schedule_invalid_value`, `schedule_empty` | Custom learning schedule errors |
+| `invalid_argument` | Malformed call (unknown algorithm name, wrong vector length) |
+| `gla_exact_proportions` | VB6 crash: GLA exact proportions |
+| `maxent_zero_expected_violations` | VB6 `Stop`: MaxEnt constraint never violated |
+
+### VB6 crash-site audit
+
+Status: **implemented** (Rust returns the code) / **deferred-to-\<task\>** / **invariant** (unreachable in Rust, stays a panic) / **n/a**.
+
+| VB6 location | Rust location | Code | Status |
+|--------------|---------------|------|--------|
+| `boersma.frm:2555` exact proportions `Print #DebugFile` to an unopened file (runtime error 52); applies when all frequencies are whole | `gla.rs` `Tableau::validate_gla_options`, called by `GlaInputs::prepare` (every GLA WASM entry point) | `gla_exact_proportions` | implemented |
+| `boersma.frm` exact proportions with a fractional frequency: MsgBox, option turned off, run continues | `learning/exemplars.rs` `ExemplarSelector::exact_fallback_warning` | warning (`GlaResult.warnings()`, shown under the log likelihood) | implemented |
+| NHG exact proportions with a fractional frequency (same MsgBox) | `nhg.rs` (selector falls back, only logged) | warning | deferred-to-nhg-output-literal |
+| `MyMaxEnt.frm:1134` `If mExpectedViolations(c) = 0 Then Stop` | `maxent.rs` `Tableau::validate_maxent_options` (up-front: no candidate of an attested input violates the constraint; skipped when iterations = 0); replaces the silent `continue` | `maxent_zero_expected_violations` | implemented |
+| `MyMaxEnt.frm` `LogProbabilityOfData`: `Log(0)` for an attested candidate predicted at 0 | `maxent.rs` `calculate_log_prob` (skips), `learning/likelihood.rs` (0.001 substitution) | (none yet) | deferred-to-maxent-fidelity (needs f32 emulation to know when the probability is exactly 0) |
+| `MyMaxEnt.frm:1299` `If IterationIndex > 100000 Then Stop` in the Gaussian-prior Newton loop | `maxent.rs` `delta_using_prior` | (none yet) | deferred-to-maxent-fidelity |
+| `PrintMiniTableaux.bas` / `Fred.bas`: FRed with 6+ minimal pairs overflows the 4-argument array | `fred.rs` | (none yet) | deferred-to-fred-output-fidelity |
+| `boersma.frm:2667` `If Z = 0 Then Stop` and `:2688` fall-through after the sampling loop (online MaxEnt) | `gla.rs` `maxent_sample` (falls back to the last candidate) | (none yet) | deferred-to-gla-learning-fidelity (needs a fallible `run_chunk`) |
+| `boersma.frm:3188` `LocalWinner = 0`, `:3461` winner-preferring constraint | `gla.rs` `evaluate_with_order` / `mark_active_constraints` always yield a winner | none | invariant |
+| `boersma.frm:2104` `Stop` under `mnuDebug` | not ported (debug menu) | none | n/a |
+| `NoisyHarmonicGrammar.frm:2018`, `:2226` NHG with a priori rankings: "not implemented" `Stop` | `NhgOptions` has no a priori option | none | n/a (any future NHG a priori option must return an `OtError`) |
+| `Main.frm:3145` `Stop` after the settings-restore MsgBox | UI-level, not ported | none | n/a |
+| `Stop` after `GoTo ... ReturnPoint` / `Exit Sub` (boersma 2487, 2526, 2590, 2621, 3391, 3423; NHG 1388, 1455, 1477, 2074, 2139, 2216; FT 202, 308, 327, 471, 1232, 1295; PrintMiniTableaux 248, 324, 432) | none | none | n/a (dead sentinel code, never executed) |
+
+Deliberate behaviour change: the web flow test `GLA: exact proportions` used to expect a successful run; it now expects the `gla_exact_proportions` error, because VB6 crashes on that input.
+
+### Panic recovery
+
+Recovery is **not** a Web Worker (see [web-worker](web-worker.md)). `wasm.ts` catches `WebAssembly.RuntimeError`, reads `last_panic_message()`, loads a second instance of the glue (cache-busted URL import with the `.wasm` passed explicitly), swaps it in behind the exported wrappers, and bumps a generation counter. `App` then shows an "Internal error — please report: <panic>" banner, re-parses the tableau and remounts the panels (their results belonged to the dead instance).
+
 ## Steps
 
-- [ ] Define `OtError` (+ `code()`), convert `Result<_, String>` exports
-- [ ] Audit VB6 crash sites (`Stop`, out-of-range array access, division by zero, `Log(0)`, file-handle bugs) and map each to an error code; list them in this file
-- [ ] Replace indexing that VB6 would crash on with explicit checks returning `OtError`
-- [ ] JS wrapper + instance re-creation (or Worker)
-- [ ] Unit test: each mapped crash site returns its code; web test: a forced panic is recovered from
-- [ ] Document the rule in `rust/CLAUDE.md`
-- GLA exact proportions with fractional frequencies: VB6 shows a MsgBox and turns the option off; Rust turns it off and only logs (parser-values). Surface as a result warning.
+- [x] Define `OtError` (+ `code()`), convert `Result<_, String>` exports
+- [x] Audit VB6 crash sites and map each to an error code (table above)
+- [x] Replace indexing that VB6 would crash on with explicit checks returning `OtError` (the implemented rows; the rest are deferred in their owning tasks)
+- [x] JS wrapper + instance re-creation
+- [x] Unit test: each implemented crash site returns its code; web test: a forced panic is recovered from (`web/tests/flows/internal-error.test.tsx`)
+- [x] Document the rule in `rust/CLAUDE.md`
+- [x] GLA exact proportions with fractional frequencies surfaces as a result warning

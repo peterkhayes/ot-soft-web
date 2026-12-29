@@ -2,7 +2,7 @@
 status: open
 type: bug
 priority: medium
-depends_on: [parser-values, error-handling]
+depends_on: [parser-values]
 ---
 
 # MaxEnt: Single-precision emulation and remaining divergences
@@ -22,7 +22,10 @@ Batch MaxEnt is deterministic, so with VB6's arithmetic it should match goldens 
   - `LogProbabilityOfData` would do `Log(0)` for an attested candidate predicted at 0; Rust silently skips it.
   - Rust guards Z with 1e-300; VB6 divides 0 by 0.
 
-  Map these crashes to `OtError` per [error-handling](error-handling.md).
+  Expected violations = 0 is done (`maxent_zero_expected_violations`, checked up front). Remaining, per [error-handling](done/error-handling.md):
+  - [ ] `LogProbabilityOfData` `Log(0)` for an attested candidate predicted at exactly 0: return an `OtError` (needs the f32 emulation to know when it happens).
+  - [ ] Gaussian-prior Newton loop `If IterationIndex > 100000 Then Stop` (`MyMaxEnt.frm:1299`): return an `OtError` instead of looping.
+  - [ ] Add a test for each new code to `rust/src/maxent.rs`.
 - **History files.**
   - `HistoryOfWeights`: VB6 formats with `Print #` on Singles; Rust uses `{:.4}` (`maxent.rs`).
   - `HistoryOfOutputProbabilities`: VB6 uses `Trim(Str(Single))` (`.5`, `1.234568E-02`); Rust uses f64 `Display` (`maxent.rs`).
