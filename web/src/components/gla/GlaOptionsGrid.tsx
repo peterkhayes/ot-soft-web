@@ -17,6 +17,7 @@ function GlaOptionsGrid({
 }: GlaOptionsGridProps) {
   const {
     exactProportions,
+    includeTableaux,
     useCustomSchedule,
     customSchedule,
     multipleRunsCount,
@@ -44,6 +45,16 @@ function GlaOptionsGrid({
           />
           Present data in exact proportions
         </label>
+        {!maxentMode && (
+          <label className="nhg-checkbox">
+            <input
+              type="checkbox"
+              checked={includeTableaux}
+              onChange={(e) => setParams({ includeTableaux: e.target.checked })}
+            />
+            Include tableaux in output
+          </label>
+        )}
         <label className="nhg-checkbox">
           <input
             type="checkbox"

@@ -72,6 +72,7 @@ export interface GlaDefaults {
   generateHistory: boolean
   generateFullHistory: boolean
   generateCandidateProbHistory: boolean
+  includeTableaux: boolean
   // UI-only (no Rust equivalent)
   showApriori: boolean
   /** Contents of ModelParameters.txt (fully customized initial values, Gaussian prior). */
@@ -103,6 +104,7 @@ export function glaDefaults(): GlaDefaults {
       generateHistory: d.generate_history,
       generateFullHistory: d.generate_full_history,
       generateCandidateProbHistory: d.generate_candidate_prob_history,
+      includeTableaux: d.include_tableaux,
       initialRankingsText: '',
       showApriori: false,
       useCustomSchedule: false,

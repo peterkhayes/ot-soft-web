@@ -79,6 +79,12 @@ pub enum OtError {
     /// Online MaxEnt: accumulated `Single` probabilities never reach the random draw, so VB6
     /// falls out of the sampling loop to `Stop` (`boersma.frm:2688`).
     GlaMaxEntSamplingFellThrough { input: String },
+    /// Online MaxEnt: `Exp(-harmony)` exceeds the range of a `Single` (negative weights allowed),
+    /// VB6 runtime error 6 (`boersma.frm:2658`, `:3505`).
+    GlaMaxEntExpOverflow { input: String },
+    /// Stochastic OT with zero test trials: `GLATestGrammar` divides `0 / 0` when turning
+    /// generated counts into proportions, VB6 runtime error 11 (`boersma.frm:3188`).
+    GlaNoTestTrials,
     /// MaxEnt: a constraint's expected violations are zero, so VB6 hits `Stop`
     /// (`MyMaxEnt.frm:1134`).
     MaxEntZeroExpectedViolations { constraint: String },
@@ -133,6 +139,8 @@ impl OtError {
             OtError::GlaPriorSigmaZero { .. } => "gla_prior_sigma_zero",
             OtError::GlaMaxEntZeroNormalizer { .. } => "gla_maxent_zero_normalizer",
             OtError::GlaMaxEntSamplingFellThrough { .. } => "gla_maxent_sampling_fell_through",
+            OtError::GlaMaxEntExpOverflow { .. } => "gla_maxent_exp_overflow",
+            OtError::GlaNoTestTrials => "gla_no_test_trials",
             OtError::MaxEntZeroExpectedViolations { .. } => "maxent_zero_expected_violations",
             OtError::MaxEntNoData => "maxent_no_data",
             OtError::MaxEntLogOfZero { .. } => "maxent_log_of_zero",
@@ -234,6 +242,16 @@ impl fmt::Display for OtError {
                 f,
                 "Online MaxEnt cannot continue: sampling a candidate of /{input}/ ran past the last candidate \
                  (rounding in the original OTSoft's single-precision probabilities), which stops it."
+            ),
+            OtError::GlaMaxEntExpOverflow { input } => write!(
+                f,
+                "Online MaxEnt cannot continue: the harmony of a candidate of /{input}/ is so negative that its \
+                 exponential overflows the original OTSoft's single-precision numbers, which stops it."
+            ),
+            OtError::GlaNoTestTrials => write!(
+                f,
+                "The number of test trials must be at least 1: the original OTSoft divides by zero when it \
+                 tabulates the results of zero test trials."
             ),
             OtError::MaxEntZeroExpectedViolations { constraint } => write!(
                 f,

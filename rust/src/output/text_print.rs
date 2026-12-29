@@ -1,7 +1,7 @@
 //! Plain-text printing primitives shared by reports, ported from VB6
 //! `Module1.PrintPara` / `PrintLevel1Header` and `s.PrintTextTable`.
 
-use crate::vb6::num::format_fixed;
+use crate::vb6::num::{format_fixed, format_fixed_double};
 
 /// VB6 `PrintPara` for the text file: `PARA` splits the text into lines
 /// (blank segments are dropped), the last line is followed by a blank line.
@@ -31,6 +31,13 @@ fn level1_header(number: usize, text: &str) -> String {
 pub(crate) struct SectionCounter(usize);
 
 impl SectionCounter {
+    /// A counter whose next header is number `completed + 1`.
+    pub(crate) fn starting_after(completed: usize) -> Self {
+        SectionCounter(completed)
+    }
+}
+
+impl SectionCounter {
     /// Advance the counter and return the heading for the next section.
     pub(crate) fn next_header(&mut self, text: &str) -> String {
         self.0 += 1;
@@ -56,6 +63,17 @@ const INT8_WIDTH: usize = 8;
 /// VB6 `ThreeDecPlaces`: `Trim(Format(x, "##,##0.000"))`.
 pub(crate) fn three_dec_places(value: f32) -> String {
     format_fixed(value, 3)
+}
+
+/// `ThreeDecPlaces` of a `Double`.
+pub(crate) fn three_dec_places_double(value: f64) -> String {
+    format_fixed_double(value, 3)
+}
+
+/// VB6 `FourDecPlaces`: `Trim(Format(x, "##,##0.0000"))`. Takes a `Double`; a `Single` converts
+/// exactly.
+pub(crate) fn four_dec_places(value: f64) -> String {
+    format_fixed_double(value, 4)
 }
 
 /// VB6 `FillStringTo`: pad on the right with spaces to `width` (never truncates).

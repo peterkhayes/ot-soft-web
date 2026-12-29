@@ -166,15 +166,19 @@ fn lookup_gla_probability(diff: f64) -> Option<&'static str> {
 /// than the Hasse diagram). Returns `">.999999"` if `diff` exceeds all 481
 /// thresholds, matching VB6 `PrintPairwiseRankingProbabilities()` fallthrough.
 pub(crate) fn lookup_gla_probability_full(diff: f64) -> &'static str {
-    if let Some(prob) = lookup_gla_probability(diff) {
-        return prob;
-    }
-    for &(threshold, prob) in EXTENDED_PROBABILITY_TABLE {
-        if diff < threshold {
-            return prob;
-        }
-    }
-    ">.999999"
+    lookup_gla_probability_481(diff).unwrap_or(">.999999")
+}
+
+/// The 481-entry lookup of `PrepareApproximateTableaux`, which does not pick a fallback
+/// string itself (VB6 uses `(1)` there and `>.999999` in the pairwise table). `None` when
+/// `diff` exceeds every threshold.
+pub(crate) fn lookup_gla_probability_481(diff: f64) -> Option<&'static str> {
+    lookup_gla_probability(diff).or_else(|| {
+        EXTENDED_PROBABILITY_TABLE
+            .iter()
+            .find(|&&(threshold, _)| diff < threshold)
+            .map(|&(_, prob)| prob)
+    })
 }
 
 /// 443-entry threshold/probability table.

@@ -2,7 +2,7 @@
 status: open
 type: bug
 priority: high
-depends_on: [gla-output-literal]
+depends_on: []
 ---
 
 # Stochastic OT: accuracy discrepancy with VB6
@@ -21,7 +21,7 @@ Likely causes, most likely first:
 4. **Active constraints** are defined differently.
 5. **Output layout** was redesigned rather than ported. This is the "distinct, subset output display".
 
-Fixes: [gla-statistics-fidelity](done/gla-statistics-fidelity.md) (done), [gla-learning-fidelity](done/gla-learning-fidelity.md) and [gla-output-literal](gla-output-literal.md).
+Fixes: [gla-statistics-fidelity](done/gla-statistics-fidelity.md) (done), [gla-learning-fidelity](done/gla-learning-fidelity.md) and [gla-output-literal](done/gla-output-literal.md).
 
 **Fixed in gla-statistics-fidelity (Dec 2026):**
 

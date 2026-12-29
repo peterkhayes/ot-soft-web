@@ -27,6 +27,8 @@ Collect these with the hardened automation, in fresh OTSoft sessions:
 | New: classical failure path. 3-way cycle C1>>C2>>C3>>C1 over three forms plus an always-satisfied C0; RCD, BCD, LFCD with "Diagnostics if Ranking Fails" on and off. Also a subset-problem input (Anttila) with a priori rankings on | Failure Result text, diagnostic tableaux layout and blank lines, empty BCD diagnostics, whether the A Priori section prints after `SkipHooeyPoint` ([classical-failure-path](done/classical-failure-path.md)) |
 | New: MaxEnt after learning, e.g. 5/100/1000 iterations on TinyIllustrativeFile and Ilokano | Only golden is 0 iterations; Single-precision emulation unverified ([maxent-fidelity](maxent-fidelity.md)) |
 | Check: GLA with "exact proportions" on, whole-number frequencies, Debug menu off | Code reading says VB6 crashes (`boersma.frm:2555`, error 52); port returns `gla_exact_proportions`. If VB6 runs fine, revert `Tableau::validate_gla_options` in `rust/src/gla.rs` |
+| New: GLA SOT with include-tableaux on and "where needed" axes, and a short-label file | `PrintTableaux.PickAxes` flags only the first qualifying form and the label total is never reset; with total <= 75 VB6 may index an unallocated array. Port prints normal tableaux ([gla-output-literal](done/gla-output-literal.md)) |
+| New: GLA run with history, full history, CollateRuns on | Exact `Print` text of Doubles/Singles (exponent forms, sign slot, trailing tabs) in `output/gla.rs` and `gla.rs` history helpers |
 
 Dropped (not collectable, per [vb6-extra-options](done/vb6-extra-options.md)): the `*_maxent_prior`, `*_maxent_sigma10`, `ilokano_bcd_specific` and `anttila_bcd_specific` cases.
 

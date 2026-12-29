@@ -19,9 +19,14 @@ use crate::learning::exemplars::{has_only_whole_frequencies, ExemplarSelector, P
 use crate::learning::initial_rankings::{initial_values, InitialRankingSpec, InitialValues};
 use crate::learning::rng::{Rng, GaussianMode};
 use crate::learning::schedule::LearningSchedule;
+use crate::options::AxisMode;
 use crate::learning::likelihood::calculate_log_likelihood;
 use crate::tableau::Tableau;
-use crate::vb6::num::to_single;
+use crate::output::text_print::four_dec_places;
+use crate::vb6::num::{print_double, print_single, str_double, to_single};
+
+/// Field separator of the history files (VB6 `vbTab`).
+const TAB: char = '\t';
 
 // ─── OT Evaluation (Stochastic OT) ──────────────────────────────────────────
 //
@@ -108,21 +113,27 @@ fn mark_active_constraints(
 
 /// VB6 `Harmony`/`eHarmony`/`Probability` for one form (`:2640-2667`), as `Single`s.
 ///
-/// Fails with [`OtError::GlaMaxEntZeroNormalizer`] where VB6 has `If Z = 0 Then Stop` (`:2667`).
+/// Fails with [`OtError::GlaMaxEntZeroNormalizer`] where VB6 has `If Z = 0 Then Stop` (`:2667`),
+/// and with [`OtError::GlaMaxEntExpOverflow`] where `Exp(-harmony)` overflows the `Single` it is
+/// stored in (runtime error 6; only possible with negative weights).
 fn maxent_single_probabilities(
     input: &str,
     candidates: &[crate::tableau::Candidate],
     weights: &[f64],
 ) -> Result<Vec<f64>, OtError> {
-    let e_harmonies: Vec<f64> = candidates
+    let e_harmonies = candidates
         .iter()
         .map(|cand| {
             let harmony = weights.iter().zip(&cand.violations).fold(0.0, |h, (&w, &v)| {
                 to_single(h + f64::from(v) * w)
             });
-            to_single((-harmony).exp())
+            let exponential = (-harmony).exp();
+            if exponential > f64::from(f32::MAX) {
+                return Err(OtError::GlaMaxEntExpOverflow { input: input.to_string() });
+            }
+            Ok(to_single(exponential))
         })
-        .collect();
+        .collect::<Result<Vec<f64>, OtError>>()?;
     let z = e_harmonies.iter().fold(0.0, |z, &e| to_single(z + e));
     if z == 0.0 {
         return Err(OtError::GlaMaxEntZeroNormalizer { input: input.to_string() });
@@ -163,22 +174,16 @@ fn maxent_sample(
 // ─── MaxEnt Exact Probabilities ──────────────────────────────────────────────
 //
 // Reproduces VB6 boersma.frm:GenerateMaxEntPredictions.
-// Returns predicted probability for each candidate in each form.
+// Returns predicted probability for each candidate in each form, as the `Single`s VB6 stores
+// in `mPercentageGenerated` (same arithmetic as the sampler). VB6 ends the program on `Z = 0`
+// (`Close: End`) and crashes on `Exp` overflow; both are errors here.
 
-fn maxent_predictions(tableau: &Tableau, weights: &[f64]) -> Vec<Vec<f64>> {
-    let nc = weights.len();
-    tableau.forms.iter().map(|form| {
-        let e_harmonies: Vec<f64> = form.candidates.iter().map(|cand| {
-            let h: f64 = (0..nc).map(|c| weights[c] * cand.violations[c] as f64).sum();
-            (-h).exp()
-        }).collect();
-        let z: f64 = e_harmonies.iter().sum();
-        if z == 0.0 {
-            vec![0.0; form.candidates.len()]
-        } else {
-            e_harmonies.iter().map(|&eh| eh / z).collect()
-        }
-    }).collect()
+fn maxent_predictions(tableau: &Tableau, weights: &[f64]) -> Result<Vec<Vec<f64>>, OtError> {
+    tableau
+        .forms
+        .iter()
+        .map(|form| maxent_single_probabilities(&form.input, &form.candidates, weights))
+        .collect()
 }
 
 // ─── Magri Promotion Amount ───────────────────────────────────────────────────
@@ -254,8 +259,23 @@ pub struct GlaResult {
     pub(crate) log_likelihood: f64,
     /// Whether this is MaxEnt mode (false = StochasticOT)
     pub(crate) maxent_mode: bool,
-    /// Pre-formatted schedule description for output
-    pub(crate) schedule_description: String,
+    /// The learning schedule in effect (after any exact-proportions rounding), for the
+    /// "Schedule for GLA Parameters" table.
+    pub(crate) schedule: LearningSchedule,
+    /// VB6 `mReportedNumberOfDataPresentations`: the total shown as "learning trials".
+    pub(crate) reported_learning_trials: usize,
+    /// Whether data were presented in exact proportions (after VB6's fallback to off).
+    pub(crate) exact_proportions: bool,
+    /// Initial values before any a priori adjustment (VB6 `mInitialRankingValue`).
+    pub(crate) initial_values: Vec<f64>,
+    /// VB6 `InitialRankingChoice = AllSame`: the report then skips the initial-values table.
+    pub(crate) initial_values_all_same: bool,
+    /// Candidates generated per form in the grammar test (VB6 `mNumberGenerated`).
+    pub(crate) test_counts: Vec<Vec<usize>>,
+    /// Settings of the approximate tableaux (see [`crate::GlaOptions`]).
+    pub(crate) include_tableaux: bool,
+    pub(crate) axis_mode: AxisMode,
+    pub(crate) sort_candidates_by_harmony: bool,
     /// Parameters stored for output formatting
     pub(crate) test_trials: usize,
     /// Gaussian prior (MaxEnt mode only) and its per-constraint mu / sigma (VB6 mMu, mSigma).
@@ -300,7 +320,15 @@ impl GlaResult {
             test_probs: Vec::new(),
             log_likelihood: 0.0,
             maxent_mode: false,
-            schedule_description: String::new(),
+            schedule: LearningSchedule::default_4stage(0, 0.0, 0.0),
+            reported_learning_trials: 0,
+            exact_proportions: false,
+            initial_values: Vec::new(),
+            initial_values_all_same: true,
+            test_counts: Vec::new(),
+            include_tableaux: false,
+            axis_mode: AxisMode::default(),
+            sort_candidates_by_harmony: true,
             test_trials: 0,
             gaussian_prior: false,
             prior_mu: Vec::new(),
@@ -357,6 +385,11 @@ impl GlaResult {
     /// Prior sigma for a constraint (0 unless read from the initial-values file).
     pub fn prior_sigma(&self, constraint_index: usize) -> f64 {
         self.prior_sigma.get(constraint_index).copied().unwrap_or(0.0)
+    }
+
+    /// The report's log-likelihood "Caution" line, when attested values got zero probability.
+    pub fn likelihood_caution(&self) -> Option<String> {
+        self.zero_probability_warning.then(|| crate::learning::likelihood::ZERO_PROBABILITY_CAUTION.to_string())
     }
 
     /// Notices VB6 shows in a MsgBox before carrying on (e.g. exact proportions
@@ -467,9 +500,9 @@ fn init_history_buffers(
     maxent_mode: bool,
     initial_values: &[f64],
     opts: &crate::GlaOptions,
-) -> HistoryBuffers {
-    use std::fmt::Write;
+) -> Result<HistoryBuffers, OtError> {
 
+    // `OpenSimpleHistoryFile`: "Trial", then a tab before each abbreviation.
     let history = if opts.generate_history {
         let mut header = String::from("Trial");
         for c in &tableau.constraints {
@@ -483,9 +516,11 @@ fn init_history_buffers(
     };
 
     let full_history = if opts.generate_full_history {
-        let mut header = String::from("Trial #\tInput\tGenerated\tHeard");
+        // `OpenFullHistoryFile`: every heading, abbreviations included, is followed by a tab.
+        let mut header = String::from("Trial #\tInput\tGenerated\tHeard\t");
         for c in &tableau.constraints {
-            write!(header, "\t{}", c.abbrev()).unwrap();
+            header.push_str(&c.abbrev());
+            header.push(TAB);
         }
         header.push('\n');
         Some(header)
@@ -494,28 +529,35 @@ fn init_history_buffers(
     };
 
     let cand_prob = if maxent_mode && opts.generate_candidate_prob_history {
+        // `OpenCandidateHistoryFile`: each candidate is headed "input -> candidate".
         let mut header = String::from("Trial #");
         for form in &tableau.forms {
             for cand in &form.candidates {
-                write!(header, "\t/{}/ -> {}", form.input, cand.form).unwrap();
+                header.push(TAB);
+                header.push_str(&format!("{} -> {}", form.input, cand.form));
             }
         }
         header.push('\n');
         // Initial row: predictions under the initial weights
-        let initial_preds = maxent_predictions(tableau, initial_values);
         header.push_str("(initial)");
-        for form_preds in &initial_preds {
-            for &p in form_preds {
-                write!(header, "\t{}", p).unwrap();
-            }
-        }
+        header.push_str(&candidate_probability_cells(&maxent_predictions(tableau, initial_values)?));
         header.push('\n');
         Some(header)
     } else {
         None
     };
 
-    HistoryBuffers { history, full_history, cand_prob }
+    Ok(HistoryBuffers { history, full_history, cand_prob })
+}
+
+/// `Print #file, vbTab; mPercentageGenerated(...)` for every candidate: a tab, then the `Single`
+/// as `Print` writes it.
+fn candidate_probability_cells(predictions: &[Vec<f64>]) -> String {
+    predictions
+        .iter()
+        .flatten()
+        .map(|&p| format!("{TAB}{}", print_single(p as f32)))
+        .collect()
 }
 
 /// Markedness/faithfulness plasticities in effect for the current schedule stage.
@@ -621,21 +663,23 @@ fn update_ranking_values(
 }
 
 /// Add the "(Initial)" row of the full history (VB6 `RecordInitialRankingValues`,
-/// `boersma.frm:2209`): the actual starting values, after any a priori adjustment.
+/// `boersma.frm:2209`): the actual starting values, after any a priori adjustment. VB6 prints
+/// four tabs, then each `Double` as `Print` writes it, tab-terminated.
 fn record_initial_row(bufs: &mut HistoryBuffers, initial_values: &[f64]) {
-    use std::fmt::Write;
     if let Some(ref mut buf) = bufs.full_history {
-        buf.push_str("(Initial)\t\t\t");
-        for v in initial_values {
-            write!(buf, "\t{v}").unwrap();
+        buf.push_str("(Initial)\t\t\t\t");
+        for &v in initial_values {
+            buf.push_str(&print_double(v));
+            buf.push(TAB);
         }
         buf.push('\n');
     }
 }
 
 /// StochasticOT full history: the per-constraint change columns that VB6
-/// `RankingValueAdjustment` prints (`:2780-2835`) before the trial's own row.
-/// Written on mismatched trials only, after the update.
+/// `RankingValueAdjustment` prints (`:2780-2835`) before the trial's own row. Written on
+/// mismatched trials only, after the update. `Print` of a `Double` brings its sign slot and
+/// trailing space (`\t 2 \t 102 `); a demotion prints the plasticity as `-` + `Trim(Str())`.
 fn record_mismatch_deltas(
     bufs: &mut HistoryBuffers,
     tableau: &Tableau,
@@ -643,7 +687,6 @@ fn record_mismatch_deltas(
     trial: TrialRecord,
     rule: &UpdateRule,
 ) {
-    use std::fmt::Write;
     let Some(ref mut buf) = bufs.full_history else { return };
     if rule.maxent_mode {
         return;
@@ -651,18 +694,36 @@ fn record_mismatch_deltas(
     let candidates = &tableau.forms[trial.form].candidates;
     let gen_cand = &candidates[trial.generated];
     let obs_cand = &candidates[trial.observed];
-    for (c, rv) in ranking_values.iter().enumerate() {
+    for (c, &rv) in ranking_values.iter().enumerate() {
         let gen_v = gen_cand.violations[c];
         let obs_v = obs_cand.violations[c];
         let plast = rule.plasticity.for_constraint(rule.is_faith[c]);
-        if gen_v > obs_v {
-            write!(buf, "\t{plast}\t{rv:.4}").unwrap();
-        } else if gen_v < obs_v {
-            write!(buf, "\t-{plast}\t{rv:.4}").unwrap();
-        } else {
-            buf.push_str("\t\t");
+        buf.push(TAB);
+        match gen_v.cmp(&obs_v) {
+            std::cmp::Ordering::Greater => {
+                buf.push_str(&print_double(plast));
+                buf.push(TAB);
+                buf.push_str(&print_double(rv));
+            }
+            std::cmp::Ordering::Less => {
+                buf.push('-');
+                buf.push_str(str_double(plast).trim());
+                buf.push(TAB);
+                buf.push_str(&print_double(rv));
+            }
+            std::cmp::Ordering::Equal => buf.push(TAB),
         }
     }
+}
+
+/// `Trim(Str(trial))`.
+fn trial_label(trial_number: usize) -> String {
+    trial_number.to_string()
+}
+
+/// `FourDecPlaces` of each ranking value, each preceded by a tab.
+fn four_dec_cells(ranking_values: &[f64]) -> String {
+    ranking_values.iter().map(|&rv| format!("{TAB}{}", four_dec_places(rv))).collect()
 }
 
 /// Record a completed trial in the History and FullHistory files. VB6 GLACore
@@ -673,28 +734,22 @@ fn record_trial_histories(
     ranking_values: &[f64],
     trial: TrialRecord,
 ) {
-    use std::fmt::Write;
     let TrialRecord { trial_number, form, generated, observed } = trial;
 
     if let Some(ref mut buf) = bufs.history {
-        write!(buf, "{}", trial_number).unwrap();
-        for rv in ranking_values.iter() {
-            write!(buf, "\t{rv:.4}").unwrap();
-        }
+        buf.push_str(&trial_label(trial_number));
+        buf.push_str(&four_dec_cells(ranking_values));
         buf.push('\n');
     }
 
     if let Some(ref mut buf) = bufs.full_history {
         let form = &tableau.forms[form];
-        write!(buf, "{}\t{}\t{}\t{}",
-            trial_number,
-            form.input,
-            form.candidates[generated].form,
-            form.candidates[observed].form,
-        ).unwrap();
-        for rv in ranking_values.iter() {
-            write!(buf, "\t{rv:.4}").unwrap();
+        buf.push_str(&trial_label(trial_number));
+        for text in [&form.input, &form.candidates[generated].form, &form.candidates[observed].form] {
+            buf.push(TAB);
+            buf.push_str(text);
         }
+        buf.push_str(&four_dec_cells(ranking_values));
         buf.push('\n');
     }
 }
@@ -705,18 +760,13 @@ fn record_cand_prob_history(
     tableau: &Tableau,
     ranking_values: &[f64],
     trial_number: usize,
-) {
+) -> Result<(), OtError> {
     if let Some(ref mut buf) = buf {
-        use std::fmt::Write;
-        let preds = maxent_predictions(tableau, ranking_values);
-        write!(buf, "{}", trial_number).unwrap();
-        for form_preds in &preds {
-            for &p in form_preds {
-                write!(buf, "\t{}", p).unwrap();
-            }
-        }
+        buf.push_str(&trial_label(trial_number));
+        buf.push_str(&candidate_probability_cells(&maxent_predictions(tableau, ranking_values)?));
         buf.push('\n');
     }
+    Ok(())
 }
 
 /// Compute the squared error between observed and predicted proportions.
@@ -813,6 +863,17 @@ enum GlaPhase {
     Done,
 }
 
+/// Run settings carried unchanged into [`GlaResult`] for the report.
+struct ReportSetup {
+    reported_learning_trials: usize,
+    exact_proportions: bool,
+    initial_values: Vec<f64>,
+    initial_values_all_same: bool,
+    include_tableaux: bool,
+    axis_mode: AxisMode,
+    sort_candidates_by_harmony: bool,
+}
+
 /// Chunked GLA runner for interactive progress reporting.
 ///
 /// Holds all algorithm state so learning can be split across multiple
@@ -833,6 +894,8 @@ pub struct GlaRunner {
     apriori_gap: f64,
     is_faith: Vec<bool>,
     total_learning_trials: usize,
+    /// What the report needs to say about the run's setup (see [`GlaResult`]).
+    report_setup: ReportSetup,
 
     // ── Mutable algorithm state ─────────────────────────────────────────────
     ranking_values: Vec<f64>,
@@ -877,7 +940,7 @@ impl GlaRunner {
     pub fn run_chunk(&mut self, max_trials: usize) -> Result<bool, OtError> {
         match self.phase {
             GlaPhase::Learning => self.run_learning_chunk(max_trials),
-            GlaPhase::Testing => Ok(self.run_testing_chunk(max_trials)),
+            GlaPhase::Testing => self.run_testing_chunk(max_trials),
             GlaPhase::Done => Ok(true),
         }
     }
@@ -914,6 +977,10 @@ impl GlaRunner {
     ) -> Result<GlaRunner, OtError> {
         let maxent_mode = opts.maxent_mode;
         let nc = tableau.constraints.len();
+        // `GLATestGrammar` divides the generated counts by their total, 0 / 0 without test trials.
+        if !maxent_mode && opts.test_trials == 0 {
+            return Err(OtError::GlaNoTestTrials);
+        }
         let is_faith: Vec<bool> = tableau.constraints.iter().map(|c| c.is_faithfulness()).collect();
 
         // Cumulative-interval exemplar selection (VB6 FrequencyThresholds).
@@ -930,6 +997,16 @@ impl GlaRunner {
         };
 
         let total_learning_trials = schedule.total_cycles();
+        // VB6 reports the typed cycle count for the default schedule (not 4 x floor(cycles / 4)),
+        // the stage total for a custom one, and the rounded total under exact proportions.
+        let reported_learning_trials = if schedule.is_default_built
+            && selector.exact_pool_size().is_none()
+            && opts.cycles / 4 * 4 == total_learning_trials
+        {
+            opts.cycles
+        } else {
+            total_learning_trials
+        };
 
         // Initialize ranking values / weights (`InitialRankingValues`, `boersma.frm:1458`; VB6
         // runs it after FrequencyThresholds and before the history files are opened).
@@ -943,10 +1020,11 @@ impl GlaRunner {
                 maxent_mode,
                 gaussian_prior: opts.gaussian_prior,
             })?;
+        let initial_values_before_apriori = ranking_values.clone();
 
         // History files are opened first (`boersma.frm:1370-1400`), then a priori rankings are
         // applied once, via AdjustAPrioriRankings_Up only, in MaxEnt mode too (`:1436`).
-        let mut bufs = init_history_buffers(&tableau, maxent_mode, &ranking_values, opts);
+        let mut bufs = init_history_buffers(&tableau, maxent_mode, &ranking_values, opts)?;
         if !apriori.is_empty() {
             adjust_apriori_up(&mut ranking_values, &apriori, opts.apriori_gap);
         }
@@ -968,6 +1046,18 @@ impl GlaRunner {
             apriori_gap: opts.apriori_gap,
             is_faith,
             total_learning_trials,
+            report_setup: ReportSetup {
+                reported_learning_trials,
+                exact_proportions: selector.exact_pool_size().is_some(),
+                initial_values: initial_values_before_apriori,
+                initial_values_all_same: crate::learning::initial_rankings::effective_choice(
+                    opts.initial_rankings,
+                    opts.gaussian_prior,
+                ) == crate::InitialRankings::AllSame,
+                include_tableaux: opts.include_tableaux && !maxent_mode,
+                axis_mode: opts.axis_mode,
+                sort_candidates_by_harmony: opts.sort_candidates_by_harmony,
+            },
             ranking_values,
             rng: Rng::new(GaussianMode::Standard),
             phase: GlaPhase::Learning,
@@ -995,7 +1085,7 @@ impl GlaRunner {
     /// exemplar, then (MaxEnt) the sampling draw.
     fn run_learning_chunk(&mut self, max_trials: usize) -> Result<bool, OtError> {
         if self.selector.is_empty() {
-            return Ok(self.maybe_start_testing());
+            return self.maybe_start_testing();
         }
 
         let mut work_done = 0;
@@ -1003,7 +1093,7 @@ impl GlaRunner {
         while work_done < max_trials {
             // Check if current stage is exhausted
             if self.current_stage >= self.schedule.stages.len() {
-                return Ok(self.maybe_start_testing());
+                return self.maybe_start_testing();
             }
 
             let stage = &self.schedule.stages[self.current_stage];
@@ -1073,24 +1163,24 @@ impl GlaRunner {
             record_trial_histories(&mut self.bufs, &self.tableau, &self.ranking_values, trial);
             record_cand_prob_history(
                 &mut self.bufs.cand_prob, &self.tableau, &self.ranking_values, self.trial_number,
-            );
+            )?;
         }
 
         Ok(false) // not done yet
     }
 
-    fn maybe_start_testing(&mut self) -> bool {
-        if self.maxent_mode || self.test_trials == 0 {
+    fn maybe_start_testing(&mut self) -> Result<bool, OtError> {
+        if self.maxent_mode {
             // MaxEnt: exact predictions, no stochastic testing needed
-            self.finalize();
-            true
+            self.finalize()?;
+            Ok(true)
         } else {
             self.phase = GlaPhase::Testing;
-            false
+            Ok(false)
         }
     }
 
-    fn run_testing_chunk(&mut self, max_trials: usize) -> bool {
+    fn run_testing_chunk(&mut self, max_trials: usize) -> Result<bool, OtError> {
         let mut work_done = 0;
         while work_done < max_trials && self.test_trials_completed < self.test_trials {
             // VB6 GLATestGrammar forms one noisy grammar per trial (FormAGrammarAgain, `:3393`)
@@ -1106,46 +1196,61 @@ impl GlaRunner {
         }
 
         if self.test_trials_completed >= self.test_trials {
-            self.finalize();
-            true
+            self.finalize()?;
+            Ok(true)
         } else {
-            false
+            Ok(false)
         }
     }
 
-    fn finalize(&mut self) {
+    /// The grammar's predicted proportions, stored as `Single`s like VB6 `mPercentageGenerated`:
+    /// exact MaxEnt probabilities, or each form's generated counts over their total.
+    fn predicted_proportions(&self) -> Result<Vec<Vec<f64>>, OtError> {
+        if self.maxent_mode {
+            return maxent_predictions(&self.tableau, &self.ranking_values);
+        }
+        Ok(self
+            .test_counts
+            .iter()
+            .map(|form_counts| {
+                let total: usize = form_counts.iter().sum();
+                form_counts
+                    .iter()
+                    .map(|&c| if total == 0 { 0.0 } else { to_single(c as f64 / total as f64) })
+                    .collect()
+            })
+            .collect())
+    }
+
+    fn finalize(&mut self) -> Result<(), OtError> {
         let learning_time_secs = {
             let elapsed = chrono::Utc::now() - self.learning_start;
             elapsed.num_milliseconds() as f64 / 1000.0
         };
 
-        // Compute test probabilities
-        let test_probs = if self.maxent_mode {
-            maxent_predictions(&self.tableau, &self.ranking_values)
-        } else {
-            self.test_counts.iter().map(|form_counts| {
-                let total: usize = form_counts.iter().sum();
-                if total == 0 {
-                    vec![0.0; form_counts.len()]
-                } else {
-                    form_counts.iter().map(|&c| c as f64 / total as f64).collect()
-                }
-            }).collect()
-        };
-
+        let test_probs = self.predicted_proportions()?;
         let (error_term, total_rivals) = compute_error_term(&self.tableau, &test_probs);
         let likelihood = calculate_log_likelihood(&self.tableau, &test_probs);
         let log_likelihood = likelihood.value;
         crate::ot_log!("GLA ({}) DONE: log_likelihood = {:.6}",
             if self.maxent_mode { "MaxEnt" } else { "StochasticOT" }, log_likelihood);
 
+        let setup = &self.report_setup;
         self.phase = GlaPhase::Done;
         self.result = Some(GlaResult {
             ranking_values: self.ranking_values.clone(),
             test_probs,
             log_likelihood,
             maxent_mode: self.maxent_mode,
-            schedule_description: self.schedule.format_description(),
+            schedule: self.schedule.clone(),
+            reported_learning_trials: setup.reported_learning_trials,
+            exact_proportions: setup.exact_proportions,
+            initial_values: setup.initial_values.clone(),
+            initial_values_all_same: setup.initial_values_all_same,
+            test_counts: self.test_counts.clone(),
+            include_tableaux: setup.include_tableaux,
+            axis_mode: setup.axis_mode,
+            sort_candidates_by_harmony: setup.sort_candidates_by_harmony,
             test_trials: self.test_trials,
             gaussian_prior: self.gaussian_prior,
             prior_mu: self.prior_mu.clone(),
@@ -1166,6 +1271,7 @@ impl GlaRunner {
             // VB6 never sets mActive for MaxEnt (no noisy testing).
             active_constraints: self.test_active.clone(),
         });
+        Ok(())
     }
 }
 
@@ -1307,7 +1413,7 @@ mod tests {
             let total: f64 = (0..form.candidate_count())
                 .map(|ci| result.get_test_prob(fi, ci))
                 .sum();
-            assert!((total - 1.0).abs() < 1e-9, "MaxEnt probs for form {} should sum to 1, got {}", fi, total);
+            assert!((total - 1.0).abs() < 1e-6, "MaxEnt probs for form {} should sum to 1, got {}", fi, total);
         }
     }
 
@@ -1463,11 +1569,11 @@ mod tests {
         // VB6 loops over every candidate of every form (`boersma.frm:1137-1156`).
         let total_candidates: usize = tableau.forms.iter().map(|f| f.candidates.len()).sum();
         assert_eq!(o_lines.len(), 3 * total_candidates, "one O record per candidate per run");
-        assert!(o_lines.iter().any(|l| l.split('\t').nth(4) == Some("1")), "candidates are numbered from 1");
-        assert!(o_lines.iter().all(|l| l.split('\t').nth(4) != Some("0")));
+        assert!(o_lines.iter().any(|l| l.split('\t').nth(4) == Some(" 1 ")), "candidates are numbered from 1");
+        assert!(o_lines.iter().all(|l| l.split('\t').nth(4) != Some(" 0 ")));
         // Proportions generated, not percentages.
         for line in &o_lines {
-            let p: f64 = line.split('\t').nth(7).unwrap().parse().unwrap();
+            let p: f64 = line.split('\t').nth(7).unwrap().trim().parse().unwrap();
             assert!((0.0..=1.0).contains(&p), "proportion out of range: {line}");
         }
         // G records carry the full constraint name, not the abbreviation.
@@ -1506,7 +1612,7 @@ mod tests {
 
         let table = result.format_pairwise_probabilities(&tableau, 5);
         assert!(table.contains("5. Ranking Value to Ranking Probability Conversion"));
-        assert!(table.contains("outranking the constraint in the column headings"));
+        assert!(table.contains("outranking the \nconstraint in the column headings"));
 
         // Should contain constraint abbreviations
         for c in &tableau.constraints {
@@ -1562,7 +1668,7 @@ mod tests {
         }).unwrap();
 
         let output = result.format_output(&tableau, "test.txt");
-        assert!(output.contains("5. Ranking Value to Ranking Probability Conversion"),
+        assert!(output.contains("3. Ranking Value to Ranking Probability Conversion"),
             "Stochastic OT output should include pairwise probability section");
     }
 
@@ -1575,7 +1681,7 @@ mod tests {
         }).unwrap();
 
         let output = result.format_output(&tableau, "test.txt");
-        assert!(output.contains("3. Testing the Grammar: Details"),
+        assert!(output.contains("5. Testing the Grammar:  Details"),
             "Stochastic OT output should include testing details section");
         assert!(output.contains("The grammar was tested for 200 cycles."),
             "should show test cycle count");
@@ -1596,7 +1702,7 @@ mod tests {
         }).unwrap();
 
         let output = result.format_output(&tableau, "test.txt");
-        assert!(!output.contains("Testing the Grammar: Details"),
+        assert!(!output.contains("Testing the Grammar:  Details"),
             "MaxEnt output should NOT include testing details section");
     }
 
@@ -1628,8 +1734,9 @@ mod tests {
         let output = result.format_output(&tableau, "test.txt");
 
         // Custom schedule should mention stages in the output
-        assert!(output.contains("Custom learning schedule"), "output should mention custom schedule");
+        assert!(output.contains("Schedule for GLA Parameters"), "output should show the schedule table");
         assert!(output.contains("PlastMark"), "output should show PlastMark column");
+        assert!(output.contains("There were a total of 500 learning trials."));
     }
 
     #[test]
@@ -1721,7 +1828,8 @@ mod tests {
 
         // Header: Trial # \t Input \t Generated \t Heard \t [constraints...]
         let header_cols: Vec<&str> = lines[0].split('\t').collect();
-        assert_eq!(header_cols.len(), nc + 4, "header should have 4 leading + {} constraint columns", nc);
+        assert_eq!(header_cols.len(), nc + 5, "header should have 4 leading + {} constraint columns and a trailing tab", nc);
+        assert_eq!(header_cols[nc + 4], "");
         assert_eq!(header_cols[0], "Trial #");
         assert_eq!(header_cols[1], "Input");
         assert_eq!(header_cols[2], "Generated");
@@ -1730,7 +1838,7 @@ mod tests {
         // Initial row
         assert!(lines[1].starts_with("(Initial)\t\t\t"), "second line should be initial row");
         let init_cols: Vec<&str> = lines[1].split('\t').collect();
-        assert_eq!(init_cols.len(), nc + 4, "initial row should have same column count as header");
+        assert_eq!(init_cols.len(), nc + 5, "initial row should have same column count as header");
 
         // One row per trial. Matched trials print only trial/input/generated/heard + values
         // (nc + 4 columns); mismatched StochasticOT trials print per-constraint deltas first.
@@ -1858,7 +1966,7 @@ mod tests {
         let result = tableau.run_gla_with_schedule(
             &crate::learning::schedule::LearningSchedule::default_4stage(0, 2.0, 0.001),
             &apriori,
-            &crate::GlaOptions { test_trials: 0, apriori_gap: gap, ..Default::default() },
+            &crate::GlaOptions { test_trials: 1, apriori_gap: gap, ..Default::default() },
         ).unwrap();
 
         let rv0 = result.get_ranking_value(0);
@@ -2059,7 +2167,7 @@ mod tests {
     /// Stochastic OT draws one noisy ranking per learning trial.
     #[test]
     fn test_sot_learning_draws_one_noisy_grammar_per_trial() {
-        let opts = crate::GlaOptions { cycles: 10, test_trials: 0, ..Default::default() };
+        let opts = crate::GlaOptions { cycles: 10, test_trials: 1, ..Default::default() };
         let schedule = LearningSchedule::default_4stage(10, 2.0, 0.001);
         let mut runner = super::GlaRunner::from_parts(two_candidate_tableau(), schedule, vec![], &opts).unwrap();
         assert!(runner.run_chunk(3).is_ok());
@@ -2098,7 +2206,7 @@ mod tests {
         assert_eq!(result.get_ranking_value(0), 20.0);
         assert_eq!(result.get_ranking_value(1), 0.0);
         let history = result.full_history().unwrap();
-        assert_eq!(history.lines().nth(1).unwrap(), "(Initial)\t\t\t\t20\t0");
+        assert_eq!(history.lines().nth(1).unwrap(), "(Initial)\t\t\t\t 20 \t 0 \t");
     }
 
     #[test]

@@ -1,283 +1,487 @@
-//! GLA text reports: the main results file, pairwise ranking probability
-//! tables, and `CollateRuns.txt` records. Mirrors VB6 `boersma.frm`
-//! (output routines, `PrintPairwiseRankingProbabilities`, `MultipleRuns`).
+//! GLA text reports, mirroring VB6 `boersma.frm`: the draft results file (`RunGLA`,
+//! `PrintAHeader`, `PrintGLAResults`, `GLATestGrammar`'s matchup, `PrepareApproximateTableaux`,
+//! `PrintPairwiseRankingProbabilities`, `PrintActiveConstraints`, `PrintFinalDetails`), the
+//! auxiliary files (`TabbedOutput.txt`, `MostRecentRankingValues.txt`) and the `CollateRuns.txt`
+//! records of `MultipleRuns`. Section order and wording follow VB6 exactly, including its quirks.
 
-use wasm_bindgen::prelude::*;
+use super::hasse::lookup_gla_probability_481;
+use super::text_print::{
+    centered_text_table, fill_string_to, four_dec_places, int8, nice_date_time, para,
+    text_table, three_dec_places, three_dec_places_double, SectionCounter,
+};
+use super::vb6_tableaux::{
+    approximate_form, print_tableaux, pseudostrata, ApproximateCandidate, TableauStyle, TableauxForm,
+    TableauxInput, TableauxOptions,
+};
 use crate::gla::GlaResult;
-use crate::tableau::Tableau;
 use crate::learning::likelihood::ZERO_PROBABILITY_CAUTION;
-use crate::vb6::num::format_single;
+use crate::tableau::Tableau;
+use crate::vb6::num::{print_double, print_long, print_single, str_double, str_long, str_single};
+use crate::vb6::sort::descending_slot_order;
+use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen]
+const TAB: &str = "\t";
+/// `FillStringTo` padding after the longest abbreviation in "Ranking Values Found".
+const VALUE_NAME_PADDING: usize = 2;
+/// Gap between the abbreviation and the value in "Ranking Values Found".
+const VALUE_GAP: &str = "   ";
+/// Gap between the columns of the matchup table.
+const MATCHUP_GAP: &str = "   ";
+/// Extra width VB6 reserves for the rival's `   ` indent when lining up the matchup.
+const MATCHUP_RIVAL_INDENT: usize = 3;
+/// `PrepareApproximateTableaux`: amplification of the constraint ranked above a near-certain one.
+const CERTAIN_AMPLIFICATION: &str = "(1)";
+/// Column headings of `TabbedOutput.txt`'s matchup section.
+const TABBED_HEADINGS: [&str; 9] = [
+    "Input#",
+    "Input",
+    "Cand#",
+    "Cand",
+    "Freq. from input file",
+    "Learning tokens",
+    "Output of grammar test",
+    "Target proportion",
+    "Predicted proportion",
+];
+/// `GLATestGrammar` heading for the lined-up columns.
+const SOT_MATCHUP_HEADINGS: &str = "Input Fr. Gen Fr.  Input #     Gen. #";
+const MAXENT_MATCHUP_HEADINGS: &str = "Input Fr.  P     Input #";
+
 impl GlaResult {
-    /// Contents of the `MostRecentRankingValues.txt` VB6 saves after a run, for use as the
-    /// next run's initial values (`boersma.frm:3623-3626`): abbreviation, tab, value.
-    pub fn most_recent_ranking_values(&self, tableau: &Tableau) -> String {
-        tableau.constraints.iter().enumerate()
-            .map(|(c, constraint)| format!("{}\t{}\n", constraint.abbrev(), self.ranking_values[c]))
+    fn framework_name(&self) -> &'static str {
+        if self.maxent_mode { "MaxEnt" } else { "Stochastic OT" }
+    }
+
+    fn value_label(&self) -> &'static str {
+        if self.maxent_mode { "Weights" } else { "Ranking Values" }
+    }
+
+    /// `PrintAHeader`.
+    fn format_header(&self, filename: &str, now: chrono::NaiveDateTime) -> String {
+        let mut out = format!(
+            "Result of Applying Gradual Learning Algorithm -- {} to {filename}\n\n",
+            self.framework_name()
+        );
+        out.push_str(&para(&nice_date_time(now)));
+        out.push_str(&para(crate::VERSION_STRING));
+        out.push_str(&para(if self.maxent_mode {
+            "The GLA was used to find best-fit MaxEnt weights in gradual fashion, as in J\u{e4}ger (2004)."
+        } else {
+            "The GLA was used to find best-fit ranking values for a Stochastic OT grammar (Boersma 1998)."
+        }));
+        out
+    }
+
+    /// `PrintGLAResults` (draft part): unsorted, in file order.
+    fn format_values_found(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+        let mut out = sections.next_header(&format!("{} Found", self.value_label()));
+        let longest = tableau.constraints.iter().map(|c| c.abbrev().chars().count()).max().unwrap_or(0);
+        for (constraint, &value) in tableau.constraints.iter().zip(&self.ranking_values) {
+            out.push_str(&fill_string_to(&constraint.abbrev(), longest + VALUE_NAME_PADDING));
+            out.push_str(VALUE_GAP);
+            out.push_str(&four_dec_places(value));
+            out.push('\n');
+        }
+        out
+    }
+
+    /// `Main.frm:PrintOutTheAprioriRankings`, as called for the GLA.
+    fn format_a_priori(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+        let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
+        let mut out = sections.next_header("A Priori Rankings");
+        out.push_str(&para(
+            "In the following table, \"yes\" means that the constraint of the indicated row PARAwas marked a priori to dominate the constraint in the given column.",
+        ));
+        // Row i, column j says "yes" when constraint i was marked to dominate constraint j.
+        let mut rows = vec![std::iter::once(String::new()).chain(abbrevs.iter().cloned()).collect::<Vec<_>>()];
+        for (i, abbrev) in abbrevs.iter().enumerate() {
+            let cells = (0..abbrevs.len()).map(|j| if self.apriori[i][j] { "yes" } else { "" }.to_string());
+            rows.push(std::iter::once(abbrev.clone()).chain(cells).collect());
+        }
+        out.push_str(&centered_text_table(&rows));
+        out.push('\n');
+        out.push_str(&para(&format!(
+            "  An a priori ranking was implemented as a minimal difference PARA  in ranking values of {}.",
+            str_double(self.apriori_gap).trim()
+        )));
+        out
+    }
+
+    /// `PercentageInInput`: each candidate's share of its form's input frequency.
+    fn input_proportions(form: &crate::tableau::InputForm) -> Vec<f64> {
+        let total: f64 = form.candidates.iter().map(|c| c.frequency).sum();
+        form.candidates.iter().map(|c| if total > 0.0 { c.frequency / total } else { 0.0 }).collect()
+    }
+
+    /// `mActualFrequencyPerInput`: learning tokens drawn for a form.
+    fn tokens_for_form(&self, form_index: usize) -> usize {
+        self.actual_frequency_share.get(form_index).map_or(0, |tokens| tokens.iter().sum())
+    }
+
+    /// One candidate row of "Matchup to Input Frequencies".
+    fn format_matchup_row(
+        &self,
+        indices: (usize, usize),
+        candidate: &str,
+        input_proportion: f64,
+        line_up: usize,
+    ) -> String {
+        let (form_idx, cand_idx) = indices;
+        let generated = self.test_probs[form_idx][cand_idx];
+        let tokens = self.actual_frequency_share[form_idx][cand_idx];
+        let mut out = String::from("   ");
+        out.push_str(&fill_string_to(candidate, line_up + 2));
+        out.push_str(&four_dec_places(input_proportion));
+        out.push_str(MATCHUP_GAP);
+        out.push_str(&four_dec_places(generated));
+        out.push_str(MATCHUP_GAP);
+        if self.maxent_mode {
+            out.push_str(&str_long(tokens as i64));
+            out.push_str(MATCHUP_GAP);
+        } else {
+            out.push_str(&int8(tokens as i64));
+            out.push_str(MATCHUP_GAP);
+            out.push_str(&str_long(self.test_counts[form_idx][cand_idx] as i64));
+            out.push_str(MATCHUP_GAP);
+            let per_input = self.tokens_for_form(form_idx);
+            if per_input > 0 {
+                out.push_str(MATCHUP_GAP);
+                out.push_str(&four_dec_places(tokens as f64 / per_input as f64));
+            }
+        }
+        out.push('\n');
+        out
+    }
+
+    /// The matchup of `GLATestGrammar`.
+    fn format_matchup(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+        // For line-up VB6 needs the longest input and the longest rival (plus the indent).
+        let longest = tableau
+            .forms
+            .iter()
+            .flat_map(|form| {
+                std::iter::once(form.input.chars().count())
+                    .chain(form.candidates.iter().map(|c| MATCHUP_RIVAL_INDENT + c.form.chars().count()))
+            })
+            .max()
+            .unwrap_or(0);
+        let mut out = String::from("\n");
+        out.push_str(&sections.next_header("Matchup to Input Frequencies"));
+        for (form_idx, form) in tableau.forms.iter().enumerate() {
+            if form_idx > 0 {
+                out.push('\n');
+            }
+            out.push_str(&format!("   /{}/ ", form.input));
+            out.push_str(&" ".repeat(longest.saturating_sub(form.input.chars().count() + MATCHUP_RIVAL_INDENT)));
+            out.push_str(if self.maxent_mode { MAXENT_MATCHUP_HEADINGS } else { SOT_MATCHUP_HEADINGS });
+            out.push('\n');
+            let proportions = Self::input_proportions(form);
+            for (cand_idx, cand) in form.candidates.iter().enumerate() {
+                out.push_str(&self.format_matchup_row(
+                    (form_idx, cand_idx),
+                    &cand.form,
+                    proportions[cand_idx],
+                    longest,
+                ));
+            }
+        }
+        out
+    }
+
+    /// `SlotFiller` of `PrepareApproximateTableaux` and the pairwise/active reports: constraint
+    /// indices from highest to lowest ranking value, in VB6's slot-exchange order.
+    fn ranking_order(&self) -> Vec<usize> {
+        descending_slot_order(&self.ranking_values)
+    }
+
+    /// `LocalAbbrev`: each abbreviation amplified by the probability that it outranks the next
+    /// constraint down.
+    fn amplified_abbrevs(&self, tableau: &Tableau, order: &[usize]) -> Vec<String> {
+        let mut abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
+        for pair in order.windows(2) {
+            let difference = self.ranking_values[pair[0]] - self.ranking_values[pair[1]];
+            let amplification = match lookup_gla_probability_481(difference) {
+                Some(probability) => format!(" ({})", probability.trim()),
+                None => CERTAIN_AMPLIFICATION.to_string(),
+            };
+            abbrevs[pair[0]].push_str(&amplification);
+        }
+        abbrevs
+    }
+
+    /// The arrays `PrepareApproximateTableaux` hands to `PrintTableaux.Main`.
+    fn approximate_tableaux_forms(&self, tableau: &Tableau, order: &[usize]) -> Vec<TableauxForm> {
+        let nc = tableau.constraints.len();
+        tableau
+            .forms
+            .iter()
+            .enumerate()
+            .map(|(form_idx, form)| {
+                let candidates: Vec<ApproximateCandidate> = form
+                    .candidates
+                    .iter()
+                    .enumerate()
+                    .map(|(cand_idx, cand)| ApproximateCandidate {
+                        form: &cand.form,
+                        violations: &cand.violations,
+                        generated_proportion: self.test_probs[form_idx][cand_idx] as f32,
+                    })
+                    .collect();
+                approximate_form(&form.input, &candidates, order, nc)
+            })
             .collect()
     }
 
-    /// Format results as text output for download.
-    /// Reproduces the structure of OTSoft's GLA text output.
-    pub fn format_output(&self, tableau: &Tableau, filename: &str) -> String {
-        let mut out = String::new();
-        let mode_name = if self.maxent_mode {
-            "GLA-MaxEnt"
+    /// The tableaux part of `PrepareApproximateTableaux`.
+    fn format_approximate_tableaux(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+        let order = self.ranking_order();
+        let abbrevs = self.amplified_abbrevs(tableau, &order);
+        let strata = pseudostrata(&self.ranking_values);
+        let forms = self.approximate_tableaux_forms(tableau, &order);
+        print_tableaux(
+            TableauxInput { abbrevs: &abbrevs, strata: &strata, forms: &forms },
+            TableauxOptions {
+                style: TableauStyle::Gla,
+                axis_mode: self.axis_mode,
+                sort_candidates_by_harmony: self.sort_candidates_by_harmony,
+                exclamation_points: false,
+            },
+            sections,
+        )
+    }
+
+    /// `PrintPairwiseRankingProbabilities` (draft file): the table of P(row >> column).
+    pub(crate) fn format_pairwise_section(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+        let order = self.ranking_order();
+        let abbrevs: Vec<String> = order.iter().map(|&c| tableau.constraints[c].abbrev()).collect();
+        let n = order.len();
+        let mut out = sections.next_header("Ranking Value to Ranking Probability Conversion");
+        out.push_str(&para(
+            "The computed ranking values imply the pairwise ranking probabilities given below.  PARAIn the table, the probability given is that of the constraint in the row headings outranking the PARAconstraint in the column headings.",
+        ));
+        let mut rows: Vec<Vec<String>> = vec![std::iter::once(String::new()).chain(abbrevs.iter().skip(1).cloned()).collect()];
+        for r in 0..n.saturating_sub(1) {
+            let cells = (1..n).map(|k| {
+                if k <= r {
+                    String::new()
+                } else {
+                    let difference = self.ranking_values[order[r]] - self.ranking_values[order[k]];
+                    super::hasse::lookup_gla_probability_full(difference).trim().to_string()
+                }
+            });
+            rows.push(std::iter::once(abbrevs[r].clone()).chain(cells).collect());
+        }
+        out.push_str(&text_table(&rows));
+        out
+    }
+
+    /// `PrintActiveConstraints` (draft file).
+    fn format_active_constraints(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+        let mut out = String::from("\n");
+        out.push_str(&sections.next_header("Active Constraints"));
+        out.push_str(&para(
+            "A constraint is active if it causes the winning candidate to defeat a rival PARAin at least one competition.",
+        ));
+        let rows: Vec<Vec<String>> = self
+            .ranking_order()
+            .into_iter()
+            .map(|c| {
+                let status = if self.active_constraints.get(c).copied().unwrap_or(false) { "Active" } else { "Inactive" };
+                vec![tableau.constraints[c].full_name(), status.to_string()]
+            })
+            .collect();
+        out.push_str(&text_table(&rows));
+        out.push('\n');
+        out
+    }
+
+    /// "Testing the Grammar:  Details" (Stochastic OT only).
+    fn format_testing_details(&self, sections: &mut SectionCounter) -> String {
+        let average_error = 100.0 * self.error_term / self.total_rivals as f64;
+        let mut out = sections.next_header("Testing the Grammar:  Details");
+        out.push_str(&para(&format!("The grammar was tested for {} cycles.", self.test_trials)));
+        out.push_str(&para(&format!(
+            "Average error per candidate:  {} percent",
+            three_dec_places_double(average_error)
+        )));
+        out.push_str(&para(&format!(
+            "Learning time:  {} minutes",
+            three_dec_places(self.learning_time_secs as f32 / 60.0)
+        )));
+        out.push_str(&para(if self.negative_weights_ok {
+            "Negative weights were permitted."
         } else {
-            "GLA-Stochastic OT"
-        };
-        let value_label = if self.maxent_mode { "Weights" } else { "Ranking Values" };
+            "Negative weights were not permitted."
+        }));
+        out
+    }
 
-        // Header
-        out.push_str(&format!(
-            "Result of Applying {} to {}\n\n\n",
-            mode_name, filename
-        ));
+    /// The initial-values part of "Parameter Values Used by the GLA".
+    fn format_initial_values(&self, tableau: &Tableau) -> String {
+        if self.initial_values_all_same {
+            let (heading, note) = if self.maxent_mode {
+                ("Initial Weights", "All weights started out at the default value of 0.")
+            } else {
+                ("Initial Rankings", "All constraints started out at the default value of 100.")
+            };
+            return format!("{}{}", para(heading), para(note));
+        }
+        let mut rows = vec![vec!["Constraint)".to_string(), "Initial Ranking".to_string(), "Final Ranking".to_string()]];
+        for c in descending_slot_order(&self.initial_values) {
+            rows.push(vec![
+                tableau.constraints[c].full_name(),
+                three_dec_places_double(self.initial_values[c]),
+                three_dec_places_double(self.ranking_values[c]),
+            ]);
+        }
+        format!("{}{}", para("Initial Rankings (final rankings also shown)"), centered_text_table(&rows))
+    }
 
-        let now = chrono::Local::now();
-        out.push_str(&format!(
-            "{}\n\n",
-            now.format("%-m-%-d-%Y, %-I:%M %p")
-                .to_string()
-                .to_lowercase()
-        ));
-        out.push_str(crate::VERSION_STRING);
-        out.push_str("\n\n\n");
-
-        // Parameters
-        out.push_str("Parameters:\n");
-        out.push_str(&self.schedule_description);
-        out.push_str(&format!("   Times to test grammar: {}\n", self.test_trials));
-        if self.maxent_mode && self.gaussian_prior {
-            out.push_str("   A Gaussian prior for MaxEnt learning was in effect.\n");
-            out.push_str("   Constraint\tMu\tSigma\n");
-            for (c, constraint) in tableau.constraints.iter().enumerate() {
-                out.push_str(&format!("   {}\t{}\t{}\n", constraint.abbrev(), self.prior_mu[c], self.prior_sigma[c]));
+    /// The schedule table: noise columns exist in the table for MaxEnt too, but stay empty.
+    fn format_schedule(&self) -> String {
+        let mut rows = vec![["Stage", "Trials", "PlastMark", "PlastFaith", "", ""].map(str::to_string).to_vec()];
+        if !self.maxent_mode {
+            rows[0][4] = "NoiseMark".to_string();
+            rows[0][5] = "NoiseFaith".to_string();
+        }
+        for (i, stage) in self.schedule.stages.iter().enumerate() {
+            let mut row = vec![
+                (i + 1).to_string(),
+                stage.trials.to_string(),
+                four_dec_places(stage.plast_mark),
+                four_dec_places(stage.plast_faith),
+                String::new(),
+                String::new(),
+            ];
+            if !self.maxent_mode {
+                row[4] = four_dec_places(stage.noise_mark);
+                row[5] = four_dec_places(stage.noise_faith);
             }
+            rows.push(row);
         }
-        if !self.maxent_mode && self.magri_update_rule {
-            out.push_str("   The Magri update rule was employed.\n");
-        }
-        if !self.apriori.is_empty() {
-            out.push_str(&format!(
-                "   A priori rankings in effect (minimum gap: {}).\n",
-                self.apriori_gap
-            ));
-        }
-        out.push_str("\n\n");
+        format!("{}{}", para("Schedule for GLA Parameters"), centered_text_table(&rows))
+    }
 
-        // Section 1: Ranking Values / Weights Found (original constraint order)
-        // VB6 PrintGLAResults: uses FourDecPlaces (##,##0.0000)
-        out.push_str(&format!("1. {} Found\n\n", value_label));
-        for (c_idx, constraint) in tableau.constraints.iter().enumerate() {
-            out.push_str(&format!(
-                "   {:<42}{:.4}\n",
-                constraint.full_name(),
-                self.ranking_values[c_idx]
+    /// The Gaussian-prior notes at the end of "Parameter Values Used by the GLA".
+    fn format_gaussian_prior(&self, tableau: &Tableau) -> String {
+        let mut out = String::new();
+        out.push_str(&para(""));
+        out.push_str(&para("A Gaussian prior for MaxEnt learning was in effect."));
+        out.push_str(&para(""));
+        out.push_str(&para("Constraint\tMu\tSigma"));
+        for (c, constraint) in tableau.constraints.iter().enumerate() {
+            out.push_str(&constraint.abbrev());
+            out.push_str(TAB);
+            out.push_str(&print_double(self.prior_mu[c]));
+            out.push_str(TAB);
+            out.push_str(&print_double(self.prior_sigma[c]));
+            out.push('\n');
+        }
+        out
+    }
+
+    /// `PrintFinalDetails`, after "Testing the Grammar".
+    fn format_parameter_values(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
+        let mut out = String::from("\n");
+        out.push_str(&sections.next_header("Parameter Values Used by the GLA"));
+        out.push_str(&self.format_initial_values(tableau));
+        out.push_str(&self.format_schedule());
+        out.push('\n');
+        out.push_str(&para(&format!("There were a total of {} learning trials.", self.reported_learning_trials)));
+        if self.exact_proportions {
+            out.push_str(&para(
+                "Data were presented non-stochastically, in exact proportions to their PARAfrequencies in the input file.",
             ));
+        }
+        if self.magri_update_rule {
+            out.push_str(&para("The Magri update rule was employed."));
+        }
+        if self.gaussian_prior {
+            out.push_str(&self.format_gaussian_prior(tableau));
         }
         out.push('\n');
-        out.push_str(&format!(
-            "   Log likelihood of data: {:.6}\n",
-            self.log_likelihood
-        ));
+        out.push_str(&format!("Log likelihood of the data:  {}\n", str_single(self.log_likelihood as f32).trim()));
         if self.zero_probability_warning {
-            out.push_str(&format!("   {ZERO_PROBABILITY_CAUTION}\n"));
-        }
-        out.push_str("\n\n");
-
-        // Section 2: Matchup to Input Frequencies
-        // Reproduces VB6 GLATestGrammar print section.
-        // VB6 shows proportions (0–1) with 4 decimal places, plus raw counts.
-        out.push_str("2. Matchup to Input Frequencies\n\n");
-        for (form_idx, form) in tableau.forms.iter().enumerate() {
-            let total_freq: f64 = form.candidates.iter().map(|c| c.frequency).sum();
-            out.push_str(&format!("/{}/\n", form.input));
-
-            let max_cand_width = form.candidates.iter()
-                .map(|c| c.form.len())
-                .max()
-                .unwrap_or(0)
-                .max(2);
-
-            // Column headers depend on mode
-            // VB6 StochasticOT: "Input Fr. Gen Fr.  Input #     Gen. #"
-            // VB6 MaxEnt:       "Input Fr.  P     Input #"
-            if self.maxent_mode {
-                out.push_str(&format!(
-                    "  {:<width$}  {:>10}  {:>10}  {:>8}\n",
-                    "", "Input Fr.", "Prob", "Input #",
-                    width = max_cand_width
-                ));
-            } else {
-                out.push_str(&format!(
-                    "  {:<width$}  {:>10}  {:>10}  {:>8}  {:>8}\n",
-                    "", "Input Fr.", "Gen Fr.", "Input #", "Gen. #",
-                    width = max_cand_width
-                ));
-            }
-
-            for (cand_idx, cand) in form.candidates.iter().enumerate() {
-                let obs_prop = if total_freq > 0.0 {
-                    cand.frequency / total_freq
-                } else {
-                    0.0
-                };
-                let gen_prop = self.test_probs
-                    .get(form_idx)
-                    .and_then(|f| f.get(cand_idx))
-                    .copied()
-                    .unwrap_or(0.0);
-                let actual_share = self.actual_frequency_share.get(form_idx).and_then(|f| f.get(cand_idx)).copied().unwrap_or(0);
-                let actual_per_input: usize = self.actual_frequency_share.get(form_idx).map_or(0, |f| f.iter().sum());
-                let marker = if cand.frequency > 0.0 { ">" } else { " " };
-
-                if self.maxent_mode {
-                    out.push_str(&format!(
-                        "  {}{:<width$}  {:>10.4}  {:>10.4}  {:>8}\n",
-                        marker, cand.form, obs_prop, gen_prop, actual_share,
-                        width = max_cand_width
-                    ));
-                } else {
-                    // Generated number = proportion × test_trials
-                    let gen_count = (gen_prop * self.test_trials as f64).round() as usize;
-                    // VB6 also prints actual share / actual per input (4 places) as a 5th column.
-                    let share_col = if actual_per_input > 0 {
-                        format!("  {:>10.4}", actual_share as f64 / actual_per_input as f64)
-                    } else {
-                        String::new()
-                    };
-                    out.push_str(&format!(
-                        "  {}{:<width$}  {:>10.4}  {:>10.4}  {:>8}  {:>8}{}\n",
-                        marker, cand.form, obs_prop, gen_prop, actual_share, gen_count, share_col,
-                        width = max_cand_width
-                    ));
-                }
-            }
+            out.push_str(ZERO_PROBABILITY_CAUTION);
             out.push('\n');
         }
+        out
+    }
 
-        let mut section_num = 2;
-
-        // Section 3 (Stochastic OT only): Testing the Grammar: Details
-        // Reproduces VB6 boersma.frm:GLATestGrammar (lines 4167-4177).
-        if !self.maxent_mode {
-            section_num += 1;
-            out.push_str(&format!("{}. Testing the Grammar: Details\n\n", section_num));
-            out.push_str(&format!(
-                "The grammar was tested for {} cycles.\n",
-                self.test_trials
-            ));
-            if self.total_rivals > 0 {
-                out.push_str(&format!(
-                    "Average error per candidate: {:.3} percent\n",
-                    100.0 * self.error_term / self.total_rivals as f64
-                ));
-            }
-            out.push_str(&format!(
-                "Learning time: {:.3} minutes\n",
-                self.learning_time_secs / 60.0
-            ));
-            if self.negative_weights_ok {
-                out.push_str("Negative weights were permitted.\n");
-            } else {
-                out.push_str("Negative weights were not permitted.\n");
-            }
-            out.push_str("\n\n");
-        }
-
-        // Sorted ranking values / weights
-        // VB6 PrintGLAResults: uses FourDecPlaces (##,##0.0000)
-        section_num += 1;
-        out.push_str(&format!("{}. {} (sorted)\n\n", section_num, value_label));
-        let sorted = crate::tableau::sorted_indices_descending(&self.ranking_values);
-        for &c_idx in &sorted {
-            out.push_str(&format!(
-                "   {:<42}{:.4}\n",
-                tableau.constraints[c_idx].full_name(),
-                self.ranking_values[c_idx]
-            ));
-        }
-
-        // Pairwise ranking probabilities (Stochastic OT only)
-        if !self.maxent_mode {
-            section_num += 1;
-            out.push_str("\n\n");
-            out.push_str(&self.format_pairwise_probabilities(tableau, section_num));
-        }
-
-        // Active Constraints
-        // Reproduces VB6 boersma.frm:PrintActiveConstraints.
-        // Lists constraints in sorted order with "Active" or "Inactive" status.
-        {
-            section_num += 1;
-            let sorted = crate::tableau::sorted_indices_descending(&self.ranking_values);
-            let name_width = tableau.constraints.iter()
-                .map(|c| c.full_name().len())
-                .max()
-                .unwrap_or(10)
-                .max(10);
-            out.push_str(&format!("\n\n{section_num}. Active Constraints\n\n"));
-            out.push_str("A constraint is active if it causes the winning candidate to defeat a rival\nin at least one competition.\n\n");
-            out.push_str(&format!("   {:<width$}  Status\n", "Constraint", width = name_width));
-            for &c_idx in &sorted {
-                let status = if self.active_constraints.get(c_idx).copied().unwrap_or(false) {
-                    "Active"
-                } else {
-                    "Inactive"
-                };
-                out.push_str(&format!(
-                    "   {:<width$}  {}\n",
-                    tableau.constraints[c_idx].full_name(),
-                    status,
-                    width = name_width
-                ));
-            }
-        }
-
-        // A priori rankings (if any)
-        // Reproduces VB6 Main.frm:PrintOutTheAprioriRankings
+    /// The whole draft file.
+    fn format_report(&self, tableau: &Tableau, filename: &str, now: chrono::NaiveDateTime) -> String {
+        let mut sections = SectionCounter::default();
+        let mut out = self.format_header(filename, now);
+        out.push_str(&self.format_values_found(tableau, &mut sections));
         if !self.apriori.is_empty() {
-            let nc = tableau.constraints.len();
-            let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-
-            section_num += 1;
-            out.push_str(&format!("\n\n{section_num}. A Priori Rankings\n\n"));
-            out.push_str("In the following table, \"yes\" means that the constraint of the indicated\n");
-            out.push_str("row was marked a priori to dominate the constraint in the given column.\n\n");
-
-            // Print the table: rows = dominators, columns = dominated
-            // VB6 switches axes: table[i][j]=true → row=j, col=i shows "yes"
-            let col_width = abbrevs.iter().map(|a| a.len()).max().unwrap_or(3).max(3);
-            let row_label_width = col_width + 2;
-
-            // Header row
-            out.push_str(&format!("{:width$}", "", width = row_label_width));
-            for abbrev in &abbrevs {
-                out.push_str(&format!("  {:>width$}", abbrev, width = col_width));
+            out.push_str(&self.format_a_priori(tableau, &mut sections));
+        }
+        out.push_str(&self.format_matchup(tableau, &mut sections));
+        if !self.maxent_mode {
+            if self.include_tableaux {
+                out.push_str(&self.format_approximate_tableaux(tableau, &mut sections));
             }
-            out.push('\n');
+            out.push_str(&self.format_pairwise_section(tableau, &mut sections));
+            out.push_str(&self.format_active_constraints(tableau, &mut sections));
+            out.push_str(&self.format_testing_details(&mut sections));
+        }
+        out.push_str(&self.format_parameter_values(tableau, &mut sections));
+        out
+    }
 
-            // Data rows
-            for (row_i, row_abbrev) in abbrevs.iter().enumerate() {
-                out.push_str(&format!("{:<width$}", row_abbrev, width = row_label_width));
-                for col_j in 0..nc {
-                    // VB6 switches axes: table[col_j][row_i] = true means col_j >> row_i
-                    // so "yes" appears at (row=row_i, col=col_j) when col_j dominates row_i
-                    let cell = if self.apriori[col_j][row_i] { "yes" } else { "" };
-                    out.push_str(&format!("  {:>width$}", cell, width = col_width));
-                }
+    /// `TabbedOutput.txt`: abbreviations with ranking values, then one tab-separated line per
+    /// candidate (VB6 writes the headings in `GLATestGrammar`).
+    fn format_tabbed_output(&self, tableau: &Tableau) -> String {
+        let mut out = String::new();
+        for (constraint, &value) in tableau.constraints.iter().zip(&self.ranking_values) {
+            out.push_str(&format!("{}{TAB}{}\n", constraint.abbrev(), print_double(value)));
+        }
+        out.push('\n');
+        out.push_str(&TABBED_HEADINGS.join(TAB));
+        out.push('\n');
+        for (form_idx, form) in tableau.forms.iter().enumerate() {
+            let proportions = Self::input_proportions(form);
+            for (cand_idx, cand) in form.candidates.iter().enumerate() {
+                let cells = [
+                    print_long(form_idx as i64 + 1),
+                    form.input.clone(),
+                    print_long(cand_idx as i64 + 1),
+                    cand.form.clone(),
+                    print_single(cand.frequency as f32),
+                    print_long(self.actual_frequency_share[form_idx][cand_idx] as i64),
+                    print_long(self.test_counts[form_idx][cand_idx] as i64),
+                    print_double(proportions[cand_idx]),
+                    print_single(self.test_probs[form_idx][cand_idx] as f32),
+                ];
+                out.push_str(&cells.join(TAB));
                 out.push('\n');
             }
-
-            out.push_str(&format!(
-                "\n   An a priori ranking was implemented as a minimal difference\n   in ranking values of {}.\n",
-                self.apriori_gap
-            ));
         }
-
         out
+    }
+}
+
+#[wasm_bindgen]
+impl GlaResult {
+    /// Contents of `MostRecentRankingValues.txt` (`boersma.frm:3623-3626`) for use as the next
+    /// run's initial values: abbreviation, tab, the value as VB6 `Print` writes a `Double`.
+    pub fn most_recent_ranking_values(&self, tableau: &Tableau) -> String {
+        tableau
+            .constraints
+            .iter()
+            .zip(&self.ranking_values)
+            .map(|(constraint, &value)| format!("{}{TAB}{}\n", constraint.abbrev(), print_double(value)))
+            .collect()
+    }
+
+    /// VB6 `TabbedOutput.txt`, a spreadsheet-friendly listing of ranking values and the matchup.
+    pub fn tabbed_output(&self, tableau: &Tableau) -> String {
+        self.format_tabbed_output(tableau)
+    }
+
+    /// Format results as the text file VB6 OTSoft's GLA writes (`...DraftOutput.txt`).
+    pub fn format_output(&self, tableau: &Tableau, filename: &str) -> String {
+        self.format_report(tableau, filename, chrono::Local::now().naive_local())
     }
 
     /// Format pairwise ranking probability matrix.
@@ -289,7 +493,7 @@ impl GlaResult {
     ///
     /// Only meaningful in Stochastic OT mode (not MaxEnt).
     pub fn pairwise_probabilities_json(&self, tableau: &Tableau) -> String {
-        let sorted = crate::tableau::sorted_indices_descending(&self.ranking_values);
+        let sorted = self.ranking_order();
         let n = sorted.len();
         let headers: Vec<String> =
             sorted.iter().map(|&i| tableau.constraints[i].abbrev()).collect();
@@ -327,71 +531,216 @@ impl GlaResult {
         )
     }
 
+    /// The pairwise-probability section, numbered `section_num`.
     /// Only meaningful in Stochastic OT mode (not MaxEnt).
     pub fn format_pairwise_probabilities(&self, tableau: &Tableau, section_num: usize) -> String {
-        let sorted = crate::tableau::sorted_indices_descending(&self.ranking_values);
-        let n = sorted.len();
-        let abbrevs: Vec<String> = sorted.iter().map(|&i| tableau.constraints[i].abbrev()).collect();
-
-        let mut out = String::new();
-        out.push_str(&format!("{section_num}. Ranking Value to Ranking Probability Conversion\n\n"));
-        out.push_str("The computed ranking values imply the pairwise ranking probabilities given below.\n");
-        out.push_str("In the table, the probability given is that of the constraint in the row headings\n");
-        out.push_str("outranking the constraint in the column headings.\n\n");
-
-        // Determine column width: max abbreviation length, at least 8 for probability strings
-        let col_width = abbrevs.iter().map(|a| a.len()).max().unwrap_or(4).max(8);
-
-        // Column headers (skip first column since it's the row label area)
-        let label_width = col_width + 2; // row label column
-        out.push_str(&format!("{:width$}", "", width = label_width));
-        for abbrev in &abbrevs[1..] {
-            out.push_str(&format!("  {:>width$}", abbrev, width = col_width));
-        }
-        out.push('\n');
-
-        // Data rows
-        for (i, row_abbrev) in abbrevs[..n - 1].iter().enumerate() {
-            out.push_str(&format!("{:<width$}", row_abbrev, width = label_width));
-            for j in 1..n {
-                if j <= i {
-                    // Lower triangle: shaded/empty
-                    out.push_str(&format!("  {:>width$}", "", width = col_width));
-                } else {
-                    let diff = self.ranking_values[sorted[i]] - self.ranking_values[sorted[j]];
-                    let prob = crate::output::hasse::lookup_gla_probability_full(diff);
-                    out.push_str(&format!("  {:>width$}", prob, width = col_width));
-                }
-            }
-            out.push('\n');
-        }
-
-        out
+        self.format_pairwise_section(tableau, &mut SectionCounter::starting_after(section_num - 1))
     }
-
 }
 
 /// Append G and O records for one GLA run to `out` (VB6 `MultipleRuns`, `boersma.frm:1137-1156`).
 ///
-/// G records: `G\t{run_idx}\t{constraint_full_name}\t{ranking_value}`
-/// O records: `O\t{run_idx}\t{form_idx}\t{input}\t{rival_idx}\t{rival_form}\t{freq}\t{proportion_generated}`
-/// VB6 loops `RivalIndex = 1 To NumberOfRivals`, so every candidate gets a record, numbered
-/// from 1, and `mPercentageGenerated` is a proportion (0-1, a `Single`), not a percentage.
+/// G records: `G<TAB>{run}<TAB>{constraint_full_name}<TAB>{ranking_value}`
+/// O records: `O<TAB>{run}<TAB>{form}<TAB>{input}<TAB>{rival}<TAB>{rival_form}<TAB>{freq}<TAB>{proportion}`
+/// The run number is `Trim(Str())`; the other numbers go through `Print`, so each carries a sign
+/// slot and trailing space (` 1 `). VB6 loops `RivalIndex = 1 To NumberOfRivals`, so every
+/// candidate gets a record, and `mPercentageGenerated` is a proportion (0-1, a `Single`).
 pub(crate) fn append_collate_run(tableau: &Tableau, run_idx: usize, result: &GlaResult, out: &mut String) {
-    // G records: constraint ranking values / weights
     for (ci, constraint) in tableau.constraints.iter().enumerate() {
-        out.push_str(&format!("G\t{}\t{}\t{:.3}\n", run_idx, constraint.full_name(), result.ranking_values[ci]));
+        out.push_str(&format!(
+            "G{TAB}{run_idx}{TAB}{}{TAB}{}\n",
+            constraint.full_name(),
+            print_double(result.ranking_values[ci])
+        ));
     }
-
-    // O records: every candidate with its generated proportion.
     for (fi, form) in tableau.forms.iter().enumerate() {
         for (ci, cand) in form.candidates.iter().enumerate() {
             let proportion = result.test_probs.get(fi).and_then(|f| f.get(ci)).copied().unwrap_or(0.0);
             out.push_str(&format!(
-                "O\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
-                run_idx, fi + 1, form.input, ci + 1, cand.form,
-                format_single(cand.frequency), format_single(proportion),
+                "O{TAB}{run_idx}{TAB}{}{TAB}{}{TAB}{}{TAB}{}{TAB}{}{TAB}{}\n",
+                print_long(fi as i64 + 1),
+                form.input,
+                print_long(ci as i64 + 1),
+                cand.form,
+                print_single(cand.frequency as f32),
+                print_single(proportion as f32),
             ));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{GlaOptions, InitialRankings};
+
+    const TABLEAU_TEXT: &str =
+        "\t\t\t*Coda\tMax(t)\n\t\t\t*Coda\tMax\ntat\tta\t3\t\t1\n\ttat\t1\t1\t\n";
+
+    /// A run with no learning and one test trial, so ranking values are the initial ones
+    /// (*Coda 120, Max 100) and the outcome is deterministic: *Coda outranks Max by far more
+    /// than the noise can overcome, so the one generated output is `ta`.
+    fn untrained(tweak: impl FnOnce(&mut GlaOptions)) -> (Tableau, GlaResult) {
+        let tableau = Tableau::parse(TABLEAU_TEXT).unwrap();
+        let mut opts = GlaOptions {
+            cycles: 0,
+            test_trials: 1,
+            initial_rankings: InitialRankings::MarkednessFaithfulness,
+            custom_rank_mark: 120.0,
+            custom_rank_faith: 100.0,
+            ..Default::default()
+        };
+        tweak(&mut opts);
+        let result = tableau.run_gla(&opts).unwrap();
+        (tableau, result)
+    }
+
+    fn fixed_time() -> chrono::NaiveDateTime {
+        chrono::NaiveDate::from_ymd_opt(2026, 1, 5).unwrap().and_hms_opt(9, 5, 0).unwrap()
+    }
+
+    #[test]
+    fn header_and_ranking_values_in_file_order() {
+        let (tableau, result) = untrained(|_| {});
+        assert_eq!(
+            result.format_header("x.txt", fixed_time()),
+            "Result of Applying Gradual Learning Algorithm -- Stochastic OT to x.txt\n\n\
+             1-05-2026, 9:05 a.m.\n\n\
+             OTSoft 2.7, release date 2/1/2026\n\n\
+             The GLA was used to find best-fit ranking values for a Stochastic OT grammar (Boersma 1998).\n\n"
+        );
+        // Abbreviations are padded to the longest plus two, then three spaces, then FourDecPlaces.
+        assert_eq!(
+            result.format_values_found(&tableau, &mut SectionCounter::default()),
+            "\n1. Ranking Values Found\n\n*Coda     120.0000\nMax       100.0000\n"
+        );
+    }
+
+    #[test]
+    fn matchup_lines_up_columns_and_blanks_zero_token_counts() {
+        let (tableau, result) = untrained(|_| {});
+        let mut sections = SectionCounter::default();
+        sections.next_header("Ranking Values Found");
+        // No learning, so no tokens (Int8 of zero is blank); one test trial generated `ta`.
+        assert_eq!(
+            result.format_matchup(&tableau, &mut sections),
+            format!(
+                "\n\n2. Matchup to Input Frequencies\n\n\
+                 \x20  /tat/ Input Fr. Gen Fr.  Input #     Gen. #\n\
+                 \x20  ta      0.7500   1.0000   {blank}    1   \n\
+                 \x20  tat     0.2500   0.0000   {blank}    0   \n",
+                blank = " ".repeat(8)
+            )
+        );
+    }
+
+    #[test]
+    fn approximate_tableaux_label_constraints_and_candidates() {
+        let (tableau, result) = untrained(|o| o.include_tableaux = true);
+        let report = result.format_report(&tableau, "x.txt", fixed_time());
+        // *Coda outranks Max by 20, beyond the table: VB6 amplifies with "(1)" and no space.
+        assert!(report.contains("\n3. Tableaux\n"), "{report}");
+        assert!(report.contains("*Coda(1)"), "{report}");
+        // Generated proportions are appended to the candidates.
+        assert!(report.contains("ta (1.000)"), "{report}");
+        assert!(!report.contains("tat (0.000)"), "{report}");
+    }
+
+    #[test]
+    fn pairwise_and_active_sections() {
+        let (tableau, result) = untrained(|_| {});
+        let mut sections = SectionCounter::default();
+        assert_eq!(
+            result.format_pairwise_section(&tableau, &mut sections),
+            "\n1. Ranking Value to Ranking Probability Conversion\n\n\
+             The computed ranking values imply the pairwise ranking probabilities given below.  \n\
+             In the table, the probability given is that of the constraint in the row headings outranking the \n\
+             constraint in the column headings.\n\n\
+             \x20      Max     \n\
+             *Coda  >.999999\n\n"
+        );
+        assert_eq!(
+            result.format_active_constraints(&tableau, &mut sections),
+            "\n\n2. Active Constraints\n\n\
+             A constraint is active if it causes the winning candidate to defeat a rival \n\
+             in at least one competition.\n\n\
+             *Coda   Active  \n\
+             Max(t)  Inactive\n\n\n"
+        );
+    }
+
+    #[test]
+    fn parameter_values_report_initial_values_schedule_and_likelihood() {
+        let (tableau, result) = untrained(|_| {});
+        let text = result.format_parameter_values(&tableau, &mut SectionCounter::starting_after(5));
+        assert_eq!(
+            text,
+            "\n\n6. Parameter Values Used by the GLA\n\n\
+             Initial Rankings (final rankings also shown)\n\n\
+             Constraint)  Initial Ranking  Final Ranking\n\
+             *Coda            120.000         120.000   \n\
+             Max(t)           100.000         100.000   \n\n\
+             Schedule for GLA Parameters\n\n\
+             Stage  Trials  PlastMark  PlastFaith  NoiseMark  NoiseFaith\n\
+             1        0      2.0000      2.0000     2.0000      2.0000  \n\
+             2        0      0.1587      0.1587     2.0000      2.0000  \n\
+             3        0      0.0126      0.0126     2.0000      2.0000  \n\
+             4        0      0.0010      0.0010     2.0000      2.0000  \n\n\n\
+             There were a total of 0 learning trials.\n\n\n\
+             Log likelihood of the data:  -6.907755\n\
+             Caution:  there were attested values assigned zero probability. To enable likelihood calculation, these were assigned the probability 0.001 by convention.\n"
+        );
+    }
+
+    #[test]
+    fn default_initial_values_get_a_one_line_note() {
+        let (tableau, result) = untrained(|o| o.initial_rankings = InitialRankings::AllSame);
+        assert_eq!(
+            result.format_initial_values(&tableau),
+            "Initial Rankings\n\nAll constraints started out at the default value of 100.\n\n"
+        );
+    }
+
+    #[test]
+    fn sections_follow_the_vb6_order() {
+        let (tableau, result) = untrained(|o| o.include_tableaux = true);
+        let report = result.format_report(&tableau, "x.txt", fixed_time());
+        let headings: Vec<&str> = report
+            .lines()
+            .filter(|l| l.split_once(". ").is_some_and(|(n, _)| n.parse::<u8>().is_ok()))
+            .collect();
+        assert_eq!(
+            headings,
+            [
+                "1. Ranking Values Found",
+                "2. Matchup to Input Frequencies",
+                "3. Tableaux",
+                "4. Ranking Value to Ranking Probability Conversion",
+                "5. Active Constraints",
+                "6. Testing the Grammar:  Details",
+                "7. Parameter Values Used by the GLA",
+            ]
+        );
+    }
+
+    #[test]
+    fn collate_tabbed_and_most_recent_files_use_print_formatting() {
+        let (tableau, result) = untrained(|_| {});
+        let mut collate = String::new();
+        append_collate_run(&tableau, 2, &result, &mut collate);
+        assert_eq!(
+            collate,
+            "G\t2\t*Coda\t 120 \nG\t2\tMax(t)\t 100 \n\
+             O\t2\t 1 \ttat\t 1 \tta\t 3 \t 1 \n\
+             O\t2\t 1 \ttat\t 2 \ttat\t 1 \t 0 \n"
+        );
+        assert_eq!(result.most_recent_ranking_values(&tableau), "*Coda\t 120 \nMax\t 100 \n");
+        assert_eq!(
+            result.tabbed_output(&tableau),
+            "*Coda\t 120 \nMax\t 100 \n\n\
+             Input#\tInput\tCand#\tCand\tFreq. from input file\tLearning tokens\tOutput of grammar test\tTarget proportion\tPredicted proportion\n\
+             \x201 \ttat\t 1 \tta\t 3 \t 0 \t 1 \t .75 \t 1 \n\
+             \x201 \ttat\t 2 \ttat\t 1 \t 0 \t 0 \t .25 \t 0 \n"
+        );
     }
 }

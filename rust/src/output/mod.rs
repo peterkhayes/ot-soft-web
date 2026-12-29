@@ -20,6 +20,7 @@ pub mod maxent;
 pub mod nhg;
 pub mod sorted_input;
 pub(crate) mod text_print;
+pub(crate) mod vb6_tableaux;
 
 /// Settings shared by the text and HTML classical reports (RCD, BCD, LFCD).
 #[derive(Clone, Copy)]

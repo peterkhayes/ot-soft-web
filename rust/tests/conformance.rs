@@ -584,8 +584,8 @@ fn conformance_tests() {
 /// Assert expected structure for a Stochastic OT formatted output.
 fn assert_gla_sot_structure(output: &str, label: &str) {
     assert!(
-        output.contains("GLA-Stochastic OT"),
-        "{label}: missing 'GLA-Stochastic OT' in header"
+        output.contains("Gradual Learning Algorithm -- Stochastic OT"),
+        "{label}: missing 'Stochastic OT' in header"
     );
     assert!(output.contains("OTSoft 2.7"), "{label}: missing version line");
     assert!(
@@ -596,20 +596,21 @@ fn assert_gla_sot_structure(output: &str, label: &str) {
         output.contains("2. Matchup to Input Frequencies"),
         "{label}: missing section 2 (Matchup to Input Frequencies)"
     );
+    // VB6 order: values, matchup, pairwise, active constraints, testing details, parameters.
+    for heading in [
+        "3. Ranking Value to Ranking Probability Conversion",
+        "4. Active Constraints",
+        "5. Testing the Grammar:  Details",
+        "6. Parameter Values Used by the GLA",
+    ] {
+        assert!(output.contains(heading), "{label}: missing section {heading}");
+    }
     assert!(
-        output.contains("3. Testing the Grammar: Details"),
-        "{label}: missing section 3 (Testing the Grammar: Details)"
+        !output.contains("(sorted)"),
+        "{label}: VB6 prints no sorted ranking values section"
     );
     assert!(
-        output.contains("4. Ranking Values (sorted)"),
-        "{label}: missing section 4 (Ranking Values sorted)"
-    );
-    assert!(
-        output.contains("5. Ranking Value to Ranking Probability Conversion"),
-        "{label}: missing section 5 (Pairwise Ranking Probabilities)"
-    );
-    assert!(
-        output.contains("Log likelihood of data:"),
+        output.contains("Log likelihood of the data:"),
         "{label}: missing log likelihood line"
     );
     // MaxEnt-only sections must NOT appear
@@ -622,8 +623,8 @@ fn assert_gla_sot_structure(output: &str, label: &str) {
 /// Assert expected structure for a GLA-MaxEnt formatted output.
 fn assert_gla_maxent_structure(output: &str, label: &str) {
     assert!(
-        output.contains("GLA-MaxEnt"),
-        "{label}: missing 'GLA-MaxEnt' in header"
+        output.contains("Gradual Learning Algorithm -- MaxEnt"),
+        "{label}: missing 'MaxEnt' in header"
     );
     assert!(output.contains("OTSoft 2.7"), "{label}: missing version line");
     assert!(
@@ -635,17 +636,17 @@ fn assert_gla_maxent_structure(output: &str, label: &str) {
         "{label}: missing section 2 (Matchup to Input Frequencies)"
     );
     assert!(
-        output.contains("3. Weights (sorted)"),
-        "{label}: missing section 3 (Weights sorted)"
+        output.contains("3. Parameter Values Used by the GLA"),
+        "{label}: missing section 3 (Parameter Values Used by the GLA)"
     );
     assert!(
-        output.contains("Log likelihood of data:"),
+        output.contains("Log likelihood of the data:"),
         "{label}: missing log likelihood line"
     );
     // SOT-only sections must NOT appear in MaxEnt output
     assert!(
-        !output.contains("Testing the Grammar: Details"),
-        "{label}: MaxEnt output should not contain 'Testing the Grammar: Details'"
+        !output.contains("Testing the Grammar:  Details"),
+        "{label}: MaxEnt output should not contain 'Testing the Grammar:  Details'"
     );
     assert!(
         !output.contains("Ranking Value to Ranking Probability Conversion"),

@@ -51,6 +51,7 @@ The rule is **"can user input reach it?"**
 | `gla_exact_proportions` | VB6 crash: GLA exact proportions |
 | `gla_initial_rankings_missing`, `gla_initial_rankings_truncated`, `gla_prior_sigma_zero` | VB6 MsgBox-and-abandon / crashes: initial-values file missing, `Line Input` past end of file (error 62), Gaussian prior sigma 0 (division by zero, error 11) |
 | `gla_maxent_zero_normalizer`, `gla_maxent_sampling_fell_through` | VB6 `Stop`: online MaxEnt sampling (`Z = 0`; fell through the loop) |
+| `gla_maxent_exp_overflow`, `gla_no_test_trials` | VB6 runtime errors: `Exp` overflow of a Single (error 6); zero SOT test trials (0/0, error 11) |
 | `maxent_zero_expected_violations` | VB6 `Stop`: MaxEnt constraint never violated |
 | `maxent_no_data`, `maxent_log_of_zero`, `maxent_division_by_zero`, `maxent_overflow`, `maxent_newton_did_not_converge` | VB6 crashes in MaxEnt: no data (`End`), `Log(0)`, zero denominator, `Exp` overflow, Newton `Stop` |
 
@@ -77,7 +78,7 @@ Status: **implemented** (Rust returns the code) / **deferred-to-\<task\>** / **i
 | `PrintMiniTableaux.bas` / `Fred.bas`: FRed with 6+ minimal pairs overflows the 4-argument array | `fred.rs` | (none yet) | deferred-to-fred-output-fidelity |
 | `boersma.frm:2667` `If Z = 0 Then Stop` (Z is a `Single`, so large harmonies underflow it) | `gla.rs` `maxent_single_probabilities`, surfaced by the fallible `ChunkedRunner::run_chunk` | `gla_maxent_zero_normalizer` | implemented |
 | `boersma.frm:2688` `Stop` after the sampling loop (online MaxEnt; `Single` accumulated probability never reaches the draw) | `gla.rs` `sample_by_accumulated_probability` | `gla_maxent_sampling_fell_through` | implemented |
-| `boersma.frm` `GLATestGrammar` `NumberGenerated / LocalSum` with zero test trials (division by zero, error 11) and `Exp` overflow of a `Single` (error 6) | `gla.rs` (not detected) | (none yet) | deferred-to-gla-output-literal |
+| `boersma.frm` `GLATestGrammar` `NumberGenerated / LocalSum` with zero test trials (division by zero, error 11) and `Exp` overflow of a `Single` (error 6) | `gla.rs` `maxent_single_probabilities`; `GlaRunner::from_parts` | `gla_maxent_exp_overflow`, `gla_no_test_trials` | implemented |
 | `boersma.frm:3188` `LocalWinner = 0`, `:3461` winner-preferring constraint | `gla.rs` `evaluate_with_order` / `mark_active_constraints` always yield a winner | none | invariant |
 | `boersma.frm:2104` `Stop` under `mnuDebug` | not ported (debug menu) | none | n/a |
 | `NoisyHarmonicGrammar.frm:2018`, `:2226` NHG with a priori rankings: "not implemented" `Stop` | `NhgOptions` has no a priori option | none | n/a (any future NHG a priori option must return an `OtError`) |
