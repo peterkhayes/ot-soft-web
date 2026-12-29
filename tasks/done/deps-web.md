@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: infra
 priority: medium
 depends_on: []

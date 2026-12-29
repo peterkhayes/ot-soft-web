@@ -13,8 +13,7 @@ permissions:
 
 jobs:
   test:
-    # Pinned: Playwright 1.58 lacks ubuntu-26.04 support (ubuntu-latest). Unpin in tasks/deps-web.md.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
