@@ -13,8 +13,9 @@
 //! Reproduces VB6 boersma.frm:GLACore, RankingValueAdjustment, MaxEntSampledCandidate,
 //! GLATestGrammar, GenerateMaxEntPredictions.
 
+use crate::error::OtError;
 use wasm_bindgen::prelude::*;
-use crate::learning::exemplars::{ExemplarSelector, Precision};
+use crate::learning::exemplars::{has_only_whole_frequencies, ExemplarSelector, Precision};
 use crate::learning::rng::{Rng, GaussianMode};
 use crate::learning::schedule::LearningSchedule;
 use crate::learning::likelihood::calculate_log_likelihood;
@@ -255,6 +256,8 @@ pub struct GlaResult {
     pub(crate) total_rivals: usize,
     /// Whether an attested candidate was predicted at probability 0 (replaced by .001)
     pub(crate) zero_probability_warning: bool,
+    /// VB6 MsgBox-and-continue notices (not errors).
+    pub(crate) warnings: Vec<String>,
     /// Learning tokens actually sampled per candidate (VB6 mActualFrequencyShare)
     pub(crate) actual_frequency_share: Vec<Vec<usize>>,
     /// Learning time in seconds
@@ -290,6 +293,7 @@ impl GlaResult {
             error_term: 0.0,
             total_rivals: 0,
             zero_probability_warning: false,
+            warnings: Vec::new(),
             actual_frequency_share: Vec::new(),
             learning_time_secs: 0.0,
             apriori: Vec::new(),
@@ -332,6 +336,12 @@ impl GlaResult {
         self.sigma
     }
 
+    /// Notices VB6 shows in a MsgBox before carrying on (e.g. exact proportions
+    /// disabled because a frequency is fractional).
+    pub fn warnings(&self) -> Vec<String> {
+        self.warnings.clone()
+    }
+
     pub fn history(&self) -> Option<String> {
         self.history.clone()
     }
@@ -354,10 +364,43 @@ impl GlaResult {
 
 // ─── Main GLA Algorithm ───────────────────────────────────────────────────────
 
+/// Parsed and validated inputs for a GLA run (shared by every WASM entry point).
+pub(crate) struct GlaInputs {
+    pub(crate) tableau: Tableau,
+    pub(crate) schedule: LearningSchedule,
+    pub(crate) apriori: Vec<Vec<bool>>,
+}
+
+impl GlaInputs {
+    /// Parse the tableau, schedule and a priori text, then reject option/data
+    /// combinations that crash VB6 (see [`Tableau::validate_gla_options`]).
+    pub(crate) fn prepare(text: &str, opts: &crate::GlaOptions) -> Result<Self, OtError> {
+        let tableau = Tableau::parse(text)?;
+        let schedule = crate::options::build_gla_schedule(opts)?;
+        let apriori = crate::options::parse_gla_apriori(&tableau, opts)?;
+        tableau.validate_gla_options(opts)?;
+        Ok(GlaInputs { tableau, schedule, apriori })
+    }
+}
+
+impl Tableau {
+    /// Reject inputs where VB6 GLA crashes.
+    ///
+    /// Exact proportions with whole-number frequencies reaches `Print #DebugFile` on a
+    /// file that was never opened (`boersma.frm:2555`, runtime error 52). With a
+    /// fractional frequency VB6 instead turns the option off (a warning, not an error).
+    pub(crate) fn validate_gla_options(&self, opts: &crate::GlaOptions) -> Result<(), OtError> {
+        if opts.exact_proportions && has_only_whole_frequencies(self) {
+            return Err(OtError::GlaExactProportions);
+        }
+        Ok(())
+    }
+}
+
 fn parse_apriori_from_opts(
     tableau: &Tableau,
     opts: &crate::GlaOptions,
-) -> Result<Vec<Vec<bool>>, String> {
+) -> Result<Vec<Vec<bool>>, OtError> {
     let text = opts.apriori_text();
     if text.trim().is_empty() {
         return Ok(vec![]);
@@ -767,10 +810,8 @@ pub struct GlaRunner {
 #[wasm_bindgen]
 impl GlaRunner {
     #[wasm_bindgen(constructor)]
-    pub fn new(text: &str, opts: &crate::GlaOptions) -> Result<GlaRunner, String> {
-        let tableau = Tableau::parse(text)?;
-        let schedule = crate::options::build_gla_schedule(opts)?;
-        let apriori = crate::options::parse_gla_apriori(&tableau, opts)?;
+    pub fn new(text: &str, opts: &crate::GlaOptions) -> Result<GlaRunner, OtError> {
+        let GlaInputs { tableau, schedule, apriori } = GlaInputs::prepare(text, opts)?;
         Ok(Self::from_parts(tableau, schedule, apriori, opts))
     }
 
@@ -1038,6 +1079,7 @@ impl GlaRunner {
             error_term,
             total_rivals,
             zero_probability_warning: likelihood.includes_zero_probability,
+            warnings: self.selector.exact_fallback_warning().into_iter().collect(),
             actual_frequency_share: self.actual_frequency_share.clone(),
             learning_time_secs,
             apriori: self.apriori.clone(),
@@ -1083,10 +1125,8 @@ pub struct GlaMultipleRunsRunner {
 #[wasm_bindgen]
 impl GlaMultipleRunsRunner {
     #[wasm_bindgen(constructor)]
-    pub fn new(text: &str, run_count: u32, opts: &crate::GlaOptions) -> Result<GlaMultipleRunsRunner, String> {
-        let tableau = Tableau::parse(text)?;
-        let schedule = crate::options::build_gla_schedule(opts)?;
-        let apriori = crate::options::parse_gla_apriori(&tableau, opts)?;
+    pub fn new(text: &str, run_count: u32, opts: &crate::GlaOptions) -> Result<GlaMultipleRunsRunner, OtError> {
+        let GlaInputs { tableau, schedule, apriori } = GlaInputs::prepare(text, opts)?;
         let run_opts = collate_run_opts(opts);
         let run_count = run_count as usize;
 
@@ -1796,5 +1836,26 @@ mod tests {
         let tableau = two_candidate_tableau();
         let (_, total_rivals) = super::compute_error_term(&tableau, &[vec![0.5, 0.5]]);
         assert_eq!(total_rivals, 3); // 2 candidates + 1 form (VB6 boersma.frm:3121)
+    }
+
+    /// VB6 crash site: exact proportions with whole frequencies (`boersma.frm:2555`).
+    #[test]
+    fn test_exact_proportions_with_whole_frequencies_is_an_error() {
+        let opts = crate::GlaOptions { exact_proportions: true, ..Default::default() };
+        let err = super::GlaInputs::prepare(SEVENTY_THIRTY_TABLEAU, &opts).err().unwrap();
+        assert_eq!(err.code(), "gla_exact_proportions");
+        assert_eq!(super::GlaRunner::new(SEVENTY_THIRTY_TABLEAU, &opts).err().unwrap().code(), "gla_exact_proportions");
+    }
+
+    /// Fractional frequencies: VB6 shows a MsgBox and continues, so this is a warning.
+    #[test]
+    fn test_exact_proportions_with_fractional_frequencies_warns() {
+        let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nx\tA\t0.5\t1\t\n\tB\t0.25\t\t1\n";
+        let opts = crate::GlaOptions {
+            cycles: 100, test_trials: 10, exact_proportions: true, ..Default::default()
+        };
+        let mut runner = super::GlaRunner::new(text, &opts).unwrap();
+        while !runner.run_chunk(1_000) {}
+        assert_eq!(runner.take_result().warnings().len(), 1);
     }
 }

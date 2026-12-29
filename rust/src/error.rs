@@ -1,0 +1,187 @@
+//! Typed errors for everything reachable from user input.
+//!
+//! Rule: if user input can reach a failure (including every path where the VB6
+//! original crashes or hits `Stop`), return an [`OtError`]. Unreachable invariants
+//! (Rust bugs) stay panics; see `panic.rs` for how the JS side recovers from those.
+//!
+//! Each variant has a stable machine-readable [`OtError::code`] and a human message
+//! (`Display`). Across the WASM boundary an `OtError` becomes a JS `Error` with
+//! `name === "OtError"`, `code`, and `message` properties.
+
+use std::fmt;
+use wasm_bindgen::JsValue;
+
+/// JS `Error.name` of every exported [`OtError`].
+pub const JS_ERROR_NAME: &str = "OtError";
+
+/// An error caused by user input or options (never by a Rust bug).
+#[derive(Debug, Clone, PartialEq)]
+pub enum OtError {
+    // ── Tableau parsing ──
+    /// Fewer than two lines in the tableau file.
+    TableauTooShort,
+    /// The first row names no constraints.
+    NoConstraints,
+    /// Row 1 (full names) and row 2 (abbreviations) disagree in length.
+    ConstraintNameMismatch { full_names: usize, abbreviations: usize },
+    /// A candidate row appears before any input form.
+    OutputWithoutInput { output: String },
+    /// The file contains no input forms.
+    NoInputForms,
+
+    // ── A priori rankings ──
+    /// Fewer lines than constraints + header.
+    AprioriTooFewLines { lines: usize, required: usize, constraints: usize },
+    /// A header cell is not the expected constraint abbreviation.
+    AprioriHeaderMismatch { column: usize, actual: String, expected: String },
+    /// A row label is not the expected constraint abbreviation.
+    AprioriRowLabelMismatch { row: usize, actual: String, expected: String },
+    /// A constraint is ranked above itself.
+    AprioriSelfDomination { constraint: String },
+    /// Two constraints each dominate the other.
+    AprioriMutualDomination { first: String, second: String },
+    /// The a priori table contains a cycle.
+    AprioriCircular,
+
+    // ── Learning schedules ──
+    /// A schedule row has fewer than five columns.
+    ScheduleBadColumnCount { line: usize, found: usize },
+    /// A schedule cell is not a number.
+    ScheduleInvalidValue { line: usize, field: String, value: String },
+    /// A custom schedule has no data rows.
+    ScheduleEmpty,
+
+    // ── Bad arguments from the caller ──
+    /// An argument is malformed (unknown algorithm name, wrong vector length, ...).
+    InvalidArgument { message: String },
+
+    // ── VB6 crash paths ──
+    /// GLA "exact proportions" with whole-number frequencies: VB6 writes to an
+    /// unopened `DebugFile` (`boersma.frm:2555`, runtime error 52).
+    GlaExactProportions,
+    /// MaxEnt: a constraint's expected violations are zero, so VB6 hits `Stop`
+    /// (`MyMaxEnt.frm:1134`).
+    MaxEntZeroExpectedViolations { constraint: String },
+}
+
+impl OtError {
+    /// Stable machine-readable identifier (snake_case). Never change an existing value.
+    pub fn code(&self) -> &'static str {
+        match self {
+            OtError::TableauTooShort => "tableau_too_short",
+            OtError::NoConstraints => "no_constraints",
+            OtError::ConstraintNameMismatch { .. } => "constraint_name_mismatch",
+            OtError::OutputWithoutInput { .. } => "output_without_input",
+            OtError::NoInputForms => "no_input_forms",
+            OtError::AprioriTooFewLines { .. } => "apriori_too_few_lines",
+            OtError::AprioriHeaderMismatch { .. } => "apriori_header_mismatch",
+            OtError::AprioriRowLabelMismatch { .. } => "apriori_row_label_mismatch",
+            OtError::AprioriSelfDomination { .. } => "apriori_self_domination",
+            OtError::AprioriMutualDomination { .. } => "apriori_mutual_domination",
+            OtError::AprioriCircular => "apriori_circular",
+            OtError::ScheduleBadColumnCount { .. } => "schedule_bad_column_count",
+            OtError::ScheduleInvalidValue { .. } => "schedule_invalid_value",
+            OtError::ScheduleEmpty => "schedule_empty",
+            OtError::InvalidArgument { .. } => "invalid_argument",
+            OtError::GlaExactProportions => "gla_exact_proportions",
+            OtError::MaxEntZeroExpectedViolations { .. } => "maxent_zero_expected_violations",
+        }
+    }
+
+    /// Shorthand for [`OtError::InvalidArgument`].
+    pub fn invalid_argument(message: impl Into<String>) -> Self {
+        OtError::InvalidArgument { message: message.into() }
+    }
+}
+
+impl fmt::Display for OtError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            OtError::TableauTooShort => write!(
+                f,
+                "Tableau must have at least 2 lines (constraint names and one data row)"
+            ),
+            OtError::NoConstraints => write!(f, "No constraints found in tableau"),
+            OtError::ConstraintNameMismatch { full_names, abbreviations } => write!(
+                f,
+                "Mismatch between full names ({full_names}) and abbreviations ({abbreviations})"
+            ),
+            OtError::OutputWithoutInput { output } => {
+                write!(f, "Found output '{output}' without an input form")
+            }
+            OtError::NoInputForms => write!(f, "No valid input forms found in tableau"),
+            OtError::AprioriTooFewLines { lines, required, constraints } => write!(
+                f,
+                "A priori rankings file has {lines} line(s) but {required} are required ({constraints} constraint rows + 1 header)"
+            ),
+            OtError::AprioriHeaderMismatch { column, actual, expected } => write!(
+                f,
+                "A priori rankings file: column {column} header is '{actual}', expected constraint abbreviation '{expected}'"
+            ),
+            OtError::AprioriRowLabelMismatch { row, actual, expected } => write!(
+                f,
+                "A priori rankings file: row {row} label is '{actual}', expected constraint abbreviation '{expected}'"
+            ),
+            OtError::AprioriSelfDomination { constraint } => write!(
+                f,
+                "A priori rankings: constraint '{constraint}' dominates itself, which is impossible"
+            ),
+            OtError::AprioriMutualDomination { first, second } => write!(
+                f,
+                "A priori rankings: '{first}' and '{second}' mutually dominate each other, which is impossible"
+            ),
+            OtError::AprioriCircular => write!(
+                f,
+                "A priori rankings contain a circular dominance chain (A >> B >> ... >> A)"
+            ),
+            OtError::ScheduleBadColumnCount { line, found } => write!(
+                f,
+                "Learning schedule line {line}: expected 5 columns (Trials PlastMark PlastFaith NoiseMark NoiseFaith), got {found}"
+            ),
+            OtError::ScheduleInvalidValue { line, field, value } => {
+                write!(f, "Learning schedule line {line}: invalid {field} '{value}'")
+            }
+            OtError::ScheduleEmpty => write!(
+                f,
+                "Custom learning schedule: no stages found (file must have a header row followed by data rows)"
+            ),
+            OtError::InvalidArgument { message } => write!(f, "{message}"),
+            OtError::GlaExactProportions => write!(
+                f,
+                "Presenting data in exact proportions is not available: the original OTSoft crashes \
+                 here (it writes to a debug file that was never opened). Turn off \"exact proportions\"."
+            ),
+            OtError::MaxEntZeroExpectedViolations { constraint } => write!(
+                f,
+                "MaxEnt cannot run: constraint '{constraint}' has zero expected violations \
+                 (no candidate of any attested input violates it), which stops the original OTSoft."
+            ),
+        }
+    }
+}
+
+impl std::error::Error for OtError {}
+
+/// Build the JS `Error` (`name`, `message`, `code`) for an [`OtError`].
+impl From<OtError> for JsValue {
+    fn from(err: OtError) -> JsValue {
+        let js_error = js_sys::Error::new(&err.to_string());
+        js_error.set_name(JS_ERROR_NAME);
+        // Setting a plain property on a fresh Error cannot fail.
+        let _ = js_sys::Reflect::set(&js_error, &"code".into(), &err.code().into());
+        js_error.into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn codes_are_stable_and_display_is_nonempty() {
+        let err = OtError::ScheduleEmpty;
+        assert_eq!(err.code(), "schedule_empty");
+        assert!(!err.to_string().is_empty());
+        assert_eq!(OtError::invalid_argument("x").code(), "invalid_argument");
+    }
+}

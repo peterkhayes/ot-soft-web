@@ -9,6 +9,7 @@
 //! plasticity for Markedness vs Faithfulness constraints via the learning schedule.
 //! Reproduces VB6 NoisyHarmonicGrammar.frm.
 
+use crate::error::OtError;
 use wasm_bindgen::prelude::*;
 use crate::learning::exemplars::{ExemplarSelector, Precision};
 use crate::learning::rng::{Rng, GaussianMode};
@@ -404,7 +405,7 @@ pub struct NhgRunner {
 #[wasm_bindgen]
 impl NhgRunner {
     #[wasm_bindgen(constructor)]
-    pub fn new(text: &str, opts: &crate::NhgOptions) -> Result<NhgRunner, String> {
+    pub fn new(text: &str, opts: &crate::NhgOptions) -> Result<NhgRunner, OtError> {
         let tableau = Tableau::parse(text)?;
 
         let schedule = if opts.learning_schedule().is_empty() {

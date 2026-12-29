@@ -15,6 +15,8 @@
 //! A non-empty cell at row i / column j means constraint i a priori dominates
 //! constraint j (i >> j).
 
+use crate::error::OtError;
+
 /// Parse an a priori rankings file.
 ///
 /// Returns `table[i][j] = true` when constraint `i` a priori dominates constraint `j`.
@@ -27,7 +29,7 @@
 /// - No circular chains (detected by running a mini-RCD on the table)
 ///
 /// Reproduces VB6 APrioriRankings.bas:ReadAPrioriRankingsAsTable
-pub fn parse_apriori(text: &str, abbrevs: &[String]) -> Result<Vec<Vec<bool>>, String> {
+pub fn parse_apriori(text: &str, abbrevs: &[String]) -> Result<Vec<Vec<bool>>, OtError> {
     if text.trim().is_empty() {
         return Ok(vec![]);
     }
@@ -49,12 +51,11 @@ pub fn parse_apriori(text: &str, abbrevs: &[String]) -> Result<Vec<Vec<bool>>, S
     }
 
     if lines.len() < nc + 1 {
-        return Err(format!(
-            "A priori rankings file has {} line(s) but {} are required ({} constraint rows + 1 header)",
-            lines.len(),
-            nc + 1,
-            nc,
-        ));
+        return Err(OtError::AprioriTooFewLines {
+            lines: lines.len(),
+            required: nc + 1,
+            constraints: nc,
+        });
     }
 
     // ── Header row ───────────────────────────────────────────────────────────
@@ -64,10 +65,11 @@ pub fn parse_apriori(text: &str, abbrevs: &[String]) -> Result<Vec<Vec<bool>>, S
         let col = i + 1; // skip leading-tab column
         let actual = if col < header.len() { header[col].trim() } else { "" };
         if actual != expected.as_str() {
-            return Err(format!(
-                "A priori rankings file: column {} header is '{}', expected constraint abbreviation '{}'",
-                col, actual, expected
-            ));
+            return Err(OtError::AprioriHeaderMismatch {
+                column: col,
+                actual: actual.to_string(),
+                expected: expected.clone(),
+            });
         }
     }
 
@@ -79,12 +81,11 @@ pub fn parse_apriori(text: &str, abbrevs: &[String]) -> Result<Vec<Vec<bool>>, S
 
         let row_label = fields.first().map(|s| s.trim()).unwrap_or("");
         if row_label != expected_abbrev.as_str() {
-            return Err(format!(
-                "A priori rankings file: row {} label is '{}', expected constraint abbreviation '{}'",
-                i + 2,
-                row_label,
-                expected_abbrev
-            ));
+            return Err(OtError::AprioriRowLabelMismatch {
+                row: i + 2,
+                actual: row_label.to_string(),
+                expected: expected_abbrev.clone(),
+            });
         }
 
         for (j, cell_val) in table[i].iter_mut().enumerate() {
@@ -101,10 +102,7 @@ pub fn parse_apriori(text: &str, abbrevs: &[String]) -> Result<Vec<Vec<bool>>, S
     // No self-domination
     for i in 0..nc {
         if table[i][i] {
-            return Err(format!(
-                "A priori rankings: constraint '{}' dominates itself, which is impossible",
-                abbrevs[i]
-            ));
+            return Err(OtError::AprioriSelfDomination { constraint: abbrevs[i].clone() });
         }
     }
 
@@ -112,19 +110,17 @@ pub fn parse_apriori(text: &str, abbrevs: &[String]) -> Result<Vec<Vec<bool>>, S
     for i in 0..nc {
         for j in (i + 1)..nc {
             if table[i][j] && table[j][i] {
-                return Err(format!(
-                    "A priori rankings: '{}' and '{}' mutually dominate each other, which is impossible",
-                    abbrevs[i], abbrevs[j]
-                ));
+                return Err(OtError::AprioriMutualDomination {
+                    first: abbrevs[i].clone(),
+                    second: abbrevs[j].clone(),
+                });
             }
         }
     }
 
     // No circular chains (mini-RCD over the a priori table)
     if has_circular_chain(&table, nc) {
-        return Err(
-            "A priori rankings contain a circular dominance chain (A >> B >> ... >> A)".to_string(),
-        );
+        return Err(OtError::AprioriCircular);
     }
 
     Ok(table)
@@ -201,7 +197,7 @@ mod tests {
         let text = "\tA\tB\nA\t1\t\nB\t\t\n";
         let result = parse_apriori(text, &abbrevs(&["A", "B"]));
         assert!(result.is_err());
-        assert!(result.unwrap_err().contains("itself"));
+        assert!(result.unwrap_err().to_string().contains("itself"));
     }
 
     #[test]
@@ -209,7 +205,7 @@ mod tests {
         let text = "\tA\tB\nA\t\t1\nB\t1\t\n";
         let result = parse_apriori(text, &abbrevs(&["A", "B"]));
         assert!(result.is_err());
-        assert!(result.unwrap_err().contains("mutually"));
+        assert!(result.unwrap_err().to_string().contains("mutually"));
     }
 
     #[test]
@@ -218,7 +214,7 @@ mod tests {
         let text = "\tA\tB\tC\nA\t\t1\t\nB\t\t\t1\nC\t1\t\t\n";
         let result = parse_apriori(text, &abbrevs(&["A", "B", "C"]));
         assert!(result.is_err());
-        assert!(result.unwrap_err().contains("circular"));
+        assert!(result.unwrap_err().to_string().contains("circular"));
     }
 
     #[test]
@@ -226,7 +222,7 @@ mod tests {
         let text = "\tA\tX\nA\t\t\nB\t\t\n";
         let result = parse_apriori(text, &abbrevs(&["A", "B"]));
         assert!(result.is_err());
-        assert!(result.unwrap_err().contains("'X'"));
+        assert!(result.unwrap_err().to_string().contains("'X'"));
     }
 
     #[test]
@@ -234,6 +230,6 @@ mod tests {
         let text = "\tA\tB\nA\t\t\nX\t\t\n";
         let result = parse_apriori(text, &abbrevs(&["A", "B"]));
         assert!(result.is_err());
-        assert!(result.unwrap_err().contains("'X'"));
+        assert!(result.unwrap_err().to_string().contains("'X'"));
     }
 }

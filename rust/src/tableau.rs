@@ -4,6 +4,7 @@
 //! tableaux, including constraints, candidates, input forms, and the tableau itself.
 
 use wasm_bindgen::prelude::*;
+use crate::error::OtError;
 
 /// Represents a constraint in an OT tableau
 #[wasm_bindgen]
@@ -143,11 +144,11 @@ impl Tableau {
     /// Row 1 is always constraint full names. Row 2 is auto-detected: if it looks
     /// like data (non-empty input/candidate cells, integer violation columns), it is
     /// treated as the first data row; otherwise it is treated as constraint abbreviations.
-    pub fn parse(text: &str) -> Result<Tableau, String> {
+    pub fn parse(text: &str) -> Result<Tableau, OtError> {
         let lines: Vec<&str> = text.lines().collect();
 
         if lines.len() < 2 {
-            return Err("Tableau must have at least 2 lines (constraint names and one data row)".to_string());
+            return Err(OtError::TableauTooShort);
         }
 
         // Parse constraint names (line 1)
@@ -159,7 +160,7 @@ impl Tableau {
             .collect();
 
         if full_names.is_empty() {
-            return Err("No constraints found in tableau".to_string());
+            return Err(OtError::NoConstraints);
         }
 
         // Auto-detect whether row 2 is abbreviations or data.
@@ -187,11 +188,10 @@ impl Tableau {
                 .collect();
 
             if full_names.len() != abbrevs.len() {
-                return Err(format!(
-                    "Mismatch between full names ({}) and abbreviations ({})",
-                    full_names.len(),
-                    abbrevs.len()
-                ));
+                return Err(OtError::ConstraintNameMismatch {
+                    full_names: full_names.len(),
+                    abbreviations: abbrevs.len(),
+                });
             }
 
             let constraints: Vec<Constraint> = full_names
@@ -252,7 +252,7 @@ impl Tableau {
 
             // Ensure we have a current input (could be from previous row)
             if current_input.is_none() {
-                return Err(format!("Found output '{}' without an input form", output_cell));
+                return Err(OtError::OutputWithoutInput { output: output_cell.to_string() });
             }
 
             // Parse violations (columns 4 onwards)
@@ -285,7 +285,7 @@ impl Tableau {
         }
 
         if forms.is_empty() {
-            return Err("No valid input forms found in tableau".to_string());
+            return Err(OtError::NoInputForms);
         }
 
         Ok(Tableau { constraints, forms })
@@ -465,7 +465,7 @@ mod tests {
     fn test_parse_empty_input() {
         let result = Tableau::parse("");
         assert!(result.is_err());
-        assert!(result.unwrap_err().contains("at least 2 lines"));
+        assert!(result.unwrap_err().to_string().contains("at least 2 lines"));
     }
 
     #[test]
@@ -473,7 +473,7 @@ mod tests {
         let input = "\t\t\t\n\t\t\t\na\tb\t1";
         let result = Tableau::parse(input);
         assert!(result.is_err());
-        assert!(result.unwrap_err().contains("No constraints found"));
+        assert!(result.unwrap_err().to_string().contains("No constraints found"));
     }
 
     #[test]
@@ -481,7 +481,7 @@ mod tests {
         let input = "\t\t\tCon1\tCon2\n\t\t\tC1\na\tb\t1\t0\t0";
         let result = Tableau::parse(input);
         assert!(result.is_err());
-        assert!(result.unwrap_err().contains("Mismatch"));
+        assert!(result.unwrap_err().to_string().contains("Mismatch"));
     }
 
     #[test]
@@ -489,7 +489,7 @@ mod tests {
         let input = "\t\t\tCon1\n\t\t\tC1\n\toutput\t1\t0";
         let result = Tableau::parse(input);
         assert!(result.is_err());
-        assert!(result.unwrap_err().contains("without an input"));
+        assert!(result.unwrap_err().to_string().contains("without an input"));
     }
 
     #[test]

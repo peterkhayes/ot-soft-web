@@ -38,6 +38,14 @@ struct Interval {
     upper: f64,
 }
 
+/// Shown when exact proportions are requested but some frequency is fractional.
+pub(crate) const EXACT_FALLBACK_WARNING: &str = "Exact proportions requires whole-number frequencies; using inexact frequency matching instead.";
+
+/// True when every candidate frequency is a whole number (exact-proportions precondition).
+pub(crate) fn has_only_whole_frequencies(tableau: &Tableau) -> bool {
+    tableau.forms.iter().flat_map(|f| &f.candidates).all(|c| c.frequency == c.frequency.floor())
+}
+
 /// Selects (form index, candidate index) training exemplars.
 #[derive(Debug, Clone)]
 pub(crate) struct ExemplarSelector {
@@ -47,6 +55,8 @@ pub(crate) struct ExemplarSelector {
     pool: Vec<(usize, usize)>,
     pool_cursor: usize,
     exact: bool,
+    /// Exact proportions were requested but fractional frequencies forced inexact matching.
+    exact_fell_back: bool,
     /// VB6 leaves the previous selection untouched when no interval matches.
     last: Option<(usize, usize)>,
 }
@@ -71,7 +81,7 @@ impl ExemplarSelector {
             })
             .collect();
 
-        let all_whole = positive().all(|(_, _, f)| f == f.floor());
+        let all_whole = has_only_whole_frequencies(tableau);
         let exact = exact_requested && all_whole;
         if exact_requested && !all_whole {
             crate::ot_log!("Exact proportions requested, but frequencies are not all whole numbers; using inexact frequency matching.");
@@ -84,7 +94,21 @@ impl ExemplarSelector {
             Vec::new()
         };
         let pool_cursor = pool.len(); // triggers shuffle on first use
-        ExemplarSelector { precision, intervals, pool, pool_cursor, exact, last: None }
+        ExemplarSelector {
+            precision,
+            intervals,
+            pool,
+            pool_cursor,
+            exact,
+            exact_fell_back: exact_requested && !all_whole,
+            last: None,
+        }
+    }
+
+    /// Warning for the VB6 MsgBox shown when exact proportions meet fractional frequencies
+    /// (VB6 turns the option off and carries on).
+    pub(crate) fn exact_fallback_warning(&self) -> Option<String> {
+        self.exact_fell_back.then(|| EXACT_FALLBACK_WARNING.to_string())
     }
 
     /// True if no candidate has positive frequency (nothing to train on).

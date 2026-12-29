@@ -176,6 +176,7 @@ dependencies = [
  "chrono",
  "console_error_panic_hook",
  "getrandom",
+ "js-sys",
  "regex",
  "serde",
  "serde_json",

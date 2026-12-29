@@ -409,7 +409,7 @@ fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
         .to_str()
         .expect("input_file should be valid UTF-8");
 
-    match (case.algorithm.as_str(), &case.format) {
+    let output = match (case.algorithm.as_str(), &case.format) {
         ("rcd", OutputFormat::Text) => {
             let fred_opts = build_fred_options(&case.params);
             ot_soft::format_rcd_output(&input_text, filename, &apriori_text, &fred_opts)
@@ -449,8 +449,9 @@ fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
                 &opts,
             )
         }
-        (alg, fmt) => Err(format!("unsupported algorithm/format: {alg}/{fmt:?}")),
-    }
+        (alg, fmt) => return Err(format!("unsupported algorithm/format: {alg}/{fmt:?}")),
+    };
+    output.map_err(|e| e.to_string())
 }
 
 fn build_fred_options(params: &serde_json::Value) -> FredOptions {

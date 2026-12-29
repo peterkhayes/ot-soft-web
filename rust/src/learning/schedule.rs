@@ -9,6 +9,8 @@
 //!
 //! Reproduces VB6 `DetermineLearningSchedule` (boersma.frm / NoisyHarmonicGrammar.frm).
 
+use crate::error::OtError;
+
 /// Default noise sigma for all schedule stages (matches VB6 σ=2).
 const DEFAULT_NOISE_SIGMA: f64 = 2.0;
 
@@ -71,7 +73,7 @@ impl LearningSchedule {
     /// one stage with five columns: `Trials PlastMark PlastFaith NoiseMark NoiseFaith`.
     ///
     /// Reproduces VB6 `DetermineLearningSchedule` (custom-file path).
-    pub fn parse(text: &str) -> Result<Self, String> {
+    pub fn parse(text: &str) -> Result<Self, OtError> {
         let mut lines = text.lines();
         // Skip the header row
         lines.next();
@@ -84,21 +86,21 @@ impl LearningSchedule {
             }
             let cols: Vec<&str> = line.split_whitespace().collect();
             if cols.len() < 5 {
-                return Err(format!(
-                    "Learning schedule line {}: expected 5 columns (Trials PlastMark PlastFaith NoiseMark NoiseFaith), got {}",
-                    i + 2,
-                    cols.len()
-                ));
+                return Err(OtError::ScheduleBadColumnCount { line: i + 2, found: cols.len() });
             }
             let row = i + 2; // 1-based, accounting for header
             let parse_usize = |s: &str, name: &str| {
-                s.parse::<usize>().map_err(|_| {
-                    format!("Learning schedule line {row}: invalid {name} '{s}'")
+                s.parse::<usize>().map_err(|_| OtError::ScheduleInvalidValue {
+                    line: row,
+                    field: name.to_string(),
+                    value: s.to_string(),
                 })
             };
             let parse_f64 = |s: &str, name: &str| {
-                s.parse::<f64>().map_err(|_| {
-                    format!("Learning schedule line {row}: invalid {name} '{s}'")
+                s.parse::<f64>().map_err(|_| OtError::ScheduleInvalidValue {
+                    line: row,
+                    field: name.to_string(),
+                    value: s.to_string(),
                 })
             };
             stages.push(LearningStage {
@@ -111,7 +113,7 @@ impl LearningSchedule {
         }
 
         if stages.is_empty() {
-            return Err("Custom learning schedule: no stages found (file must have a header row followed by data rows)".to_string());
+            return Err(OtError::ScheduleEmpty);
         }
 
         Ok(LearningSchedule { stages })
@@ -247,7 +249,7 @@ mod tests {
     fn test_parse_bad_column_count() {
         let result = LearningSchedule::parse("header\n15000\t2\t1\n");
         assert!(result.is_err());
-        assert!(result.unwrap_err().contains("5 columns"));
+        assert!(result.unwrap_err().to_string().contains("5 columns"));
     }
 
     #[test]
