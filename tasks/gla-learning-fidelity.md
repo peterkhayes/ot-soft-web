@@ -31,3 +31,4 @@ Statistically these mostly don't matter, but each one breaks exact RNG replay ([
 ## Acceptance Criteria
 
 - [ ] Each item ported; RNG draws happen in VB6's order
+- `gla.rs` `collate_run_opts` hand-copies every `GlaOptions` field; a new option would be silently dropped for CollateRuns. Use struct update syntax (`..opts.clone()`) when fixing CollateRuns.

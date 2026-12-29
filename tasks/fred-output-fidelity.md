@@ -37,3 +37,4 @@ depends_on: [winner-rival-model, error-handling]
 ## Acceptance Criteria
 
 - [ ] Fixtures (6+ minimal pairs; no loser-preferrers; all pairs with 2+ W's; BCD-specific identical faith columns) match VB6 or return the mapped error
+- `output/fred.rs` `format_section_fred` duplicates `FRedResult::ranking_strings`; `format_fred_output` ignores `_filename`.
