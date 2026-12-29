@@ -746,8 +746,8 @@ impl GlaRunner {
     #[wasm_bindgen(constructor)]
     pub fn new(text: &str, opts: &crate::GlaOptions) -> Result<GlaRunner, String> {
         let tableau = Tableau::parse(text)?;
-        let schedule = crate::build_gla_schedule(opts)?;
-        let apriori = crate::parse_gla_apriori(&tableau, opts)?;
+        let schedule = crate::options::build_gla_schedule(opts)?;
+        let apriori = crate::options::parse_gla_apriori(&tableau, opts)?;
         Ok(Self::from_parts(tableau, schedule, apriori, opts))
     }
 
@@ -1058,8 +1058,8 @@ impl GlaMultipleRunsRunner {
     #[wasm_bindgen(constructor)]
     pub fn new(text: &str, run_count: u32, opts: &crate::GlaOptions) -> Result<GlaMultipleRunsRunner, String> {
         let tableau = Tableau::parse(text)?;
-        let schedule = crate::build_gla_schedule(opts)?;
-        let apriori = crate::parse_gla_apriori(&tableau, opts)?;
+        let schedule = crate::options::build_gla_schedule(opts)?;
+        let apriori = crate::options::parse_gla_apriori(&tableau, opts)?;
         let run_opts = collate_run_opts(opts);
         let run_count = run_count as usize;
 
