@@ -80,7 +80,6 @@ test('Factorial Typology: load example, run, see results, download', async () =>
     Source file:  TinyIllustrativeFile.txt
 
 
-
     1. Constraints
 
         Full Name  Abbr. 
@@ -93,6 +92,7 @@ test('Factorial Typology: load example, run, see results, download', async () =>
 
 
 
+
     2. Summary Information
 
     With 4 constraints, the number of logically possible grammars is 24.
@@ -101,23 +101,23 @@ test('Factorial Typology: load example, run, see results, download', async () =>
 
     Forms marked as winners in the input file are marked with >.
 
-           Output #1  Output #2  Output #3  Output #4
-    /a/    >?a        >?a         a          a
-    /tat/  >ta         tat       >ta         tat
-    /at/   >?a         ?at        a          at
+           Output #1   Output #2   Output #3   Output #4
+    /a/   >?a         >?a          a           a 
+    /tat/ >ta          tat        >ta          tat 
+    /at/  >?a          ?at         a           at 
 
 
     3. List of Winners
 
     The following specifies for each candidate whether there is at least one ranking that derives it:
 
-    /a/:
+    /a/:  
        [?a]:           yes
        [a]:            yes
-    /tat/:
+    /tat/:  
        [ta]:           yes
        [tat]:          yes
-    /at/:
+    /at/:  
        [?a]:           yes
        [?at]:          yes
        [a]:            yes
@@ -145,6 +145,8 @@ test('Factorial Typology: load example, run, see results, download', async () =>
     tat    ta       
     tat    tat      
 
+    For a tabbed listing of the t-order found here, see the file 
+    FilesForTinyIllustrativeFile\\TinyIllustrativeFile.
 
     "
   `)

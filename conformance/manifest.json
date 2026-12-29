@@ -149,13 +149,7 @@
       "params": {
         "include_full_listing": false
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_defaults.txt",
-      "normalize": [
-        "whitespace",
-        "tabbed_listing",
-        "blank_lines"
-      ],
-      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_defaults.txt"
     },
     {
       "id": "TinyIllustrativeFile_ft_full_listing",
@@ -166,13 +160,7 @@
       "params": {
         "include_full_listing": true
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_full_listing.txt",
-      "normalize": [
-        "whitespace",
-        "tabbed_listing",
-        "blank_lines"
-      ],
-      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_full_listing.txt"
     },
     {
       "id": "TinyIllustrativeFile_ft_apriori",
@@ -183,13 +171,7 @@
       "params": {
         "include_full_listing": false
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_apriori.txt",
-      "normalize": [
-        "whitespace",
-        "tabbed_listing",
-        "blank_lines"
-      ],
-      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_apriori.txt"
     },
     {
       "id": "ilokano_rcd_defaults",
@@ -330,13 +312,7 @@
       "params": {
         "include_full_listing": false
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/ft_defaults.txt",
-      "normalize": [
-        "whitespace",
-        "tabbed_listing",
-        "blank_lines"
-      ],
-      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/ft_defaults.txt"
     },
     {
       "id": "ilokano_ft_full_listing",
@@ -347,13 +323,7 @@
       "params": {
         "include_full_listing": true
       },
-      "golden_file": "conformance/golden/IlokanoHiatusResolution/ft_full_listing.txt",
-      "normalize": [
-        "whitespace",
-        "tabbed_listing",
-        "blank_lines"
-      ],
-      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/ft_full_listing.txt"
     },
     {
       "id": "TinyIllustrativeFile_rcd_defaults_html",
@@ -551,13 +521,7 @@
       "params": {
         "include_full_listing": false
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_defaults.txt",
-      "normalize": [
-        "whitespace",
-        "tabbed_listing",
-        "blank_lines"
-      ],
-      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_defaults.txt"
     },
     {
       "id": "anttila_ft_full_listing",
@@ -568,13 +532,7 @@
       "params": {
         "include_full_listing": true
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_full_listing.txt",
-      "normalize": [
-        "whitespace",
-        "tabbed_listing",
-        "blank_lines"
-      ],
-      "normalize_reason": "FT: Rust pads output columns/grammar lines differently from VB6 (see tasks/ft-fidelity.md); VB6-only 'For a tabbed listing' line + path not emitted; blank-line spacing between sections differs (Rust emits extra/misplaced blank lines)"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_full_listing.txt"
     }
   ]
 }

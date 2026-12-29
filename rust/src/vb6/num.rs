@@ -18,6 +18,48 @@ pub fn format_single(value: f64) -> String {
     format!("{}", value as f32)
 }
 
+/// Significant digits VB6 shows for a `Single`.
+const SINGLE_SIGNIFICANT_DIGITS: usize = 7;
+/// Largest decimal exponent VB6 prints a `Single` without E-notation.
+const SINGLE_MAX_FIXED_EXPONENT: i32 = SINGLE_SIGNIFICANT_DIGITS as i32 - 1;
+/// Smallest decimal exponent VB6 prints a `Single` without E-notation
+/// (`.001` is fixed, `1E-04` is not).
+const SINGLE_MIN_FIXED_EXPONENT: i32 = -3;
+
+/// VB6 `Str()` of a `Single`: seven significant digits, a leading space for
+/// non-negative values (the sign slot), no leading zero below 1 (`" .5"`), and
+/// E-notation with a signed two-digit exponent outside the fixed range
+/// (`" 3.99168E+07"`, `" 1E-04"`). Callers typically `Trim` the result.
+pub fn str_single(value: f32) -> String {
+    let sign = if value.is_sign_negative() && value != 0.0 { "-" } else { " " };
+    if value == 0.0 {
+        return format!("{sign}0");
+    }
+    // Exact decimal expansion of the f32, rounded to 7 significant digits.
+    let scientific = format!("{:.*e}", SINGLE_SIGNIFICANT_DIGITS - 1, (value as f64).abs());
+    let (mantissa, exponent) = scientific.split_once('e').expect("`e` format has an exponent");
+    let exponent: i32 = exponent.parse().expect("`e` format exponent is an integer");
+    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
+    let digits = digits.trim_end_matches('0');
+
+    let body = if (SINGLE_MIN_FIXED_EXPONENT..=SINGLE_MAX_FIXED_EXPONENT).contains(&exponent) {
+        if exponent < 0 {
+            format!(".{}{}", "0".repeat((-exponent - 1) as usize), digits)
+        } else {
+            let int_len = exponent as usize + 1;
+            let padded = format!("{digits:0<int_len$}");
+            let (int_part, frac_part) = padded.split_at(int_len);
+            if frac_part.is_empty() { int_part.to_string() } else { format!("{int_part}.{frac_part}") }
+        }
+    } else {
+        let (first, rest) = digits.split_at(1);
+        let mantissa = if rest.is_empty() { first.to_string() } else { format!("{first}.{rest}") };
+        let exp_sign = if exponent < 0 { '-' } else { '+' };
+        format!("{mantissa}E{exp_sign}{:02}", exponent.abs())
+    };
+    format!("{sign}{body}")
+}
+
 /// VB6 `Val`: parse the longest numeric prefix of `s`, returning 0 if none.
 ///
 /// - Spaces, tabs, CR and LF are ignored everywhere (`Val("1 2 3") = 123`).
@@ -249,6 +291,22 @@ mod tests {
         assert_eq!(parse_violation("1,000"), 1);
         assert_eq!(parse_violation("x"), 0);
         assert_eq!(parse_violation(""), 0);
+    }
+
+    #[test]
+    fn str_single_matches_vb6() {
+        assert_eq!(str_single(0.0), " 0");
+        assert_eq!(str_single(24.0), " 24");
+        assert_eq!(str_single(-1.0), "-1");
+        assert_eq!(str_single(0.5), " .5");
+        assert_eq!(str_single(-2.25), "-2.25");
+        assert_eq!(str_single(1234567.0), " 1234567");
+        assert_eq!(str_single(3628800.0), " 3628800");
+        assert_eq!(str_single(39916800.0), " 3.99168E+07");
+        assert_eq!(str_single(6227020800.0), " 6.227021E+09");
+        assert_eq!(str_single(0.00123), " .00123");
+        assert_eq!(str_single(0.0001), " 1E-04");
+        assert_eq!(str_single(1.0e10), " 1E+10");
     }
 
     #[test]
