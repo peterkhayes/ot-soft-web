@@ -124,3 +124,48 @@ test('NHG: generate history and download', { timeout: 30000 }, async () => {
   // Header should contain constraint abbreviations separated by tabs
   expect(lines[0]).toContain('\t')
 })
+
+test('NHG: tabbed output and most recent weights download', { timeout: 30000 }, async () => {
+  const { downloads } = renderApp()
+  await loadExample()
+  await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
+  await page.getByText('Run Noisy HG').click()
+  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
+
+  await clickDownload('Download Most Recent Weights')
+  expect(downloads[0].filename).toBe('TinyIllustrativeFileMostRecentWeights.txt')
+  // VB6 layout: abbreviation, tab, Print # number (sign slot and trailing space)
+  const weightLines = downloads[0].content.split('\n').filter((l: string) => l.length > 0)
+  expect(weightLines).toHaveLength(4)
+  expect(weightLines[0]).toMatch(/^\*NoOns\t -?[\d.]+ $/)
+
+  await clickDownload('Download Tabbed Output')
+  expect(downloads[1].filename).toBe('TinyIllustrativeFileTabbedOutput.txt')
+  expect(downloads[1].content).toContain('\t\t\t*NoOns\t')
+})
+
+test(
+  'NHG: separate initial weights and weights from the previous run',
+  { timeout: 30000 },
+  async () => {
+    renderApp()
+    await loadExample()
+    await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
+
+    // Previous-run option is unavailable until a run has finished.
+    await expect
+      .element(page.getByRole('radio', { name: 'Weights from the previous run' }))
+      .toBeDisabled()
+
+    await page.getByText('Separate initial weights for markedness and faithfulness').click()
+    await page.getByText('Run Noisy HG').click()
+    await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
+
+    await expect
+      .element(page.getByRole('radio', { name: 'Weights from the previous run' }))
+      .toBeEnabled()
+    await page.getByText('Weights from the previous run').click()
+    await page.getByText('Run Noisy HG').click()
+    await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
+  },
+)

@@ -61,7 +61,12 @@ Status: **implemented** (Rust returns the code) / **deferred-to-\<task\>** / **i
 |--------------|---------------|------|--------|
 | `boersma.frm:2555` exact proportions `Print #DebugFile` to an unopened file (runtime error 52); applies when all frequencies are whole | `gla.rs` `Tableau::validate_gla_options`, called by `GlaInputs::prepare` (every GLA WASM entry point) | `gla_exact_proportions` | implemented |
 | `boersma.frm` exact proportions with a fractional frequency: MsgBox, option turned off, run continues | `learning/exemplars.rs` `ExemplarSelector::exact_fallback_warning` | warning (`GlaResult.warnings()`, shown under the log likelihood) | implemented |
-| NHG exact proportions with a fractional frequency (same MsgBox) | `nhg.rs` (selector falls back, only logged) | warning | deferred-to-nhg-output-literal |
+| NHG exact proportions with a fractional frequency (same MsgBox) | `nhg.rs` `NhgRunner::from_parts` (selector falls back) | warning (`NhgResult.warnings()`) | implemented |
+| `NoisyHarmonicGrammar.frm:1167` non-stochastic choice combination: MsgBox, run continues | `nhg.rs` `NONSTOCHASTIC_WARNING` | warning (`NhgResult.warnings()`) | implemented |
+| `NoisyHarmonicGrammar.frm:2616` first tie in Exponential NHG: MsgBox, run continues | `nhg.rs` `NhgStats::tie_warning` | warning (`NhgResult.warnings()`) | implemented |
+| `NoisyHarmonicGrammar.frm:1150` Exponential NHG with upper plasticity >= 0.5: MsgBox, run abandoned | `nhg.rs` `validate_nhg_options` (skipped for a custom schedule, whose text box VB6 replaces by "(cust.)") | `nhg_exponential_plasticity_too_high` | implemented |
+| `NoisyHarmonicGrammar.frm:1417-1436` customized or previous-run initial weights file missing: MsgBox, run abandoned | `nhg.rs` `initial_weights` (empty text) | `nhg_initial_weights_missing` | implemented |
+| `NoisyHarmonicGrammar.frm:1441` `Line Input` past the end of the initial-weights file (error 62) | `nhg.rs` `parse_initial_weights` | `nhg_initial_weights_too_short` | implemented |
 | `MyMaxEnt.frm:1134` `If mExpectedViolations(c) = 0 Then Stop` | `maxent.rs` `Tableau::validate_maxent_options` (up-front: no candidate of an attested input violates the constraint; skipped when iterations = 0); replaces the silent `continue` | `maxent_zero_expected_violations` | implemented |
 | `MyMaxEnt.frm` `LogProbabilityOfData`: `Log(0)` for an attested candidate predicted at 0 (also zero Z, `Exp` overflow) | `maxent.rs` `Tableau::maxent_log_probability` | `maxent_log_of_zero`, `maxent_division_by_zero`, `maxent_overflow` | implemented |
 | `MyMaxEnt.frm:1299` `If IterationIndex > 100000 Then Stop` in the Gaussian-prior Newton loop | `maxent.rs` `delta_using_prior` (f32 Newton) | `maxent_newton_did_not_converge` | implemented |

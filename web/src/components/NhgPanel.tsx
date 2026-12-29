@@ -5,9 +5,10 @@ import { useDownload } from '../contexts/downloadContext.ts'
 import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
 import { useLocalStorage } from '../hooks/useLocalStorage.ts'
 import { isAtDefaults, makeOutputFilename } from '../utils.ts'
-import { NhgOptions, NhgRunner } from '../wasm.ts'
+import { InitialWeightsMode, NhgOptions, NhgRunner } from '../wasm.ts'
 import { nhgDefaults } from '../wasmDefaults.ts'
 import DownloadMenu from './DownloadMenu.tsx'
+import NhgInitialWeightsOptions from './nhg/NhgInitialWeightsOptions.tsx'
 import NhgNoiseOptions from './nhg/NhgNoiseOptions.tsx'
 import NhgParameterInputs from './nhg/NhgParameterInputs.tsx'
 import NhgResults from './nhg/NhgResults.tsx'
@@ -28,6 +29,14 @@ function NhgPanel({ tableau, tableauText, inputFilename }: NhgPanelProps) {
   const [scheduleError, setScheduleError] = useState<string | null>(null)
   const download = useDownload()
 
+  // Weights of the last run, offered as initial weights for the next one (VB6 `MostRecentWeights`).
+  const [previousWeights, setPreviousWeights] = useState<{
+    tableauText: string
+    weights: string
+  } | null>(null)
+  const previousWeightsText =
+    previousWeights?.tableauText === tableauText ? previousWeights.weights : null
+
   // useCallback rather than useMemo: NhgOptions is a WASM heap object with no cleanup
   // phase available in useMemo, so we build it lazily on demand to avoid leaking abandoned instances.
   const buildOpts = useCallback((): NhgOptions => {
@@ -47,11 +56,18 @@ function NhgPanel({ tableau, tableauText, inputFilename }: NhgPanelProps) {
     opts.exact_proportions = params.exactProportions
     opts.generate_history = params.generateHistory
     opts.generate_full_history = params.generateFullHistory
+    opts.initial_weights_mode = params.initialWeightsMode
+    opts.initial_weight_mark = params.initialWeightMark
+    opts.initial_weight_faith = params.initialWeightFaith
+    opts.initial_weights_text =
+      params.initialWeightsMode === InitialWeightsMode.PreviousRun
+        ? (previousWeightsText ?? '')
+        : params.initialWeightsText
     if (params.useCustomSchedule) {
       opts.learning_schedule = params.customSchedule
     }
     return opts
-  }, [params])
+  }, [params, previousWeightsText])
 
   const createRunner = useCallback(() => {
     setScheduleError(null)
@@ -95,14 +111,18 @@ function NhgPanel({ tableau, tableauText, inputFilename }: NhgPanelProps) {
         forms,
         logLikelihood: r.log_likelihood(),
         zeroPredictionWarning: r.zero_prediction_warning(),
+        warnings: r.warnings(),
         history: r.history() ?? undefined,
         fullHistory: r.full_history() ?? undefined,
         formattedOutput: r.format_output(tableau, inputFilename || 'tableau.txt'),
+        tabbedOutput: r.tabbed_output(tableau),
+        mostRecentWeights: r.most_recent_weights(tableau),
       }
+      setPreviousWeights({ tableauText, weights: state.mostRecentWeights })
       r.free()
       return state
     },
-    [tableau, inputFilename],
+    [tableau, tableauText, inputFilename],
   )
 
   const { state: runnerState, run: handleRun } = useChunkedRunner(createRunner, extractResult)
@@ -142,6 +162,21 @@ function NhgPanel({ tableau, tableauText, inputFilename }: NhgPanelProps) {
     }
   }
 
+  function handleDownloadTabbedOutput() {
+    if (successResult) {
+      download(successResult.tabbedOutput, makeOutputFilename(inputFilename, 'TabbedOutput'))
+    }
+  }
+
+  function handleDownloadMostRecentWeights() {
+    if (successResult) {
+      download(
+        successResult.mostRecentWeights,
+        makeOutputFilename(inputFilename, 'MostRecentWeights'),
+      )
+    }
+  }
+
   return (
     <section className="analysis-panel">
       <div className="panel-header">
@@ -157,6 +192,12 @@ function NhgPanel({ tableau, tableauText, inputFilename }: NhgPanelProps) {
         scheduleError={scheduleError}
         setScheduleError={setScheduleError}
       />
+      <NhgInitialWeightsOptions
+        params={params}
+        setParams={setParams}
+        template={tableau.nhg_initial_weights_template()}
+        previousWeightsAvailable={previousWeightsText !== null}
+      />
 
       <div className="action-bar" data-testid="action-bar">
         <RunButton isLoading={isLoading} onClick={handleRun} label="Run Noisy HG" />
@@ -164,6 +205,8 @@ function NhgPanel({ tableau, tableauText, inputFilename }: NhgPanelProps) {
           <DownloadMenu
             items={[
               { label: 'Download Results', onClick: handleDownload },
+              { label: 'Download Tabbed Output', onClick: handleDownloadTabbedOutput },
+              { label: 'Download Most Recent Weights', onClick: handleDownloadMostRecentWeights },
               ...(successResult?.history
                 ? [{ label: 'Download History', onClick: handleDownloadHistory }]
                 : []),

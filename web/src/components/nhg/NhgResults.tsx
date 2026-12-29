@@ -35,6 +35,11 @@ function NhgResults({ result }: NhgResultsProps) {
             since zero has no log this was approximated as .001.
           </div>
         )}
+        {result.warnings.map((warning) => (
+          <div key={warning} className="rcd-status" role="note">
+            Note: {warning}
+          </div>
+        ))}
       </div>
 
       <div className="maxent-tableaux">
