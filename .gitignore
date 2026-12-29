@@ -34,3 +34,4 @@ conformance/automation/server.conf
 # OS
 .DS_Store
 Thumbs.db
+.claude/worktrees/

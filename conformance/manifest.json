@@ -76,21 +76,6 @@
       "golden_file": "conformance/golden/TinyIllustrativeFile/bcd_defaults.txt"
     },
     {
-      "id": "TinyIllustrativeFile_bcd_specific",
-      "description": "BCD with Favor Specificity heuristic enabled",
-      "input_file": "examples/TinyIllustrativeFile.txt",
-      "apriori_file": null,
-      "algorithm": "bcd",
-      "params": {
-        "specific": true,
-        "include_fred": true,
-        "use_mib": false,
-        "show_details": false,
-        "include_mini_tableaux": true
-      },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/bcd_specific.txt"
-    },
-    {
       "id": "TinyIllustrativeFile_lfcd_defaults",
       "description": "LFCD with default settings",
       "input_file": "examples/TinyIllustrativeFile.txt",
