@@ -2,8 +2,16 @@ import { useCallback, useReducer, useRef } from 'react'
 
 const COMPLETION_SOUND_THRESHOLD_MS = 3_000
 
-/** Play a short two-tone chime via the Web Audio API. */
+/** URL query parameter that silences app sounds, e.g. `?mute` (used by the web tests). */
+export const MUTE_QUERY_PARAM = 'mute'
+
+function isMuted(): boolean {
+  return new URLSearchParams(window.location.search).has(MUTE_QUERY_PARAM)
+}
+
+/** Play a short two-tone chime via the Web Audio API, unless muted via `?mute`. */
 function playCompletionSound(): void {
+  if (isMuted()) return
   try {
     const ctx = new AudioContext()
     const notes = [660, 880] // E5 → A5 ascending
