@@ -1,6 +1,8 @@
 //! Plain-text printing primitives shared by reports, ported from VB6
 //! `Module1.PrintPara` / `PrintLevel1Header` and `s.PrintTextTable`.
 
+use crate::vb6::num::format_fixed;
+
 /// VB6 `PrintPara` for the text file: `PARA` splits the text into lines
 /// (blank segments are dropped), the last line is followed by a blank line.
 pub(crate) fn para(text: &str) -> String {
@@ -46,6 +48,37 @@ pub(crate) fn text_table(rows: &[Vec<String>]) -> String {
 /// first is centered (`CenteredFillout`: the odd space goes on the right).
 pub(crate) fn centered_text_table(rows: &[Vec<String>]) -> String {
     table(rows, Alignment::Centered)
+}
+
+/// Width `Module1.Int8` pads to.
+const INT8_WIDTH: usize = 8;
+
+/// VB6 `ThreeDecPlaces`: `Trim(Format(x, "##,##0.000"))`.
+pub(crate) fn three_dec_places(value: f32) -> String {
+    format_fixed(value, 3)
+}
+
+/// VB6 `FillStringTo`: pad on the right with spaces to `width` (never truncates).
+pub(crate) fn fill_string_to(text: &str, width: usize) -> String {
+    format!("{text:<width$}")
+}
+
+/// VB6 `Int8`: `Format(n, "########")` right-justified in eight columns. Quirk: the format
+/// prints nothing for zero, so zero becomes eight spaces.
+pub(crate) fn int8(value: i64) -> String {
+    let digits = if value == 0 { String::new() } else { value.to_string() };
+    format!("{digits:>INT8_WIDTH$}")
+}
+
+/// VB6 `NiceDate` and `NiceTime` joined by a comma: `Date$` with one leading zero removed
+/// (`1-05-2026`), then `h:mm a.m.` / `h:mm p.m.`.
+pub(crate) fn nice_date_time(now: chrono::NaiveDateTime) -> String {
+    let date = now.format("%m-%d-%Y").to_string();
+    let date = date.strip_prefix('0').unwrap_or(&date);
+    let clock = now.format("%I:%M").to_string();
+    let clock = clock.strip_prefix('0').unwrap_or(&clock);
+    let meridian = if now.format("%p").to_string() == "AM" { "a.m." } else { "p.m." };
+    format!("{date}, {clock} {meridian}")
 }
 
 #[derive(Clone, Copy)]
@@ -104,6 +137,17 @@ mod tests {
             vec!["y".to_string(), "abc".to_string()],
         ];
         assert_eq!(centered_text_table(&rows), "Ab  Head\nx    ab \ny   abc \n\n");
+    }
+
+    #[test]
+    fn module1_formatting_helpers() {
+        assert_eq!(three_dec_places(1234.5678), "1,234.568");
+        assert_eq!(fill_string_to("0.500", 10), "0.500     ");
+        assert_eq!(int8(3031), "    3031");
+        assert_eq!(int8(0), "        ");
+        let at = |h, m| chrono::NaiveDate::from_ymd_opt(2026, 1, 5).unwrap().and_hms_opt(h, m, 0).unwrap();
+        assert_eq!(nice_date_time(at(9, 5)), "1-05-2026, 9:05 a.m.");
+        assert_eq!(nice_date_time(at(15, 30)), "1-05-2026, 3:30 p.m.");
     }
 
     #[test]

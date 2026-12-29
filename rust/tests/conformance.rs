@@ -851,8 +851,16 @@ fn assert_nhg_structure(output: &str, label: &str) {
         "{label}: missing section 2 (Matchup to Input Frequencies)"
     );
     assert!(
-        output.contains("Log likelihood of data:"),
+        output.contains("3. Testing the Grammar:  Details"),
+        "{label}: missing section 3 (Testing the Grammar:  Details)"
+    );
+    assert!(
+        output.contains("Log likelihood of the data: "),
         "{label}: missing log likelihood line"
+    );
+    assert!(
+        output.contains("4. Parameter Values Used"),
+        "{label}: missing section 4 (Parameter Values Used)"
     );
 }
 

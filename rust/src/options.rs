@@ -7,6 +7,27 @@ use wasm_bindgen::prelude::*;
 use crate::learning::schedule::LearningSchedule;
 use crate::tableau::Tableau;
 
+/// Where NHG initial weights come from (VB6 `InitialRankingChoice`).
+#[wasm_bindgen]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum InitialWeightsMode {
+    /// Every constraint starts at 0 (`AllSame`).
+    #[default]
+    Default,
+    /// Faithfulness and markedness constraints start at separate values
+    /// (`MarkednessFaithfulness`).
+    SeparateMarkFaith,
+    /// One `abbreviation<TAB>weight` line per constraint, from `initial_weights_text`
+    /// (VB6 `InitialRankings.txt`; `FullyCustomized`).
+    Customized,
+    /// The `MostRecentWeights` text of an earlier run, in `initial_weights_text`
+    /// (`ValuesFromPreviousRun`).
+    PreviousRun,
+}
+
+/// VB6 default of the initial-weight text boxes (`frmInitialRankings.txtMark/txtFaith`).
+pub(crate) const DEFAULT_CUSTOM_INITIAL_WEIGHT: f64 = 100.0;
+
 /// Options for the Noisy Harmonic Grammar algorithm.
 #[wasm_bindgen]
 pub struct NhgOptions {
@@ -31,6 +52,14 @@ pub struct NhgOptions {
     /// Custom learning schedule text. If empty, the default 4-stage geometric schedule is used.
     /// Format: header row + data rows with columns: Trials PlastMark PlastFaith NoiseMark NoiseFaith
     pub(crate) learning_schedule: String,
+    /// Which of VB6's four initial-weight choices to use.
+    pub initial_weights_mode: InitialWeightsMode,
+    /// Initial weight of markedness constraints (`SeparateMarkFaith` only).
+    pub initial_weight_mark: f64,
+    /// Initial weight of faithfulness constraints (`SeparateMarkFaith` only).
+    pub initial_weight_faith: f64,
+    /// Text of the initial-weights file for `Customized` / `PreviousRun`.
+    pub(crate) initial_weights_text: String,
 }
 
 impl Default for NhgOptions {
@@ -58,6 +87,10 @@ impl NhgOptions {
             generate_history: false,
             generate_full_history: false,
             learning_schedule: String::new(),
+            initial_weights_mode: InitialWeightsMode::Default,
+            initial_weight_mark: DEFAULT_CUSTOM_INITIAL_WEIGHT,
+            initial_weight_faith: DEFAULT_CUSTOM_INITIAL_WEIGHT,
+            initial_weights_text: String::new(),
         }
     }
 
@@ -69,6 +102,16 @@ impl NhgOptions {
     #[wasm_bindgen(setter)]
     pub fn set_learning_schedule(&mut self, v: String) {
         self.learning_schedule = v;
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn initial_weights_text(&self) -> String {
+        self.initial_weights_text.clone()
+    }
+
+    #[wasm_bindgen(setter)]
+    pub fn set_initial_weights_text(&mut self, v: String) {
+        self.initial_weights_text = v;
     }
 }
 

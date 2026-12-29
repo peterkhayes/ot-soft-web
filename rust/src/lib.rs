@@ -47,7 +47,7 @@ mod winners;
 pub mod learning;
 
 // Re-export public types
-pub use options::{AxisMode, FredOptions, FtOptions, GlaOptions, MaxEntOptions, NhgOptions};
+pub use options::{AxisMode, FredOptions, FtOptions, GlaOptions, InitialWeightsMode, MaxEntOptions, NhgOptions};
 use options::{build_nhg_schedule, parse_apriori_text};
 pub use tableau::{Tableau, Constraint, Candidate, InputForm};
 pub use classical::RCDResult;
@@ -170,7 +170,7 @@ pub fn format_maxent_output(text: &str, filename: &str, opts: &MaxEntOptions) ->
 pub fn run_nhg(text: &str, opts: &NhgOptions) -> Result<NhgResult, OtError> {
     let tableau = Tableau::parse(text)?;
     let sched = build_nhg_schedule(opts)?;
-    Ok(tableau.run_nhg_with_schedule(&sched, opts))
+    tableau.run_nhg_with_schedule(&sched, opts)
 }
 
 /// Format NHG results as text for download
@@ -178,7 +178,7 @@ pub fn run_nhg(text: &str, opts: &NhgOptions) -> Result<NhgResult, OtError> {
 pub fn format_nhg_output(text: &str, filename: &str, opts: &NhgOptions) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let sched = build_nhg_schedule(opts)?;
-    let result = tableau.run_nhg_with_schedule(&sched, opts);
+    let result = tableau.run_nhg_with_schedule(&sched, opts)?;
     Ok(result.format_output(&tableau, filename))
 }
 

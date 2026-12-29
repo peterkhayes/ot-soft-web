@@ -86,6 +86,17 @@ pub enum OtError {
     /// MaxEnt: the Gaussian-prior Newton loop passes 100000 iterations, where VB6 hits
     /// `Stop` (`MyMaxEnt.frm:1299`).
     MaxEntNewtonDidNotConverge { constraint: String },
+
+    // ── NHG ──
+    /// Exponential NHG with an upper plasticity of 0.5 or more: VB6 shows a MsgBox and
+    /// abandons the run (`NoisyHarmonicGrammar.frm:1150`).
+    NhgExponentialPlasticityTooHigh { plasticity: f64 },
+    /// Initial weights are to come from a file (customized or previous run) but no text was
+    /// given: VB6 shows a MsgBox and abandons the run (`NoisyHarmonicGrammar.frm:1417-1436`).
+    NhgInitialWeightsMissing { source: &'static str },
+    /// The initial-weights file has fewer lines than there are constraints: `Line Input`
+    /// past the end of the file (VB6 runtime error 62, `NoisyHarmonicGrammar.frm:1441`).
+    NhgInitialWeightsTooShort { lines: usize, constraints: usize },
 }
 
 impl OtError {
@@ -116,6 +127,9 @@ impl OtError {
             OtError::MaxEntDivisionByZero { .. } => "maxent_division_by_zero",
             OtError::MaxEntOverflow { .. } => "maxent_overflow",
             OtError::MaxEntNewtonDidNotConverge { .. } => "maxent_newton_did_not_converge",
+            OtError::NhgExponentialPlasticityTooHigh { .. } => "nhg_exponential_plasticity_too_high",
+            OtError::NhgInitialWeightsMissing { .. } => "nhg_initial_weights_missing",
+            OtError::NhgInitialWeightsTooShort { .. } => "nhg_initial_weights_too_short",
         }
     }
 
@@ -226,6 +240,22 @@ impl fmt::Display for OtError {
                 f,
                 "MaxEnt: the Gaussian-prior update for constraint {constraint} did not converge \
                  after 100000 iterations (the original OTSoft stops here)."
+            ),
+            OtError::NhgExponentialPlasticityTooHigh { plasticity } => write!(
+                f,
+                "Exponential Noisy Harmonic Grammar may give aberrant results with an upper plasticity \
+                 as high as {plasticity}; enter a value below 0.5 (the original OTSoft refuses to run, \
+                 suggesting 0.1 or lower)."
+            ),
+            OtError::NhgInitialWeightsMissing { source } => write!(
+                f,
+                "No initial weights were supplied: the {source} option needs one line per constraint \
+                 (abbreviation, tab, weight)."
+            ),
+            OtError::NhgInitialWeightsTooShort { lines, constraints } => write!(
+                f,
+                "The initial weights have {lines} line(s) but there are {constraints} constraints \
+                 (the original OTSoft crashes reading past the end of the file)."
             ),
         }
     }

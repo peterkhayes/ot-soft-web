@@ -15,7 +15,8 @@ use crate::learning::exemplars::{ExemplarSelector, Precision};
 use crate::learning::rng::{Rng, GaussianMode};
 use crate::learning::schedule::LearningSchedule;
 use crate::tableau::Tableau;
-use crate::vb6::num::to_single;
+use crate::options::InitialWeightsMode;
+use crate::vb6::num::{print_single, to_single};
 
 // ─── Form generation ─────────────────────────────────────────────────────────
 //
@@ -28,6 +29,8 @@ use crate::vb6::num::to_single;
 const NO_WINNER: usize = usize::MAX;
 /// VB6 gives up on a form after this many consecutive ties (frm:2630).
 const MAX_CONSECUTIVE_TIES: usize = 100;
+/// VB6 `gReportingFrequency` default: the history is written (and the counter reset) once the
+/// counter, which runs 0..=200, has passed this value, so every 201st trial (frm:2024-2044).
 const REPORTING_FREQUENCY: usize = 200;
 /// VB6's "impossibly lax" initial best harmony (frm:2381).
 const INITIAL_BEST_HARMONY: f64 = 1_000_000_000.0;
@@ -42,16 +45,45 @@ fn gaussian_single(rng: &mut Rng) -> f64 {
     single(rng.gaussian())
 }
 
+/// Module-level monitoring variables VB6 updates while generating forms, in learning and in
+/// testing (`mNumberOfTimesWeightsWentBelowZero` and friends), plus the warning flags.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct NhgStats {
+    /// `mNumberOfTimesWeightsWentBelowZero`.
+    pub(crate) below_zero: usize,
+    /// `mNumberOfChancesForWeightsToGoBelowZero`.
+    pub(crate) below_zero_chances: usize,
+    /// `mNumberOfTies`.
+    pub(crate) ties: usize,
+    /// `mNumberOfChancesForTie`.
+    pub(crate) tie_chances: usize,
+    /// `mTieWarning`: a tie occurred in Exponential NHG.
+    pub(crate) tie_warning: bool,
+    /// `mInfinityWarning`: tie-skipping gave up after 100 consecutive ties.
+    pub(crate) infinity_warning: bool,
+}
+
+impl NhgStats {
+    /// Record one chance for a weight to go negative, and whether it did.
+    fn record_weight_check(&mut self, went_below_zero: bool) {
+        self.below_zero_chances += 1;
+        if went_below_zero {
+            self.below_zero += 1;
+        }
+    }
+}
+
 /// Noise variant configuration — extracted from NhgOptions to share between
 /// the batch runner and NhgRunner.
-struct NhgVariantConfig {
-    noise_by_cell: bool,
-    post_mult_noise: bool,
-    noise_for_zero_cells: bool,
-    late_noise: bool,
-    exponential_nhg: bool,
-    negative_weights_ok: bool,
-    resolve_ties_by_skipping: bool,
+#[derive(Debug, Clone)]
+pub(crate) struct NhgVariantConfig {
+    pub(crate) noise_by_cell: bool,
+    pub(crate) post_mult_noise: bool,
+    pub(crate) noise_for_zero_cells: bool,
+    pub(crate) late_noise: bool,
+    pub(crate) exponential_nhg: bool,
+    pub(crate) negative_weights_ok: bool,
+    pub(crate) resolve_ties_by_skipping: bool,
 }
 
 impl NhgVariantConfig {
@@ -66,6 +98,13 @@ impl NhgVariantConfig {
             resolve_ties_by_skipping: opts.resolve_ties_by_skipping,
         }
     }
+}
+
+/// The grammar a form is generated from: current weights, noise scale and variant.
+struct Grammar<'a> {
+    weights: &'a [f64],
+    noise_std: f64,
+    config: &'a NhgVariantConfig,
 }
 
 /// Per-input noise drawn once before the candidates are evaluated
@@ -83,25 +122,23 @@ enum FormNoise {
 ///
 /// Quirk: the condition is only "noise is not by cell" (frm:2359); it does
 /// not look at late noise, so variant G without cell noise also burns these draws.
-fn draw_form_noise(
-    weights: &[f64],
-    noise_std: f64,
-    config: &NhgVariantConfig,
-    rng: &mut Rng,
-) -> FormNoise {
+fn draw_form_noise(grammar: &Grammar, rng: &mut Rng, stats: &mut NhgStats) -> FormNoise {
+    let config = grammar.config;
     if config.noise_by_cell {
         return FormNoise::None;
     }
     if config.post_mult_noise {
         // frm:2363-2366: unscaled Gaussian (mNoise is NOT applied here).
-        FormNoise::Perturbations(weights.iter().map(|_| gaussian_single(rng)).collect())
+        FormNoise::Perturbations(grammar.weights.iter().map(|_| gaussian_single(rng)).collect())
     } else {
         // frm:2368-2390: mNoise applies only here (variant A / A').
         FormNoise::LocalWeights(
-            weights
+            grammar
+                .weights
                 .iter()
                 .map(|&w| {
-                    let mut local = single(w + single(noise_std * gaussian_single(rng)));
+                    let mut local = single(w + single(grammar.noise_std * gaussian_single(rng)));
+                    stats.record_weight_check(local < 0.0);
                     // frm:2377-2386: negative local weights are zeroed unless
                     // allowed; exponential NHG keeps them.
                     if local < 0.0 && !config.negative_weights_ok && !config.exponential_nhg {
@@ -119,15 +156,16 @@ fn draw_form_noise(
 /// that is only rounded when stored into a `Single`.
 fn candidate_harmony(
     violations: &[i32],
-    weights: &[f64],
+    grammar: &Grammar,
     noise: &FormNoise,
-    config: &NhgVariantConfig,
     rng: &mut Rng,
+    stats: &mut NhgStats,
 ) -> f64 {
+    let config = grammar.config;
     let exp = config.exponential_nhg;
     let neg_ok = config.negative_weights_ok;
     let mut harmony = 0.0f64;
-    for (c, &w) in weights.iter().enumerate() {
+    for (c, &w) in grammar.weights.iter().enumerate() {
         let v = violations[c] as f64;
         if config.late_noise {
             // G (frm:2575-2584): a fresh Gaussian for every constraint cell,
@@ -145,10 +183,13 @@ fn candidate_harmony(
                     // B / B' (frm:2419-2440): re-perturb per cell, unscaled,
                     // drawn even when the cell has no violations.
                     let mut local = single(w + gaussian_single(rng));
-                    // Quirk: clamping to 0 applies in exponential mode too
-                    // (B'), unlike variants A/A'.
-                    if v != 0.0 && local < 0.0 && !neg_ok {
-                        local = 0.0;
+                    if v != 0.0 {
+                        stats.record_weight_check(local < 0.0);
+                        // Quirk: clamping to 0 applies in exponential mode too
+                        // (B'), unlike variants A/A'.
+                        if local < 0.0 && !neg_ok {
+                            local = 0.0;
+                        }
                     }
                     local
                 }
@@ -163,8 +204,8 @@ fn candidate_harmony(
             };
         } else {
             let contribution = match noise {
-                FormNoise::Perturbations(p) => c_d_contribution(v, w, p[c], config),
-                FormNoise::None => e_f_contribution(v, w, config, rng),
+                FormNoise::Perturbations(p) => c_d_contribution(v, w, p[c], config, stats),
+                FormNoise::None => e_f_contribution(v, w, config, rng, stats),
                 FormNoise::LocalWeights(_) => unreachable!("pre-mult noise handled above"),
             };
             harmony = single(harmony + contribution);
@@ -175,7 +216,7 @@ fn candidate_harmony(
 
 /// Variants C and D (frm:2443-2527): per-constraint perturbation added after
 /// multiplying weight by violations.
-fn c_d_contribution(v: f64, w: f64, perturbation: f64, config: &NhgVariantConfig) -> f64 {
+fn c_d_contribution(v: f64, w: f64, perturbation: f64, config: &NhgVariantConfig, stats: &mut NhgStats) -> f64 {
     let with_noise = single(single(w * v) + perturbation);
     let mut contribution = if v == 0.0 {
         if !config.noise_for_zero_cells {
@@ -190,11 +231,16 @@ fn c_d_contribution(v: f64, w: f64, perturbation: f64, config: &NhgVariantConfig
     } else {
         with_noise // frm:2471
     };
+    // frm:2483: every cell is a chance, whatever its violations.
+    stats.below_zero_chances += 1;
     if v != 0.0 {
         // frm:2493-2504: negative check on the effective weight. Applies in
         // exponential mode too (Rust used to skip it).
-        if single(w + single(perturbation / v)) < 0.0 && !config.negative_weights_ok {
-            contribution = 0.0;
+        if single(w + single(perturbation / v)) < 0.0 {
+            stats.below_zero += 1;
+            if !config.negative_weights_ok {
+                contribution = 0.0;
+            }
         }
     } else if config.noise_for_zero_cells && !config.negative_weights_ok {
         // frm:2505-2510: quirk -- the zero-violation cell's noise is always
@@ -206,7 +252,7 @@ fn c_d_contribution(v: f64, w: f64, perturbation: f64, config: &NhgVariantConfig
 
 /// Variants E and F (frm:2528-2571): fresh noise per cell, added after
 /// multiplying.
-fn e_f_contribution(v: f64, w: f64, config: &NhgVariantConfig, rng: &mut Rng) -> f64 {
+fn e_f_contribution(v: f64, w: f64, config: &NhgVariantConfig, rng: &mut Rng, stats: &mut NhgStats) -> f64 {
     let mut contribution = if v != 0.0 || config.noise_for_zero_cells {
         let with_noise = single(single(w * v) + gaussian_single(rng));
         if config.exponential_nhg {
@@ -217,10 +263,15 @@ fn e_f_contribution(v: f64, w: f64, config: &NhgVariantConfig, rng: &mut Rng) ->
     } else {
         0.0 // F (frm:2542)
     };
+    // frm:2535: every cell is a chance, whatever its violations.
+    stats.below_zero_chances += 1;
     // frm:2563-2572: the check reads `Perturbation(c)`, which is never filled
     // in per-cell mode (always 0), so it reduces to `w < 0`.
-    if v != 0.0 && single(w + 0.0 / v) < 0.0 && !config.negative_weights_ok {
-        contribution = 0.0;
+    if v != 0.0 && single(w + 0.0 / v) < 0.0 {
+        stats.below_zero += 1;
+        if !config.negative_weights_ok {
+            contribution = 0.0;
+        }
     }
     contribution
 }
@@ -230,43 +281,52 @@ fn e_f_contribution(v: f64, w: f64, config: &NhgVariantConfig, rng: &mut Rng) ->
 /// active and `MAX_CONSECUTIVE_TIES` consecutive ties occur.
 fn generate_form(
     candidates: &[crate::tableau::Candidate],
-    weights: &[f64],
-    noise_std: f64,
-    config: &NhgVariantConfig,
+    grammar: &Grammar,
     rng: &mut Rng,
+    stats: &mut NhgStats,
 ) -> usize {
+    let config = grammar.config;
     let n_cands = candidates.len();
     let mut consecutive_ties = 0usize;
     // VB6 declares these once, outside RestartPoint (frm:2342-2349).
     let mut tied = vec![false; n_cands];
     let mut n_tied = 0usize;
+    let mut ties_on_iteration = 0usize;
     loop {
         // RestartPoint (frm:2355).
-        let noise = draw_form_noise(weights, noise_std, config, rng);
+        let noise = draw_form_noise(grammar, rng, stats);
 
         let mut best_harmony = INITIAL_BEST_HARMONY;
         let mut winner_idx = 0usize; // frm:2377
 
         for (ci, cand) in candidates.iter().enumerate() {
-            let harmony = candidate_harmony(&cand.violations, weights, &noise, config, rng);
+            let harmony = candidate_harmony(&cand.violations, grammar, &noise, rng, stats);
+            stats.tie_chances += 1; // frm:2588
             if best_harmony > harmony {
                 // Outright victory (frm:2589-2603).
                 winner_idx = ci;
                 best_harmony = harmony;
+                ties_on_iteration = 0;
                 n_tied = 1;
                 tied.iter_mut().for_each(|t| *t = false);
                 tied[ci] = true;
             } else if best_harmony == harmony {
                 // Tie (frm:2606-2620).
+                if config.exponential_nhg {
+                    stats.tie_warning = true;
+                }
+                ties_on_iteration += 1;
                 n_tied += 1;
                 tied[ci] = true;
             }
         }
 
         if n_tied > 1 {
+            stats.ties += ties_on_iteration; // frm:2632
             if config.resolve_ties_by_skipping {
                 consecutive_ties += 1;
                 if consecutive_ties == MAX_CONSECUTIVE_TIES {
+                    stats.infinity_warning = true;
                     return NO_WINNER;
                 }
                 continue; // GoTo RestartPoint
@@ -286,31 +346,57 @@ fn generate_form(
 
 // ─── NHG Result ──────────────────────────────────────────────────────────────
 
+/// Run settings the report echoes back ("Parameter Values Used").
+#[derive(Debug, Clone)]
+pub(crate) struct NhgReportParams {
+    pub(crate) config: NhgVariantConfig,
+    pub(crate) demi_gaussians: bool,
+    /// `mNoise`: 0.1 for Exponential NHG, else 1.
+    pub(crate) noise: f64,
+    /// `mnuExactProportions.Checked` at the end of the run (cleared when VB6 falls back).
+    pub(crate) exact_proportions: bool,
+    pub(crate) initial_weights_mode: InitialWeightsMode,
+    pub(crate) schedule: LearningSchedule,
+    /// `mReportedNumberOfDataPresentations`.
+    pub(crate) reported_learning_trials: usize,
+    /// `gCyclesToTest`.
+    pub(crate) test_trials: usize,
+}
+
 /// Result of running the Noisy Harmonic Grammar algorithm
 #[wasm_bindgen]
 #[derive(Debug, Clone)]
 pub struct NhgResult {
     /// Final constraint weights (in original constraint order)
     pub(crate) weights: Vec<f64>,
+    /// Weights before learning (`mInitialWeight`)
+    pub(crate) initial_weights: Vec<f64>,
     /// Predicted probabilities from testing: test_probs[form_idx][cand_idx]
     pub(crate) test_probs: Vec<Vec<f64>>,
     /// Raw win counts from testing: test_counts[form_idx][cand_idx]
     pub(crate) test_counts: Vec<Vec<usize>>,
+    /// How often each candidate was drawn as a training exemplar (`mActualFrequencyShare`)
+    pub(crate) training_counts: Vec<Vec<usize>>,
     /// Log likelihood of training data under the tested grammar
     pub(crate) log_likelihood: f64,
-    /// Pre-formatted schedule description for output
-    pub(crate) schedule_description: String,
-    /// Parameters used (stored for output formatting)
-    pub(crate) test_trials: usize,
-    pub(crate) exponential_nhg: bool,
+    /// Summed squared error between input and generated proportions (`mErrorTerm`)
+    pub(crate) error_term: f64,
+    /// Denominator of the average error (`mTotalNumberOfRivals`)
+    pub(crate) total_number_of_rivals: usize,
+    /// Seconds spent learning (`mTimeMarker`)
+    pub(crate) learning_time_secs: f64,
+    /// Settings echoed by the report
+    pub(crate) params: NhgReportParams,
+    /// Monitoring counters and warning flags
+    pub(crate) stats: NhgStats,
     /// Optional history of weights recorded during learning.
     pub(crate) history: Option<String>,
-    /// Optional full (annotated) history: input, generated, heard, then delta+value per constraint.
+    /// Optional full (annotated) history: input, generated, heard, then plasticity+value per constraint.
     pub(crate) full_history: Option<String>,
     /// True if any candidate with positive frequency was assigned zero probability during testing.
     pub(crate) zero_prediction_warning: bool,
-    /// True if during training, tie-skipping hit 100 consecutive ties and force-exited the loop.
-    pub(crate) infinity_warning: bool,
+    /// VB6 MsgBox-and-continue cautions, in the order VB6 raised them.
+    pub(crate) warnings: Vec<String>,
 }
 
 #[wasm_bindgen]
@@ -352,7 +438,102 @@ impl NhgResult {
     }
 
     pub fn infinity_warning(&self) -> bool {
-        self.infinity_warning
+        self.stats.infinity_warning
+    }
+
+    /// Cautions VB6 showed in a MsgBox before carrying on (e.g. exact proportions requested
+    /// with fractional frequencies).
+    pub fn warnings(&self) -> Vec<String> {
+        self.warnings.clone()
+    }
+}
+
+// ─── Options validation and initial weights ───────────────────────────────────
+
+/// Exponential NHG refuses an upper plasticity at or above this (frm:1150).
+const MAX_EXPONENTIAL_UPPER_PLASTICITY: f64 = 0.5;
+
+/// VB6 MsgBox shown (and the run continued) when every noise choice cancels out (frm:1167).
+const NONSTOCHASTIC_WARNING: &str =
+    "Caution:  by the choices you have made, the result will be non-stochastic (noise has no effect, one single winner per input).";
+
+/// VB6 MsgBox shown once, at the first tie in Exponential NHG (frm:2616).
+const EXPONENTIAL_TIE_WARNING: &str = "Caution:  a candidate has just yield two tied winners. A possible cause of this in Exponential HNG is that a weight has gone so low that its exponentiated version is represented as zero by the programming language; though there can be other causes. In any event, the result of this run should not be considered reliable.";
+
+/// Check the options VB6 vets before running (`RunNoisyHarmonicGrammar`).
+pub(crate) fn validate_nhg_options(opts: &crate::NhgOptions) -> Result<(), OtError> {
+    // The VB6 check reads the plasticity text box, which a custom schedule replaces by "(cust.)".
+    let uses_plasticity_box = opts.learning_schedule.trim().is_empty();
+    if opts.exponential_nhg && uses_plasticity_box && opts.initial_plasticity >= MAX_EXPONENTIAL_UPPER_PLASTICITY {
+        return Err(OtError::NhgExponentialPlasticityTooHigh { plasticity: opts.initial_plasticity });
+    }
+    Ok(())
+}
+
+/// Weights each constraint starts with (VB6 `InitialWeights`, frm:1394-1450).
+fn initial_weights(tableau: &Tableau, opts: &crate::NhgOptions) -> Result<Vec<f64>, OtError> {
+    let n = tableau.constraints.len();
+    match opts.initial_weights_mode {
+        InitialWeightsMode::Default => Ok(vec![0.0; n]),
+        InitialWeightsMode::SeparateMarkFaith => Ok(tableau
+            .constraints
+            .iter()
+            .map(|c| single(if c.is_faithfulness() { opts.initial_weight_faith } else { opts.initial_weight_mark }))
+            .collect()),
+        mode @ (InitialWeightsMode::Customized | InitialWeightsMode::PreviousRun) => {
+            let text = opts.initial_weights_text();
+            if text.trim().is_empty() {
+                let source = if mode == InitialWeightsMode::Customized { "customized initial weights" } else { "previous run" };
+                return Err(OtError::NhgInitialWeightsMissing { source });
+            }
+            parse_initial_weights(&text, n)
+        }
+    }
+}
+
+/// Read one `abbreviation<TAB>weight` line per constraint (frm:1441-1446).
+pub(crate) fn parse_initial_weights(text: &str, constraints: usize) -> Result<Vec<f64>, OtError> {
+    let lines: Vec<&str> = text.lines().collect();
+    if lines.len() < constraints {
+        return Err(OtError::NhgInitialWeightsTooShort { lines: lines.len(), constraints });
+    }
+    Ok(lines[..constraints]
+        .iter()
+        .map(|line| {
+            let line = line.trim_matches(' ');
+            // `s.Residue`: everything after the first tab, or nothing.
+            let residue = line.split_once('\t').map_or("", |(_, rest)| rest);
+            single(crate::vb6::num::val(residue.trim_matches(' ')))
+        })
+        .collect())
+}
+
+/// The frequency of each candidate as a share of its form's total (`PercentageInInput`),
+/// accumulated in `Single` like VB6; all zero when the form has no frequency.
+pub(crate) fn input_proportions(form: &crate::tableau::InputForm) -> Vec<f32> {
+    let total = form.candidates.iter().fold(0.0f32, |sum, c| sum + c.frequency as f32);
+    form.candidates
+        .iter()
+        .map(|c| if total > 0.0 { c.frequency as f32 / total } else { 0.0 })
+        .collect()
+}
+
+/// Initial-weights file in VB6's layout (`abbreviation<TAB>100`), a template for the
+/// customized option.
+pub(crate) fn initial_weights_template(tableau: &Tableau) -> String {
+    tableau
+        .constraints
+        .iter()
+        .map(|c| format!("{}\t{}\n", c.abbrev(), crate::options::DEFAULT_CUSTOM_INITIAL_WEIGHT))
+        .collect()
+}
+
+#[wasm_bindgen]
+impl Tableau {
+    /// Starting text for a customized initial-weights file: one `abbreviation<TAB>100` line
+    /// per constraint (VB6 `MakeFileForFullyCustomizedInitialWeights`).
+    pub fn nhg_initial_weights_template(&self) -> String {
+        initial_weights_template(self)
     }
 }
 
@@ -363,7 +544,7 @@ impl Tableau {
     ///
     /// This is a convenience wrapper around `run_nhg_with_schedule`.
     /// Reproduces VB6 NoisyHarmonicGrammar.frm:NoisyHarmonicGrammarCore and NHGTestGrammar.
-    pub fn run_nhg(&self, opts: &crate::NhgOptions) -> NhgResult {
+    pub fn run_nhg(&self, opts: &crate::NhgOptions) -> Result<NhgResult, OtError> {
         let schedule = LearningSchedule::default_4stage(opts.cycles, opts.initial_plasticity, opts.final_plasticity);
         self.run_nhg_with_schedule(&schedule, opts)
     }
@@ -376,12 +557,12 @@ impl Tableau {
         &self,
         schedule: &LearningSchedule,
         opts: &crate::NhgOptions,
-    ) -> NhgResult {
+    ) -> Result<NhgResult, OtError> {
         // The chunked runner is the single implementation of the learning and
         // testing loops; the batch path just runs it to completion.
-        let mut runner = NhgRunner::from_parts(self.clone(), schedule.clone(), opts);
+        let mut runner = NhgRunner::from_parts(self.clone(), schedule.clone(), opts)?;
         while !runner.run_chunk(usize::MAX) {}
-        runner.take_result()
+        Ok(runner.take_result())
     }
 }
 
@@ -410,6 +591,8 @@ pub struct NhgRunner {
     variant_config: NhgVariantConfig,
     exponential_nhg: bool,
     negative_weights_ok: bool,
+    initial_weights: Vec<f64>,
+    params: NhgReportParams,
 
     // ── Mutable algorithm state ───────────────────────────────────────────────
     weights: Vec<f64>,
@@ -419,8 +602,14 @@ pub struct NhgRunner {
     current_stage: usize,
     current_trial_in_stage: usize,
     trials_completed: usize,
-    infinity_warning: bool,
-    report_counter: usize,
+    stats: NhgStats,
+    /// VB6 `DummyCounter` of `NoisyHarmonicGrammarCore`: history is written when it passes
+    /// `REPORTING_FREQUENCY`.
+    history_counter: usize,
+    training_counts: Vec<Vec<usize>>,
+    learning_start: chrono::DateTime<chrono::Utc>,
+    learning_time_secs: f64,
+    warnings: Vec<String>,
 
     // ── History buffers ───────────────────────────────────────────────────────
     history_buf: Option<String>,
@@ -439,14 +628,8 @@ impl NhgRunner {
     #[wasm_bindgen(constructor)]
     pub fn new(text: &str, opts: &crate::NhgOptions) -> Result<NhgRunner, OtError> {
         let tableau = Tableau::parse(text)?;
-
-        let schedule = if opts.learning_schedule().is_empty() {
-            LearningSchedule::default_4stage(opts.cycles, opts.initial_plasticity, opts.final_plasticity)
-        } else {
-            LearningSchedule::parse_nhg(&opts.learning_schedule())?
-        };
-
-        Ok(Self::from_parts(tableau, schedule, opts))
+        let schedule = crate::options::build_nhg_schedule(opts)?;
+        Self::from_parts(tableau, schedule, opts)
     }
 }
 
@@ -457,13 +640,26 @@ impl NhgRunner {
         tableau: Tableau,
         schedule: LearningSchedule,
         opts: &crate::NhgOptions,
-    ) -> NhgRunner {
-        let nc = tableau.constraints.len();
+    ) -> Result<NhgRunner, OtError> {
+        validate_nhg_options(opts)?;
         let is_faith: Vec<bool> = tableau.constraints.iter().map(|c| c.is_faithfulness()).collect();
         let noise_std = if opts.exponential_nhg { 0.1 } else { 1.0 };
+        let variant_config = NhgVariantConfig::from_opts(opts);
+        let initial_weights = initial_weights(&tableau, opts)?;
+
+        let mut warnings = Vec::new();
+        if variant_config.post_mult_noise
+            && variant_config.noise_for_zero_cells
+            && !variant_config.noise_by_cell
+            && !variant_config.late_noise
+            && variant_config.negative_weights_ok
+        {
+            warnings.push(NONSTOCHASTIC_WARNING.to_string());
+        }
 
         // Cumulative-interval exemplar selection (VB6 FrequencyThresholds).
         let selector = ExemplarSelector::new(&tableau, Precision::Single, opts.exact_proportions);
+        warnings.extend(selector.exact_fallback_warning());
 
         let schedule = if let Some(pool_size) = selector.exact_pool_size().filter(|_| schedule.is_default_built) {
             // VB6 rounds trials up to the exact pool only for the default
@@ -475,64 +671,81 @@ impl NhgRunner {
             schedule
         };
         let total_learning_trials = schedule.total_cycles();
-
-        let history_buf = if opts.generate_history {
-            let mut header = String::new();
-            for (i, c) in tableau.constraints.iter().enumerate() {
-                if i > 0 { header.push('\t'); }
-                header.push_str(&c.abbrev());
-            }
-            header.push('\n');
-            Some(header)
+        // Quirk (frm:1738-1741): the default schedule reports the cycles box as typed (even when
+        // it is not a multiple of 4), unless exact proportions rounded it.
+        let reported_learning_trials = if schedule.is_default_built && selector.exact_pool_size().is_none() {
+            opts.cycles
         } else {
-            None
+            total_learning_trials
         };
 
-        let full_history_buf = if opts.generate_full_history {
+        let history_buf = opts.generate_history.then(|| {
+            let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
+            format!("{}\n", abbrevs.join("\t"))
+        });
+
+        let full_history_buf = opts.generate_full_history.then(|| {
             use std::fmt::Write;
-            let mut header = String::from("Trial\tInput\tGenerated\tHeard");
+            // frm:1485-1500, 1909-1921: header and "(Initial)" row both end in a tab.
+            let mut header = String::from("Trial\tInput\tGenerated\tHeard\t");
             for c in &tableau.constraints {
-                write!(header, "\t{}\tnow", c.abbrev()).unwrap();
+                write!(header, "{}\tnow\t", c.abbrev()).unwrap();
             }
             header.push('\n');
-            header.push_str("(Initial)\t\t\t");
-            for _ in 0..nc {
-                write!(header, "\t\t{:.4}", 0.0f64).unwrap();
+            header.push_str("(Initial)\t\t\t\t");
+            for &w in &initial_weights {
+                write!(header, "\t{}\t", print_single(w as f32)).unwrap();
             }
             header.push('\n');
-            Some(header)
-        } else {
-            None
-        };
+            header
+        });
 
         let test_counts = tableau.forms.iter().map(|f| vec![0usize; f.candidates.len()]).collect();
+        let training_counts = tableau.forms.iter().map(|f| vec![0usize; f.candidates.len()]).collect();
         let gaussian_mode = if opts.demi_gaussians { GaussianMode::DemiGaussian } else { GaussianMode::Standard };
 
-        NhgRunner {
+        let params = NhgReportParams {
+            config: variant_config.clone(),
+            demi_gaussians: opts.demi_gaussians,
+            noise: noise_std,
+            exact_proportions: opts.exact_proportions && selector.exact_fallback_warning().is_none(),
+            initial_weights_mode: opts.initial_weights_mode,
+            schedule: schedule.clone(),
+            reported_learning_trials,
+            test_trials: opts.test_trials,
+        };
+
+        Ok(NhgRunner {
             schedule,
             noise_std,
             test_trials: opts.test_trials,
             total_learning_trials,
             is_faith,
-            variant_config: NhgVariantConfig::from_opts(opts),
+            variant_config,
             exponential_nhg: opts.exponential_nhg,
             negative_weights_ok: opts.negative_weights_ok,
-            weights: vec![0.0f64; nc],
+            weights: initial_weights.clone(),
+            initial_weights,
+            params,
             selector,
             rng: Rng::new(gaussian_mode),
             phase: NhgPhase::Learning,
             current_stage: 0,
             current_trial_in_stage: 0,
             trials_completed: 0,
-            infinity_warning: false,
-            report_counter: 0,
+            stats: NhgStats::default(),
+            history_counter: 0,
+            training_counts,
+            learning_start: chrono::Utc::now(),
+            learning_time_secs: 0.0,
+            warnings,
             history_buf,
             full_history_buf,
             test_counts,
             test_trials_completed: 0,
             tableau,
             result: None,
-        }
+        })
     }
 }
 
@@ -578,8 +791,6 @@ impl crate::learning::runner::ChunkedRunner for NhgRunner {
 
 impl NhgRunner {
     fn run_learning_chunk(&mut self, max_trials: usize) -> bool {
-        let nc = self.weights.len();
-
         if self.selector.is_empty() {
             return self.start_testing();
         }
@@ -602,90 +813,88 @@ impl NhgRunner {
 
             // Select training exemplar
             let (selected_form, selected_cand) = self.selector.select(&mut self.rng);
+            self.training_counts[selected_form][selected_cand] += 1;
 
-            let generated = generate_form(
-                &self.tableau.forms[selected_form].candidates,
-                &self.weights,
-                self.noise_std,
-                &self.variant_config,
-                &mut self.rng,
-            );
-
-            if generated == NO_WINNER {
-                self.infinity_warning = true;
-            }
+            let generated = {
+                let grammar = Grammar { weights: &self.weights, noise_std: self.noise_std, config: &self.variant_config };
+                generate_form(&self.tableau.forms[selected_form].candidates, &grammar, &mut self.rng, &mut self.stats)
+            };
 
             if generated != NO_WINNER && generated != selected_cand {
-                let (plast_mark, plast_faith) = {
-                    let stage = &self.schedule.stages[self.current_stage];
-                    (stage.plast_mark, stage.plast_faith)
-                };
-
-                let winner_violations: Vec<i32> =
-                    self.tableau.forms[selected_form].candidates[generated].violations.clone();
-                let target_violations: Vec<i32> =
-                    self.tableau.forms[selected_form].candidates[selected_cand].violations.clone();
-                let winner_form = self.tableau.forms[selected_form].candidates[generated].form.clone();
-                let target_form = self.tableau.forms[selected_form].candidates[selected_cand].form.clone();
-                let form_input = self.tableau.forms[selected_form].input.clone();
-
-                let tracking = self.full_history_buf.is_some();
-                let mut changed = if tracking { vec![false; nc] } else { vec![] };
-                let mut deltas = if tracking { vec![0.0f64; nc] } else { vec![] };
-
-                for (c, w) in self.weights.iter_mut().enumerate() {
-                    let wv = winner_violations[c] as f64;
-                    let tv = target_violations[c] as f64;
-                    if wv != tv {
-                        let plast = single(if self.is_faith[c] { plast_faith } else { plast_mark });
-                        // frm:2200-2210: Single arithmetic throughout.
-                        let delta = single(plast * (wv - tv));
-                        *w = single(*w + delta);
-                        if *w < 0.0 && !self.negative_weights_ok && !self.exponential_nhg {
-                            *w = 0.0;
-                        }
-                        if tracking {
-                            changed[c] = true;
-                            deltas[c] = delta;
-                        }
-                    }
-                }
-
-                if let Some(ref mut buf) = self.full_history_buf {
-                    use std::fmt::Write;
-                    write!(buf, "{}\t{}\t{}", form_input, winner_form, target_form).unwrap();
-                    for c in 0..nc {
-                        if changed[c] {
-                            write!(buf, "\t{:.4}\t{:.4}", deltas[c], self.weights[c]).unwrap();
-                        } else {
-                            buf.push_str("\t\t");
-                        }
-                    }
-                    buf.push('\n');
-                }
+                self.adjust_weights(selected_form, generated, selected_cand);
             }
 
             self.current_trial_in_stage += 1;
             self.trials_completed += 1;
-            self.report_counter += 1;
             work_done += 1;
-
-            if let Some(ref mut buf) = self.history_buf {
-                if self.report_counter.is_multiple_of(REPORTING_FREQUENCY) {
-                    use std::fmt::Write;
-                    for (i, w) in self.weights.iter().enumerate() {
-                        if i > 0 { buf.push('\t'); }
-                        write!(buf, "{w:.4}").unwrap();
-                    }
-                    buf.push('\n');
-                }
-            }
+            self.record_history_if_due();
         }
 
         false
     }
 
+    /// Weight update for one mismatch (frm:2140-2215): move each differing constraint by the
+    /// plasticity times the violation difference, clipping at zero unless negatives are allowed.
+    fn adjust_weights(&mut self, form_idx: usize, generated: usize, heard: usize) {
+        use std::fmt::Write;
+        let nc = self.weights.len();
+        let (plast_mark, plast_faith) = {
+            let stage = &self.schedule.stages[self.current_stage];
+            (stage.plast_mark, stage.plast_faith)
+        };
+        let form = &self.tableau.forms[form_idx];
+        let winner = &form.candidates[generated];
+        let target = &form.candidates[heard];
+
+        if let Some(buf) = self.full_history_buf.as_mut() {
+            write!(buf, "{}\t{}\t{}", form.input, winner.form, target.form).unwrap();
+        }
+        for c in 0..nc {
+            let wv = winner.violations[c] as f64;
+            let tv = target.violations[c] as f64;
+            if wv == tv {
+                if let Some(buf) = self.full_history_buf.as_mut() {
+                    buf.push_str("\t\t");
+                }
+                continue;
+            }
+            let plast = single(if self.is_faith[c] { plast_faith } else { plast_mark });
+            // frm:2200-2210: Single arithmetic throughout.
+            let mut w = single(self.weights[c] + single(plast * (wv - tv)));
+            self.stats.record_weight_check(w < 0.0);
+            if w < 0.0 && !self.negative_weights_ok && !self.exponential_nhg {
+                w = 0.0;
+            }
+            self.weights[c] = w;
+            if let Some(buf) = self.full_history_buf.as_mut() {
+                // VB6 prints the unsigned plasticity, not the signed change.
+                write!(buf, "\t{}\t{}", print_single(plast as f32), print_single(w as f32)).unwrap();
+            }
+        }
+        if let Some(buf) = self.full_history_buf.as_mut() {
+            buf.push('\n');
+        }
+    }
+
+    /// The "every so often" block of `NoisyHarmonicGrammarCore` (frm:2022-2046): the counter runs
+    /// 0..=`REPORTING_FREQUENCY`, so the weights are written on every 201st trial.
+    fn record_history_if_due(&mut self) {
+        if self.history_counter < REPORTING_FREQUENCY {
+            self.history_counter += 1;
+            return;
+        }
+        self.history_counter = 0;
+        if let Some(buf) = self.history_buf.as_mut() {
+            for &w in &self.weights {
+                buf.push_str(&print_single(w as f32));
+                buf.push('\t');
+            }
+            buf.push('\n');
+        }
+    }
+
     fn start_testing(&mut self) -> bool {
+        self.learning_time_secs = (chrono::Utc::now() - self.learning_start).num_milliseconds() as f64 / 1000.0;
         if self.test_trials == 0 {
             self.finalize();
             true
@@ -698,14 +907,11 @@ impl NhgRunner {
     fn run_testing_chunk(&mut self, max_trials: usize) -> bool {
         let mut work_done = 0;
         while work_done < max_trials && self.test_trials_completed < self.test_trials {
-            for (fi, form) in self.tableau.forms.iter().enumerate() {
-                let winner = generate_form(
-                    &form.candidates,
-                    &self.weights,
-                    self.noise_std,
-                    &self.variant_config,
-                    &mut self.rng,
-                );
+            for fi in 0..self.tableau.forms.len() {
+                let winner = {
+                    let grammar = Grammar { weights: &self.weights, noise_std: self.noise_std, config: &self.variant_config };
+                    generate_form(&self.tableau.forms[fi].candidates, &grammar, &mut self.rng, &mut self.stats)
+                };
                 if winner != NO_WINNER {
                     self.test_counts[fi][winner] += 1;
                 }
@@ -722,32 +928,54 @@ impl NhgRunner {
         }
     }
 
+    /// The post-processing half of `NHGTestGrammar` (frm:2893-2960).
     fn finalize(&mut self) {
+        // VB6 divides a Long by the Single sum of the counts.
         let test_probs: Vec<Vec<f64>> = self.test_counts.iter().map(|form_counts| {
             let total: usize = form_counts.iter().sum();
             if total == 0 {
                 vec![0.0; form_counts.len()]
             } else {
-                form_counts.iter().map(|&c| c as f64 / total as f64).collect()
+                form_counts.iter().map(|&c| f64::from(c as f32 / total as f32)).collect()
             }
         }).collect();
+
+        // Squared error accumulates in a Single; `^ 2` is a Double.
+        let mut error_term = 0.0f32;
+        let mut total_number_of_rivals = 0usize;
+        for (form, probs) in self.tableau.forms.iter().zip(&test_probs) {
+            for (in_input, generated) in input_proportions(form).into_iter().zip(probs) {
+                let difference = in_input - *generated as f32;
+                error_term = (f64::from(error_term) + f64::from(difference).powi(2)) as f32;
+            }
+            total_number_of_rivals += form.candidates.len() + 1;
+        }
 
         let crate::learning::likelihood::LogLikelihood { value: log_likelihood, includes_zero_probability: zero_prediction_warning } =
             crate::learning::likelihood::calculate_log_likelihood(&self.tableau, &test_probs);
 
+        let mut warnings = std::mem::take(&mut self.warnings);
+        if self.stats.tie_warning {
+            warnings.push(EXPONENTIAL_TIE_WARNING.to_string());
+        }
+
         self.phase = NhgPhase::Done;
         self.result = Some(NhgResult {
             weights: self.weights.clone(),
+            initial_weights: self.initial_weights.clone(),
             test_probs,
             test_counts: self.test_counts.clone(),
+            training_counts: self.training_counts.clone(),
             log_likelihood,
-            schedule_description: self.schedule.format_description(),
-            test_trials: self.test_trials,
-            exponential_nhg: self.exponential_nhg,
+            error_term: f64::from(error_term),
+            total_number_of_rivals,
+            learning_time_secs: self.learning_time_secs,
+            params: self.params.clone(),
+            stats: self.stats.clone(),
             history: self.history_buf.take(),
             full_history: self.full_history_buf.take(),
             zero_prediction_warning,
-            infinity_warning: self.infinity_warning,
+            warnings,
         });
     }
 }
@@ -770,7 +998,7 @@ mod tests {
         let result = tableau.run_nhg(&crate::NhgOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.002, test_trials: 200,
             ..Default::default()
-        });
+        }).unwrap();
 
         // All weights should be finite
         let nc = tableau.constraint_count();
@@ -791,7 +1019,7 @@ mod tests {
         let result = tableau.run_nhg(&crate::NhgOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.002, test_trials: 500,
             ..Default::default()
-        });
+        }).unwrap();
 
         for form_idx in 0..tableau.form_count() {
             let form = tableau.get_form(form_idx).unwrap();
@@ -801,7 +1029,7 @@ mod tests {
             // Total can be 0 (all ties skipped) or ~1 (normal operation)
             if total > 0.0 {
                 assert!(
-                    (total - 1.0).abs() < 1e-9,
+                    (total - 1.0).abs() < 1e-6,
                     "Test probs for form {} should sum to 1, got {}",
                     form_idx,
                     total
@@ -819,7 +1047,7 @@ mod tests {
         let result = tableau.run_nhg(&crate::NhgOptions {
             cycles: 2000, initial_plasticity: 2.0, final_plasticity: 0.002, test_trials: 1000,
             ..Default::default()
-        });
+        }).unwrap();
 
         for form_idx in 0..tableau.form_count() {
             let form = tableau.get_form(form_idx).unwrap();
@@ -848,7 +1076,7 @@ mod tests {
         let result = tableau.run_nhg(&crate::NhgOptions {
             cycles: 500, initial_plasticity: 0.05, final_plasticity: 0.0002, test_trials: 200,
             exponential_nhg: true, ..Default::default()
-        });
+        }).unwrap();
         // Weights should remain finite (may be negative in exponential mode)
         let nc = tableau.constraint_count();
         for c_idx in 0..nc {
@@ -868,7 +1096,7 @@ mod tests {
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, ..Default::default() },
-        );
+        ).unwrap();
         let nc = tableau.constraint_count();
         for c_idx in 0..nc {
             assert!(result.get_weight(c_idx).is_finite());
@@ -887,9 +1115,9 @@ mod tests {
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, ..Default::default() },
-        );
+        ).unwrap();
         let output = result.format_output(&tableau, "test.txt");
-        assert!(output.contains("Custom learning schedule"), "output should mention custom schedule");
+        assert!(output.contains("      Stage   Trials   PlastMark  PlastFaith \n     1        250        2.000      0.500      \n"), "{output}");
     }
 
     #[test]
@@ -899,7 +1127,7 @@ mod tests {
         let result = tableau.run_nhg(&crate::NhgOptions {
             cycles: 1000, initial_plasticity: 2.0, final_plasticity: 0.002, test_trials: 200,
             ..Default::default()
-        });
+        }).unwrap();
         assert!(result.history().is_none(), "history should be None when not requested");
 
         // Now with generate_history=true
@@ -907,7 +1135,7 @@ mod tests {
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, generate_history: true, ..Default::default() },
-        );
+        ).unwrap();
 
         let history = result.history().expect("history should be Some when generate_history=true");
         let lines: Vec<&str> = history.lines().collect();
@@ -916,13 +1144,15 @@ mod tests {
         let nc = tableau.constraint_count();
         let header_cols: Vec<&str> = lines[0].split('\t').collect();
         assert_eq!(header_cols.len(), nc, "header should have {} constraint columns", nc);
+        assert!(!lines[0].ends_with('\t'), "header has no trailing tab");
 
-        // 1000 trials / 200 reporting frequency = 5 data rows
-        assert_eq!(lines.len() - 1, 5, "should have 5 data rows for 1000 trials at frequency 200");
+        // VB6's counter runs 0..=200, so rows come on trials 201, 402, 603, 804.
+        assert_eq!(lines.len() - 1, 4, "should have 4 data rows for 1000 trials");
 
-        // Each data row should have nc values
+        // Each data row has nc `Print #` values, each followed by a tab.
         for line in &lines[1..] {
-            let cols: Vec<&str> = line.split('\t').collect();
+            assert!(line.ends_with('\t'), "{line:?}");
+            let cols: Vec<&str> = line.trim_end_matches('\t').split('\t').collect();
             assert_eq!(cols.len(), nc, "each row should have {} columns", nc);
         }
     }
@@ -935,26 +1165,26 @@ mod tests {
         let result = tableau.run_nhg_with_schedule(
             &schedule,
             &crate::NhgOptions { test_trials: 200, generate_full_history: true, ..Default::default() },
-        );
+        ).unwrap();
 
         let fh = result.full_history().expect("full_history should be Some when enabled");
         let lines: Vec<&str> = fh.lines().collect();
         let nc = tableau.constraint_count();
 
         // Header: Trial \t Input \t Generated \t Heard \t [abbrev \t now] per constraint
-        // = 4 leading + 2*nc columns
+        // = 4 leading + 2*nc columns, plus the trailing tab VB6 leaves
         let header_cols: Vec<&str> = lines[0].split('\t').collect();
-        assert_eq!(header_cols.len(), 4 + 2 * nc,
-            "header should have 4 leading + 2*{} constraint columns", nc);
+        assert_eq!(header_cols.len(), 5 + 2 * nc,
+            "header should have 4 leading + 2*{} constraint columns and a trailing tab", nc);
         assert_eq!(header_cols[0], "Trial");
         assert_eq!(header_cols[1], "Input");
         assert_eq!(header_cols[2], "Generated");
         assert_eq!(header_cols[3], "Heard");
 
         // Initial row
-        assert!(lines[1].starts_with("(Initial)\t\t\t"), "second line should be initial row");
+        assert!(lines[1].starts_with("(Initial)\t\t\t\t"), "second line should be initial row");
         let init_cols: Vec<&str> = lines[1].split('\t').collect();
-        assert_eq!(init_cols.len(), 4 + 2 * nc, "initial row should match header column count");
+        assert_eq!(init_cols.len(), 5 + 2 * nc, "initial row should match header column count");
 
         // Data rows have 3 leading columns (no trial number — VB6 bug) + 2*nc
         assert!(lines.len() > 2, "should have data rows after header + initial");
@@ -976,7 +1206,7 @@ mod tests {
         let result = tableau.run_nhg(&crate::NhgOptions {
             cycles: 500, initial_plasticity: 2.0, final_plasticity: 0.002, test_trials: 200,
             ..Default::default()
-        });
+        }).unwrap();
         assert!(result.full_history().is_none(), "full_history should be None when disabled");
     }
 
@@ -1007,15 +1237,18 @@ mod tests {
     fn run_scripted(cfg: &NhgVariantConfig, weights: &[f64], cands: &[Candidate], gauss: &[f64]) -> (usize, usize) {
         let mut rng = Rng::new(GaussianMode::Standard);
         rng.script_gaussians(gauss);
-        let w = generate_form(cands, weights, 1.0, cfg, &mut rng);
+        let grammar = Grammar { weights, noise_std: 1.0, config: cfg };
+        let w = generate_form(cands, &grammar, &mut rng, &mut NhgStats::default());
         (w, rng.gaussian_calls)
     }
 
     fn harmony_scripted(cfg: &NhgVariantConfig, weights: &[f64], viols: &[i32], noise_std: f64, gauss: &[f64]) -> f64 {
         let mut rng = Rng::new(GaussianMode::Standard);
         rng.script_gaussians(gauss);
-        let noise = draw_form_noise(weights, noise_std, cfg, &mut rng);
-        candidate_harmony(viols, weights, &noise, cfg, &mut rng)
+        let grammar = Grammar { weights, noise_std, config: cfg };
+        let mut stats = NhgStats::default();
+        let noise = draw_form_noise(&grammar, &mut rng, &mut stats);
+        candidate_harmony(viols, &grammar, &noise, &mut rng, &mut stats)
     }
 
     #[test]
@@ -1083,8 +1316,10 @@ mod tests {
         let b_exp = config(|c| { c.noise_by_cell = true; c.exponential_nhg = true; });
         assert_eq!(harmony_scripted(&b_exp, &[1.0], &[1], 1.0, &[-3.0]), 1.0); // exp(0) * 1
         let mut rng = Rng::new(GaussianMode::Standard);
-        let noise = draw_form_noise(&[1.0, 1.0], 1.0, &b_exp, &mut rng);
-        candidate_harmony(&[0, 0], &[1.0, 1.0], &noise, &b_exp, &mut rng);
+        let grammar = Grammar { weights: &[1.0, 1.0], noise_std: 1.0, config: &b_exp };
+        let mut stats = NhgStats::default();
+        let noise = draw_form_noise(&grammar, &mut rng, &mut stats);
+        candidate_harmony(&[0, 0], &grammar, &noise, &mut rng, &mut stats);
         assert_eq!(rng.gaussian_calls, 2);
     }
 
@@ -1095,5 +1330,132 @@ mod tests {
         let w = [0.1, 0.2];
         let h1 = harmony_scripted(&a, &w, &[1, 1], 0.0, &[0.0, 0.0]);
         assert_eq!(h1, single(h1));
+    }
+
+    // ── Output-facing behaviour: stats, warnings, initial weights ──────────────
+
+    #[test]
+    fn variant_a_counts_a_chance_per_constraint_and_a_dip_below_zero() {
+        // frm:2373-2376: chances count every perturbed weight; dips count before clamping.
+        let cfg = config(|_| {});
+        let w = [0.0, 5.0];
+        let mut rng = Rng::new(GaussianMode::Standard);
+        rng.script_gaussians(&[-1.0, 0.5]);
+        let mut stats = NhgStats::default();
+        let grammar = Grammar { weights: &w, noise_std: 1.0, config: &cfg };
+        draw_form_noise(&grammar, &mut rng, &mut stats);
+        assert_eq!((stats.below_zero, stats.below_zero_chances), (1, 2));
+    }
+
+    #[test]
+    fn exponential_ties_set_the_tie_warning_and_count_chances() {
+        let cfg = config(|c| { c.exponential_nhg = true; c.late_noise = false; });
+        let cands = [cand(&[1]), cand(&[1])];
+        let mut rng = Rng::new(GaussianMode::Standard);
+        rng.script_gaussians(&[0.0]);
+        let mut stats = NhgStats::default();
+        let grammar = Grammar { weights: &[1.0], noise_std: 0.0, config: &cfg };
+        generate_form(&cands, &grammar, &mut rng, &mut stats);
+        assert!(stats.tie_warning);
+        assert_eq!((stats.ties, stats.tie_chances), (1, 2));
+        // Without the exponential flag a tie is counted but not flagged.
+        let plain = config(|_| {});
+        let mut stats = NhgStats::default();
+        let grammar = Grammar { weights: &[1.0], noise_std: 0.0, config: &plain };
+        generate_form(&cands, &grammar, &mut rng, &mut stats);
+        assert!(!stats.tie_warning);
+        assert_eq!(stats.ties, 1);
+    }
+
+    #[test]
+    fn exponential_nhg_rejects_a_high_upper_plasticity() {
+        let tableau = Tableau::parse(&load_tiny_example()).unwrap();
+        let opts = crate::NhgOptions { exponential_nhg: true, ..Default::default() };
+        assert_eq!(
+            tableau.run_nhg(&opts).unwrap_err(),
+            OtError::NhgExponentialPlasticityTooHigh { plasticity: 2.0 }
+        );
+    }
+
+    #[test]
+    fn initial_weights_modes() {
+        let tableau = Tableau::parse(&load_tiny_example()).unwrap();
+        let nc = tableau.constraint_count();
+        let run = |opts: crate::NhgOptions| tableau.run_nhg(&crate::NhgOptions { cycles: 0, test_trials: 0, ..opts });
+
+        let separate = run(crate::NhgOptions {
+            initial_weights_mode: InitialWeightsMode::SeparateMarkFaith,
+            initial_weight_mark: 7.0,
+            initial_weight_faith: 2.5,
+            ..Default::default()
+        })
+        .unwrap();
+        let faith: Vec<f64> = (0..nc).map(|c| separate.get_weight(c)).collect();
+        assert_eq!(faith, vec![7.0, 7.0, 2.5, 2.5]); // *NoOns *Coda Max Dep
+
+        let text = "a\t1.5\nb\t 4\nc\tx\nd\t-2\n";
+        let custom = run(crate::NhgOptions {
+            initial_weights_mode: InitialWeightsMode::Customized,
+            initial_weights_text: text.to_string(),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!((0..nc).map(|c| custom.get_weight(c)).collect::<Vec<_>>(), vec![1.5, 4.0, 0.0, -2.0]);
+
+        let previous = run(crate::NhgOptions {
+            initial_weights_mode: InitialWeightsMode::PreviousRun,
+            initial_weights_text: custom.most_recent_weights(&tableau),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!((0..nc).map(|c| previous.get_weight(c)).collect::<Vec<_>>(), vec![1.5, 4.0, 0.0, -2.0]);
+
+        let short = crate::NhgOptions {
+            initial_weights_mode: InitialWeightsMode::Customized,
+            initial_weights_text: "a\t1\n".into(),
+            ..Default::default()
+        };
+        assert_eq!(run(short).unwrap_err(), OtError::NhgInitialWeightsTooShort { lines: 1, constraints: nc });
+        let missing = crate::NhgOptions { initial_weights_mode: InitialWeightsMode::PreviousRun, ..Default::default() };
+        assert_eq!(run(missing).unwrap_err().code(), "nhg_initial_weights_missing");
+    }
+
+    #[test]
+    fn warnings_cover_fractional_exact_proportions_and_nonstochastic_choices() {
+        let tableau = Tableau::parse("\t\t\tC1\n\t\t\tC1\ni\ta\t1.5\t1\n\tb\t0\t\n").unwrap();
+        let base = crate::NhgOptions { cycles: 4, test_trials: 2, ..Default::default() };
+        let fractional = tableau
+            .run_nhg(&crate::NhgOptions { exact_proportions: true, ..base_clone(&base) })
+            .unwrap();
+        assert_eq!(fractional.warnings(), vec![crate::learning::exemplars::EXACT_FALLBACK_WARNING.to_string()]);
+        let nonstochastic = tableau
+            .run_nhg(&crate::NhgOptions {
+                post_mult_noise: true,
+                noise_for_zero_cells: true,
+                negative_weights_ok: true,
+                ..base_clone(&base)
+            })
+            .unwrap();
+        assert_eq!(nonstochastic.warnings(), vec![NONSTOCHASTIC_WARNING.to_string()]);
+        assert!(tableau.run_nhg(&base).unwrap().warnings().is_empty());
+    }
+
+    fn base_clone(base: &crate::NhgOptions) -> crate::NhgOptions {
+        crate::NhgOptions { cycles: base.cycles, test_trials: base.test_trials, ..Default::default() }
+    }
+
+    #[test]
+    fn full_history_rows_print_unsigned_plasticity_and_new_weight() {
+        // One constraint prefers the heard form; a single mismatch must show `" 2 "` and the weight.
+        let tableau = Tableau::parse("\t\t\tC1\n\t\t\tC1\ni\ta\t1\t1\n\tb\t0\t\n").unwrap();
+        let opts = crate::NhgOptions {
+            cycles: 8, test_trials: 0, generate_full_history: true, ..Default::default()
+        };
+        let history = tableau.run_nhg(&opts).unwrap().full_history().unwrap();
+        let lines: Vec<&str> = history.lines().collect();
+        assert_eq!(lines[0], "Trial\tInput\tGenerated\tHeard\tC1\tnow\t");
+        assert_eq!(lines[1], "(Initial)\t\t\t\t\t 0 \t");
+        // Only mismatches are logged: generated b, heard a; plasticity 2 (first stage), weight 2.
+        assert!(lines.len() == 2 || lines[2].starts_with("i\tb\ta\t 2 \t"), "{lines:?}");
     }
 }
