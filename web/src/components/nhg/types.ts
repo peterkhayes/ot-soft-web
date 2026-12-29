@@ -16,10 +16,16 @@ export interface NhgResultState {
   }[]
   logLikelihood: number
   zeroPredictionWarning: boolean
+  /** VB6 MsgBox cautions the run carried on past, formatted by Rust. */
+  warnings: string[]
   history?: string
   fullHistory?: string
   /** Download text for this exact run, formatted by Rust from the stored result. */
   formattedOutput: string
+  /** VB6 `TabbedOutput.txt` for this run. */
+  tabbedOutput: string
+  /** VB6 `MostRecentWeights.txt`; also the text for "weights from the previous run". */
+  mostRecentWeights: string
 }
 
 export type NhgState = ResultState<NhgResultState>

@@ -20,29 +20,40 @@ pub fn format_single(value: f64) -> String {
 
 /// Significant digits VB6 shows for a `Single`.
 const SINGLE_SIGNIFICANT_DIGITS: usize = 7;
-/// Largest decimal exponent VB6 prints a `Single` without E-notation.
-const SINGLE_MAX_FIXED_EXPONENT: i32 = SINGLE_SIGNIFICANT_DIGITS as i32 - 1;
-/// Smallest decimal exponent VB6 prints a `Single` without E-notation
+/// Significant digits VB6 shows for a `Double`.
+const DOUBLE_SIGNIFICANT_DIGITS: usize = 15;
+/// Smallest decimal exponent VB6 prints a `Single` or `Double` without E-notation
 /// (`.001` is fixed, `1E-04` is not).
-const SINGLE_MIN_FIXED_EXPONENT: i32 = -3;
+const MIN_FIXED_EXPONENT: i32 = -3;
 
 /// VB6 `Str()` of a `Single`: seven significant digits, a leading space for
 /// non-negative values (the sign slot), no leading zero below 1 (`" .5"`), and
 /// E-notation with a signed two-digit exponent outside the fixed range
 /// (`" 3.99168E+07"`, `" 1E-04"`). Callers typically `Trim` the result.
 pub fn str_single(value: f32) -> String {
+    str_with_digits(f64::from(value), SINGLE_SIGNIFICANT_DIGITS)
+}
+
+/// VB6 `Str()` of a `Double`: as [`str_single`] but with fifteen significant digits.
+pub fn str_double(value: f64) -> String {
+    str_with_digits(value, DOUBLE_SIGNIFICANT_DIGITS)
+}
+
+/// Shared body of `Str` for floating-point types with `significant_digits` of precision.
+fn str_with_digits(value: f64, significant_digits: usize) -> String {
+    let max_fixed_exponent = significant_digits as i32 - 1;
     let sign = if value.is_sign_negative() && value != 0.0 { "-" } else { " " };
     if value == 0.0 {
         return format!("{sign}0");
     }
-    // Exact decimal expansion of the f32, rounded to 7 significant digits.
-    let scientific = format!("{:.*e}", SINGLE_SIGNIFICANT_DIGITS - 1, (value as f64).abs());
+    // Exact decimal expansion, rounded to the significant digits.
+    let scientific = format!("{:.*e}", significant_digits - 1, value.abs());
     let (mantissa, exponent) = scientific.split_once('e').expect("`e` format has an exponent");
     let exponent: i32 = exponent.parse().expect("`e` format exponent is an integer");
     let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
     let digits = digits.trim_end_matches('0');
 
-    let body = if (SINGLE_MIN_FIXED_EXPONENT..=SINGLE_MAX_FIXED_EXPONENT).contains(&exponent) {
+    let body = if (MIN_FIXED_EXPONENT..=max_fixed_exponent).contains(&exponent) {
         if exponent < 0 {
             format!(".{}{}", "0".repeat((-exponent - 1) as usize), digits)
         } else {
@@ -74,6 +85,16 @@ pub fn cstr_single(value: f32) -> String {
 /// What VB6 `Print #file, <Single>;` writes: the `Str` text plus a trailing space.
 pub fn print_single(value: f32) -> String {
     format!("{} ", str_single(value))
+}
+
+/// What VB6 `Print #file, <Double>;` writes: the `Str` text plus a trailing space.
+pub fn print_double(value: f64) -> String {
+    format!("{} ", str_double(value))
+}
+
+/// What VB6 `Print #file, <Long>;` writes: a sign slot, the digits, and a trailing space.
+pub fn print_long(value: i64) -> String {
+    if value < 0 { format!("{value} ") } else { format!(" {value} ") }
 }
 
 /// Digits of the decimal expansion kept when rounding in [`format_fixed`]; far more than
@@ -370,6 +391,16 @@ mod tests {
         assert_eq!(str_single(0.00123), " .00123");
         assert_eq!(str_single(0.0001), " 1E-04");
         assert_eq!(str_single(1.0e10), " 1E+10");
+    }
+
+    #[test]
+    fn print_double_and_long_match_vb6() {
+        assert_eq!(print_double(1.0), " 1 ");
+        assert_eq!(print_double(std::f64::consts::E), " 2.71828182845905 ");
+        assert_eq!(print_double(0.25), " .25 ");
+        assert_eq!(print_long(3031), " 3031 ");
+        assert_eq!(print_long(-2), "-2 ");
+        assert_eq!(print_long(0), " 0 ");
     }
 
     #[test]

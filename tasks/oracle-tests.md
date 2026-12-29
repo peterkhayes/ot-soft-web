@@ -18,7 +18,7 @@ These checks have known correct answers, independent of VB6.
   - variant A: P = Φ(Δw/√2), adjusted for clamping
   - VB6 late noise: Φ(Δ/√(2·nc))
 
-  Use χ²/binomial tests. Needs NHG initial-weight support ([nhg-output-literal](nhg-output-literal.md)).
+  Use χ²/binomial tests. NHG initial weights come from `NhgOptions::initial_weights_mode` (`Customized` takes `abbreviation<TAB>weight` lines).
 - **Factorial typology.** FastRCD agrees with brute-force enumeration of all rankings on small tableaux (≤6 constraints).
 - **RCD.** RCD succeeds iff the observed winners form a pattern in the factorial typology.
 

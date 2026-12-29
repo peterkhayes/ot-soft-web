@@ -11,7 +11,14 @@
 
 import { DEFAULT_SCHEDULE_TEMPLATE } from './constants.ts'
 import type { InitialRankings } from './wasm.ts'
-import { FredOptions, FtOptions, GlaOptions, MaxEntOptions, NhgOptions } from './wasm.ts'
+import {
+  FredOptions,
+  FtOptions,
+  GlaOptions,
+  InitialWeightsMode,
+  MaxEntOptions,
+  NhgOptions,
+} from './wasm.ts'
 
 // ─── MaxEnt ──────────────────────────────────────────────────────────────────
 
@@ -125,7 +132,11 @@ export interface NhgDefaults {
   exactProportions: boolean
   generateHistory: boolean
   generateFullHistory: boolean
+  initialWeightsMode: InitialWeightsMode
+  initialWeightMark: number
+  initialWeightFaith: number
   // UI-only (no Rust equivalent)
+  initialWeightsText: string
   useCustomSchedule: boolean
   customSchedule: string
 }
@@ -150,6 +161,10 @@ export function nhgDefaults(): NhgDefaults {
       exactProportions: d.exact_proportions,
       generateHistory: d.generate_history,
       generateFullHistory: d.generate_full_history,
+      initialWeightsMode: d.initial_weights_mode,
+      initialWeightMark: d.initial_weight_mark,
+      initialWeightFaith: d.initial_weight_faith,
+      initialWeightsText: '',
       useCustomSchedule: false,
       customSchedule: DEFAULT_SCHEDULE_TEMPLATE,
     }
