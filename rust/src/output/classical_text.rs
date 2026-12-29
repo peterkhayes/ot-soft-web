@@ -75,7 +75,7 @@ impl RCDResult {
         let problems = winners::find_subset_problems(tableau);
         if !problems.is_empty() {
             // VB6 `GoTo SkipHooeyPoint`: nothing but the problem report is printed.
-            output.push_str(&winners::subset_problems_text(tableau, &problems));
+            output.push_str(&super::classical_notes::subset_problems_text(tableau, &problems));
             let trimmed = output.trim_end_matches('\n');
             return format!("{}\n\n", trimmed);
         }
@@ -83,7 +83,7 @@ impl RCDResult {
         if view.more_than_one_winner {
             section += 1;
             output.push_str(&format!("{}. Cautionary Note\n\n", section));
-            output.push_str(&winners::cautionary_note_text(algorithm_name, view.global_tie));
+            output.push_str(&super::classical_notes::cautionary_note_text(algorithm_name, view.global_tie));
         }
         self.fmt_text_result(&mut output, &mut section, tableau);
 

@@ -39,7 +39,7 @@ fn erc_status(erc: &str) -> ErcStatus {
     }
 }
 
-fn w_count(erc: &str) -> usize {
+pub(crate) fn w_count(erc: &str) -> usize {
     erc.chars().filter(|&c| c == 'W').count()
 }
 
@@ -171,7 +171,7 @@ struct FRedState {
     num_constraints: usize,
     valhalla: Vec<String>,
     failure_flag: bool,
-    use_skeletal_basis: bool,
+    pub(crate) use_skeletal_basis: bool,
     /// De-duplication set for send-on ERC sets (concatenated ERC strings).
     visited: HashSet<String>,
     /// Verbose output accumulator.
@@ -414,9 +414,9 @@ pub struct FRedResult {
     #[wasm_bindgen(skip)]
     pub(crate) valhalla: Vec<String>,
     /// Whether the algorithm encountered an unrankable configuration.
-    failure: bool,
+    pub(crate) failure: bool,
     /// Whether Skeletal Basis mode was used (false = Most Informative Basis).
-    use_skeletal_basis: bool,
+    pub(crate) use_skeletal_basis: bool,
     /// Constraint abbreviations for formatting ranking statements.
     #[wasm_bindgen(skip)]
     pub(crate) constraint_abbrevs: Vec<String>,
@@ -470,83 +470,13 @@ impl FRedResult {
         result
     }
 
-    /// Format Section 4 of the RCD output: "Ranking Arguments, based on FRed".
-    pub(crate) fn format_section_fred(&self, section_num: usize) -> String {
-        let mut out = String::new();
-
-        let basis_name = if self.use_skeletal_basis {
-            "Skeletal Basis"
-        } else {
-            "Most Informative Basis"
-        };
-        let purpose = if self.use_skeletal_basis {
-            "keep each final ranking argument as pithy as possible"
-        } else {
-            "minimize the set of final ranking arguments"
-        };
-
-        out.push_str(&format!("{}. Ranking Arguments, based on the Fusional Reduction Algorithm\n\n", section_num));
-        out.push_str(&format!(
-            "This run sought to obtain the {basis_name}, intended to {purpose}.\n\n\n\n"
-        ));
-
-        // Include verbose detail text (original ERC set + recursive search tree)
-        if !self.detail_text.is_empty() {
-            out.push_str(&self.detail_text);
-            out.push_str("\n\nRanking argumentation:  Final result\n\n");
-        }
-
-        if self.failure {
-            out.push_str(
-                "The constraints cannot be ranked to yield the desired outcomes.\n\n",
-            );
-        } else if !self.detail_text.is_empty() {
-            let basis_name_full = if self.use_skeletal_basis { "Skeletal Basis" } else { "Most Informative Basis" };
-            out.push_str(&format!(
-                "The following set of ERCs forms the {} for the ERC set as a whole, \
-                 and thus encapsulates the available ranking information.\n\n",
-                basis_name_full
-            ));
-        }
-
-        out.push_str("The final rankings obtained are as follows:\n\n");
-
-        // WCount == 1 first (simple "A >> B" form)
-        for erc in &self.valhalla {
-            if w_count(erc) == 1 {
-                out.push_str(&format!(
-                    "      {} >> {}\n",
-                    self.constraint_set_string(erc, 'W'),
-                    self.constraint_set_string(erc, 'L'),
-                ));
-            }
-        }
-        // Blank line after WCount=1 section (matches VB6's `Print #mTmpFile,`).
-        out.push('\n');
-
-        // WCount > 1 next ("At least one of {…} >> {…}" form)
-        for erc in &self.valhalla {
-            if w_count(erc) > 1 {
-                out.push_str(&format!(
-                    "      {} >> {}\n",
-                    self.constraint_set_string(erc, 'W'),
-                    self.constraint_set_string(erc, 'L'),
-                ));
-            }
-        }
-
-        // Final blank line to complete 2 blank lines total at the section end.
-        out.push('\n');
-        out
-    }
-
     /// Build a ranking-statement string for positions matching `criterion` in `erc`.
     ///
     /// Matches VB6's `ConstraintSetString`:
     ///   single match  → just the abbreviation
     ///   multiple W    → "At least one of { C1, C2 }"
     ///   multiple L    → "{ C1, C2 }"
-    fn constraint_set_string(&self, erc: &str, criterion: char) -> String {
+    pub(crate) fn constraint_set_string(&self, erc: &str, criterion: char) -> String {
         let count = erc.chars().filter(|&c| c == criterion).count();
 
         if count == 1 {

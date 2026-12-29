@@ -120,7 +120,7 @@ impl RCDResult {
         self.fmt_html_header(&mut out, algorithm_name, filename);
         let problems = winners::find_subset_problems(tableau);
         if !problems.is_empty() {
-            out.push_str(&winners::subset_problems_html(tableau, &problems));
+            out.push_str(&super::classical_notes::subset_problems_html(tableau, &problems));
             out.push_str("</body>\n</html>\n");
             return out;
         }
@@ -128,7 +128,7 @@ impl RCDResult {
         if view.more_than_one_winner {
             section += 1;
             out.push_str(&format!("<h2>{}. Cautionary Note</h2>\n", section));
-            out.push_str(&winners::cautionary_note_html(algorithm_name, view.global_tie));
+            out.push_str(&super::classical_notes::cautionary_note_html(algorithm_name, view.global_tie));
         }
         self.fmt_html_result(&mut out, &mut section, tableau);
 

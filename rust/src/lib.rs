@@ -323,8 +323,6 @@ mod likelihood;
 mod nhg;
 mod gla;
 mod factorial_typology;
-mod hasse;
-mod sorted_input;
 mod winners;
 pub mod schedule;
 
@@ -558,7 +556,7 @@ pub fn format_bcd_output(
 #[wasm_bindgen]
 pub fn format_stringency_relations_output(text: &str) -> Result<String, String> {
     let tableau = Tableau::parse(text)?;
-    Ok(winners::format_stringency_relations(&tableau))
+    Ok(output::classical_notes::format_stringency_relations(&tableau))
 }
 
 /// Run Low Faithfulness Constraint Demotion on a parsed tableau.
@@ -625,7 +623,7 @@ pub fn format_sorted_input_file(
         "bcd-specific" => tableau.run_bcd(true),
         _ => return Err(format!("Unknown algorithm: {algorithm}")),
     };
-    Ok(sorted_input::format_sorted_input(&tableau, &result))
+    Ok(output::sorted_input::format_sorted_input(&tableau, &result))
 }
 
 /// Run the Gradual Learning Algorithm (GLA) on a tableau.
@@ -823,7 +821,7 @@ pub fn gla_hasse_dot(text: &str, ranking_values: Vec<f64>) -> Result<String, Str
         ));
     }
     let abbrevs: Vec<&str> = abbrev_strings.iter().map(|s| s.as_str()).collect();
-    Ok(hasse::gla_hasse_dot(&ranking_values, &abbrevs))
+    Ok(output::hasse::gla_hasse_dot(&ranking_values, &abbrevs))
 }
 
 /// Generate a GraphViz DOT string for a FRed Hasse diagram.
@@ -842,7 +840,7 @@ pub fn fred_hasse_dot(text: &str, apriori_text: &str, use_mib: bool) -> Result<S
     };
     let valhalla: Vec<&str> = fred_result.valhalla.iter().map(|s| s.as_str()).collect();
     let abbrevs: Vec<&str> = fred_result.constraint_abbrevs.iter().map(|s| s.as_str()).collect();
-    Ok(hasse::fred_hasse_dot(&valhalla, &abbrevs))
+    Ok(output::hasse::fred_hasse_dot(&valhalla, &abbrevs))
 }
 
 #[cfg(test)]
