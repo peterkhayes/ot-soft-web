@@ -34,3 +34,4 @@ One branch, one commit per tool: Vite, Vitest, TS, ESLint. Run `make web-test` a
 
 - [ ] All web checks pass on new versions
 - [ ] `web/CLAUDE.md` updated for any config changes
+- [ ] Upgrade Playwright, then unpin `runs-on: ubuntu-24.04` in `.github/workflows/test.yml` (Playwright 1.58 fails on ubuntu-latest = 26.04)
