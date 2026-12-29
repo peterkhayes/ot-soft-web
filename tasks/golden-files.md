@@ -23,6 +23,9 @@ Collect these with the hardened automation, in fresh OTSoft sessions:
 | `anttila_maxent_defaults` | |
 | `anttila_ft_defaults`, `anttila_ft_full_listing` | 11 constraints → tests VB6's `3.99168E+07` factorial formatting |
 | `TinyIllustrativeFile_lfcd_apriori` (recollect) | Current golden likely captured with a priori inactive ([classical-apriori-fixes](classical-apriori-fixes.md)) |
+| New: LFCD with an a priori file that changes the ranking (e.g. Max>>*Coda on TinyIllustrativeFile) | Decides whether LFCD should use a priori in FRed/necessity ([classical-apriori-fixes](classical-apriori-fixes.md)) |
+| New: MaxEnt after learning, e.g. 5/100/1000 iterations on TinyIllustrativeFile and Ilokano | Only golden is 0 iterations; Single-precision emulation unverified ([maxent-fidelity](maxent-fidelity.md)) |
+| Check: GLA with "exact proportions" on, whole-number frequencies, Debug menu off | Code reading says VB6 crashes (`boersma.frm:2555`, error 52); port returns `gla_exact_proportions`. If VB6 runs fine, revert `Tableau::validate_gla_options` in `rust/src/gla.rs` |
 
 Dropped (not collectable, per [vb6-extra-options](done/vb6-extra-options.md)): the `*_maxent_prior`, `*_maxent_sigma10`, `ilokano_bcd_specific` and `anttila_bcd_specific` cases.
 
