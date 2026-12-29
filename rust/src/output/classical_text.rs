@@ -3,7 +3,7 @@
 //! Mirrors the text output of VB6 `PrintTableaux.bas` and `PrintMiniTableaux.bas`
 //! (plus the diagnostic sections written by `RCD.bas`).
 
-use super::BROKEN_BAR;
+use super::{ClassicalReportOptions, BROKEN_BAR};
 use crate::classical::{ConstraintNecessity, MiniTableau, RCDResult};
 use crate::tableau::Tableau;
 use crate::winners;
@@ -43,14 +43,24 @@ impl RCDResult {
 
     /// Generate formatted text output for the RCD analysis
     pub fn format_output(&self, tableau: &Tableau, filename: &str) -> String {
-        self.format_output_with_options(tableau, filename, "Recursive Constraint Demotion", &[], true, false)
+        self.format_output_with_options(
+            tableau,
+            filename,
+            &ClassicalReportOptions { algorithm_name: "Recursive Constraint Demotion", apriori: &[], diagnostics: false },
+            true,
+        )
     }
 
 
     /// Generate formatted text output with a configurable algorithm name and a priori table.
     /// Does not include the A Priori Rankings section (used by BCD, which takes no a priori input).
     pub(crate) fn format_output_with_algorithm(&self, tableau: &Tableau, filename: &str, algorithm_name: &str, diagnostics: bool) -> String {
-        self.format_output_with_options(tableau, filename, algorithm_name, &[], false, diagnostics)
+        self.format_output_with_options(
+            tableau,
+            filename,
+            &ClassicalReportOptions { algorithm_name, apriori: &[], diagnostics },
+            false,
+        )
     }
 
 
@@ -63,11 +73,10 @@ impl RCDResult {
         &self,
         tableau: &Tableau,
         filename: &str,
-        algorithm_name: &str,
-        apriori: &[Vec<bool>],
+        opts: &ClassicalReportOptions,
         show_apriori_section: bool,
-        diagnostics: bool,
     ) -> String {
+        let ClassicalReportOptions { algorithm_name, apriori, diagnostics } = *opts;
         let mut output = String::new();
         let mut section = 0usize;
 

@@ -388,6 +388,11 @@ impl Tableau {
 #[cfg(test)]
 mod tests {
     use crate::tableau::Tableau;
+    use crate::output::ClassicalReportOptions;
+
+    fn opts(diagnostics: bool) -> ClassicalReportOptions<'static> {
+        ClassicalReportOptions { algorithm_name: "RCD", apriori: &[], diagnostics }
+    }
 
     fn load_tiny_example() -> String {
         std::fs::read_to_string("../examples/TinyIllustrativeFile.txt")
@@ -480,7 +485,7 @@ mod tests {
 
         // Text diagnostics should contain "Contradiction Located"
         let text = result.format_output_with_options(
-            &tableau, "test.txt", "RCD", &[], false, true,
+            &tableau, "test.txt", &opts(true), false,
         );
         assert!(text.contains("Contradiction Located"), "Text output should contain contradiction header");
         assert!(text.contains("C1 >> C2"), "Should report C1 >> C2 ranking requirement");
@@ -488,7 +493,7 @@ mod tests {
 
         // HTML diagnostics should also contain contradiction info
         let html = result.format_html_output_full(
-            &tableau, "test.txt", "RCD", crate::AxisMode::default(), &[], true,
+            &tableau, "test.txt", &opts(true), crate::AxisMode::default(),
         );
         assert!(html.contains("Contradiction Located"), "HTML output should contain contradiction header");
     }
@@ -500,7 +505,7 @@ mod tests {
         assert!(!result.success);
 
         let text = result.format_output_with_options(
-            &tableau, "test.txt", "RCD", &[], false, false,
+            &tableau, "test.txt", &opts(false), false,
         );
         assert!(!text.contains("Contradiction Located"), "Diagnostics should not appear when disabled");
     }

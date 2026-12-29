@@ -2,6 +2,7 @@
 //!
 //! Mirrors the HTML output of VB6 `PrintTableaux.bas` / `PrintMiniTableaux.bas`.
 
+use super::ClassicalReportOptions;
 use crate::classical::{ConstraintNecessity, MiniTableau, RCDResult};
 use crate::fred::FRedResult;
 use crate::tableau::Tableau;
@@ -87,7 +88,12 @@ impl RCDResult {
 
     /// Generate an HTML document containing styled tableaux for this RCD result.
     pub fn format_html_output(&self, tableau: &Tableau, filename: &str) -> String {
-        self.format_html_output_full(tableau, filename, "Recursive Constraint Demotion", AxisMode::default(), &[], false)
+        self.format_html_output_full(
+            tableau,
+            filename,
+            &ClassicalReportOptions { algorithm_name: "Recursive Constraint Demotion", apriori: &[], diagnostics: false },
+            AxisMode::default(),
+        )
     }
 
 
@@ -100,7 +106,12 @@ impl RCDResult {
         axis_mode: AxisMode,
         diagnostics: bool,
     ) -> String {
-        self.format_html_output_full(tableau, filename, algorithm_name, axis_mode, &[], diagnostics)
+        self.format_html_output_full(
+            tableau,
+            filename,
+            &ClassicalReportOptions { algorithm_name, apriori: &[], diagnostics },
+            axis_mode,
+        )
     }
 
 
@@ -109,11 +120,10 @@ impl RCDResult {
         &self,
         tableau: &Tableau,
         filename: &str,
-        algorithm_name: &str,
+        opts: &ClassicalReportOptions,
         axis_mode: AxisMode,
-        apriori: &[Vec<bool>],
-        diagnostics: bool,
     ) -> String {
+        let ClassicalReportOptions { algorithm_name, apriori, diagnostics } = *opts;
         let mut out = String::new();
         let mut section = 0usize;
 

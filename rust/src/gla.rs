@@ -465,55 +465,85 @@ fn init_history_buffers(
     HistoryBuffers { history, full_history, cand_prob }
 }
 
-/// Update ranking values after a mismatch (generated != observed).
-///
-/// MaxEnt: likelihood-based gradient + optional Gaussian prior.
-/// StochasticOT: ±plasticity with optional Magri update rule.
-#[allow(clippy::too_many_arguments)]
-fn update_ranking_values(
-    ranking_values: &mut [f64],
-    gen_cand: &crate::tableau::Candidate,
-    obs_cand: &crate::tableau::Candidate,
-    is_faith: &[bool],
-    plast_mark: f64,
-    plast_faith: f64,
+/// Markedness/faithfulness plasticities in effect for the current schedule stage.
+#[derive(Clone, Copy)]
+struct Plasticity {
+    mark: f64,
+    faith: f64,
+}
+
+impl Plasticity {
+    fn for_constraint(&self, is_faith: bool) -> f64 {
+        if is_faith { self.faith } else { self.mark }
+    }
+}
+
+/// Everything the ranking-value update and its history logging need to know
+/// about the learner's configuration and the current stage.
+struct UpdateRule<'a> {
+    /// Per constraint: true if it is a faithfulness constraint.
+    is_faith: &'a [bool],
+    plasticity: Plasticity,
     maxent_mode: bool,
     gaussian_prior: bool,
     sigma: f64,
     negative_weights_ok: bool,
     magri_update_rule: bool,
-    nc: usize,
+}
+
+/// One trial on which the generated form differed from the observed form.
+#[derive(Clone, Copy)]
+struct Mismatch {
+    trial_number: usize,
+    /// Index of the selected input form.
+    form: usize,
+    /// Candidate the grammar generated.
+    generated: usize,
+    /// Candidate that was observed (selected from the training data).
+    observed: usize,
+}
+
+/// Update ranking values after a mismatch (generated != observed).
+///
+/// MaxEnt: likelihood-based gradient + optional Gaussian prior.
+/// StochasticOT: ±plasticity with optional Magri update rule.
+fn update_ranking_values(
+    ranking_values: &mut [f64],
+    gen_cand: &crate::tableau::Candidate,
+    obs_cand: &crate::tableau::Candidate,
+    rule: &UpdateRule,
 ) {
-    if maxent_mode {
+    let nc = ranking_values.len();
+    if rule.maxent_mode {
         // MaxEnt update: reproduces VB6 RankingValueAdjustment (MaxEnt branch).
         // PriorBasedChange = plasticity * (weight - mu) / sigma² / 2  (mu=0)
         // The "/2" is "out of the blue" per the VB6 author's comment; reproduced for fidelity.
-        let sigma_sq = sigma * sigma;
+        let sigma_sq = rule.sigma * rule.sigma;
         for (c, rv) in ranking_values.iter_mut().enumerate() {
-            let plast = if is_faith[c] { plast_faith } else { plast_mark };
+            let plast = rule.plasticity.for_constraint(rule.is_faith[c]);
             let gen_v = gen_cand.violations[c] as f64;
             let obs_v = obs_cand.violations[c] as f64;
             let likelihood_change = plast * (obs_v - gen_v);
-            let prior_change = if gaussian_prior {
+            let prior_change = if rule.gaussian_prior {
                 plast * *rv / sigma_sq / 2.0
             } else {
                 0.0
             };
             *rv -= likelihood_change + prior_change;
-            if !negative_weights_ok && *rv < 0.0 {
+            if !rule.negative_weights_ok && *rv < 0.0 {
                 *rv = 0.0;
             }
         }
     } else {
         // StochasticOT update: ±plasticity per constraint.
         // Magri update rule: promotion scaled by demoted/promoted ratio.
-        let promo_scale = if magri_update_rule {
+        let promo_scale = if rule.magri_update_rule {
             magri_promotion_amount(gen_cand, obs_cand, nc)
         } else {
             1.0
         };
         for (c, rv) in ranking_values.iter_mut().enumerate() {
-            let plast = if is_faith[c] { plast_faith } else { plast_mark };
+            let plast = rule.plasticity.for_constraint(rule.is_faith[c]);
             if gen_cand.violations[c] > obs_cand.violations[c] {
                 *rv += plast * promo_scale;
             } else if gen_cand.violations[c] < obs_cand.violations[c] {
@@ -524,22 +554,15 @@ fn update_ranking_values(
 }
 
 /// Record mismatch to history buffer and full history buffer.
-#[allow(clippy::too_many_arguments)]
 fn record_mismatch_histories(
     bufs: &mut HistoryBuffers,
     tableau: &Tableau,
     ranking_values: &[f64],
-    trial_number: usize,
-    sel_form: usize,
-    generated: usize,
-    sel_cand: usize,
-    is_faith: &[bool],
-    plast_mark: f64,
-    plast_faith: f64,
-    maxent_mode: bool,
-    nc: usize,
+    mismatch: Mismatch,
+    rule: &UpdateRule,
 ) {
     use std::fmt::Write;
+    let Mismatch { trial_number, form: sel_form, generated, observed: sel_cand } = mismatch;
 
     if let Some(ref mut buf) = bufs.history {
         write!(buf, "{}", trial_number).unwrap();
@@ -551,17 +574,17 @@ fn record_mismatch_histories(
 
     if let Some(ref mut buf) = bufs.full_history {
         // VB6 StochasticOT: per-constraint delta + value written first
-        if !maxent_mode {
+        if !rule.maxent_mode {
             let gen_cand = &tableau.forms[sel_form].candidates[generated];
             let obs_cand = &tableau.forms[sel_form].candidates[sel_cand];
-            for c in 0..nc {
+            for (c, rv) in ranking_values.iter().enumerate() {
                 let gen_v = gen_cand.violations[c];
                 let obs_v = obs_cand.violations[c];
-                let plast = if is_faith[c] { plast_faith } else { plast_mark };
+                let plast = rule.plasticity.for_constraint(rule.is_faith[c]);
                 if gen_v > obs_v {
-                    write!(buf, "\t{plast}\t{:.4}", ranking_values[c]).unwrap();
+                    write!(buf, "\t{plast}\t{:.4}", rv).unwrap();
                 } else if gen_v < obs_v {
-                    write!(buf, "\t-{plast}\t{:.4}", ranking_values[c]).unwrap();
+                    write!(buf, "\t-{plast}\t{:.4}", rv).unwrap();
                 } else {
                     buf.push_str("\t\t");
                 }
@@ -863,7 +886,6 @@ impl GlaRunner {
             return self.maybe_start_testing();
         }
 
-        let nc = self.ranking_values.len();
         let mut work_done = 0;
 
         while work_done < max_trials {
@@ -908,24 +930,29 @@ impl GlaRunner {
 
             // Update weights and record histories on mismatch
             if generated != sel_cand {
+                let rule = UpdateRule {
+                    is_faith: &self.is_faith,
+                    plasticity: Plasticity { mark: stage.plast_mark, faith: stage.plast_faith },
+                    maxent_mode: self.maxent_mode,
+                    gaussian_prior: self.gaussian_prior,
+                    sigma: self.sigma,
+                    negative_weights_ok: self.negative_weights_ok,
+                    magri_update_rule: self.magri_update_rule,
+                };
                 update_ranking_values(
                     &mut self.ranking_values,
                     &self.tableau.forms[sel_form].candidates[generated],
                     &self.tableau.forms[sel_form].candidates[sel_cand],
-                    &self.is_faith,
-                    stage.plast_mark,
-                    stage.plast_faith,
-                    self.maxent_mode,
-                    self.gaussian_prior,
-                    self.sigma,
-                    self.negative_weights_ok,
-                    self.magri_update_rule,
-                    nc,
+                    &rule,
                 );
+                let mismatch = Mismatch {
+                    trial_number: self.trial_number,
+                    form: sel_form,
+                    generated,
+                    observed: sel_cand,
+                };
                 record_mismatch_histories(
-                    &mut self.bufs, &self.tableau, &self.ranking_values, self.trial_number,
-                    sel_form, generated, sel_cand, &self.is_faith,
-                    stage.plast_mark, stage.plast_faith, self.maxent_mode, nc,
+                    &mut self.bufs, &self.tableau, &self.ranking_values, mismatch, &rule,
                 );
             }
 

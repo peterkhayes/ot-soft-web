@@ -94,7 +94,16 @@ pub fn format_rcd_output(
         tableau.run_rcd_with_apriori(&apriori)
     };
     result.apply_fred_options(&tableau, fred_opts);
-    Ok(result.format_output_with_options(&tableau, filename, "Recursive Constraint Demotion", &apriori, true, fred_opts.diagnostics))
+    Ok(result.format_output_with_options(
+        &tableau,
+        filename,
+        &output::ClassicalReportOptions {
+            algorithm_name: "Recursive Constraint Demotion",
+            apriori: &apriori,
+            diagnostics: fred_opts.diagnostics,
+        },
+        true,
+    ))
 }
 
 /// Run FRed (Fusional Reduction Algorithm) on a tableau.
@@ -183,7 +192,16 @@ pub fn format_rcd_html_output(
         tableau.run_rcd_with_apriori(&apriori)
     };
     result.apply_fred_options(&tableau, fred_opts);
-    Ok(result.format_html_output_full(&tableau, filename, "Recursive Constraint Demotion", axis_mode, &apriori, fred_opts.diagnostics))
+    Ok(result.format_html_output_full(
+        &tableau,
+        filename,
+        &output::ClassicalReportOptions {
+            algorithm_name: "Recursive Constraint Demotion",
+            apriori: &apriori,
+            diagnostics: fred_opts.diagnostics,
+        },
+        axis_mode,
+    ))
 }
 
 /// Format BCD results as an HTML document for download.
@@ -222,10 +240,12 @@ pub fn format_lfcd_html_output(
     Ok(result.format_html_output_full(
         &tableau,
         filename,
-        "Low Faithfulness Constraint Demotion",
+        &output::ClassicalReportOptions {
+            algorithm_name: "Low Faithfulness Constraint Demotion",
+            apriori: &apriori,
+            diagnostics: fred_opts.diagnostics,
+        },
         axis_mode,
-        &apriori,
-        fred_opts.diagnostics,
     ))
 }
 
@@ -284,10 +304,12 @@ pub fn format_lfcd_output(
     Ok(result.format_output_with_options(
         &tableau,
         filename,
-        "Low Faithfulness Constraint Demotion",
-        &apriori,
+        &output::ClassicalReportOptions {
+            algorithm_name: "Low Faithfulness Constraint Demotion",
+            apriori: &apriori,
+            diagnostics: fred_opts.diagnostics,
+        },
         false, // LFCD omits the A Priori Rankings section (VB6 behaviour)
-        fred_opts.diagnostics,
     ))
 }
 

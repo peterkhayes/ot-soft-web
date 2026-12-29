@@ -14,3 +14,14 @@ pub mod hasse;
 pub mod maxent;
 pub mod nhg;
 pub mod sorted_input;
+
+/// Settings shared by the text and HTML classical reports (RCD, BCD, LFCD).
+#[derive(Clone, Copy)]
+pub struct ClassicalReportOptions<'a> {
+    /// Full algorithm name for headings, e.g. "Recursive Constraint Demotion".
+    pub algorithm_name: &'a str,
+    /// Parsed a priori rankings (empty slice = none).
+    pub apriori: &'a [Vec<bool>],
+    /// Whether to include diagnostic output when ranking fails.
+    pub diagnostics: bool,
+}
