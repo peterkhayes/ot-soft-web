@@ -109,8 +109,10 @@ impl ExemplarSelector {
         if self.exact {
             let size = self.pool.len();
             if self.pool_cursor >= size {
-                for i in (1..size).rev() {
-                    let j = (rng.uniform() * (i + 1) as f64) as usize;
+                // VB6 ShuffleDataPresentationArray: swap every position with a
+                // uniformly chosen position (biased, unlike Fisher-Yates).
+                for i in 0..size {
+                    let j = (rng.uniform() * size as f64) as usize;
                     self.pool.swap(i, j);
                 }
                 self.pool_cursor = 0;

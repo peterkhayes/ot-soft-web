@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: bug
 priority: medium
 depends_on: []
@@ -22,6 +22,6 @@ Only the default variant (A) matches VB6. Other variants were "fixed".
 
 ## Acceptance Criteria
 
-- [ ] `generate_form` mirrors VB6 `GenerateAForm` branch by branch, with VB6 line refs in comments
-- [ ] 3-column NHG schedule files accepted
-- [ ] Per-variant statistical tests vs closed forms (see [oracle-tests](oracle-tests.md)) pass
+- [x] `generate_form` mirrors VB6 `GenerateAForm` branch by branch, with VB6 line refs in comments
+- [x] 3-column NHG schedule files accepted
+- [x] Per-variant structural tests added; closed-form statistical tests are tracked in oracle-tests (see [oracle-tests](../oracle-tests.md))

@@ -14,12 +14,32 @@ use crate::learning::exemplars::{ExemplarSelector, Precision};
 use crate::learning::rng::{Rng, GaussianMode};
 use crate::learning::schedule::LearningSchedule;
 use crate::tableau::Tableau;
+use crate::vb6::num::to_single;
 
 // ─── Form generation ─────────────────────────────────────────────────────────
+//
+// Literal port of VB6 `GenerateAForm` (NoisyHarmonicGrammar.frm:2316-2676), which
+// implements noise variants A-G. All of its weights, perturbations and
+// harmonies are VB6 `Single`; every assignment below is therefore rounded with
+// `single` so that exact ties behave as in VB6. The VB6 quirks (some look like
+// bugs) are reproduced on purpose; see the comments at each branch.
 
 const NO_WINNER: usize = usize::MAX;
-const MAX_TIE_RETRIES: usize = 100;
+/// VB6 gives up on a form after this many consecutive ties (frm:2630).
+const MAX_CONSECUTIVE_TIES: usize = 100;
 const REPORTING_FREQUENCY: usize = 200;
+/// VB6's "impossibly lax" initial best harmony (frm:2381).
+const INITIAL_BEST_HARMONY: f64 = 1_000_000_000.0;
+
+/// Round to VB6 `Single` precision.
+fn single(x: f64) -> f64 {
+    to_single(x)
+}
+
+/// One VB6 `Gaussian()` call (returns a `Single`, unscaled).
+fn gaussian_single(rng: &mut Rng) -> f64 {
+    single(rng.gaussian())
+}
 
 /// Noise variant configuration — extracted from NhgOptions to share between
 /// the batch runner and NhgRunner.
@@ -47,9 +67,166 @@ impl NhgVariantConfig {
     }
 }
 
+/// Per-input noise drawn once before the candidates are evaluated
+/// (VB6 `LocalWeight()` / `Perturbation()` arrays, frm:2360-2390).
+enum FormNoise {
+    /// Cell-level noise: nothing is drawn up front (frm:2359).
+    None,
+    /// Variants A/A': perturbed weights, used for every candidate.
+    LocalWeights(Vec<f64>),
+    /// Variants C/D: one perturbation per constraint, used for every candidate.
+    Perturbations(Vec<f64>),
+}
+
+/// Draw the noise shared by all candidates of one input (frm:2359-2392).
+///
+/// Quirk: the condition is only "noise is not by cell" (frm:2359); it does
+/// not look at late noise, so variant G without cell noise also burns these draws.
+fn draw_form_noise(
+    weights: &[f64],
+    noise_std: f64,
+    config: &NhgVariantConfig,
+    rng: &mut Rng,
+) -> FormNoise {
+    if config.noise_by_cell {
+        return FormNoise::None;
+    }
+    if config.post_mult_noise {
+        // frm:2363-2366: unscaled Gaussian (mNoise is NOT applied here).
+        FormNoise::Perturbations(weights.iter().map(|_| gaussian_single(rng)).collect())
+    } else {
+        // frm:2368-2390: mNoise applies only here (variant A / A').
+        FormNoise::LocalWeights(
+            weights
+                .iter()
+                .map(|&w| {
+                    let mut local = single(w + single(noise_std * gaussian_single(rng)));
+                    // frm:2377-2386: negative local weights are zeroed unless
+                    // allowed; exponential NHG keeps them.
+                    if local < 0.0 && !config.negative_weights_ok && !config.exponential_nhg {
+                        local = 0.0;
+                    }
+                    local
+                })
+                .collect(),
+        )
+    }
+}
+
+/// Harmony of one candidate (VB6 `MyHarmony`, frm:2401-2573). Rounding follows
+/// VB6 types: `Single` operands give `Single` results; `Exp()` is a `Double`
+/// that is only rounded when stored into a `Single`.
+fn candidate_harmony(
+    violations: &[i32],
+    weights: &[f64],
+    noise: &FormNoise,
+    config: &NhgVariantConfig,
+    rng: &mut Rng,
+) -> f64 {
+    let exp = config.exponential_nhg;
+    let neg_ok = config.negative_weights_ok;
+    let mut harmony = 0.0f64;
+    for (c, &w) in weights.iter().enumerate() {
+        let v = violations[c] as f64;
+        if config.late_noise {
+            // G (frm:2575-2584): a fresh Gaussian for every constraint cell,
+            // zero-violation cells included; variance = number of constraints.
+            let g = gaussian_single(rng);
+            harmony = if exp {
+                single(harmony + (single(single(w * v) + g)).exp())
+            } else {
+                single(single(harmony + single(w * v)) + g)
+            };
+        } else if !config.post_mult_noise {
+            let local = match noise {
+                FormNoise::LocalWeights(lw) => lw[c],
+                FormNoise::None => {
+                    // B / B' (frm:2419-2440): re-perturb per cell, unscaled,
+                    // drawn even when the cell has no violations.
+                    let mut local = single(w + gaussian_single(rng));
+                    // Quirk: clamping to 0 applies in exponential mode too
+                    // (B'), unlike variants A/A'.
+                    if v != 0.0 && local < 0.0 && !neg_ok {
+                        local = 0.0;
+                    }
+                    local
+                }
+                FormNoise::Perturbations(_) => unreachable!("post-mult noise handled below"),
+            };
+            harmony = if exp {
+                // A' / B' (frm:2412, 2437): Double expression stored to Single.
+                single(harmony + local.exp() * v)
+            } else {
+                // A / B (frm:2418, 2439)
+                single(harmony + single(local * v))
+            };
+        } else {
+            let contribution = match noise {
+                FormNoise::Perturbations(p) => c_d_contribution(v, w, p[c], config),
+                FormNoise::None => e_f_contribution(v, w, config, rng),
+                FormNoise::LocalWeights(_) => unreachable!("pre-mult noise handled above"),
+            };
+            harmony = single(harmony + contribution);
+        }
+    }
+    harmony
+}
+
+/// Variants C and D (frm:2443-2527): per-constraint perturbation added after
+/// multiplying weight by violations.
+fn c_d_contribution(v: f64, w: f64, perturbation: f64, config: &NhgVariantConfig) -> f64 {
+    let with_noise = single(single(w * v) + perturbation);
+    let mut contribution = if v == 0.0 {
+        if !config.noise_for_zero_cells {
+            0.0 // D (frm:2451)
+        } else if config.exponential_nhg {
+            single(with_noise.exp()) // C, exponential (frm:2456)
+        } else {
+            perturbation // C, linear (frm:2460)
+        }
+    } else if config.exponential_nhg {
+        single(with_noise.exp()) // frm:2468
+    } else {
+        with_noise // frm:2471
+    };
+    if v != 0.0 {
+        // frm:2493-2504: negative check on the effective weight. Applies in
+        // exponential mode too (Rust used to skip it).
+        if single(w + single(perturbation / v)) < 0.0 && !config.negative_weights_ok {
+            contribution = 0.0;
+        }
+    } else if config.noise_for_zero_cells && !config.negative_weights_ok {
+        // frm:2505-2510: quirk -- the zero-violation cell's noise is always
+        // nullified unless negative weights are allowed, so C acts like D.
+        contribution = 0.0;
+    }
+    contribution
+}
+
+/// Variants E and F (frm:2528-2571): fresh noise per cell, added after
+/// multiplying.
+fn e_f_contribution(v: f64, w: f64, config: &NhgVariantConfig, rng: &mut Rng) -> f64 {
+    let mut contribution = if v != 0.0 || config.noise_for_zero_cells {
+        let with_noise = single(single(w * v) + gaussian_single(rng));
+        if config.exponential_nhg {
+            single(with_noise.exp()) // E, exponential (frm:2534)
+        } else {
+            with_noise // E (frm:2538)
+        }
+    } else {
+        0.0 // F (frm:2542)
+    };
+    // frm:2563-2572: the check reads `Perturbation(c)`, which is never filled
+    // in per-cell mode (always 0), so it reduces to `w < 0`.
+    if v != 0.0 && single(w + 0.0 / v) < 0.0 && !config.negative_weights_ok {
+        contribution = 0.0;
+    }
+    contribution
+}
+
 /// Compute the noisy harmony of each candidate for one input form and return the index
 /// of the winning candidate (lowest harmony). Returns `NO_WINNER` if tie-skipping is
-/// active and a tie persists after MAX_TIE_RETRIES attempts.
+/// active and `MAX_CONSECUTIVE_TIES` consecutive ties occur.
 fn generate_form(
     candidates: &[crate::tableau::Candidate],
     weights: &[f64],
@@ -57,198 +234,53 @@ fn generate_form(
     config: &NhgVariantConfig,
     rng: &mut Rng,
 ) -> usize {
-    let noise_by_cell = config.noise_by_cell;
-    let post_mult_noise = config.post_mult_noise;
-    let noise_for_zero_cells = config.noise_for_zero_cells;
-    let late_noise = config.late_noise;
-    let exponential_nhg = config.exponential_nhg;
-    let negative_weights_ok = config.negative_weights_ok;
-    let resolve_ties_by_skipping = config.resolve_ties_by_skipping;
-    let nc = weights.len();
     let n_cands = candidates.len();
+    let mut consecutive_ties = 0usize;
+    // VB6 declares these once, outside RestartPoint (frm:2342-2349).
+    let mut tied = vec![false; n_cands];
+    let mut n_tied = 0usize;
+    loop {
+        // RestartPoint (frm:2355).
+        let noise = draw_form_noise(weights, noise_std, config, rng);
 
-    for attempt in 0..=MAX_TIE_RETRIES {
-        // ── Variant-specific setup (computed once per input evaluation, not per candidate) ──
-
-        // Pre-mult by-constraint (Variant A/A'): compute noisy weights once.
-        let noisy_weights_pre: Vec<f64>;
-        // Post-mult by-constraint (Variant C/D): compute perturbations once.
-        let perturbations: Vec<f64>;
-
-        if !late_noise && !noise_by_cell {
-            if post_mult_noise {
-                // C/D: one noise term per constraint, added after weight × violations
-                perturbations = (0..nc).map(|_| noise_std * rng.gaussian()).collect();
-                noisy_weights_pre = vec![];
-            } else {
-                // A/A': perturb weight before multiplying by violations
-                noisy_weights_pre = (0..nc)
-                    .map(|c| {
-                        let mut local = weights[c] + noise_std * rng.gaussian();
-                        if local < 0.0 && !negative_weights_ok && !exponential_nhg {
-                            local = 0.0;
-                        }
-                        local
-                    })
-                    .collect();
-                perturbations = vec![];
-            }
-        } else {
-            noisy_weights_pre = vec![];
-            perturbations = vec![];
-        }
-
-        // ── Evaluate each candidate ──────────────────────────────────────────────────────
-
-        let mut best_harmony = f64::INFINITY;
-        let mut winner_idx = 0;
-        let mut tied: Vec<bool> = vec![false; n_cands];
-        let mut n_tied = 0usize;
+        let mut best_harmony = INITIAL_BEST_HARMONY;
+        let mut winner_idx = 0usize; // frm:2377
 
         for (ci, cand) in candidates.iter().enumerate() {
-            let harmony: f64 = if late_noise {
-                // Variant G: harmony = Σ(w×v) + one Gaussian term per candidate
-                let base: f64 = (0..nc)
-                    .map(|c| {
-                        let v = cand.violations[c] as f64;
-                        if exponential_nhg {
-                            (weights[c] * v).exp()
-                        } else {
-                            weights[c] * v
-                        }
-                    })
-                    .sum();
-                base + noise_std * rng.gaussian()
-            } else if !noise_by_cell {
-                if post_mult_noise {
-                    // C/D: Σ(w×v + perturbation[c]), with zero-cell option
-                    let mut h = 0.0f64;
-                    for c in 0..nc {
-                        let v = cand.violations[c] as f64;
-                        let contrib = if v == 0.0 {
-                            if noise_for_zero_cells {
-                                // C: noise even in zero-violation cells
-                                if exponential_nhg {
-                                    (v + perturbations[c]).exp()
-                                } else {
-                                    perturbations[c]
-                                }
-                            } else {
-                                0.0 // D: no noise for zero cells
-                            }
-                        } else if exponential_nhg {
-                            (weights[c] * v + perturbations[c]).exp()
-                        } else {
-                            // Check effective weight; floor to zero if not OK with negatives
-                            let eff_w = weights[c] + perturbations[c] / v;
-                            if eff_w < 0.0 && !negative_weights_ok {
-                                0.0
-                            } else {
-                                weights[c] * v + perturbations[c]
-                            }
-                        };
-                        h += contrib;
-                    }
-                    h
-                } else {
-                    // A/A': use pre-computed noisy_weights
-                    (0..nc)
-                        .map(|c| {
-                            let v = cand.violations[c] as f64;
-                            if exponential_nhg {
-                                noisy_weights_pre[c].exp() * v
-                            } else {
-                                noisy_weights_pre[c] * v
-                            }
-                        })
-                        .sum()
-                }
-            } else {
-                // B/B' or E/F: noise generated per (candidate, constraint) cell
-                let mut h = 0.0f64;
-                for (c, &wc) in weights.iter().enumerate() {
-                    let v = cand.violations[c] as f64;
-                    if post_mult_noise {
-                        // E/F: noise added after weight × violations
-                        if v != 0.0 || noise_for_zero_cells {
-                            let g = noise_std * rng.gaussian();
-                            let contrib = if exponential_nhg {
-                                (wc * v + g).exp()
-                            } else {
-                                let eff_w = if v != 0.0 {
-                                    wc + g / v
-                                } else {
-                                    0.0
-                                };
-                                if eff_w < 0.0 && !negative_weights_ok {
-                                    0.0
-                                } else {
-                                    wc * v + g
-                                }
-                            };
-                            h += contrib;
-                        }
-                    } else {
-                        // B/B': re-perturb weight per cell, zero × anything = 0
-                        if v != 0.0 {
-                            let mut local_w = wc + noise_std * rng.gaussian();
-                            if local_w < 0.0 && !negative_weights_ok && !exponential_nhg {
-                                local_w = 0.0;
-                            }
-                            h += if exponential_nhg {
-                                local_w.exp() * v
-                            } else {
-                                local_w * v
-                            };
-                        }
-                        // v == 0.0: contribution is 0 regardless of noise
-                    }
-                }
-                h
-            };
-
-            if harmony < best_harmony {
-                best_harmony = harmony;
+            let harmony = candidate_harmony(&cand.violations, weights, &noise, config, rng);
+            if best_harmony > harmony {
+                // Outright victory (frm:2589-2603).
                 winner_idx = ci;
-                // Reset tie tracking
-                for t in tied.iter_mut() { *t = false; }
-                tied[ci] = true;
+                best_harmony = harmony;
                 n_tied = 1;
-            } else if harmony == best_harmony {
+                tied.iter_mut().for_each(|t| *t = false);
                 tied[ci] = true;
+            } else if best_harmony == harmony {
+                // Tie (frm:2606-2620).
                 n_tied += 1;
+                tied[ci] = true;
             }
         }
 
-        // ── Tie resolution ───────────────────────────────────────────────────────────────
-
-        if n_tied <= 1 {
-            return winner_idx;
-        }
-
-        if resolve_ties_by_skipping {
-            if attempt == MAX_TIE_RETRIES {
-                return NO_WINNER;
-            }
-            // retry
-            continue;
-        }
-
-        // Random pick among tied candidates
-        let pick = (rng.uniform() * n_tied as f64) as usize;
-        let mut count = 0usize;
-        for (ci, &is_tied) in tied.iter().enumerate() {
-            if is_tied {
-                if count == pick {
-                    return ci;
+        if n_tied > 1 {
+            if config.resolve_ties_by_skipping {
+                consecutive_ties += 1;
+                if consecutive_ties == MAX_CONSECUTIVE_TIES {
+                    return NO_WINNER;
                 }
-                count += 1;
+                continue; // GoTo RestartPoint
             }
+            // Random pick among the tied candidates (frm:2652-2665).
+            let pick = (rng.uniform() * n_tied as f64) as usize;
+            return tied
+                .iter()
+                .enumerate()
+                .filter(|&(_, &is_tied)| is_tied)
+                .nth(pick)
+                .map_or(winner_idx, |(ci, _)| ci);
         }
-        return winner_idx; // fallback (shouldn't reach here)
+        return winner_idx;
     }
-
-    NO_WINNER
 }
 
 // ─── NHG Result ──────────────────────────────────────────────────────────────
@@ -410,7 +442,7 @@ impl NhgRunner {
         let schedule = if opts.learning_schedule().is_empty() {
             LearningSchedule::default_4stage(opts.cycles, opts.initial_plasticity, opts.final_plasticity)
         } else {
-            LearningSchedule::parse(&opts.learning_schedule())?
+            LearningSchedule::parse_nhg(&opts.learning_schedule())?
         };
 
         Ok(Self::from_parts(tableau, schedule, opts))
@@ -432,7 +464,9 @@ impl NhgRunner {
         // Cumulative-interval exemplar selection (VB6 FrequencyThresholds).
         let selector = ExemplarSelector::new(&tableau, Precision::Single, opts.exact_proportions);
 
-        let schedule = if let Some(pool_size) = selector.exact_pool_size() {
+        let schedule = if let Some(pool_size) = selector.exact_pool_size().filter(|_| schedule.is_default_built) {
+            // VB6 rounds trials up to the exact pool only for the default
+            // schedule (frm:1723-1738); custom schedules are used as given.
             let mut s = schedule;
             s.round_stages_to_multiple(pool_size);
             s
@@ -602,9 +636,10 @@ impl NhgRunner {
                     let wv = winner_violations[c] as f64;
                     let tv = target_violations[c] as f64;
                     if wv != tv {
-                        let plast = if self.is_faith[c] { plast_faith } else { plast_mark };
-                        let delta = plast * (wv - tv);
-                        *w += delta;
+                        let plast = single(if self.is_faith[c] { plast_faith } else { plast_mark });
+                        // frm:2200-2210: Single arithmetic throughout.
+                        let delta = single(plast * (wv - tv));
+                        *w = single(*w + delta);
                         if *w < 0.0 && !self.negative_weights_ok && !self.exponential_nhg {
                             *w = 0.0;
                         }
@@ -942,5 +977,122 @@ mod tests {
             ..Default::default()
         });
         assert!(result.full_history().is_none(), "full_history should be None when disabled");
+    }
+
+    // ── VB6 GenerateAForm quirks ──────────────────────────────────────────────
+
+    use super::*;
+    use crate::tableau::Candidate;
+
+    fn config(f: impl FnOnce(&mut NhgVariantConfig)) -> NhgVariantConfig {
+        let mut c = NhgVariantConfig {
+            noise_by_cell: false,
+            post_mult_noise: false,
+            noise_for_zero_cells: false,
+            late_noise: false,
+            exponential_nhg: false,
+            negative_weights_ok: false,
+            resolve_ties_by_skipping: false,
+        };
+        f(&mut c);
+        c
+    }
+
+    fn cand(violations: &[i32]) -> Candidate {
+        Candidate { form: String::new(), frequency: 0.0, violations: violations.to_vec() }
+    }
+
+    /// Run `generate_form` on a scripted Gaussian stream; returns (winner, draws).
+    fn run_scripted(cfg: &NhgVariantConfig, weights: &[f64], cands: &[Candidate], gauss: &[f64]) -> (usize, usize) {
+        let mut rng = Rng::new(GaussianMode::Standard);
+        rng.script_gaussians(gauss);
+        let w = generate_form(cands, weights, 1.0, cfg, &mut rng);
+        (w, rng.gaussian_calls)
+    }
+
+    fn harmony_scripted(cfg: &NhgVariantConfig, weights: &[f64], viols: &[i32], noise_std: f64, gauss: &[f64]) -> f64 {
+        let mut rng = Rng::new(GaussianMode::Standard);
+        rng.script_gaussians(gauss);
+        let noise = draw_form_noise(weights, noise_std, cfg, &mut rng);
+        candidate_harmony(viols, weights, &noise, cfg, &mut rng)
+    }
+
+    #[test]
+    fn late_noise_draws_one_gaussian_per_constraint_cell() {
+        // frm:2575-2584: every cell (zero-violation ones too) gets its own draw.
+        let cands = [cand(&[1, 0, 0]), cand(&[0, 2, 0])];
+        let w = [1.0, 1.0, 1.0];
+        let by_cell = config(|c| { c.late_noise = true; c.noise_by_cell = true; });
+        assert_eq!(run_scripted(&by_cell, &w, &cands, &[]).1, 3 * 2);
+        // Without cell noise the per-input setup draws (frm:2359) are also made.
+        let by_constraint = config(|c| c.late_noise = true);
+        assert_eq!(run_scripted(&by_constraint, &w, &cands, &[]).1, 3 + 3 * 2);
+    }
+
+    #[test]
+    fn variant_c_without_negative_weights_equals_d() {
+        // frm:2505-2510: zero-cell noise is nullified unless negatives are allowed.
+        let cands: [&[i32]; 3] = [&[1, 0], &[0, 1], &[2, 0]];
+        let w = [1.5, 1.0];
+        let d = config(|c| c.post_mult_noise = true);
+        let c_variant = config(|c| { c.post_mult_noise = true; c.noise_for_zero_cells = true; });
+        let mut x = 0.37f64;
+        for _ in 0..200 {
+            let stream: Vec<f64> = (0..4).map(|_| { x = (x * 9301.0 + 0.49297).fract(); (x - 0.5) * 6.0 }).collect();
+            // Compare harmonies (not winners): zeroed cells can tie, and ties are random.
+            for viols in cands {
+                assert_eq!(
+                    harmony_scripted(&c_variant, &w, viols, 1.0, &stream),
+                    harmony_scripted(&d, &w, viols, 1.0, &stream)
+                );
+            }
+        }
+        // With negatives allowed the zero-cell noise survives.
+        let c_neg = config(|c| { c.post_mult_noise = true; c.noise_for_zero_cells = true; c.negative_weights_ok = true; });
+        let h = harmony_scripted(&c_neg, &w, &[0, 0], 1.0, &[0.5, -0.25]);
+        assert_eq!(h, 0.25);
+    }
+
+    #[test]
+    fn per_cell_post_mult_check_reduces_to_negative_weight() {
+        // frm:2563-2572: Perturbation is unfilled in per-cell mode, so only a
+        // negative *weight* zeroes a nonzero cell; large negative noise does not.
+        let e = config(|c| { c.post_mult_noise = true; c.noise_by_cell = true; });
+        assert_eq!(harmony_scripted(&e, &[1.0], &[1], 1.0, &[-5.0]), -4.0);
+        assert_eq!(harmony_scripted(&e, &[-1.0], &[1], 1.0, &[5.0]), 0.0);
+        // Exponential mode is checked too (frm:2563 applies to both forms).
+        let e_exp = config(|c| { c.post_mult_noise = true; c.noise_by_cell = true; c.exponential_nhg = true; });
+        assert_eq!(harmony_scripted(&e_exp, &[-1.0], &[1], 1.0, &[0.0]), 0.0);
+    }
+
+    #[test]
+    fn noise_scale_applies_only_to_variant_a() {
+        // frm:2372 scales by mNoise; frm:2365 and the others do not.
+        let a = config(|c| c.exponential_nhg = true);
+        let expected_a = single((single(0.1f64 * 1.0)).exp());
+        assert_eq!(harmony_scripted(&a, &[0.0], &[1], 0.1, &[1.0]), expected_a);
+        let c_exp = config(|c| { c.exponential_nhg = true; c.post_mult_noise = true; });
+        assert_eq!(harmony_scripted(&c_exp, &[0.0], &[1], 0.1, &[1.0]), single(1.0f64.exp()));
+    }
+
+    #[test]
+    fn b_prime_clamps_negative_local_weight_and_draws_for_zero_cells() {
+        // frm:2431-2437: clamp applies even in exponential mode; the Gaussian
+        // is drawn for every cell, including zero-violation ones (frm:2421).
+        let b_exp = config(|c| { c.noise_by_cell = true; c.exponential_nhg = true; });
+        assert_eq!(harmony_scripted(&b_exp, &[1.0], &[1], 1.0, &[-3.0]), 1.0); // exp(0) * 1
+        let mut rng = Rng::new(GaussianMode::Standard);
+        let noise = draw_form_noise(&[1.0, 1.0], 1.0, &b_exp, &mut rng);
+        candidate_harmony(&[0, 0], &[1.0, 1.0], &noise, &b_exp, &mut rng);
+        assert_eq!(rng.gaussian_calls, 2);
+    }
+
+    #[test]
+    fn harmonies_are_single_precision() {
+        // 0.1 (f64) + 0.2 (f64) != 0.3, but as Singles the sums tie exactly.
+        let a = config(|_| {});
+        let w = [0.1, 0.2];
+        let h1 = harmony_scripted(&a, &w, &[1, 1], 0.0, &[0.0, 0.0]);
+        assert_eq!(h1, single(h1));
     }
 }

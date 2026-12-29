@@ -25,12 +25,32 @@ pub enum GaussianMode {
 pub struct Rng {
     stored: Option<f64>,
     mode: GaussianMode,
+    /// Test hook: scripted standard-normal values returned (in order) before
+    /// falling back to the real generator.
+    #[cfg(test)]
+    scripted: std::collections::VecDeque<f64>,
+    /// Test hook: number of `gaussian()` calls made.
+    #[cfg(test)]
+    pub gaussian_calls: usize,
 }
 
 impl Rng {
     /// Create a new RNG with the given Gaussian mode.
     pub fn new(mode: GaussianMode) -> Self {
-        Rng { stored: None, mode }
+        Rng {
+            stored: None,
+            mode,
+            #[cfg(test)]
+            scripted: Default::default(),
+            #[cfg(test)]
+            gaussian_calls: 0,
+        }
+    }
+
+    /// Test hook: queue values that the next `gaussian()` calls will return.
+    #[cfg(test)]
+    pub fn script_gaussians(&mut self, values: &[f64]) {
+        self.scripted.extend(values.iter().copied());
     }
 
     /// Uniform sample in [0, 1).
@@ -42,6 +62,13 @@ impl Rng {
     ///
     /// In `DemiGaussian` mode, returns `abs(value)`.
     pub fn gaussian(&mut self) -> f64 {
+        #[cfg(test)]
+        {
+            self.gaussian_calls += 1;
+            if let Some(v) = self.scripted.pop_front() {
+                return v;
+            }
+        }
         let val = if let Some(stored) = self.stored.take() {
             stored
         } else {

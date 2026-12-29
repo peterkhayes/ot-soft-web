@@ -15,6 +15,31 @@ const DEFAULT_NOISE_SIGMA: f64 = 2.0;
 /// Number of stages in the default geometric schedule.
 const DEFAULT_STAGE_COUNT: usize = 4;
 
+/// Which custom-schedule column layout to parse.
+#[derive(Clone, Copy)]
+enum ScheduleFormat {
+    /// `Trials PlastMark PlastFaith NoiseMark NoiseFaith`
+    Gla,
+    /// `Trials PlastMark PlastFaith`
+    Nhg,
+}
+
+impl ScheduleFormat {
+    fn required_columns(self) -> usize {
+        match self {
+            ScheduleFormat::Gla => 5,
+            ScheduleFormat::Nhg => 3,
+        }
+    }
+
+    fn column_names(self) -> &'static str {
+        match self {
+            ScheduleFormat::Gla => "Trials PlastMark PlastFaith NoiseMark NoiseFaith",
+            ScheduleFormat::Nhg => "Trials PlastMark PlastFaith",
+        }
+    }
+}
+
 /// Parameters for one stage of the learning schedule.
 #[derive(Debug, Clone)]
 pub struct LearningStage {
@@ -34,6 +59,10 @@ pub struct LearningStage {
 #[derive(Debug, Clone)]
 pub struct LearningSchedule {
     pub stages: Vec<LearningStage>,
+    /// True when built by `default_4stage` (as opposed to parsed from a custom
+    /// file). VB6 NHG rounds trials up to the exact-proportions pool only for
+    /// the default schedule (NoisyHarmonicGrammar.frm:1723-1738).
+    pub is_default_built: bool,
 }
 
 impl LearningSchedule {
@@ -62,7 +91,7 @@ impl LearningSchedule {
             })
             .collect();
 
-        LearningSchedule { stages }
+        LearningSchedule { stages, is_default_built: true }
     }
 
     /// Parse a custom learning schedule from whitespace-delimited text.
@@ -72,6 +101,21 @@ impl LearningSchedule {
     ///
     /// Reproduces VB6 `DetermineLearningSchedule` (custom-file path).
     pub fn parse(text: &str) -> Result<Self, String> {
+        Self::parse_columns(text, ScheduleFormat::Gla)
+    }
+
+    /// Parse a custom NHG learning schedule.
+    ///
+    /// VB6 NHG reads only three columns per row, `Trials PlastMark PlastFaith`
+    /// (NoisyHarmonicGrammar.frm:1680-1692, via `Chomp`/`Residue`); anything after
+    /// the third column is ignored, so the five-column GLA layout is also accepted.
+    /// Noise columns are filled with the default sigma (NHG does not use them).
+    pub fn parse_nhg(text: &str) -> Result<Self, String> {
+        Self::parse_columns(text, ScheduleFormat::Nhg)
+    }
+
+    fn parse_columns(text: &str, format: ScheduleFormat) -> Result<Self, String> {
+        let required = format.required_columns();
         let mut lines = text.lines();
         // Skip the header row
         lines.next();
@@ -83,10 +127,12 @@ impl LearningSchedule {
                 continue;
             }
             let cols: Vec<&str> = line.split_whitespace().collect();
-            if cols.len() < 5 {
+            if cols.len() < required {
                 return Err(format!(
-                    "Learning schedule line {}: expected 5 columns (Trials PlastMark PlastFaith NoiseMark NoiseFaith), got {}",
+                    "Learning schedule line {}: expected {} columns ({}), got {}",
                     i + 2,
+                    required,
+                    format.column_names(),
                     cols.len()
                 ));
             }
@@ -105,8 +151,14 @@ impl LearningSchedule {
                 trials: parse_usize(cols[0], "Trials")?,
                 plast_mark: parse_f64(cols[1], "PlastMark")?,
                 plast_faith: parse_f64(cols[2], "PlastFaith")?,
-                noise_mark: parse_f64(cols[3], "NoiseMark")?,
-                noise_faith: parse_f64(cols[4], "NoiseFaith")?,
+                noise_mark: match format {
+                    ScheduleFormat::Gla => parse_f64(cols[3], "NoiseMark")?,
+                    ScheduleFormat::Nhg => DEFAULT_NOISE_SIGMA,
+                },
+                noise_faith: match format {
+                    ScheduleFormat::Gla => parse_f64(cols[4], "NoiseFaith")?,
+                    ScheduleFormat::Nhg => DEFAULT_NOISE_SIGMA,
+                },
             });
         }
 
@@ -114,7 +166,7 @@ impl LearningSchedule {
             return Err("Custom learning schedule: no stages found (file must have a header row followed by data rows)".to_string());
         }
 
-        Ok(LearningSchedule { stages })
+        Ok(LearningSchedule { stages, is_default_built: false })
     }
 
     /// Total number of training trials across all stages.
@@ -235,6 +287,19 @@ mod tests {
         assert!((s.stages[1].plast_faith - 0.1).abs() < 1e-9);
         assert_eq!(s.total_cycles(), 45000);
         assert!(s.is_custom());
+    }
+
+    #[test]
+    fn test_parse_nhg_three_columns() {
+        let s = LearningSchedule::parse_nhg("Trials\tPlastMark\tPlastFaith\n100\t2\t1\n50\t0.2\t0.1\n").unwrap();
+        assert_eq!(s.stages.len(), 2);
+        assert_eq!(s.stages[1].trials, 50);
+        assert!((s.stages[1].plast_faith - 0.1).abs() < 1e-12);
+        assert!(!s.is_default_built);
+        // GLA still requires five columns; NHG ignores extras, as in VB6.
+        assert!(LearningSchedule::parse("h\n100\t2\t1\n").is_err());
+        assert!(LearningSchedule::parse_nhg(CUSTOM_SCHEDULE_TEMPLATE).is_ok());
+        assert!(LearningSchedule::parse_nhg("h\n100\t2\n").is_err());
     }
 
     #[test]

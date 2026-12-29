@@ -25,7 +25,6 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 - [GLA: learning loop, sampling, history files](tasks/gla-learning-fidelity.md)
 - [GLA: output layout literal port](tasks/gla-output-literal.md)
 - [GLA: initial rankings and Gaussian prior as VB6 does them](tasks/gla-initial-rankings-prior.md)
-- [NHG: transcribe GenerateAForm and 3-column schedule](tasks/nhg-noise-literal.md)
 - [NHG: output files and initial-weight options](tasks/nhg-output-literal.md)
 - [MaxEnt: Single-precision emulation and remaining divergences](tasks/maxent-fidelity.md)
 

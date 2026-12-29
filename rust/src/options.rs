@@ -259,7 +259,7 @@ pub(crate) fn build_nhg_schedule(opts: &NhgOptions) -> Result<LearningSchedule, 
             opts.cycles, opts.initial_plasticity, opts.final_plasticity,
         ))
     } else {
-        LearningSchedule::parse(&opts.learning_schedule)
+        LearningSchedule::parse_nhg(&opts.learning_schedule)
     }
 }
 

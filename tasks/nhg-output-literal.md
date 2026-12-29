@@ -2,7 +2,7 @@
 status: open
 type: bug
 priority: medium
-depends_on: [nhg-noise-literal, vb6-exchange-sort]
+depends_on: [vb6-exchange-sort]
 ---
 
 # NHG: port output files and missing options literally
