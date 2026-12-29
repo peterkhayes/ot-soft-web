@@ -64,6 +64,12 @@ pub enum OtError {
     /// GLA "exact proportions" with whole-number frequencies: VB6 writes to an
     /// unopened `DebugFile` (`boersma.frm:2555`, runtime error 52).
     GlaExactProportions,
+    /// Online MaxEnt: the normalizer Z of a form's candidates is 0 (`Single` underflow of
+    /// every `Exp(-harmony)`), so VB6 hits `If Z = 0 Then Stop` (`boersma.frm:2667`).
+    GlaMaxEntZeroNormalizer { input: String },
+    /// Online MaxEnt: accumulated `Single` probabilities never reach the random draw, so VB6
+    /// falls out of the sampling loop to `Stop` (`boersma.frm:2688`).
+    GlaMaxEntSamplingFellThrough { input: String },
     /// MaxEnt: a constraint's expected violations are zero, so VB6 hits `Stop`
     /// (`MyMaxEnt.frm:1134`).
     MaxEntZeroExpectedViolations { constraint: String },
@@ -89,6 +95,8 @@ impl OtError {
             OtError::ScheduleEmpty => "schedule_empty",
             OtError::InvalidArgument { .. } => "invalid_argument",
             OtError::GlaExactProportions => "gla_exact_proportions",
+            OtError::GlaMaxEntZeroNormalizer { .. } => "gla_maxent_zero_normalizer",
+            OtError::GlaMaxEntSamplingFellThrough { .. } => "gla_maxent_sampling_fell_through",
             OtError::MaxEntZeroExpectedViolations { .. } => "maxent_zero_expected_violations",
         }
     }
@@ -160,6 +168,16 @@ impl fmt::Display for OtError {
                 f,
                 "Presenting data in exact proportions is not available: the original OTSoft crashes \
                  here (it writes to a debug file that was never opened). Turn off \"exact proportions\"."
+            ),
+            OtError::GlaMaxEntZeroNormalizer { input } => write!(
+                f,
+                "Online MaxEnt cannot continue: every candidate of /{input}/ has a harmony so high that its \
+                 probability underflows to zero, which stops the original OTSoft."
+            ),
+            OtError::GlaMaxEntSamplingFellThrough { input } => write!(
+                f,
+                "Online MaxEnt cannot continue: sampling a candidate of /{input}/ ran past the last candidate \
+                 (rounding in the original OTSoft's single-precision probabilities), which stops it."
             ),
             OtError::MaxEntZeroExpectedViolations { constraint } => write!(
                 f,

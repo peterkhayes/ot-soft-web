@@ -360,25 +360,26 @@ impl GlaResult {
 
 }
 
-/// Append G and O records for one GLA run to `out`.
+/// Append G and O records for one GLA run to `out` (VB6 `MultipleRuns`, `boersma.frm:1137-1156`).
 ///
-/// G records: `G\t{run_idx}\t{constraint_abbrev}\t{ranking_value}`
-/// O records: `O\t{run_idx}\t{form_idx}\t{input}\t{rival_idx}\t{rival_form}\t{freq}\t{pct_gen}`
-/// VB6 skips candidate 0 (the winner), so O records start from rival index 1.
+/// G records: `G\t{run_idx}\t{constraint_full_name}\t{ranking_value}`
+/// O records: `O\t{run_idx}\t{form_idx}\t{input}\t{rival_idx}\t{rival_form}\t{freq}\t{proportion_generated}`
+/// VB6 loops `RivalIndex = 1 To NumberOfRivals`, so every candidate gets a record, numbered
+/// from 1, and `mPercentageGenerated` is a proportion (0-1, a `Single`), not a percentage.
 pub(crate) fn append_collate_run(tableau: &Tableau, run_idx: usize, result: &GlaResult, out: &mut String) {
     // G records: constraint ranking values / weights
     for (ci, constraint) in tableau.constraints.iter().enumerate() {
-        out.push_str(&format!("G\t{}\t{}\t{:.3}\n", run_idx, constraint.abbrev(), result.ranking_values[ci]));
+        out.push_str(&format!("G\t{}\t{}\t{:.3}\n", run_idx, constraint.full_name(), result.ranking_values[ci]));
     }
 
-    // O records: rival candidates with predicted probabilities.
+    // O records: every candidate with its generated proportion.
     for (fi, form) in tableau.forms.iter().enumerate() {
-        for ri in 1..form.candidates.len() {
-            let cand = &form.candidates[ri];
-            let pct_gen = result.test_probs.get(fi).and_then(|f| f.get(ri)).copied().unwrap_or(0.0) * 100.0;
+        for (ci, cand) in form.candidates.iter().enumerate() {
+            let proportion = result.test_probs.get(fi).and_then(|f| f.get(ci)).copied().unwrap_or(0.0);
             out.push_str(&format!(
-                "O\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\n",
-                run_idx, fi + 1, form.input, ri, cand.form, format_single(cand.frequency), pct_gen,
+                "O\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                run_idx, fi + 1, form.input, ci + 1, cand.form,
+                format_single(cand.frequency), format_single(proportion),
             ));
         }
     }

@@ -49,7 +49,6 @@ pub(crate) fn has_only_whole_frequencies(tableau: &Tableau) -> bool {
 /// Selects (form index, candidate index) training exemplars.
 #[derive(Debug, Clone)]
 pub(crate) struct ExemplarSelector {
-    precision: Precision,
     intervals: Vec<Interval>,
     /// Token pool for exact-proportions mode; empty otherwise.
     pool: Vec<(usize, usize)>,
@@ -95,7 +94,6 @@ impl ExemplarSelector {
         };
         let pool_cursor = pool.len(); // triggers shuffle on first use
         ExemplarSelector {
-            precision,
             intervals,
             pool,
             pool_cursor,
@@ -145,7 +143,8 @@ impl ExemplarSelector {
             self.pool_cursor += 1;
             return pair;
         }
-        let r = self.precision.round(rng.uniform());
+        // `Rnd()` is a VB6 Single in both GLA and NHG, whatever the interval precision.
+        let r = to_single(rng.uniform());
         if let Some(iv) = self.intervals.iter().find(|iv| r >= iv.lower && r < iv.upper) {
             self.last = Some((iv.form, iv.candidate));
         }

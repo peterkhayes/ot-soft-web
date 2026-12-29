@@ -74,6 +74,7 @@ impl NhgOptions {
 
 /// Options for the Gradual Learning Algorithm.
 #[wasm_bindgen]
+#[derive(Clone)]
 pub struct GlaOptions {
     pub maxent_mode: bool,
     pub cycles: usize,
@@ -88,7 +89,7 @@ pub struct GlaOptions {
     pub magri_update_rule: bool,
     /// Present data in exact proportions (shuffled-array selection instead of random sampling).
     pub exact_proportions: bool,
-    /// Minimum gap enforced between a priori ranked constraints (StochasticOT only).
+    /// Minimum gap enforced between a priori ranked constraints (initial values only; both modes).
     /// Default 20, matching VB6 txtValueThatImplementsAPrioriRankings default.
     pub apriori_gap: f64,
     /// Generate a history of ranking values at every mismatch during learning.
@@ -101,7 +102,7 @@ pub struct GlaOptions {
     /// Format: header row + data rows with columns: Trials PlastMark PlastFaith NoiseMark NoiseFaith
     pub(crate) learning_schedule: String,
     /// A priori rankings file text (tab-delimited constraint × constraint matrix).
-    /// Empty string = no a priori rankings. StochasticOT only.
+    /// Empty string = no a priori rankings.
     pub(crate) apriori_text: String,
 }
 
