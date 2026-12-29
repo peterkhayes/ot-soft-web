@@ -13,7 +13,7 @@ These checks have known correct answers, independent of VB6.
 
 - **Stochastic OT, two candidates and one ranked pair.** P = Φ(Δ/(2√2)), so learned Δ ≈ Φ⁻¹(p)·2√2 (e.g. 70/30 → Δ ≈ 1.48).
 - **MaxEnt, one constraint and two candidates.** Converged weight = log(p/(1−p))/Δv. GIS log likelihood never decreases between iterations. Iteration 1 from zero weights can be checked by hand.
-- **Online vs batch MaxEnt.** Online MaxEnt with tiny final plasticity approaches the batch optimum (would have caught the [dedupe-learning-loops](dedupe-learning-loops.md) sign bug).
+- **Online vs batch MaxEnt.** Online MaxEnt with tiny final plasticity approaches the batch optimum (would have caught the [dedupe-learning-loops](done/dedupe-learning-loops.md) sign bug).
 - **NHG with fixed weights and 0 learning cycles**, 100k+ tests, compared with closed forms per noise variant:
   - variant A: P = Φ(Δw/√2), adjusted for clamping
   - VB6 late noise: Φ(Δ/√(2·nc))
