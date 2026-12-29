@@ -34,3 +34,4 @@ depends_on: [gla-learning-fidelity, automation-hardening]
 
 - [ ] `VbRnd` matches known VB6 sequences
 - [ ] Seed recovered for a real VB6 run, and the full history replays exactly (or the reason it can't is documented)
+- For bit-exact NHG/GLA replay: default-schedule plasticity interpolation `(p1·p1·p4)^(1/3)` is computed in f64 then rounded to f32; VB6 rounds intermediates to Single. Custom-schedule trial counts parse as integers, not VB6 `Val` (from nhg-noise-literal).
