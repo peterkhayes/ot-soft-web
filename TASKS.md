@@ -14,8 +14,7 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 ### Classical OT
 - [RCD/BCD failure output, strata, diagnostic tableaux](tasks/classical-failure-path.md)
-- [Necessity / mass deletion; reproduce Main.frm:5974 bug](tasks/classical-necessity.md)
-- [A priori rankings in RCD, LFCD, FRed](tasks/classical-apriori-fixes.md)
+- [A priori rankings: LFCD recollection](tasks/classical-apriori-fixes.md)
 - [FRed / mini-tableaux / HowIRanked output fidelity](tasks/fred-output-fidelity.md)
 - [Factorial typology output fidelity](tasks/ft-fidelity.md)
 - [Sorted input file fidelity](tasks/sorted-input-fidelity.md)

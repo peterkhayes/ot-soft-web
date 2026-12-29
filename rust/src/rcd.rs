@@ -100,17 +100,6 @@ impl Tableau {
                 true
             });
 
-            if informative_pairs.is_empty() {
-                if !constraint_strata.iter().all(|&s| s != 0) {
-                    for s in constraint_strata.iter_mut() {
-                        if *s == 0 {
-                            *s = current_stratum + 1;
-                        }
-                    }
-                    current_stratum += 1;
-                }
-                return RCDResult::new(constraint_strata, current_stratum, true);
-            }
 
             if current_stratum > num_constraints {
                 return RCDResult::new(constraint_strata, current_stratum, false);
@@ -308,7 +297,8 @@ impl Tableau {
                 };
             }
 
-            // Remove pairs that are now decided by current stratum
+            // Remove pairs now decided by the current stratum. VB6 (RecursiveConstraintDemotion.bas:253-270)
+            // keeps looping even when no pairs remain, so a priori demotions can still split strata.
             informative_pairs.retain(|&(form_idx, winner_idx, loser_idx)| {
                 let winner = &self.forms[form_idx].candidates[winner_idx];
                 let loser = &self.forms[form_idx].candidates[loser_idx];
@@ -327,47 +317,6 @@ impl Tableau {
                 }
                 true // Keep this pair
             });
-
-            // If all pairs decided, we're done
-            if informative_pairs.is_empty() {
-                // Check if all constraints are ranked
-                let all_ranked = constraint_strata.iter().all(|&s| s != 0);
-
-                // Unranked constraints go in final stratum
-                if !all_ranked {
-                    current_stratum += 1;
-                    for (c_idx, s) in constraint_strata.iter_mut().enumerate() {
-                        if *s == 0 {
-                            *s = current_stratum;
-                            crate::ot_log!("  {} joins stratum #{} (no remaining pairs).",
-                                self.constraints[c_idx].abbrev(), current_stratum);
-                        }
-                    }
-                    self.log_results_so_far(&constraint_strata, current_stratum);
-                }
-
-                crate::ot_log!("");
-                crate::ot_log!("Ranking is complete and yields successful grammar.");
-                crate::ot_log!("RCD SUCCEEDED with {} strata", current_stratum);
-
-                // Create initial result
-                let mut result = RCDResult {
-                    constraint_strata,
-                    num_strata: current_stratum,
-                    success: true,
-                    constraint_necessity: Vec::new(),
-                    fred_result: None,
-                    mini_tableaux: Vec::new(),
-                    tie_warning: false,
-                };
-
-                // Compute additional analyses only if requested
-                if compute_extra_analyses {
-                    result.compute_extra_analyses(self, apriori, true);
-                }
-
-                return result;
-            }
 
             // Safety check: avoid infinite loop
             if current_stratum > num_constraints {
@@ -510,4 +459,22 @@ mod tests {
         assert!(!text.contains("Contradiction Located"), "Diagnostics should not appear when disabled");
     }
 
+}
+
+#[cfg(test)]
+mod apriori_tests {
+    use crate::tableau::Tableau;
+
+    #[test]
+    fn apriori_still_splits_strata_after_all_pairs_are_decided() {
+        // RecursiveConstraintDemotion.bas keeps looping after no pairs remain informative,
+        // so B >> C still yields {A}, {B}, {C}.
+        let text = "|||A|B|C\n|||A|B|C\nin|w|1|0|1|0\n|l||1|0|0\n".replace('|', "\t");
+        let tableau = Tableau::parse(&text).unwrap();
+        let mut apriori = vec![vec![false; 3]; 3];
+        apriori[1][2] = true;
+        let result = tableau.run_rcd_with_apriori(&apriori);
+        assert!(result.success);
+        assert_eq!(result.constraint_strata, vec![1, 2, 3]);
+    }
 }

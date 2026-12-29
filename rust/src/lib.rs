@@ -100,7 +100,7 @@ pub fn format_rcd_output(
     } else {
         tableau.run_rcd_with_apriori(&apriori)
     };
-    result.apply_fred_options(&tableau, fred_opts);
+    result.apply_fred_options(&tableau, &apriori, fred_opts);
     Ok(result.format_output_with_options(
         &tableau,
         filename,
@@ -200,7 +200,7 @@ pub fn format_rcd_html_output(
     } else {
         tableau.run_rcd_with_apriori(&apriori)
     };
-    result.apply_fred_options(&tableau, fred_opts);
+    result.apply_fred_options(&tableau, &apriori, fred_opts);
     Ok(result.format_html_output_full(
         &tableau,
         filename,
@@ -224,7 +224,7 @@ pub fn format_bcd_html_output(
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let mut result = tableau.run_bcd(specific);
-    result.apply_fred_options(&tableau, fred_opts);
+    result.apply_fred_options(&tableau, &[], fred_opts);
     Ok(result.format_html_output_with_options(&tableau, filename, "Biased Constraint Demotion", axis_mode, fred_opts.diagnostics))
 }
 
@@ -245,7 +245,7 @@ pub fn format_lfcd_html_output(
     } else {
         tableau.run_lfcd_with_apriori(&apriori)
     };
-    result.apply_fred_options(&tableau, fred_opts);
+    result.apply_fred_options(&tableau, &[], fred_opts);
     Ok(result.format_html_output_full(
         &tableau,
         filename,
@@ -268,7 +268,7 @@ pub fn format_bcd_output(
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let mut result = tableau.run_bcd(specific);
-    result.apply_fred_options(&tableau, fred_opts);
+    result.apply_fred_options(&tableau, &[], fred_opts);
     Ok(result.format_output_with_algorithm(&tableau, filename, "Biased Constraint Demotion", fred_opts.diagnostics))
 }
 
@@ -309,7 +309,7 @@ pub fn format_lfcd_output(
     } else {
         tableau.run_lfcd_with_apriori(&apriori)
     };
-    result.apply_fred_options(&tableau, fred_opts);
+    result.apply_fred_options(&tableau, &[], fred_opts);
     Ok(result.format_output_with_options(
         &tableau,
         filename,

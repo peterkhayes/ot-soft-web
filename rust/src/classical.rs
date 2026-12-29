@@ -129,9 +129,12 @@ impl RCDResult {
     /// Override FRed options after the initial computation.
     ///
     /// Called by format functions to apply user-specified argumentation options.
+    /// `apriori` are the a priori ERCs fed to FRed (Fred.bas:162); pass `&[]` for
+    /// algorithms that do not include them.
     pub(crate) fn apply_fred_options(
         &mut self,
         tableau: &Tableau,
+        apriori: &[Vec<bool>],
         opts: &crate::FredOptions,
     ) {
         if !opts.include_fred {
@@ -143,7 +146,7 @@ impl RCDResult {
         // Re-run FRed if options differ from the default (SB, no verbose).
         // Default was computed in compute_extra_analyses as run_fred(false).
         if opts.use_mib || opts.show_details {
-            self.fred_result = Some(tableau.run_fred_verbose(opts.use_mib, opts.show_details));
+            self.fred_result = Some(tableau.run_fred_with_apriori_verbose(opts.use_mib, apriori, opts.show_details));
         }
 
         if !opts.include_mini_tableaux {
