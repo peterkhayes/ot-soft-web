@@ -13,7 +13,7 @@ This document describes the input file format accepted by OTSoft, based on the V
 
 ## Tab-Delimited Text Format
 
-The primary input format is a tab-delimited text file. Blank lines are skipped.
+The primary input format is a tab-delimited text file. Empty lines are skipped; a line containing only spaces is a data row, not blank.
 
 ### Structure
 
@@ -38,7 +38,7 @@ The primary input format is a tab-delimited text file. Blank lines are skipped.
 
 - Same column layout as Row 1
 - If omitted, constraint names are used as abbreviations
-- **Auto-detection**: The parser checks whether row 2 contains numeric values. If so, it treats row 2 as data (no abbreviation row). Otherwise, it treats it as abbreviations.
+- **Auto-detection**: Row 2 is treated as data (no abbreviation row) only if cells 1 and 2 are non-empty and cells 4+ are all integers or empty. Otherwise it is treated as abbreviations.
 - Missing abbreviations at the end of the row are filled in by copying constraint names
 
 #### Data Rows (Row 3+, or Row 2 if no abbreviation row)
@@ -47,8 +47,8 @@ The primary input format is a tab-delimited text file. Blank lines are skipped.
 |--------|---------|-------|
 | 1 | Input form (e.g., `/tat/`) | Only present on the first candidate row for each input. Blank for subsequent candidates of the same input. |
 | 2 | Candidate output (e.g., `ta`) | The surface form |
-| 3 | Frequency | Numeric value. For categorical algorithms (RCD, BCD, LFCD), the highest-frequency candidate per input becomes the winner. For probabilistic algorithms, frequencies are used as training proportions. |
-| 4+ | Violation counts | Integer violation counts for each constraint (may be negative). Missing values default to 0. |
+| 3 | Frequency | Numeric value (stored as Single, so decimals are allowed). For categorical algorithms (RCD, BCD, LFCD), the highest-frequency candidate per input becomes the winner. For probabilistic algorithms, frequencies are used as training proportions. |
+| 4+ | Violation counts | Violation counts for each constraint (may be negative). Non-integer values are rounded. Missing values default to 0. |
 
 ### Example
 
@@ -87,7 +87,7 @@ Structural descriptions were a feature that allowed cells to contain formal cons
 
 ## Abbreviation Row Auto-Detection
 
-The parser checks whether row 2 contains violation data or constraint abbreviations. It does this by examining cells 4+ in row 2: if they are all integers (including negative integers) or empty, the row is treated as data (no abbreviation row). Otherwise it is treated as abbreviations. The values in the second row are trimmed before this check.
+The parser checks whether row 2 contains violation data or constraint abbreviations. It does this by requiring cells 1 and 2 of row 2 to be non-empty and examining cells 4+: if they are all integers (including negative integers) or empty, the row is treated as data (no abbreviation row). Otherwise it is treated as abbreviations. The values in the second row are trimmed before this check.
 
 ## Negative Violations
 
@@ -99,12 +99,12 @@ A priori constraint rankings can be specified in a separate file. The system sup
 
 - **Template generation**: `PrintOutTemplateForAPrioriRankings()` creates a blank ranking template
 - **Table format**: A matrix file where rows and columns are constraints, and cells indicate dominance relationships
-- **Integration**: A priori rankings are converted to ERCs (Elementary Ranking Conditions) and added to the constraint set before running algorithms
+- **Integration**: VB6 demotes the dominated constraints directly during ranking; no ERCs are added for a priori rankings
 
 The a priori ranking file format is a tab-delimited table:
 - Row/column headers are constraint abbreviations
-- Cell value `1` means the row constraint dominates the column constraint
-- Cell value `0` or blank means no a priori relationship
+- Any non-empty cell (including `0`) means the row constraint dominates the column constraint
+- A blank cell means no a priori relationship
 
 ## Constants and Limits
 
@@ -112,6 +112,7 @@ From `Module1.bas`:
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
-| Max constraints | ~1000 | Array dimension for constraints |
 | Max rivals | ~1000 | Array dimension for rivals per input |
 | Max forms | ~1000 | Array dimension for input forms |
+
+Constraint arrays are sized dynamically from the input; there is no fixed constraint limit.

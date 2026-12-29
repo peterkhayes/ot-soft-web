@@ -19,6 +19,8 @@ src/
   factorial_typology.rs  Factorial Typology (FastRCD, cross-classification, T-order)
   hasse.rs      Hasse diagram DOT generation (FRed Hasse: fred_hasse_dot)
   sorted_input.rs  Sorted input file (reorder constraints/candidates by ranking)
+  rng.rs        Shared Gaussian RNG (Box-Muller, matches VB6 Gaussian()) for GLA/NHG
+  schedule.rs   Multi-stage learning schedule (default or custom) for GLA/NHG
 ```
 
 ## Testing

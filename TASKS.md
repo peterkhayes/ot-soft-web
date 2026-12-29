@@ -49,7 +49,6 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 - [Upgrade web toolchain](tasks/deps-web.md)
 - [Upgrade Rust toolchain and dependencies](tasks/deps-rust.md)
-- [Correct documentation errors](tasks/docs-corrections.md)
 
 ## Features
 

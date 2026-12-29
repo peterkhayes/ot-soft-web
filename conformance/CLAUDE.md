@@ -34,7 +34,7 @@ Each test case has:
 
 ## Comparison Strategies
 
-- **Text**: Normalizes dates/versions, collapses whitespace, rounds floats to 4 decimal places, collapses 3+ blank lines to 2.
-- **HTML**: Extracts semantic cell grids by splitting on `</table>` boundaries and `<td`/`<th` openings (handles VB6's malformed HTML). Filters to shaded tables only, normalizes CSS classes to border/no-border, and compares mini-tableaux in sorted order with canonicalized column positions.
+- **Text**: Normalizes, then compares exactly (after optional `ignore_sections` stripping). Normalizations: remove `\r`; replace date lines and `OTSoft <version>` lines with placeholders; U+FFFD (lossy Latin-1 read of `¦`) → `¦`; tab → space; per line, trim trailing whitespace and collapse runs of spaces; round floats with 5+ decimals to 4 decimals; strip VB6-only "For a tabbed listing..." line plus the path line after it; replace learning times with a placeholder; collapse 4+ newlines to 3.
+- **HTML**: Splits on `</table>` and extracts rows/cells by `<tr>` and `<td`/`<th` openings (handles VB6's missing `</td>`). Each cell is (text with tags stripped and whitespace collapsed, class), where class is reduced to border (`cl4`/`cl8`) or none (`cl9`/`cl10`/absent). Compares every table in order (table, row, and cell counts, then class, then text with trailing colons trimmed). No table filtering or sorting.
 
 Tests skip gracefully when golden files are missing.

@@ -150,7 +150,8 @@ Loop:
 #### Notes
 
 - BCD does **not** support a priori rankings (shows warning if attempted)
-- When ties occur during subset selection, a warning dialog is displayed
+- When ties occur during subset selection, a warning dialog is displayed (only for non-final strata)
+- "None active -> install all remaining" installs the remaining *non-demotable* constraints
 
 ---
 
@@ -304,8 +305,8 @@ ERC1 *entails* ERC2 if, position by position:
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `chkMostInformativeBasis` | `True` | Use MIB (False = Skeletal Basis) |
-| `chkDetailedArguments` | `False` | Include verbose recursive search tree |
+| `chkMostInformativeBasis` | `False` (unchecked) | Use MIB (False = Skeletal Basis) |
+| `chkDetailedArguments` | `True` (checked) | Include verbose recursive search tree |
 | `chkMiniTableaux` | varies | Include mini-tableaux for pairwise arguments |
 
 #### Hasse Diagram
@@ -322,11 +323,11 @@ These algorithms learn numeric weights or ranking values from frequency data. Th
 
 ### Common Concepts
 
-**Learning schedule**: All online algorithms use a multi-stage plasticity schedule. By default, 4 stages with geometrically interpolated plasticity values from initial (high) to final (low). A custom schedule can be loaded from `CustomLearningSchedule.txt` with columns: Trials, PlastMark, PlastFaith, NoiseMark, NoiseFaith.
+**Learning schedule**: All online algorithms use a multi-stage plasticity schedule. By default, 4 stages with geometrically interpolated plasticity values from initial (high) to final (low). A custom schedule can be loaded from `CustomLearningSchedule.txt` with columns: Trials, PlastMark, PlastFaith, NoiseMark, NoiseFaith. GLA ignores the noise columns (noise SD is fixed at 2). NHG schedules have 3 columns (Trials, PlastMark, PlastFaith).
 
 **Exemplar selection**: Two modes:
 - **Stochastic**: Random selection weighted by candidate frequencies
-- **Exact proportions**: Deterministic presentation in exact input frequencies (requires integer frequencies). A shuffled array is created and processed sequentially.
+- **Exact proportions**: Presents exact input frequencies (requires integer frequencies). A shuffled array is created and reshuffled each pass. Not available with custom schedules; crashes in VB6.
 
 **Initial values**: Can be:
 - **AllSame**: Default values (100 for Stochastic OT, 0 for MaxEnt/NHG)
@@ -369,7 +370,8 @@ For each learning stage (1 to 4):
                Add Gaussian noise to each ranking value
                Sort constraints by noisy values (highest first)
                Evaluate candidates using strict domination (OT eval)
-               Winner = candidate with best harmony
+               Winner = candidate that strictly dominates all others
+                   (strict domination on the noisy ranking, not "best harmony")
 
            MaxEnt mode:
                For each candidate:
@@ -409,6 +411,10 @@ For each learning stage (1 to 4):
 | Multiple runs | Run 10/100/1000 times and collate results |
 | Pairwise ranking probabilities | Calculate probability of each constraint pair ordering |
 
+Notes:
+- A priori rankings are enforced only at initialization, not during learning.
+- Testing generates one noisy grammar per trial; a form with 0 predictions contributes 0.001 to the log likelihood.
+
 ---
 
 ### Maximum Entropy (Batch)
@@ -422,12 +428,12 @@ Unlike the online GLA-MaxEnt, this is a batch optimizer that processes all data 
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| Number of iterations | 5 | GIS iterations (higher = more precise) |
+| Number of iterations | Shared ini value (0 if unset) | GIS iterations (higher = more precise) |
 | Weight minimum | 0 | Lower bound on weights |
 | Weight maximum | 50 | Upper bound on weights |
 | Decimal places | 3 | Output precision |
 | Sigma squared | 1 | Gaussian prior strength (hardcoded) |
-| Using prior term | False | Enable Gaussian prior regularization |
+| Using prior term | False | Gaussian prior regularization; no UI in VB6 2.7 |
 
 #### Algorithm
 
@@ -502,7 +508,7 @@ NHG learns numeric weights where the winner is determined by harmony (weighted s
 | Initial plasticity | 2 | Starting learning rate |
 | Final plasticity | 0.002 | Ending learning rate |
 | Times to test grammar | 2,000 | Evaluation trials after learning |
-| Noise | 1.0 (normal) / 0.1 (exponential) | Standard deviation of Gaussian noise |
+| Noise | 1.0 (normal) / 0.1 (exponential), variant A only | Standard deviation of Gaussian noise |
 | Initial weights | 0 (all) | Starting constraint weights |
 
 #### Noise Variants
@@ -516,7 +522,7 @@ NHG implements **8 different noise configurations** controlled by checkboxes:
 | Pre-multiplication noise (default) | Noise added to weight before multiplying by violations |
 | Post-multiplication noise | Noise added to product of weight × violations |
 | Noise for zero cells | Apply noise even when violation count is 0 |
-| Late noise | Single noise term added after computing total harmony |
+| Late noise | One Gaussian per constraint cell added to the harmony |
 | Exponential NHG | Use `exp(weight)` instead of raw weight |
 | Demi-Gaussians | Use positive-only half-Gaussian noise |
 
@@ -544,11 +550,12 @@ For each learning stage (1 to 4):
                    weight[C] = 0  (unless exponential NHG)
 
         4. ENFORCE A PRIORI RANKINGS (if active)
+           (Enforcing a priori rankings hits a `Stop` in VB6)
 ```
 
 #### Noise Variant Details
 
-**Variant A (default)**: Pre-multiplication, by constraint
+**Variant A (default)** (the 1.0 / 0.1 noise SD applies only to this variant): Pre-multiplication, by constraint
 ```
 For each constraint C:
     noisy_weight[C] = weight[C] + noise × Gaussian()
@@ -583,10 +590,10 @@ For each candidate:
 Same as C, but zero-violation cells contribute 0 (no noise)
 ```
 
-**Late noise**: Single noise term added to total harmony
+**Late noise**: One Gaussian per constraint cell, added to total harmony
 ```
 For each candidate:
-    harmony = Σ(weight[C] × violations[C]) + Gaussian()
+    harmony = Σ(weight[C] × violations[C] + Gaussian())   (one draw per cell)
 ```
 
 #### Tie Handling
@@ -609,10 +616,11 @@ Computes the factorial typology: the set of all possible output patterns derivab
 1. PREPROCESSING
 
    a. Install winners as candidates
-      (Add winner to rival list as first candidate)
+      (Step 1a is commented out in VB6. Losers are appended after winners.)
 
    b. Hunt for duplicate violations
       If two candidates have identical violations: offer to merge them
+      (prompts the user about duplicate violations)
 
    c. Find possible outcomes (pre-filter)
       For each input form:
@@ -648,7 +656,7 @@ Computes the factorial typology: the set of all possible output patterns derivab
 
 ### FastRCD
 
-A streamlined version of RCD used internally for testing candidate derivability. Returns only True/False without documentation output. Also has a variant that respects a priori rankings (`FastRCDWithAPrioriRankings`).
+A streamlined version of RCD used internally for testing candidate derivability. Returns only True/False without documentation output. Factorials use `Module1.Factorial`, which returns Single (limited precision). Also has a variant that respects a priori rankings (`FastRCDWithAPrioriRankings`).
 
 ### Parameters
 

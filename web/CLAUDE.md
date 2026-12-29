@@ -15,6 +15,7 @@ web/
 │   ├── constants.ts        # TINY_EXAMPLE tableau
 │   ├── types.ts            # Shared types (ResultState<T> generic)
 │   ├── utils.ts            # Shared helpers (makeOutputFilename, isAtDefaults)
+│   ├── wasmDefaults.ts     # Lazy-cached defaults read from Rust/WASM option constructors
 │   ├── contexts/
 │   │   ├── downloadContext.ts     # Injectable text download (DownloadProvider, useDownload)
 │   │   └── blobDownloadContext.ts # Injectable blob download (BlobDownloadProvider, useBlobDownload)
@@ -25,9 +26,6 @@ web/
 │       ├── FrameworkPanel.tsx   # Framework selector (Classical/MaxEnt/SOT/NHG)
 │       ├── InputPanel.tsx       # File upload + example button
 │       ├── TableauPanel.tsx     # Tableau table display
-│       ├── RcdPanel.tsx         # Classical OT — RCD / BCD / LFCD (includes FRed Hasse diagram)
-│       ├── MaxEntPanel.tsx      # Maximum Entropy
-│       ├── NhgPanel.tsx         # Noisy Harmonic Grammar
 │       ├── GlaPanel.tsx         # Stochastic OT / GLA (orchestrator)
 │       ├── gla/                 # GLA sub-components
 │       │   ├── types.ts         # Shared types (GlaResultState, GlaParams, SetGlaParams)
@@ -36,19 +34,19 @@ web/
 │       │   ├── GlaOptionsGrid.tsx        # Learning schedule, multiple runs, output options
 │       │   ├── GlaAprioriOptions.tsx     # A priori rankings
 │       │   └── GlaResults.tsx            # Result display (values, forms, Hasse, pairwise, active)
-│       ├── NhgPanel.tsx         # Noisy Harmonic Grammar (orchestrator)
+│       ├── NhgPanel.tsx         # Noisy Harmonic Grammar
 │       ├── nhg/                 # NHG sub-components
 │       │   ├── types.ts         # Shared types (NhgResultState, NhgParams, SetNhgParams)
 │       │   ├── NhgParameterInputs.tsx   # Cycles, plasticity, test trials
 │       │   ├── NhgNoiseOptions.tsx      # Noise variant checkboxes
 │       │   ├── NhgScheduleOptions.tsx   # Learning schedule + output options
 │       │   └── NhgResults.tsx           # Weights, forms matchup
-│       ├── RcdPanel.tsx         # Classical OT — RCD / BCD / LFCD (orchestrator)
+│       ├── RcdPanel.tsx         # Classical OT — RCD / BCD / LFCD (includes FRed Hasse diagram)
 │       ├── rcd/                 # RCD sub-components
 │       │   ├── types.ts         # Shared types, algorithm labels/descriptions
 │       │   ├── RcdOptions.tsx   # Algorithm selector, ranking argumentation, a priori
 │       │   └── RcdResults.tsx   # Strata display, Hasse diagram
-│       ├── MaxEntPanel.tsx      # Maximum Entropy (orchestrator)
+│       ├── MaxEntPanel.tsx      # Maximum Entropy
 │       ├── maxent/              # MaxEnt sub-components
 │       │   ├── types.ts         # Shared types (MaxEntResultState, MaxEntParams)
 │       │   ├── MaxEntParameterInputs.tsx  # Iterations, weight bounds
@@ -59,6 +57,9 @@ web/
 │       │   ├── types.ts         # Shared types (FtResultData, FtParams)
 │       │   ├── FtOptions.tsx    # Output options, a priori rankings
 │       │   └── FtResults.tsx    # Patterns table, winners, t-order
+│       ├── RunButton.tsx        # Primary run button (play icon / hourglass while loading)
+│       ├── RunnerProgressBar.tsx # Progress bar for chunked runners
+│       ├── TextFileEditor.tsx   # Textarea with file load/save, used for a priori rankings and schedules
 │       ├── DownloadMenu.tsx     # WAI-ARIA menu button for download actions (used by all panels + Hasse)
 │       └── HasseDiagram.tsx     # Hasse diagram viewer (lazy-loads @viz-js/viz, SVG + PNG export)
 ├── tests/
@@ -66,6 +67,7 @@ web/
 │   ├── helpers.tsx         # Shared renderApp / loadExample / loadFile utilities
 │   ├── utils.test.ts       # Pure unit tests for makeOutputFilename
 │   └── flows/
+│       ├── axis-mode.test.tsx  # Tableau axis toggle (switch all / transposed)
 │       ├── rcd.test.tsx    # Classical OT full flow + file upload
 │       ├── maxent.test.tsx
 │       ├── factorial-typology.test.tsx
@@ -117,4 +119,4 @@ Every new algorithm panel must have a corresponding `web/tests/flows/<name>.test
 
 ### Updating snapshots
 
-After an intentional formatter change, run `make web-test-update` to regenerate inline snapshots.
+After an intentional formatter change, run `make web-test UPDATE=1` to regenerate inline snapshots.

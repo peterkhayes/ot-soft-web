@@ -4,7 +4,7 @@ Automates VB6 OTSoft via [pywinauto](https://pywinauto.readthedocs.io/) to colle
 
 ## Prerequisites
 
-- **Windows machine** with OTSoft 2.3+ (VB6) installed
+- **Windows machine** with OTSoft 2.7 (VB6) installed
 - Python 3.11+
 - The ot-soft repository cloned
 
@@ -68,9 +68,9 @@ python run_tests.py --otsoft-path "C:\path\to\OTSoft.exe" -v
 
 - **File loading**: OTSoft has no file dialog. The script relaunches OTSoft with the input file as a command-line argument (VB6 reads `Command()` on startup).
 - **Algorithm selection**: Clicks radio buttons and toggles menu checkmarks via pywinauto's `win32` backend, matching exact VB6 control names.
-- **MsgBox handling**: A background thread polls for VB6 MsgBox dialogs and auto-clicks OK.
+- **MsgBox handling**: A background thread polls for VB6 dialogs and clicks OK/Yes/End/Abort/Close, then the case fails with a dialog-dismissed error.
 - **Output collection**: After each run, copies `<name>DraftOutput.txt` or `ResultsFor<name>.htm` from VB6's output directory to the golden file path.
-- **State reset**: Restores default settings and relaunches between test cases for isolation.
+- **State reset**: Each case relaunches OTSoft after deleting `OTSoftRememberUserChoices.txt` (next to `OTSoft.exe`) so it starts with default settings. `restore_defaults()` exists but is not called.
 
 ## Troubleshooting
 
