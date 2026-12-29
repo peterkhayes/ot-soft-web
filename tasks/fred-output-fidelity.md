@@ -38,3 +38,4 @@ Notes:
 
 - [ ] Remaining open items above
 - [x] Fixtures (6+ minimal pairs; no loser-preferrers; unsatisfiable/duplicate warnings) covered by unit tests in `rcd.rs` and `fred.rs`. Still unverified against VB6: see the FRed rows in [golden-files](golden-files.md).
+- [ ] `format_fred_output` (standalone FRed file) has no web caller and no VB6 equivalent (its title is invented). Remove the export unless a UI needs it.
