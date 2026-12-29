@@ -100,15 +100,22 @@ fn enforce_apriori_demotions(
     }
 }
 
+/// Read-only inputs shared by the LFCD faithfulness heuristics.
+#[derive(Clone, Copy)]
+struct FaithfulnessContext<'a> {
+    tableau: &'a Tableau,
+    strata: &'a [usize],
+    still_informative: &'a [Vec<bool>],
+    is_faithfulness: &'a [bool],
+    violation_subsets: &'a [Vec<bool>],
+}
+
 /// Apply the four LFCD faithfulness heuristics: markedness, activeness, specificity, autonomy.
 fn apply_faithfulness_heuristics(
-    tableau: &Tableau,
-    strata: &[usize],
-    still_informative: &[Vec<bool>],
-    is_faithfulness: &[bool],
-    violation_subsets: &[Vec<bool>],
+    ctx: FaithfulnessContext,
     demotable: &mut [bool],
 ) {
+    let FaithfulnessContext { tableau, strata, still_informative, is_faithfulness, violation_subsets } = ctx;
     let nc = strata.len();
 
     // --- Favor Markedness ---
@@ -215,21 +222,16 @@ fn apply_faithfulness_heuristics(
     }
 
     // --- Favor Autonomy ---
-    apply_favor_autonomy(
-        tableau, strata, still_informative, is_faithfulness, violation_subsets, demotable,
-    );
+    apply_favor_autonomy(ctx, demotable);
 }
 
 /// Among remaining non-demotable Faithfulness constraints, prefer those that rule out
 /// a loser with the fewest "helpers" (other constraints also preferring the winner).
 fn apply_favor_autonomy(
-    tableau: &Tableau,
-    strata: &[usize],
-    still_informative: &[Vec<bool>],
-    is_faithfulness: &[bool],
-    violation_subsets: &[Vec<bool>],
+    ctx: FaithfulnessContext,
     demotable: &mut [bool],
 ) {
+    let FaithfulnessContext { tableau, strata, still_informative, is_faithfulness, violation_subsets } = ctx;
     crate::ot_log!("");
     crate::ot_log!("Favor Autonomy:");
     let nc = strata.len();
@@ -391,8 +393,14 @@ impl Tableau {
             mark_loser_preferring(self, &strata, &still_informative, &mut demotable);
             enforce_apriori_demotions(self, apriori, &strata, &mut demotable);
             apply_faithfulness_heuristics(
-                self, &strata, &still_informative, &is_faithfulness,
-                &violation_subsets, &mut demotable,
+                FaithfulnessContext {
+                    tableau: self,
+                    strata: &strata,
+                    still_informative: &still_informative,
+                    is_faithfulness: &is_faithfulness,
+                    violation_subsets: &violation_subsets,
+                },
+                &mut demotable,
             );
 
             // Assign non-demotable constraints to current stratum and check termination

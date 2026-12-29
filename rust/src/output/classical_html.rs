@@ -3,7 +3,7 @@
 //! Mirrors the HTML output of VB6 `PrintTableaux.bas` / `PrintMiniTableaux.bas`.
 
 use super::ClassicalReportOptions;
-use crate::classical::{ConstraintNecessity, MiniTableau, RCDResult};
+use crate::classical::{ConstraintNecessity, MiniTableau, MinimalPairEvidence, RCDResult};
 use crate::fred::FRedResult;
 use crate::tableau::Tableau;
 use crate::winners;
@@ -719,7 +719,7 @@ impl RCDResult {
                 for ev in &evidence[outer][inner] {
                     Self::fmt_html_derivation(out, tableau, ev.form_idx, ev.rival_idx);
                     // Mini-tableau for this evidence
-                    self.fmt_html_contradiction_mini_tableau(out, tableau, ev.form_idx, ev.rival_idx, outer, inner);
+                    self.fmt_html_contradiction_mini_tableau(out, tableau, ev, outer, inner);
                 }
                 out.push_str("</p>\n");
 
@@ -730,7 +730,7 @@ impl RCDResult {
                 ));
                 for ev in &evidence[inner][outer] {
                     Self::fmt_html_derivation(out, tableau, ev.form_idx, ev.rival_idx);
-                    self.fmt_html_contradiction_mini_tableau(out, tableau, ev.form_idx, ev.rival_idx, inner, outer);
+                    self.fmt_html_contradiction_mini_tableau(out, tableau, ev, inner, outer);
                 }
                 out.push_str("</p>\n");
             }
@@ -763,11 +763,11 @@ impl RCDResult {
         &self,
         out: &mut String,
         tableau: &Tableau,
-        form_idx: usize,
-        rival_idx: usize,
+        evidence: &MinimalPairEvidence,
         higher: usize,
         lower: usize,
     ) {
+        let MinimalPairEvidence { form_idx, rival_idx } = *evidence;
         let form = &tableau.forms[form_idx];
         let winner_idx = form.winner_index();
         let winner = &form.candidates[winner_idx];

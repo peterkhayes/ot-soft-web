@@ -20,6 +20,7 @@ pub enum ConstraintNecessity {
 
 /// A minimal-pair ranking argument: constraint `higher` must dominate `lower`,
 /// evidenced by (form_index, rival_index).
+#[derive(Clone, Copy)]
 pub(crate) struct MinimalPairEvidence {
     pub(crate) form_idx: usize,
     pub(crate) rival_idx: usize,
