@@ -49,10 +49,19 @@ pub struct FactorialTypologyResult {
     /// T-order implications.
     #[wasm_bindgen(skip)]
     pub torder: Vec<TOrderEntry>,
+
+    /// VB6 MsgBox texts for this run (see [`ft_warnings`]).
+    #[wasm_bindgen(skip)]
+    pub warnings: Vec<String>,
 }
 
 #[wasm_bindgen]
 impl FactorialTypologyResult {
+    /// The MsgBoxes VB6 shows for this run, in order (see [`ft_warnings`]).
+    pub fn warnings(&self) -> Vec<String> {
+        self.warnings.clone()
+    }
+
     /// Number of derivable output patterns.
     pub fn pattern_count(&self) -> usize {
         self.patterns.len()
@@ -232,6 +241,20 @@ pub(crate) struct DuplicateViolations {
 }
 
 /// All duplicate-violation pairs, in the order VB6 reports them.
+/// VB6 `HuntForDuplicateViolations` prompt (FactorialTypology.bas:624). VB6 asks Yes (merge),
+/// No (ignore) or Cancel (exit); the port always ignores, so the text is a warning.
+const DUPLICATE_VIOLATIONS_PROMPT: &str = "There are candidates for the same input that have exactly the same violations.  This usually produces unreliable results. \
+     Pick Yes to deal with this by merging the duplicates into a single virtual candidate, No to proceed without merging, and Cancel to exit OTSoft.";
+
+/// The MsgBoxes VB6 shows during a factorial typology run: the duplicate-violations prompt.
+fn ft_warnings(tableau: &Tableau) -> Vec<String> {
+    if find_duplicate_violations(tableau).is_empty() {
+        Vec::new()
+    } else {
+        vec![DUPLICATE_VIOLATIONS_PROMPT.to_string()]
+    }
+}
+
 pub(crate) fn find_duplicate_violations(tableau: &Tableau) -> Vec<DuplicateViolations> {
     tableau
         .forms
@@ -370,6 +393,7 @@ impl Tableau {
                 patterns: Vec::new(),
                 candidate_derivable: Vec::new(),
                 torder: Vec::new(),
+                warnings: ft_warnings(self),
             };
         }
 
@@ -460,6 +484,7 @@ impl Tableau {
             patterns,
             candidate_derivable,
             torder,
+            warnings: ft_warnings(self),
         }
     }
 }
@@ -712,6 +737,7 @@ impl FtRunner {
             patterns: std::mem::take(&mut self.patterns),
             candidate_derivable,
             torder,
+            warnings: ft_warnings(&self.tableau),
         });
     }
 }

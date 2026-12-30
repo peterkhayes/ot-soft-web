@@ -1,3 +1,4 @@
+import WarningList from '../WarningList.tsx'
 import type { MaxEntResultState } from './types.ts'
 
 interface MaxEntResultsProps {
@@ -30,11 +31,7 @@ function MaxEntResults({ result, constraintAbbrevs }: MaxEntResultsProps) {
           </tbody>
         </table>
         <div className="log-prob">Log probability of data: {result.logProb.toFixed(4)}</div>
-        {result.warnings.map((warning) => (
-          <div key={warning} className="rcd-status" role="note">
-            Note: {warning}
-          </div>
-        ))}
+        <WarningList warnings={result.warnings} />
       </div>
 
       <div className="maxent-tableaux">

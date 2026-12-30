@@ -1,4 +1,5 @@
 import HasseDiagram from '../HasseDiagram.tsx'
+import WarningList from '../WarningList.tsx'
 import type { RcdResultState } from './types.ts'
 
 interface RcdResultsProps {
@@ -15,13 +16,7 @@ function RcdResults({ result, inputFilename }: RcdResultsProps) {
           : 'Failed to find a valid ranking'}
       </div>
 
-      {result.tieWarning && (
-        <div className="rcd-status warning">
-          Caution: BCD selected arbitrarily among tied faithfulness constraint subsets. Try changing
-          the order of faithfulness constraints in the input file to see whether this results in a
-          different ranking.
-        </div>
-      )}
+      <WarningList warnings={result.warnings} caution />
 
       {result.strata.map((stratum, s) => (
         <div className="stratum" key={s}>

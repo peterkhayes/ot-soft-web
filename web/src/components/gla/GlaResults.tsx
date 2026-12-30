@@ -1,4 +1,5 @@
 import HasseDiagram from '../HasseDiagram.tsx'
+import WarningList from '../WarningList.tsx'
 import type { GlaResultState } from './types.ts'
 
 interface GlaResultsProps {
@@ -38,11 +39,7 @@ function GlaResults({ result, inputFilename }: GlaResultsProps) {
             {result.likelihoodCaution}
           </div>
         )}
-        {result.warnings.map((warning) => (
-          <div key={warning} className="rcd-status" role="note">
-            Note: {warning}
-          </div>
-        ))}
+        <WarningList warnings={result.warnings} />
       </div>
 
       <div className="maxent-tableaux">

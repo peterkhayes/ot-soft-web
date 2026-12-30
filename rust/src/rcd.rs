@@ -302,7 +302,7 @@ impl Tableau {
                     constraint_necessity: Vec::new(),
                     fred_result: None,
                     mini_tableaux: None,
-                    tie_warning: false,
+                    warnings: Vec::new(),
                 };
 
                 // Compute additional analyses only if requested
@@ -332,7 +332,7 @@ impl Tableau {
                     constraint_necessity: Vec::new(),
                     fred_result: None,
                     mini_tableaux: None,
-                    tie_warning: false,
+                    warnings: Vec::new(),
                 };
             }
 
@@ -367,7 +367,7 @@ impl Tableau {
                     constraint_necessity: Vec::new(),
                     fred_result: None,
                     mini_tableaux: None,
-                    tie_warning: false,
+                    warnings: Vec::new(),
                 };
             }
         }

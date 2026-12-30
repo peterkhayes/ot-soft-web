@@ -73,6 +73,8 @@ enum Leniency {
     HtmlShading,
     /// HTML: ignore trailing colons in cell text.
     HtmlColons,
+    /// Skip the `dialogs.txt` comparison (VB6 MsgBoxes vs Rust warnings).
+    Dialogs,
 }
 
 impl TestCase {
@@ -401,6 +403,88 @@ fn compare_case(case: &TestCase, golden: &str, rust: &str) -> Option<String> {
     }
 }
 
+// ── Dialogs: VB6 MsgBoxes vs Rust warnings ──────────────────────────────────
+
+/// Side files of a case live in `<golden dir>/<case id>/`.
+fn side_file_dir(case: &TestCase, root: &Path) -> PathBuf {
+    root.join(&case.golden_file)
+        .parent()
+        .expect("golden_file should have a parent directory")
+        .join(&case.id)
+}
+
+/// Parse `dialogs.txt` (`# title`, text lines, `> button`, blank line between
+/// blocks; see `format_dialog_records` in `conformance/automation/supervisor.py`)
+/// into the dialog texts, in order.
+fn parse_dialogs(text: &str) -> Vec<String> {
+    let mut dialogs = Vec::new();
+    let mut current: Option<Vec<&str>> = None;
+    for line in text.lines() {
+        match current.as_mut() {
+            None if line.starts_with("# ") => current = Some(Vec::new()),
+            None => assert!(line.is_empty(), "dialogs.txt: unexpected line {line:?}"),
+            Some(body) if line.starts_with("> ") => {
+                dialogs.push(body.join("\n"));
+                current = None;
+            }
+            Some(body) => body.push(line),
+        }
+    }
+    assert!(current.is_none(), "dialogs.txt: unterminated dialog block");
+    dialogs
+}
+
+/// Compare the VB6 dialogs of a case (none if `dialogs.txt` is absent) with the
+/// warnings Rust reports, in order.
+fn compare_dialogs(case: &TestCase, root: &Path) -> Option<String> {
+    if case.lenient(Leniency::Dialogs) {
+        return None;
+    }
+    let expected = fs::read(side_file_dir(case, root).join("dialogs.txt"))
+        .map(|b| parse_dialogs(&decode_golden(&b).replace("\r\n", "\n")))
+        .unwrap_or_default();
+    let actual = match run_warnings(case, root) {
+        Ok(w) => w,
+        Err(e) => return Some(format!("{}: Rust error collecting warnings: {e}", case.id)),
+    };
+    if expected == actual {
+        return None;
+    }
+    let split = |v: &[String]| -> Vec<String> {
+        v.iter()
+            .flat_map(|d| d.lines().map(str::to_string).chain(["".to_string()]))
+            .collect()
+    };
+    line_diff(&split(&expected), &split(&actual), &case.id)
+        .map(|d| d.replacen("output mismatch", "dialogs mismatch", 1))
+}
+
+/// The warnings (ported VB6 MsgBoxes) of the Rust run for a case.
+fn run_warnings(case: &TestCase, root: &Path) -> Result<Vec<String>, String> {
+    let read = |p: &str| fs::read_to_string(root.join(p)).map_err(|e| format!("read {p}: {e}"));
+    let input = read(&case.input_file)?;
+    let apriori = match &case.apriori_file {
+        Some(p) => read(p)?,
+        None => String::new(),
+    };
+    let warnings = match case.algorithm.as_str() {
+        "rcd" => ot_soft::run_rcd(&input, &apriori).map(|r| r.warnings()),
+        "lfcd" => ot_soft::run_lfcd(&input, &apriori).map(|r| r.warnings()),
+        "bcd" => {
+            let specific = case.params["specific"].as_bool().unwrap_or(false);
+            ot_soft::run_bcd(&input, specific).map(|r| r.warnings())
+        }
+        "maxent" => {
+            ot_soft::run_maxent(&input, &build_maxent_options(&case.params)).map(|r| r.warnings())
+        }
+        "factorial_typology" => {
+            ot_soft::run_factorial_typology(&input, &apriori).map(|r| r.warnings())
+        }
+        alg => return Err(format!("unsupported algorithm: {alg}")),
+    };
+    warnings.map_err(|e| e.to_string())
+}
+
 // ── Dispatch: run algorithm and format output ───────────────────────────────
 
 fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
@@ -592,6 +676,7 @@ fn conformance_tests() {
             Ok(out) => failures.extend(compare_case(case, &golden_text, &out)),
             Err(e) => failures.push(format!("{}: Rust error: {e}", case.id)),
         }
+        failures.extend(compare_dialogs(case, &root));
     }
 
     eprintln!(

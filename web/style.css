@@ -767,6 +767,10 @@ button:disabled {
     color: #8b6914;
 }
 
+.warning-text {
+    white-space: pre-line;
+}
+
 .rcd-status.warning::before {
     content: '⚠';
     font-size: 1.5rem;

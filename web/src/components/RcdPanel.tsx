@@ -99,7 +99,7 @@ function RcdPanel({
         setRcdResult({
           success: result.success(),
           strata,
-          tieWarning: result.tie_warning(),
+          warnings: result.warnings(),
           hasseDot,
           log,
         })

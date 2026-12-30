@@ -10,6 +10,11 @@
 use crate::classical::RCDResult;
 use crate::tableau::Tableau;
 
+/// VB6 `BCDExitTasks` MsgBox (BCD.bas:771), shown when `mUpperTieFlag` is set.
+const BCD_TIE_WARNING: &str = "Caution:  The BCD algorithm has selected arbitrarily among tied Faithfulness constraint subsets.\n\n\
+     You may wish to try changing the order of the Faithfulness constraints in the input file, to see whether this results in a different ranking.\n\n\
+     For diagnosis, click OK, then select Show How Ranking Was Done from the View menu.";
+
 /// Precompute violation subset relationships between constraints.
 /// `result[i][j]` is true if constraint i's violations are a subset of constraint j's
 /// (i.e., for all forms/rivals, violations(i) <= violations(j)), AND constraint i
@@ -545,7 +550,9 @@ impl Tableau {
                 crate::ot_log!("Ranking is complete and yields successful grammar.");
                 crate::ot_log!("BCD SUCCEEDED with {} strata", current_stratum);
                 let mut result = RCDResult::new(strata, current_stratum, true);
-                result.set_tie_warning(upper_tie_flag);
+                if upper_tie_flag {
+                    result.warnings.push(BCD_TIE_WARNING.to_string());
+                }
                 result.compute_extra_analyses(self, &[], true);
                 return result;
             }
@@ -562,7 +569,9 @@ impl Tableau {
                 // VB6 BCD.bas:366-376: NumberOfStrata = CurrentStratum (the empty failing stratum);
                 // unranked constraints stay at 0 (no pseudo-stratum, unlike RCD/LFCD).
                 let mut result = RCDResult::new(strata, current_stratum, false);
-                result.set_tie_warning(upper_tie_flag);
+                if upper_tie_flag {
+                    result.warnings.push(BCD_TIE_WARNING.to_string());
+                }
                 return result;
             }
 
@@ -578,7 +587,9 @@ impl Tableau {
                     current_stratum
                 );
                 let mut result = RCDResult::new(strata, current_stratum, false);
-                result.set_tie_warning(upper_tie_flag);
+                if upper_tie_flag {
+                    result.warnings.push(BCD_TIE_WARNING.to_string());
+                }
                 return result;
             }
         }
@@ -689,7 +700,7 @@ mod tests {
 
         // No ties in this simple example
         assert!(
-            !result.tie_warning(),
+            result.warnings().is_empty(),
             "No tie warning expected for tiny example"
         );
     }

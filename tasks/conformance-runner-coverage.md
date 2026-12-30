@@ -17,11 +17,12 @@ depends_on: []
 ## Plan
 
 1. For each `side_files` glob, compare the collected file with the matching Rust output (map VB6 file names to Rust exporters; fail if a golden has no Rust counterpart rather than silently skipping). Same normalizations as the main output.
-2. Compare `dialogs.txt` with the warnings/errors Rust reports for the case, in order (exact text, after a documented normalization for MsgBox line wrapping if needed). Decide where Rust exposes these (the run's warnings list).
+2. **Done.** Compare `dialogs.txt` with the warnings/errors Rust reports for the case, in order (exact text, after a documented normalization for MsgBox line wrapping if needed). Decide where Rust exposes these (the run's warnings list).
 3. Add `gla`/`nhg` dispatch once [seeded-rng](seeded-rng.md) makes their output reproducible; until then keep them in a separate manifest.
 4. Then add side-file cases to `manifest.json` (Sorted.txt, HowIRanked, FTSum) and collect them with the `vb6-goldens` workflow.
 
 ## Acceptance Criteria
 
-- [ ] Side-file goldens and `dialogs.txt` are compared; existing Anttila and `lfcd_apriori` dialogs pass or are tracked as divergences
+- [ ] Side-file goldens are compared
+- [x] `dialogs.txt` compared with `warnings()` (RCD/BCD/LFCD multiple-winner caution and BCD tie caution on `RCDResult`, FT duplicate prompt on `FactorialTypologyResult`); Anttila dialogs pass, `lfcd_apriori` tracked via the `dialogs` leniency
 - [ ] At least one Sorted.txt, HowIRanked and FTSum case collected and passing

@@ -8,7 +8,7 @@ export interface StratumData {
 export interface RcdResultState {
   success: boolean
   strata: StratumData[]
-  tieWarning: boolean
+  warnings: string[]
   hasseDot?: string
   log?: string
 }

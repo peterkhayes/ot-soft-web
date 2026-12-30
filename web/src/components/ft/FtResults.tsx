@@ -1,3 +1,4 @@
+import WarningList from '../WarningList.tsx'
 import type { FtResultData } from './types.ts'
 
 interface FtResultsProps {
@@ -7,6 +8,7 @@ interface FtResultsProps {
 function FtResults({ result }: FtResultsProps) {
   return (
     <div className="ft-results">
+      <WarningList warnings={result.warnings} caution />
       {/* Summary */}
       <div className="ft-summary">
         <span className="ft-summary-count">{result.patternCount}</span> output{' '}

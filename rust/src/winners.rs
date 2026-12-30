@@ -34,6 +34,27 @@ pub struct WinnerRivalView {
     pub global_tie: bool,
 }
 
+/// The MsgBox VB6 `CheckChoiceOfAlgorithm` (Main.frm:5610) shows before RCD/BCD/LFCD when
+/// the input has multiple winners. VB6 asks Yes (continue) / No (cancel); the port always
+/// continues, so the text is a warning on the result.
+pub fn multiple_winners_caution(view: &WinnerRivalView) -> Option<String> {
+    if !view.more_than_one_winner {
+        return None;
+    }
+    let choice = if view.global_tie {
+        "Moreover, for at least one of your input forms, there are multiple candidates that are tied for highest frequency.\n\n\
+         If you continue, I will choose the first-listed highest-frequency candidate"
+    } else {
+        "If you continue, I will choose the highest-frequency candidate"
+    };
+    Some(format!(
+        "Caution:  you've selected a ranking algorithm that can't deal with multiple winners, but your input file contains some.  \n\n\
+         {choice} for each of your inputs to serve as the sole \"winning candidate\" for purposes of learning, and ignore the positive input frequencies of all other candidates.\n\n\
+         You may find it more effective to chose the Gradual Learning Algorithm or Maxent (on the \"Choose Ranking Algorithm\" menu), which can deal with multiple winners.\n\n\
+         Click Yes to continue with ranking, No to return to the main OTSoft screen."
+    ))
+}
+
 /// Literal port of the per-form body of `DeduceWinnersFromFrequencies`.
 pub fn deduce_form_winner(form: &InputForm) -> FormWinner {
     let mut winner = 0usize;
@@ -168,6 +189,9 @@ mod tests {
         assert!(view.global_tie);
         let text = cautionary_note_text("Recursive Constraint Demotion", true);
         assert!(text.contains("Moreover, in at least one case"));
+        let caution = multiple_winners_caution(&view).unwrap();
+        assert!(caution.contains("some.  \n\nMoreover, for at least one"));
+        assert!(caution.contains("first-listed highest-frequency candidate for each"));
     }
 
     #[test]
@@ -176,6 +200,7 @@ mod tests {
         let view = deduce_winners(&t);
         assert_eq!(view.forms[0].winner, 0);
         assert!(!view.more_than_one_winner);
+        assert_eq!(multiple_winners_caution(&view), None);
     }
 
     #[test]

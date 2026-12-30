@@ -183,8 +183,9 @@ pub struct RCDResult {
     /// Mini-tableaux for ranking arguments; `None` when not requested (not exposed to WASM)
     #[wasm_bindgen(skip)]
     pub(crate) mini_tableaux: Option<Vec<MiniTableau>>,
-    /// Whether BCD encountered tied faithfulness subsets (arbitrary choice made)
-    pub(crate) tie_warning: bool,
+    /// VB6 MsgBox texts for this run, in the order VB6 shows them (see [`RCDResult::warnings`]).
+    #[wasm_bindgen(skip)]
+    pub(crate) warnings: Vec<String>,
 }
 
 #[wasm_bindgen]
@@ -201,11 +202,11 @@ impl RCDResult {
         self.constraint_strata.get(constraint_index).copied()
     }
 
-    /// True if BCD chose arbitrarily among tied faithfulness subsets in a non-final stratum.
-    /// VB6 shows this only as a MsgBox (`BCD.bas:771`, from `mUpperTieFlag`), so it is a UI
-    /// warning, not report text.
-    pub fn tie_warning(&self) -> bool {
-        self.tie_warning
+    /// The MsgBoxes VB6 shows for this run, in order: the multiple-winners caution
+    /// (`CheckChoiceOfAlgorithm`, before ranking; the port always continues) and the BCD
+    /// tied-subsets caution (`BCD.bas:771`). They are UI warnings, not report text.
+    pub fn warnings(&self) -> Vec<String> {
+        self.warnings.clone()
     }
 }
 
@@ -228,7 +229,7 @@ impl RCDResult {
             constraint_necessity: Vec::new(),
             fred_result: None,
             mini_tableaux: None,
-            tie_warning: false,
+            warnings: Vec::new(),
         }
     }
 
@@ -255,8 +256,13 @@ impl RCDResult {
         self.mini_tableaux = Some(self.generate_mini_tableaux(tableau));
     }
 
-    pub(crate) fn set_tie_warning(&mut self, value: bool) {
-        self.tie_warning = value;
+    /// Prepend the multiple-winners caution VB6 shows before any classical ranking.
+    pub(crate) fn with_multiple_winners_caution(mut self, tableau: &Tableau) -> Self {
+        let view = crate::winners::deduce_winners(tableau);
+        if let Some(caution) = crate::winners::multiple_winners_caution(&view) {
+            self.warnings.insert(0, caution);
+        }
+        self
     }
 
     /// Override FRed options after the initial computation.

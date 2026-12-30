@@ -79,11 +79,12 @@ pub fn parse_tableau(text: &str) -> Result<Tableau, OtError> {
 pub fn run_rcd(text: &str, apriori_text: &str) -> Result<RCDResult, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
-    if apriori.is_empty() {
-        Ok(tableau.run_rcd())
+    let result = if apriori.is_empty() {
+        tableau.run_rcd()
     } else {
-        Ok(tableau.run_rcd_with_apriori(&apriori))
-    }
+        tableau.run_rcd_with_apriori(&apriori)
+    };
+    Ok(result.with_multiple_winners_caution(&tableau))
 }
 
 /// Format RCD results as text for download.
@@ -135,7 +136,7 @@ pub fn run_fred(text: &str, apriori_text: &str, use_mib: bool) -> Result<FRedRes
 #[wasm_bindgen]
 pub fn run_bcd(text: &str, specific: bool) -> Result<RCDResult, OtError> {
     let tableau = Tableau::parse(text)?;
-    Ok(tableau.run_bcd(specific))
+    Ok(tableau.run_bcd(specific).with_multiple_winners_caution(&tableau))
 }
 
 /// Run Maximum Entropy on a tableau
@@ -296,11 +297,12 @@ pub fn format_stringency_relations_output(text: &str) -> Result<String, OtError>
 pub fn run_lfcd(text: &str, apriori_text: &str) -> Result<RCDResult, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
-    if apriori.is_empty() {
-        Ok(tableau.run_lfcd())
+    let result = if apriori.is_empty() {
+        tableau.run_lfcd()
     } else {
-        Ok(tableau.run_lfcd_with_apriori(&apriori))
-    }
+        tableau.run_lfcd_with_apriori(&apriori)
+    };
+    Ok(result.with_multiple_winners_caution(&tableau))
 }
 
 /// Format LFCD results as text for download.

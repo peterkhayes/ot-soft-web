@@ -120,6 +120,7 @@ function FactorialTypologyPanel({
         }
       }
 
+      const warnings = ftResult.warnings()
       ftResult.free()
       return {
         data: {
@@ -131,6 +132,7 @@ function FactorialTypologyPanel({
           torder,
           alwaysWinners,
           nonImplicators,
+          warnings,
         },
       }
     },

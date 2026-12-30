@@ -28,6 +28,7 @@ export interface FtResultData {
   torder: FtTOrderEntry[]
   alwaysWinners: { input: string; candidate: string }[]
   nonImplicators: { input: string; candidate: string }[]
+  warnings: string[]
 }
 
 export type FtState = ResultState<{ data: FtResultData }>

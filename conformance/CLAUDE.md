@@ -55,8 +55,13 @@ Comparison is **strict by default**. Always normalized: CRLF, date lines, `OTSof
 | `broken_bar` | Text: U+FFFD to `¦` (rarely needed now that goldens decode as Latin-1) |
 | `html_shading` | HTML: compare only border (`cl4`/`cl8`) vs none (`cl9`/`cl10`/absent) |
 | `html_colons` | HTML: ignore trailing colons in cell text |
+| `dialogs` | Skip the dialogs comparison (below) |
 
 Use the narrowest set that passes.
+
+### Dialogs
+
+Every case also compares `<golden dir>/<case id>/dialogs.txt` (VB6 MsgBox texts; absent = none) with the Rust run's `warnings()` (`run_rcd`/`run_bcd`/`run_lfcd`/`run_maxent`/`run_factorial_typology`), exactly and in order. A VB6 question (Yes/No) is ported as a warning plus the answer the manifest's `dialogs` rule gives.
 
 ## Environment
 
