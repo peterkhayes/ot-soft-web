@@ -185,6 +185,8 @@ impl RCDResult {
         if !self.success {
             // VB6 SummarizeRankerResults (Main.frm:5589-5598): no strata are listed.
             out.push_str(&super::classical_notes::ranking_failure_text(diagnostics));
+            // `PrintPara` ends with one blank line; the next `PrintLevel1Header` adds another.
+            out.push('\n');
             return;
         }
         out.push_str("A ranking was found that generates the correct outputs.\n\n");
@@ -568,7 +570,7 @@ impl RCDResult {
             return false;
         }
         *section += 1;
-        out.push_str(&format!("\n\n{}. Contradiction Located\n\n", section));
+        out.push_str(&format!("{}. Contradiction Located\n\n", section));
         out.push_str(&para("The problem can be localized in the form of one or more minimal pairs that cannot be consistently ranked."));
 
         for (outer, inner) in contradictions {
@@ -633,8 +635,10 @@ impl RCDResult {
         // VB6 always prints both headers, even when nothing survives the filter, and then uses
         // the standard tableau printer on the filtered data (Main.frm:7019-7097).
         *section += 1;
-        out.push_str(&format!("\n\n{}. Diagnostic Tableaux\n\n", section));
+        out.push_str(&format!("{}. Diagnostic Tableaux\n\n", section));
         out.push_str(&super::classical_notes::diagnostic_tableaux_intro_text());
+        // The leading blank line of the "Tableaux" `PrintLevel1Header`.
+        out.push('\n');
         let (sub_tableau, sub_result) = self.diagnostic_subtableau(tableau);
         sub_result.fmt_text_tableaux(out, section, &sub_tableau, NO_FATAL_MARK);
     }

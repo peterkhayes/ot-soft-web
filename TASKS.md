@@ -10,12 +10,8 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 ### Cross-cutting
 
-### Classical OT
-- [A priori rankings: VB6 rejects Tiny a priori file for LFCD only](tasks/classical-apriori-fixes.md)
-
 ### Stochastic / MaxEnt
 - [Stochastic OT: accuracy discrepancy with VB6 (root cause found)](tasks/stochastic-ot-accuracy.md)
-- [MaxEnt: Single-precision emulation and remaining divergences](tasks/maxent-fidelity.md)
 
 ## Testing and data
 

@@ -18,7 +18,9 @@
 //! on `<td>` directly), so the comparison extracts cell grids — each cell as
 //! (text content, CSS shading class) — and compares those.
 
-use ot_soft::{DuplicateHandling, FredOptions, FtOptions, GlaOptions, MaxEntOptions, NhgOptions};
+use ot_soft::{
+    DuplicateHandling, FredOptions, FtOptions, GlaOptions, MaxEntOptions, MaxEntResult, NhgOptions,
+};
 use regex::Regex;
 use serde::Deserialize;
 use std::fs;
@@ -609,10 +611,24 @@ fn side_file_output(case: &TestCase, root: &Path, name: &str) -> Result<String, 
         ot_soft::format_compact_sum_output(&input, &apriori, &build_ft_options(&case.params))
     } else if name == format!("{stem}TOrder.txt") {
         ot_soft::format_torder_file(&input, &apriori, &build_ft_options(&case.params))
+    } else if name == format!("{stem}HistoryOfWeights.txt") {
+        maxent_history(&input, case, MaxEntResult::history)
+    } else if name == format!("{stem}HistoryOfOutputProbabilities.txt") {
+        maxent_history(&input, case, MaxEntResult::output_prob_history)
     } else {
         return Err(format!("no Rust exporter for side file {name}"));
     };
     output.map_err(|e| e.to_string())
+}
+
+/// A MaxEnt history file (`history` picks which) from a run with the case's options.
+fn maxent_history(
+    input: &str,
+    case: &TestCase,
+    history: fn(&MaxEntResult) -> Option<String>,
+) -> Result<String, ot_soft::OtError> {
+    let result = ot_soft::run_maxent(input, &build_maxent_options(&case.params))?;
+    Ok(history(&result).expect("MaxEnt history files are on by default"))
 }
 
 /// Read an input file as bytes and decode it like the web app (UTF-8, else Windows-1252).

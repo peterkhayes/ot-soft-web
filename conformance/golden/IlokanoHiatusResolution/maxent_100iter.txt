@@ -1,0 +1,117 @@
+Result of Applying Maximum Entropy to IlokanoHiatusResolution.txt
+
+
+OTSoft 2.7, release date 2/1/2026
+
+12-30-2026, 5:17 a.m.
+
+
+For more detailed examination of results, please use a spreadsheet program to open the file 
+TabbedOutput.txt, located in the folder FilesForIlokanoHiatusResolution.
+
+
+1. Constraints and weights
+
+
+   4.097	Dep
+  20.757	Dep(h)
+  20.757	Dep(+cons)
+  25.514	Max
+   0.000	Max-stem
+  24.820	*VV
+   0.000	Ident(syllabic)
+   0.000	Ident(high)
+  24.787	Ident(low)
+  24.804	*Nonhigh glide
+
+
+2. Inputs, candidates, input frequencies, input proportions, predicted probabilities
+
+Inputs     Candidates  Input frequencies  Input proportions  Predicted probabilities
+babawi-en                      0                  0.000               0.000         
+              i.e              0                  0.000               0.000         
+               je              1                  1.000               0.984         
+              i.?e             0                  0.000               0.016         
+              i.te             0                  0.000               0.000         
+              i.he             0                  0.000               0.000         
+               e               0                  0.000               0.000         
+               i               0                  0.000               0.000         
+
+
+Inputs     Candidates  Input frequencies  Input proportions  Predicted probabilities
+masahe-an                      0                  0.000               0.000         
+              e.a              0                  0.000               0.000         
+               Ea              0                  0.000               0.000         
+               ja              1                  1.000               0.984         
+              e.?a             0                  0.000               0.016         
+              e.ta             0                  0.000               0.000         
+              e.ha             0                  0.000               0.000         
+               a               0                  0.000               0.000         
+               e               0                  0.000               0.000         
+
+
+Inputs   Candidates  Input frequencies  Input proportions  Predicted probabilities
+basa-en                      0                  0.000               0.000         
+            a.e              0                  0.000               0.000         
+             Ae              0                  0.000               0.000         
+             wa              0                  0.000               0.000         
+            a.?e             1                  1.000               1.000         
+            ate              0                  0.000               0.000         
+            ahe              0                  0.000               0.000         
+             e               0                  0.000               0.000         
+             a               0                  0.000               0.000         
+
+
+Probability of data = -3.296544E-02
+
+
+3. Weights Found
+
+4.097     4.097   Dep
+20.757    20.757   Dep(h)
+20.757    20.757   Dep(+cons)
+25.514    25.514   Max
+0.000     0.000   Max-stem
+24.820    24.820   *VV
+0.000     0.000   Ident(syllabic)
+0.000     0.000   Ident(high)
+24.787    24.787   Ident(low)
+24.804    24.804   *Nonhigh glide
+
+4. Tableaux
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed   Dep   Dep(h)  Dep(+cons)   Max    Max-stem   *VV    Id(syl)  Id(hi)  Id(lo)  *Nonhigh glide
+                                                         4.097  20.757    20.757    25.514   0.000    24.820   0.000   0.000   24.787      24.804    
+          i.e     24.820    0.000     0.000     0.000                                                   *                                            
+          je       0.000    1.000     0.984     1.000                                                            *                                   
+         i.?e      4.097    0.017     0.016     0.000      *                                                                                         
+         i.te     24.854    0.000     0.000     0.000      *                *                                                                        
+         i.he     24.854    0.000     0.000     0.000      *      *                                                                                  
+           e      25.514    0.000     0.000     0.000                                 *        *                                                     
+           i      25.514    0.000     0.000     0.000                                 *                                                              
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed   Dep   Dep(h)  Dep(+cons)   Max    Max-stem   *VV    Id(syl)  Id(hi)  Id(lo)  *Nonhigh glide
+                                                         4.097  20.757    20.757    25.514   0.000    24.820   0.000   0.000   24.787      24.804    
+          e.a     24.820    0.000     0.000     0.000                                                   *                                            
+          Ea      24.804    0.000     0.000     0.000                                                            *                           *       
+          ja       0.000    1.000     0.984     1.000                                                            *       *                           
+         e.?a      4.097    0.017     0.016     0.000      *                                                                                         
+         e.ta     24.854    0.000     0.000     0.000      *                *                                                                        
+         e.ha     24.854    0.000     0.000     0.000      *      *                                                                                  
+           a      25.514    0.000     0.000     0.000                                 *        *                                                     
+           e      25.514    0.000     0.000     0.000                                 *                                                              
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed   Dep   Dep(h)  Dep(+cons)   Max    Max-stem   *VV    Id(syl)  Id(hi)  Id(lo)  *Nonhigh glide
+                                                         4.097  20.757    20.757    25.514   0.000    24.820   0.000   0.000   24.787      24.804    
+          a.e     24.820    0.000     0.000     0.000                                                   *                                            
+          Ae      24.804    0.000     0.000     0.000                                                            *                           *       
+          wa      24.787    0.000     0.000     0.000                                                            *       *       *                   
+         a.?e      4.097    0.017     1.000     1.000      *                                                                                         
+          ate     24.854    0.000     0.000     0.000      *                *                                                                        
+          ahe     24.854    0.000     0.000     0.000      *      *                                                                                  
+           e      25.514    0.000     0.000     0.000                                 *        *                                                     
+           a      25.514    0.000     0.000     0.000                                 *                                                              
+
+Learning time:  0.005 minutes
+
+

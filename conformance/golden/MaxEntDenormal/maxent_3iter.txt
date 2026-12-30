@@ -1,0 +1,56 @@
+Result of Applying Maximum Entropy to MaxEntDenormal.txt
+
+
+OTSoft 2.7, release date 2/1/2026
+
+12-30-2026, 5:23 a.m.
+
+
+For more detailed examination of results, please use a spreadsheet program to open the file 
+TabbedOutput.txt, located in the folder FilesForMaxEntDenormal.
+
+
+1. Constraints and weights
+
+
+  30.000	Constraint1
+  30.000	Constraint2
+
+
+2. Inputs, candidates, input frequencies, input proportions, predicted probabilities
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+x                           0                  0.000               0.000         
+           win              1                  1.000               1.000         
+           lose             0                  0.000               0.000         
+
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+y                           0                  0.000               0.000         
+            a               1                  1.000               1.000         
+            b               0                  0.000               0.000         
+
+
+Probability of data =  6.050718E-09
+
+
+3. Weights Found
+
+30.000    30.000   Constraint1
+30.000    30.000   Constraint2
+
+4. Tableaux
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed    C1      C2  
+                                                         30.000  30.000
+          win      0.000    1.000     1.000     1.000                  
+         lose     90.000    0.000     0.000     0.000     ***          
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed    C1      C2  
+                                                         30.000  30.000
+           a      30.000    0.000     1.000     1.000              *   
+           b      60.000    0.000     0.000     0.000              **  
+
+Learning time:  0.006 minutes
+
+

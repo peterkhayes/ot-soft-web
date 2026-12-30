@@ -858,8 +858,8 @@ mod tests {
             result.tabbed_output(&tableau),
             "*Coda\t 120 \nMax\t 100 \n\n\
              Input#\tInput\tCand#\tCand\tFreq. from input file\tLearning tokens\tOutput of grammar test\tTarget proportion\tPredicted proportion\n\
-             \x201 \ttat\t 1 \tta\t 3 \t 0 \t 1 \t .75 \t 1 \n\
-             \x201 \ttat\t 2 \ttat\t 1 \t 0 \t 0 \t .25 \t 0 \n"
+             \x201 \ttat\t 1 \tta\t 3 \t 0 \t 1 \t 0.75 \t 1 \n\
+             \x201 \ttat\t 2 \ttat\t 1 \t 0 \t 0 \t 0.25 \t 0 \n"
         );
     }
 }

@@ -61,7 +61,7 @@ Use the narrowest set that passes.
 
 ### Side files
 
-Every file in `<golden dir>/<case id>/` except `dialogs.txt` is compared (text strategy, same normalization) with the Rust exporter for its name, chosen in `side_file_output` (`rust/tests/conformance.rs`): `<stem>Sorted.txt`, `HowIRanked<stem>.txt` (`get_log()` after the run), `StringencyRelationsAmongContraintsFor<stem>.txt`, `<stem>FTSum.txt`, `<stem>CompactSum.txt`, `<stem>TOrder.txt`. A name with no exporter fails the case. Collect with the case's `side_files` globs.
+Every file in `<golden dir>/<case id>/` except `dialogs.txt` is compared (text strategy, same normalization) with the Rust exporter for its name, chosen in `side_file_output` (`rust/tests/conformance.rs`): `<stem>Sorted.txt`, `HowIRanked<stem>.txt` (`get_log()` after the run), `StringencyRelationsAmongContraintsFor<stem>.txt`, `<stem>FTSum.txt`, `<stem>CompactSum.txt`, `<stem>TOrder.txt`, `<stem>HistoryOfWeights.txt` and `<stem>HistoryOfOutputProbabilities.txt` (MaxEnt). A name with no exporter fails the case. Collect with the case's `side_files` globs.
 
 ### Dialogs
 

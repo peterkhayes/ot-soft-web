@@ -1,0 +1,3 @@
+	Dep	Dep(h)	Dep(+cons)	Max	Max-stem	*VV	Id(syl)	Id(hi)	Id(lo)	*Nonhigh glide
+0	 0 	 0 	 0 	 0 	 0 	 0 	 0 	 0 	 0 	 0 
+1	 5.476769E-02 	 6.596319 	 6.596319 	 6.827368 	 6.596319 	 6.596319 	 0 	 0 	 6.214608 	 6.445657 

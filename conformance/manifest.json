@@ -560,6 +560,247 @@
           "button": "No"
         }
       ]
+    },
+    {
+      "id": "TinyIllustrativeFile_lfcd_apriori_active",
+      "description": "LFCD with a priori rankings using full constraint names (*No Onset >> *Coda, Max(t) >> Dep(?))",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": "examples/TinyIllustrativeFile_apriori_full_names.txt",
+      "algorithm": "lfcd",
+      "params": {
+        "include_fred": true,
+        "use_mib": false,
+        "show_details": false,
+        "include_mini_tableaux": true
+      },
+      "golden_file": "conformance/golden/TinyIllustrativeFile/lfcd_apriori_active.txt"
+    },
+    {
+      "id": "TinyIllustrativeFile_lfcd_apriori_contradiction",
+      "description": "LFCD with an a priori ranking the data contradicts (Max(t) >> *Coda), full constraint names; diagnostics on (the VB6 baseline setting)",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": "examples/TinyIllustrativeFile_apriori_contradiction.txt",
+      "algorithm": "lfcd",
+      "params": {
+        "include_fred": true,
+        "use_mib": false,
+        "show_details": false,
+        "include_mini_tableaux": true,
+        "diagnostics": true
+      },
+      "golden_file": "conformance/golden/TinyIllustrativeFile/lfcd_apriori_contradiction.txt"
+    },
+    {
+      "id": "TinyIllustrativeFile_maxent_1iter",
+      "description": "MaxEnt with 1 GIS iteration, no prior, with history files",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 1,
+        "weight_min": 0.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/TinyIllustrativeFile/maxent_1iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "id": "TinyIllustrativeFile_maxent_5iter",
+      "description": "MaxEnt with 5 GIS iterations, no prior, with history files",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 5,
+        "weight_min": 0.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/TinyIllustrativeFile/maxent_5iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "id": "TinyIllustrativeFile_maxent_100iter",
+      "description": "MaxEnt with 100 GIS iterations, no prior, with history files",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 100,
+        "weight_min": 0.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/TinyIllustrativeFile/maxent_100iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "id": "TinyIllustrativeFile_maxent_1000iter",
+      "description": "MaxEnt with 1000 GIS iterations, no prior, with history files",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 1000,
+        "weight_min": 0.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/TinyIllustrativeFile/maxent_1000iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ],
+      "timeout": 1200
+    },
+    {
+      "id": "ilokano_maxent_1iter",
+      "description": "MaxEnt with 1 GIS iteration, no prior, with history files",
+      "input_file": "examples/IlokanoHiatusResolution.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 1,
+        "weight_min": 0.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/maxent_1iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "id": "ilokano_maxent_100iter",
+      "description": "MaxEnt with 100 GIS iterations, no prior, with history files",
+      "input_file": "examples/IlokanoHiatusResolution.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 100,
+        "weight_min": 0.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/maxent_100iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "id": "ilokano_maxent_1000iter",
+      "description": "MaxEnt with 1000 GIS iterations, no prior, with history files",
+      "input_file": "examples/IlokanoHiatusResolution.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 1000,
+        "weight_min": 0.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/IlokanoHiatusResolution/maxent_1000iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ],
+      "timeout": 1200
+    },
+    {
+      "id": "anttila_maxent_1iter",
+      "description": "MaxEnt with 1 GIS iteration, no prior, with history files",
+      "input_file": "examples/AnttilaFinnishGenitivePlurals.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 1,
+        "weight_min": 0.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/maxent_1iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "id": "anttila_maxent_100iter",
+      "description": "MaxEnt with 100 GIS iterations, no prior, with history files",
+      "input_file": "examples/AnttilaFinnishGenitivePlurals.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 100,
+        "weight_min": 0.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/maxent_100iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "id": "anttila_maxent_1000iter",
+      "description": "MaxEnt with 1000 GIS iterations, no prior, with history files",
+      "input_file": "examples/AnttilaFinnishGenitivePlurals.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 1000,
+        "weight_min": 0.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/maxent_1000iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ],
+      "timeout": 1200
+    },
+    {
+      "id": "synthetic_maxent_denormal",
+      "description": "MaxEnt, weight minimum 30: /x/'s loser gets Exp(-90), a Single denormal (SafeExp denormal handling)",
+      "input_file": "examples/synthetic/MaxEntDenormal.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 3,
+        "weight_min": 30.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/MaxEntDenormal/maxent_3iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
     }
   ]
 }
