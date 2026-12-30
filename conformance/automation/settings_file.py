@@ -93,6 +93,11 @@ FIXED_SETTINGS: dict[str, str] = {
     KEY_WORD_PROCESSOR: "internal",
 }
 
+# MaxEnt cases: "Times to go through forms" seeds the batch MaxEnt iterations
+# box (MyMaxEnt.frm Form_Load). A distinctive value lets the driver find that
+# box among the others, which show 0, 50 and 3; the driver then sets it.
+MAXENT_ITERATIONS_SENTINEL = "987654"
+
 # VB6 FindSafePlace probe order (App.Path is the final fallback).
 SAFE_PLACE_CANDIDATES = ("c:\\windows\\temp", "c:\\winnt\\temp", "d:\\", "c:\\")
 
@@ -123,6 +128,8 @@ def settings_for_case(case: Mapping, input_path: str) -> dict[str, str]:
     overrides[KEY_FILE_SUFFIX] = suffix.lower()
     overrides[KEY_FILE_PATH] = directory.rstrip("\\/") + "\\"
     overrides[KEY_ALGORITHM] = ALGORITHM_SETTING[algorithm]
+    if algorithm == "maxent":
+        overrides[NUMBER_PARAM_KEYS["trials"]] = MAXENT_ITERATIONS_SENTINEL
 
     params = case.get("params") or {}
     for param, key in BOOL_PARAM_KEYS.items():

@@ -99,7 +99,13 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/TinyIllustrativeFile/lfcd_apriori.txt"
+      "golden_file": "conformance/golden/TinyIllustrativeFile/lfcd_apriori.txt",
+      "dialogs": [
+        {
+          "match": "can't do a priori rankings",
+          "button": "OK"
+        }
+      ]
     },
     {
       "id": "TinyIllustrativeFile_lfcd_mib",
@@ -358,7 +364,13 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/rcd_defaults.txt"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/rcd_defaults.txt",
+      "dialogs": [
+        {
+          "match": "can't deal with multiple winners",
+          "button": "Yes"
+        }
+      ]
     },
     {
       "id": "anttila_rcd_no_fred",
@@ -372,7 +384,13 @@
         "show_details": false,
         "include_mini_tableaux": false
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/rcd_no_fred.txt"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/rcd_no_fred.txt",
+      "dialogs": [
+        {
+          "match": "can't deal with multiple winners",
+          "button": "Yes"
+        }
+      ]
     },
     {
       "id": "anttila_rcd_mib",
@@ -386,7 +404,13 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/rcd_mib.txt"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/rcd_mib.txt",
+      "dialogs": [
+        {
+          "match": "can't deal with multiple winners",
+          "button": "Yes"
+        }
+      ]
     },
     {
       "id": "anttila_bcd_defaults",
@@ -401,7 +425,13 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/bcd_defaults.txt"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/bcd_defaults.txt",
+      "dialogs": [
+        {
+          "match": "can't deal with multiple winners",
+          "button": "Yes"
+        }
+      ]
     },
     {
       "id": "anttila_lfcd_defaults",
@@ -415,7 +445,13 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/lfcd_defaults.txt"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/lfcd_defaults.txt",
+      "dialogs": [
+        {
+          "match": "can't deal with multiple winners",
+          "button": "Yes"
+        }
+      ]
     },
     {
       "id": "anttila_lfcd_mib",
@@ -429,7 +465,13 @@
         "show_details": false,
         "include_mini_tableaux": true
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/lfcd_mib.txt"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/lfcd_mib.txt",
+      "dialogs": [
+        {
+          "match": "can't deal with multiple winners",
+          "button": "Yes"
+        }
+      ]
     },
     {
       "id": "anttila_maxent_defaults",
@@ -455,7 +497,13 @@
       "params": {
         "include_full_listing": false
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_defaults.txt"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_defaults.txt",
+      "dialogs": [
+        {
+          "match": "exactly the same violations",
+          "button": "No"
+        }
+      ]
     },
     {
       "id": "anttila_ft_full_listing",
@@ -466,7 +514,13 @@
       "params": {
         "include_full_listing": true
       },
-      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_full_listing.txt"
+      "golden_file": "conformance/golden/AnttilaFinnishGenitivePlurals/ft_full_listing.txt",
+      "dialogs": [
+        {
+          "match": "exactly the same violations",
+          "button": "No"
+        }
+      ]
     }
   ]
 }

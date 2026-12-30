@@ -18,6 +18,7 @@ from collections.abc import Callable
 
 from pywinauto import Application
 
+import settings_file
 import win32_watch
 from supervisor import CaseAborted, CaseStatus, EventLog, Incident, ProcessMonitor, DialogRule
 
@@ -252,7 +253,10 @@ class OTSoftDriver:
 
     def configure_ranking_options(self, params: dict):
         """Verify the FRed / MIB / details / mini-tableaux checkboxes (set via the settings file)."""
-        self.set_checkbox("Include ranking arguments", params.get("include_fred", True))
+        include_fred = params.get("include_fred", True)
+        self.set_checkbox("Include ranking arguments", include_fred)
+        if not include_fred:
+            return  # the FRed sub-options are hidden (and unused) when FRed is off
         self.set_checkbox("Use Most Informative Basis", params.get("use_mib", False))
         self.set_checkbox("Show details of argumentation", params.get("show_details", False))
         self.set_checkbox("Include illustrative minitableaux", params.get("include_mini_tableaux", True))
@@ -328,12 +332,21 @@ class OTSoftDriver:
         self._step(lambda: maxent_win.wait("visible enabled", timeout=STEP_TIMEOUT),
                    label="wait for MaxEnt form", timeout=STEP_TIMEOUT + 5)
 
-        # Text boxes top to bottom (MyMaxEnt.frm): weight min, weight max,
-        # iterations (txtPrecision), decimal places.
-        boxes = {"weight_min": 0, "weight_max": 1, "iterations": 2, "decimal_places": 3}
-        for param, index in boxes.items():
+        if "iterations" not in params:
+            self._fail("maxent cases must set params.iterations (VB6's default comes from settings)")
+        # Each box is identified by its text at load (MyMaxEnt.frm defaults; the
+        # iterations box shows the settings file's "Times to go through forms",
+        # which settings_file sets to a sentinel for MaxEnt cases).
+        initial = {
+            "weight_min": "0",
+            "weight_max": "50",
+            "iterations": settings_file.MAXENT_ITERATIONS_SENTINEL,
+            "decimal_places": "3",
+        }
+        boxes = self.find_textboxes(maxent_win, initial)
+        for param, box in boxes.items():
             if param in params:
-                self.set_textbox(maxent_win, index, params[param], label=param)
+                self.set_textbox(box, params[param], label=param)
 
         run_btn = maxent_win.child_window(class_name=VB_BUTTON, title_re=r"(?i)&?run maxent")
         self._step(run_btn.click, label="click Run maxent")
@@ -363,22 +376,30 @@ class OTSoftDriver:
         self._step(run_btn.click, label=f"click Run ({algorithm})")
         self.wait_for_form_to_close(form, output_ready=output_ready, timeout=timeout, label=algorithm)
 
-    def set_textbox(self, window, index: int, value, *, label: str):
+    def find_textboxes(self, window, initial_texts: dict[str, str]) -> dict:
         """
-        Set the index-th visible VB6 text box, counting top to bottom. VB6
-        control names aren't visible to pywinauto, and default texts come from
-        settings, so position is the stable identifier.
+        Map labels to VB6 text boxes by their current text. VB6 control names
+        aren't visible to pywinauto and layout varies, so the caller arranges
+        for each box to start with a distinct text. Fails unless each text
+        matches exactly one visible box.
         """
+        def texts():
+            return [(tb, tb.window_text().strip())
+                    for tb in window.children(class_name=VB_TEXTBOX) if tb.is_visible()]
+
+        found = self._step(texts, label="list text boxes")
+        result = {}
+        for label, text in initial_texts.items():
+            matches = [tb for tb, t in found if t == text]
+            if len(matches) != 1:
+                self._fail(f"text box {label}: {len(matches)} boxes show {text!r} "
+                           f"(all: {[t for _, t in found]})")
+            result[label] = matches[0]
+        return result
+
+    def set_textbox(self, tb, value, *, label: str):
+        """Set a text box and verify it took the value."""
         text = "" if value is None else str(value)
-
-        def boxes():
-            found = [tb for tb in window.children(class_name=VB_TEXTBOX) if tb.is_visible()]
-            return sorted(found, key=lambda tb: (tb.rectangle().top, tb.rectangle().left))
-
-        found = self._step(boxes, label=f"list text boxes for {label}")
-        if index >= len(found):
-            self._fail(f"text box #{index} for {label} not found ({len(found)} visible)")
-        tb = found[index]
         old = self._step(tb.window_text, label=f"read {label}")
         self._step(lambda: tb.set_text(text), label=f"set {label}")
         if self._step(tb.window_text, label=f"verify {label}").strip() != text:

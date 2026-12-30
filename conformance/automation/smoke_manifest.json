@@ -1,0 +1,104 @@
+{
+  "cases": [
+    {
+      "id": "smoke_gla_sot_history",
+      "description": "Short GLA Stochastic OT run with history and full history",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "gla",
+      "params": {
+        "framework": "stochastic_ot",
+        "trials": 2000,
+        "initial_plasticity": 2,
+        "final_plasticity": 0.002,
+        "test_trials": 1000,
+        "history": true,
+        "full_history": true,
+        "candidate_history": false
+      },
+      "side_files": ["*FullHistory.txt", "*History.txt", "*TabbedOutput.txt"],
+      "golden_file": "conformance/automation/runs/smoke-goldens/gla_sot.txt"
+    },
+    {
+      "id": "smoke_gla_maxent",
+      "description": "Short online GLA-MaxEnt run, no history",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "gla",
+      "params": {
+        "framework": "maxent",
+        "trials": 2000,
+        "initial_plasticity": 0.1,
+        "final_plasticity": 0.001,
+        "test_trials": 1000,
+        "history": false,
+        "full_history": false,
+        "candidate_history": false
+      },
+      "golden_file": "conformance/automation/runs/smoke-goldens/gla_maxent.txt"
+    },
+    {
+      "id": "smoke_nhg_history",
+      "description": "Short NHG run with history",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "nhg",
+      "params": {
+        "trials": 2000,
+        "initial_plasticity": 2,
+        "final_plasticity": 0.002,
+        "test_trials": 1000,
+        "history": true,
+        "full_history": false
+      },
+      "side_files": ["*History.xls"],
+      "golden_file": "conformance/automation/runs/smoke-goldens/nhg.txt"
+    },
+    {
+      "id": "smoke_maxent_decimals_blank",
+      "description": "Batch MaxEnt with decimal places blank",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 100,
+        "weight_min": 0,
+        "weight_max": 50,
+        "decimal_places": ""
+      },
+      "side_files": ["*HistoryOfWeights.txt"],
+      "golden_file": "conformance/automation/runs/smoke-goldens/maxent_blank.txt"
+    },
+    {
+      "id": "smoke_ft_side_files",
+      "description": "FT with summary and compact files",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "factorial_typology",
+      "params": {
+        "include_full_listing": true,
+        "ft_summary": true,
+        "ft_compact": true,
+        "save_sorted": true
+      },
+      "side_files": ["*FTSum.txt", "*CompactSum.txt", "*TOrder.txt"],
+      "golden_file": "conformance/automation/runs/smoke-goldens/ft.txt"
+    },
+    {
+      "id": "smoke_rcd_side_files",
+      "description": "RCD with Sorted.txt and HowIRanked",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "rcd",
+      "params": {
+        "include_fred": true,
+        "use_mib": false,
+        "show_details": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true
+      },
+      "side_files": ["HowIRanked*.txt", "*Sorted.txt", "StringencyRelations*.txt"],
+      "golden_file": "conformance/automation/runs/smoke-goldens/rcd.txt"
+    }
+  ]
+}
