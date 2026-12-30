@@ -12,11 +12,11 @@
 //!
 //! ## HTML conformance
 //!
-//! HTML test cases (format="html") compare the *semantic content* of tableaux
-//! rather than byte-level HTML. Both VB6 and Rust produce structurally different
-//! HTML (VB6 uses `<p class="test cl8">` inside `<TD>`, Rust uses `class="cl8"`
-//! on `<td>` directly), so the comparison extracts cell grids — each cell as
-//! (text content, CSS shading class) — and compares those.
+//! HTML test cases (format="html") compare what a reader sees rather than byte-level HTML,
+//! because VB6 and Rust use different markup (VB6 prints headings as `<p><b>`, and
+//! `<p class="test cl8">` inside `<TD>`; Rust uses `<h2>`, and `class="cl8"` on `<td>`).
+//! Each page becomes a list of text lines and table rows in document order; a row is a list of
+//! cells, each as (text content, CSS shading class). The two lists must be equal.
 
 use ot_soft::{
     DuplicateHandling, FredOptions, FtOptions, GlaOptions, MaxEntOptions, MaxEntResult, NhgOptions,
@@ -155,9 +155,9 @@ fn normalize(text: &str, case: &TestCase) -> String {
     // kept so that it shows up as a diff instead of being silently dropped.
     let text = text.replace("\r\n", "\n");
 
-    // VB6: "2-16-2026, 8:39 p.m."  Rust: "2-24-2026, 1:53 pm"
-    let date_re =
-        Regex::new(r"(?m)^\d{1,2}-\d{1,2}-\d{4},\s+\d{1,2}:\d{2}\s+[ap]\.?m\.?\s*$").unwrap();
+    // "2-06-2026, 8:39 p.m.": exactly the VB6 `NiceDate, NiceTime` format, so that a value
+    // formatted in any other way shows up as a diff.
+    let date_re = Regex::new(r"(?m)^\d{1,2}-\d{2}-\d{4}, \d{1,2}:\d{2} [ap]\.m\.$").unwrap();
     let text = date_re.replace_all(&text, "<DATE>");
 
     // "OTSoft 2.7, release date 2/1/2026" / "OTSoft version 2.7, ..." (FT).
@@ -237,7 +237,7 @@ fn strip_sections(text: &str, ignore: &[String]) -> String {
     result.join("\n")
 }
 
-// ── HTML cell-grid extraction ───────────────────────────────────────────────
+// ── HTML extraction: visible text and table rows, in document order ─────────
 
 /// A single cell in an extracted HTML tableau grid.
 #[derive(Debug, PartialEq)]
@@ -248,107 +248,189 @@ struct HtmlCell {
     class: Option<String>,
 }
 
-/// A tableau is a grid of rows × cells.
-type TableGrid = Vec<Vec<HtmlCell>>;
+/// One visible piece of an HTML page.
+#[derive(Debug, PartialEq)]
+enum HtmlItem {
+    /// A nonempty line of text outside table cells.
+    Text(String),
+    /// A table row; `table` and `row` count from 0 (`row` within its table).
+    Row {
+        table: usize,
+        row: usize,
+        cells: Vec<HtmlCell>,
+    },
+}
 
-/// Extract table grids from HTML.
+/// Marks the page title (shown in the browser tab) among the text lines.
+const TITLE_MARK: &str = "[title] ";
+
+/// Extract what a reader sees, in document order: text lines and table rows.
 ///
 /// Splits on `</table>` boundaries, so it works with both proper
 /// `<table>...</table>` wrappers (Rust HTML) and VB6's bare `<tr>/<td>`
 /// sequences that lack opening `<table>` tags but do have closing ones.
-/// Classes are detected on both `<td>`/`<th>` attributes (Rust) and
-/// nested `<p>` elements (VB6).
-fn extract_html_tables(html: &str) -> Vec<TableGrid> {
-    // CR is insignificant whitespace in HTML, so dropping every CR cannot hide a rendered diff.
-    let html = html.replace('\r', "");
+/// Everything that is not in a cell is text, so no visible text is dropped.
+fn extract_html_items(html: &str) -> Vec<HtmlItem> {
+    // Whitespace is collapsed below, which would be wrong inside <pre>.
+    assert!(
+        !html.to_ascii_lowercase().contains("<pre"),
+        "HTML comparison does not support <pre>"
+    );
+    let invisible_re =
+        Regex::new(r"(?is)<!--.*?-->|<style\b.*?</style>|<script\b.*?</script>").unwrap();
+    let html = invisible_re.replace_all(html, "");
+    let title_re = Regex::new(r"(?i)<title[^>]*>").unwrap();
+    let html = title_re.replace_all(&html, |c: &regex::Captures| {
+        format!("{}{TITLE_MARK}", &c[0])
+    });
+
     let table_end_re = Regex::new(r"(?i)</table>").unwrap();
     let row_re = Regex::new(r"(?is)<tr[^>]*>(.*?)</tr>").unwrap();
     // Split cells on <td or <th openings rather than requiring matched
     // open/close tags — VB6 HTML often omits </td> closing tags.
     let cell_start_re = Regex::new(r"(?i)<(?:td|th)\b").unwrap();
-    let class_re = Regex::new(r#"class="[^"]*\b(cl(?:4|8|9|10))\b[^"]*""#).unwrap();
-    let tag_re = Regex::new(r"<[^>]+>").unwrap();
 
-    let mut tables = Vec::new();
-
+    let mut items = Vec::new();
+    let mut table = 0;
     for segment in table_end_re.split(&html) {
-        let mut rows = Vec::new();
-
+        let mut row = 0;
+        let mut text_start = 0;
         for row_cap in row_re.captures_iter(segment) {
-            let row_html = &row_cap[1];
-            let mut cells = Vec::new();
-
+            let row_html = row_cap.get(1).expect("row_re has one group");
             let starts: Vec<usize> = cell_start_re
-                .find_iter(row_html)
-                .map(|m| m.start())
+                .find_iter(row_html.as_str())
+                .map(|m| row_html.start() + m.start())
                 .collect();
+            // A row without cells is left to be read as text.
+            let Some(&first_cell) = starts.first() else {
+                continue;
+            };
+            items.extend(html_text_lines(&segment[text_start..first_cell]));
+            text_start = row_html.end();
 
-            for (i, &start) in starts.iter().enumerate() {
-                let end = starts.get(i + 1).copied().unwrap_or(row_html.len());
-                let cell_html = &row_html[start..end];
-
-                let class = class_re.captures(cell_html).map(|c| c[1].to_string());
-
-                let text = tag_re.replace_all(cell_html, "");
-                let text = decode_html_entities(&text);
-                let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-
-                cells.push(HtmlCell { text, class });
-            }
-
-            if !cells.is_empty() {
-                rows.push(cells);
-            }
-        }
-
-        if !rows.is_empty() {
-            tables.push(rows);
-        }
-    }
-
-    tables
-}
-
-/// Decode the most common HTML entities to plain text.
-fn decode_html_entities(s: &str) -> String {
-    s.replace("&nbsp;", " ")
-        .replace("&nbsp", " ") // VB6 sometimes omits the trailing semicolon
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&#x261E;", "☞")
-        .replace("&#9758;", "☞")
-}
-
-/// Render grids as one line per row, for diffing. Each cell is
-/// `[class] text`; with `HtmlShading` leniency the class collapses to
-/// `border` / `-`; with `HtmlColons` trailing colons are dropped.
-fn html_grid_lines(tables: &[TableGrid], case: &TestCase) -> Vec<String> {
-    let mut lines = Vec::new();
-    for (t, table) in tables.iter().enumerate() {
-        for (r, row) in table.iter().enumerate() {
-            let cells: Vec<String> = row
+            let ends = starts[1..].iter().copied().chain([row_html.end()]);
+            let cells = starts
                 .iter()
-                .map(|c| {
-                    let class = match (case.lenient(Leniency::HtmlShading), c.class.as_deref()) {
-                        (true, Some("cl4" | "cl8")) => "border".to_string(),
-                        (true, _) => "-".to_string(),
-                        (false, Some(cl)) => cl.to_string(),
-                        (false, None) => "-".to_string(),
-                    };
-                    let text = if case.lenient(Leniency::HtmlColons) {
-                        c.text.trim_end_matches(':').trim()
-                    } else {
-                        c.text.as_str()
-                    };
-                    format!("[{class}] {text:?}")
-                })
+                .zip(ends)
+                .map(|(&start, end)| html_cell(&segment[start..end]))
                 .collect();
-            lines.push(format!("T{t} R{r}: {}", cells.join(" | ")));
+            items.push(HtmlItem::Row { table, row, cells });
+            row += 1;
+        }
+        items.extend(html_text_lines(&segment[text_start..]));
+        if row > 0 {
+            table += 1;
         }
     }
-    lines
+    items
+}
+
+/// Parse one cell. Classes are detected on both `<td>`/`<th>` attributes (Rust) and
+/// nested `<p>` elements (VB6).
+fn html_cell(cell_html: &str) -> HtmlCell {
+    let class_re = Regex::new(r#"class="[^"]*\b(cl(?:4|8|9|10))\b[^"]*""#).unwrap();
+    let class = class_re.captures(cell_html).map(|c| c[1].to_string());
+    let text = decode_html_entities(&strip_html_tags(cell_html));
+    // `split_whitespace` includes no-break spaces: they are padding inside cells.
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    HtmlCell { text, class }
+}
+
+/// The lines of text a browser shows for HTML outside table cells: block tags and `<br>` break
+/// lines, other tags vanish, whitespace collapses (but not no-break spaces). Empty lines are
+/// dropped: they are only vertical spacing, which VB6 varies with runs of `<p>`.
+fn html_text_lines(html: &str) -> Vec<HtmlItem> {
+    let block_re = Regex::new(
+        r"(?i)</?(?:html|head|title|body|div|center|blockquote|p|h[1-6]|br|hr|ul|ol|li|dl|dt|dd|table|caption|thead|tbody|tfoot|tr|td|th)\b[^>]*>",
+    )
+    .unwrap();
+    block_re
+        .split(html)
+        .map(|block| {
+            // Collapse before decoding, so that only literal whitespace collapses.
+            let text = strip_html_tags(block)
+                .split_ascii_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            decode_html_entities(&text)
+        })
+        .filter(|line| !line.is_empty())
+        .map(HtmlItem::Text)
+        .collect()
+}
+
+/// Remove tags. As in a browser, a `<` that does not start a tag is text.
+fn strip_html_tags(html: &str) -> String {
+    let tag_re = Regex::new(r"</?[A-Za-z!][^>]*>").unwrap();
+    tag_re.replace_all(html, "").into_owned()
+}
+
+/// Decode the entities OTSoft prints, in one pass (so `&amp;lt;` stays `&lt;`). Others are left
+/// as they are and show up as a diff. As in a browser, `;` is optional after the oldest names
+/// (VB6 prints a bare `&nbsp`).
+fn decode_html_entities(s: &str) -> String {
+    let entity_re =
+        Regex::new(r"&(?:#[xX]([0-9A-Fa-f]{1,6});|#([0-9]{1,7});|(nbsp|amp|lt|gt|quot);?|(rarr);)")
+            .unwrap();
+    entity_re
+        .replace_all(s, |caps: &regex::Captures| {
+            let numeric = |group: usize, radix: u32| {
+                let digits = caps.get(group)?.as_str();
+                char::from_u32(u32::from_str_radix(digits, radix).ok()?)
+            };
+            let named = caps
+                .get(3)
+                .or(caps.get(4))
+                .and_then(|name| match name.as_str() {
+                    "nbsp" => Some('\u{A0}'),
+                    "amp" => Some('&'),
+                    "lt" => Some('<'),
+                    "gt" => Some('>'),
+                    "quot" => Some('"'),
+                    "rarr" => Some('→'),
+                    _ => None,
+                });
+            numeric(1, 16)
+                .or_else(|| numeric(2, 10))
+                .or(named)
+                .map_or_else(|| caps[0].to_string(), String::from)
+        })
+        .into_owned()
+}
+
+/// Render a page as one line per text line or table row, for diffing. Text gets the same
+/// run-specific normalization as text files. Each cell is `[class] text`; with `HtmlShading`
+/// leniency the class collapses to `border` / `-`; with `HtmlColons` trailing colons are dropped.
+fn html_lines(html: &str, case: &TestCase) -> Vec<String> {
+    // The title is "OTSoft <version> <file name>"; only the version is run-specific.
+    let title_version_re = Regex::new(r"^(\[title\] OTSoft) \d+(?:\.\d+)*").unwrap();
+    let render_cell = |c: &HtmlCell| {
+        let class = match (case.lenient(Leniency::HtmlShading), c.class.as_deref()) {
+            (true, Some("cl4" | "cl8")) => "border",
+            (true, _) => "-",
+            (false, Some(cl)) => cl,
+            (false, None) => "-",
+        };
+        let text = if case.lenient(Leniency::HtmlColons) {
+            c.text.trim_end_matches(':').trim()
+        } else {
+            c.text.as_str()
+        };
+        format!("[{class}] {text:?}")
+    };
+    extract_html_items(html)
+        .iter()
+        .map(|item| match item {
+            HtmlItem::Text(text) => {
+                let text = title_version_re.replace(text, "$1 <VERSION>");
+                format!("text: {}", normalize(&text, case))
+            }
+            HtmlItem::Row { table, row, cells } => {
+                let cells: Vec<String> = cells.iter().map(render_cell).collect();
+                format!("T{table} R{row}: {}", cells.join(" | "))
+            }
+        })
+        .collect()
 }
 
 // ── Diff ────────────────────────────────────────────────────────────────────
@@ -434,9 +516,7 @@ fn text_lines(s: &str) -> Vec<String> {
 /// Compare a golden against Rust output for one case.
 fn compare_case(case: &TestCase, golden_bytes: &[u8], golden: &str, rust: &str) -> Option<String> {
     if case.format == OutputFormat::Html {
-        let exp = html_grid_lines(&extract_html_tables(golden), case);
-        let act = html_grid_lines(&extract_html_tables(rust), case);
-        line_diff(&exp, &act, &case.id)
+        line_diff(&html_lines(golden, case), &html_lines(rust, case), &case.id)
     } else {
         let exp = strip_sections(&normalize(golden, case), &case.ignore_sections);
         let act = strip_sections(&normalize(rust, case), &case.ignore_sections);
@@ -1218,6 +1298,18 @@ fn nhg_structural_conformance() {
 mod html_extraction_tests {
     use super::*;
 
+    /// Only the tables of a page, as grids of rows × cells.
+    fn extract_html_tables(html: &str) -> Vec<Vec<Vec<HtmlCell>>> {
+        let mut tables: Vec<Vec<Vec<HtmlCell>>> = Vec::new();
+        for item in extract_html_items(html) {
+            if let HtmlItem::Row { table, cells, .. } = item {
+                tables.resize_with(table + 1, Vec::new);
+                tables[table].push(cells);
+            }
+        }
+        tables
+    }
+
     #[test]
     fn extract_rust_style_html() {
         let html = r#"
@@ -1300,6 +1392,88 @@ mod html_extraction_tests {
         // Winner: cl8 on first violation cell, cl9 on second
         assert_eq!(table[1][1].class, Some("cl8".into()));
         assert_eq!(table[1][2].class, Some("cl9".into()));
+    }
+
+    fn text(line: &str) -> HtmlItem {
+        HtmlItem::Text(line.to_string())
+    }
+
+    #[test]
+    fn text_breaks_at_blocks_and_collapses_whitespace() {
+        // Inline tags do not break or space text; empty blocks give no lines.
+        let html = "<style>p { }</style><body><p><p><b>1. </b>\r\n  <i>Re</i>sult</b><p>\none<br>two\n\tthree<h2>four</h2>five";
+        assert_eq!(
+            extract_html_items(html),
+            ["1. Result", "one", "two three", "four", "five"].map(text)
+        );
+    }
+
+    #[test]
+    fn text_decodes_entities_once() {
+        let html = "<p>a &gt;&gt; b >> c &amp;lt; &quot;d&quot; &#9758;&#x261E; &rarr; 1 < 2</p><p>x&nbsp;&nbsp y &bogus;</p>";
+        assert_eq!(
+            extract_html_items(html),
+            [
+                "a >> b >> c &lt; \"d\" ☞☞ → 1 < 2",
+                "x\u{A0}\u{A0} y &bogus;"
+            ]
+            .map(text)
+        );
+    }
+
+    #[test]
+    fn text_keeps_its_place_among_tables() {
+        // VB6 style: no <table> opening, no </td>. Text astray inside a table is kept too.
+        let html = "<title>T</title>before<tr><td>a</tr>within<tr>stray<td>b</tr></table>\
+                    between<table><tr><td>c</td></tr></table>after";
+        let row = |table, row, cell: &str| HtmlItem::Row {
+            table,
+            row,
+            cells: vec![HtmlCell {
+                text: cell.to_string(),
+                class: None,
+            }],
+        };
+        assert_eq!(
+            extract_html_items(html),
+            [
+                text("[title] T"),
+                text("before"),
+                row(0, 0, "a"),
+                text("within"),
+                text("stray"),
+                row(0, 1, "b"),
+                text("between"),
+                row(1, 0, "c"),
+                text("after"),
+            ]
+        );
+    }
+
+    #[test]
+    fn comparison_detects_changed_dropped_and_moved_text() {
+        let case: TestCase = serde_json::from_str(
+            r#"{"id": "t", "input_file": "", "apriori_file": null, "algorithm": "rcd",
+                "format": "html", "params": {}, "golden_file": ""}"#,
+        )
+        .unwrap();
+        let vb6 = "<title>OTSoft 2.7 f.txt</title><p><p>3-01-2026, 3:53 p.m.\
+                   <p><b>1. Result</b><p><p>Found.<p><tr><td>x</tr></table><p>";
+        let diff = |rust: &str| compare_case(&case, vb6.as_bytes(), vb6, rust);
+
+        let rust = "<title>OTSoft 2.8 f.txt</title><p>12-30-2026, 11:05 a.m.</p>\
+                    <h2>1. Result</h2><p>Found.</p><table><tr><td>x</td></tr></table>";
+        assert_eq!(diff(rust), None);
+        for (what, from, to) in [
+            ("changed heading", "1. Result", "1. Results"),
+            ("dropped paragraph", "<p>Found.</p>", ""),
+            ("changed title", "f.txt", "g.txt"),
+            ("other date format", "a.m.", "am"),
+        ] {
+            assert!(diff(&rust.replace(from, to)).is_some(), "{what}");
+        }
+        let moved = rust.replace("<p>Found.</p>", "") + "<p>Found.</p>";
+        assert!(diff(&moved).is_some(), "moved paragraph");
     }
 }
 
