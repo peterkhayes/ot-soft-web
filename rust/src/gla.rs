@@ -440,7 +440,7 @@ impl GlaInputs {
     pub(crate) fn prepare(text: &str, opts: &crate::GlaOptions) -> Result<Self, OtError> {
         let tableau = Tableau::parse(text)?;
         let schedule = crate::options::build_gla_schedule(opts)?;
-        let apriori = crate::options::parse_gla_apriori(&tableau, opts)?;
+        let apriori = crate::options::parse_gla_apriori(&tableau, opts)?.table;
         tableau.validate_gla_options(opts)?;
         Ok(GlaInputs {
             tableau,
@@ -462,18 +462,6 @@ impl Tableau {
         }
         Ok(())
     }
-}
-
-fn parse_apriori_from_opts(
-    tableau: &Tableau,
-    opts: &crate::GlaOptions,
-) -> Result<Vec<Vec<bool>>, OtError> {
-    let text = opts.apriori_text();
-    if text.trim().is_empty() {
-        return Ok(vec![]);
-    }
-    let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-    crate::apriori::parse_apriori(&text, &abbrevs)
 }
 
 /// Build a stripped-down GlaOptions for collate runs (no history, no schedule/apriori text).
@@ -836,7 +824,7 @@ impl Tableau {
     /// Reproduces VB6 boersma.frm:GLACore and related subroutines.
     pub fn run_gla(&self, opts: &crate::GlaOptions) -> Result<GlaResult, OtError> {
         let schedule = crate::options::build_gla_schedule(opts)?;
-        let apriori = parse_apriori_from_opts(self, opts)?;
+        let apriori = crate::options::parse_gla_apriori(self, opts)?.table;
         self.run_gla_with_schedule(&schedule, &apriori, opts)
     }
 
@@ -921,6 +909,8 @@ pub struct GlaRunner {
     // ── Immutable config ────────────────────────────────────────────────────
     tableau: Tableau,
     schedule: LearningSchedule,
+    /// MsgBox texts from reading the a priori file (see `GlaResult::warnings`).
+    apriori_warnings: Vec<String>,
     apriori: Vec<Vec<bool>>,
     maxent_mode: bool,
     test_trials: usize,
@@ -1093,6 +1083,7 @@ impl GlaRunner {
         Ok(GlaRunner {
             schedule,
             apriori,
+            apriori_warnings: crate::options::parse_gla_apriori(&tableau, opts)?.warnings,
             maxent_mode,
             test_trials: if maxent_mode { 0 } else { opts.test_trials },
             negative_weights_ok: opts.negative_weights_ok,
@@ -1354,7 +1345,12 @@ impl GlaRunner {
             error_term,
             total_rivals,
             zero_probability_warning: likelihood.includes_zero_probability,
-            warnings: self.selector.exact_fallback_warning().into_iter().collect(),
+            warnings: self
+                .apriori_warnings
+                .iter()
+                .cloned()
+                .chain(self.selector.exact_fallback_warning())
+                .collect(),
             actual_frequency_share: self.actual_frequency_share.clone(),
             learning_time_secs,
             apriori: self.apriori.clone(),

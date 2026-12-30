@@ -90,10 +90,6 @@
     {
       "id": "TinyIllustrativeFile_lfcd_apriori",
       "description": "LFCD with a priori rankings (*NoOns >> Max)",
-      "normalize": [
-        "dialogs"
-      ],
-      "normalize_reason": "VB6 passes full constraint names to LFCD as Abbrev (Main.frm:5298 swaps the arguments), so its a priori header check fails and it warns and runs without a priori; Rust neither warns nor drops the file (tasks/classical-apriori-fixes.md)",
       "input_file": "examples/TinyIllustrativeFile.txt",
       "apriori_file": "examples/TinyIllustrativeFile_apriori.txt",
       "algorithm": "lfcd",
