@@ -556,9 +556,14 @@ fn side_file_output(case: &TestCase, root: &Path, name: &str) -> Result<String, 
     output.map_err(|e| e.to_string())
 }
 
+/// Read an input file as bytes and decode it like the web app (UTF-8, else Windows-1252).
+fn read_input_text(path: impl AsRef<Path>) -> std::io::Result<String> {
+    fs::read(path).map(|bytes| ot_soft::vb6::text::decode_input_bytes(&bytes))
+}
+
 /// The input and a priori texts of a case (a priori empty if none).
 fn read_inputs(case: &TestCase, root: &Path) -> Result<(String, String), String> {
-    let read = |p: &str| fs::read_to_string(root.join(p)).map_err(|e| format!("read {p}: {e}"));
+    let read = |p: &str| read_input_text(root.join(p)).map_err(|e| format!("read {p}: {e}"));
     let apriori = match &case.apriori_file {
         Some(p) => read(p)?,
         None => String::new(),
@@ -570,12 +575,10 @@ fn read_inputs(case: &TestCase, root: &Path) -> Result<(String, String), String>
 
 fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
     let input_path = root.join(&case.input_file);
-    let input_text = fs::read_to_string(&input_path).map_err(|e| format!("read input: {e}"))?;
+    let input_text = read_input_text(&input_path).map_err(|e| format!("read input: {e}"))?;
 
     let apriori_text = match &case.apriori_file {
-        Some(path) => {
-            fs::read_to_string(root.join(path)).map_err(|e| format!("read apriori: {e}"))?
-        }
+        Some(path) => read_input_text(root.join(path)).map_err(|e| format!("read apriori: {e}"))?,
         None => String::new(),
     };
 
@@ -882,7 +885,7 @@ fn gla_structural_conformance() {
     ];
 
     for &(rel_path, filename) in cases {
-        let input_text = match fs::read_to_string(root.join(rel_path)) {
+        let input_text = match read_input_text(root.join(rel_path)) {
             Ok(t) => t,
             Err(_) => {
                 eprintln!("gla_structural: [SKIP] {filename} — input file missing");
@@ -923,7 +926,7 @@ fn gla_structural_conformance() {
 #[test]
 fn gla_convergence_tiny_illustrative() {
     let root = repo_root();
-    let input_text = match fs::read_to_string(root.join("examples/TinyIllustrativeFile.txt")) {
+    let input_text = match read_input_text(root.join("examples/TinyIllustrativeFile.txt")) {
         Ok(t) => t,
         Err(_) => {
             eprintln!("gla_convergence: [SKIP] TinyIllustrativeFile.txt not found");
@@ -1022,16 +1025,14 @@ fn gla_convergence_tiny_illustrative() {
 #[test]
 fn gla_structural_anttila() {
     let root = repo_root();
-    let input_text =
-        match fs::read_to_string(root.join("examples/AnttilaFinnishGenitivePlurals.txt")) {
-            Ok(t) => t,
-            Err(_) => {
-                eprintln!(
-                    "gla_structural_anttila: [SKIP] AnttilaFinnishGenitivePlurals.txt not found"
-                );
-                return;
-            }
-        };
+    let input_text = match read_input_text(root.join("examples/AnttilaFinnishGenitivePlurals.txt"))
+    {
+        Ok(t) => t,
+        Err(_) => {
+            eprintln!("gla_structural_anttila: [SKIP] AnttilaFinnishGenitivePlurals.txt not found");
+            return;
+        }
+    };
 
     let filename = "AnttilaFinnishGenitivePlurals.txt";
 
@@ -1110,7 +1111,7 @@ fn nhg_structural_conformance() {
     ];
 
     for &(rel_path, filename) in cases {
-        let input_text = match fs::read_to_string(root.join(rel_path)) {
+        let input_text = match read_input_text(root.join(rel_path)) {
             Ok(t) => t,
             Err(_) => {
                 eprintln!("nhg_structural: [SKIP] {filename} — input file missing");

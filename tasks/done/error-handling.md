@@ -44,7 +44,7 @@ The rule is **"can user input reach it?"**
 
 | Code | Meaning |
 |------|---------|
-| `tableau_too_short`, `no_constraints`, `constraint_name_mismatch`, `output_without_input`, `no_input_forms` | Tableau file parse errors |
+| `tableau_too_short`, `no_constraints`, `constraint_name_mismatch`, `too_many_violation_columns` (`Main.frm:266`), `input_file_program_error` (`Main.frm:4384`, `:4174`), `form_without_candidates`, `no_input_forms` | Tableau file parse errors |
 | `apriori_too_few_lines`, `apriori_header_mismatch`, `apriori_row_label_mismatch`, `apriori_self_domination`, `apriori_mutual_domination`, `apriori_circular` | A priori rankings errors |
 | `schedule_bad_column_count`, `schedule_invalid_value`, `schedule_empty` | Custom learning schedule errors |
 | `invalid_argument` | Malformed call (unknown algorithm name, wrong vector length) |

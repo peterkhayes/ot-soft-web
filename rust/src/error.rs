@@ -22,13 +22,23 @@ pub enum OtError {
     TableauTooShort,
     /// The first row names no constraints.
     NoConstraints,
-    /// Row 1 (full names) and row 2 (abbreviations) disagree in length.
+    /// Row 2 has more abbreviations than row 1 has full names (`Main.frm:221`; VB6 shows a
+    /// MsgBox and abandons the file). Fewer abbreviations are filled in from the names.
     ConstraintNameMismatch {
         full_names: usize,
         abbreviations: usize,
     },
-    /// A candidate row appears before any input form.
-    OutputWithoutInput { output: String },
+    /// A data row has more violation columns than there are constraints (`Main.frm:266`; VB6
+    /// MsgBox, then the file is abandoned). `row` counts non-blank lines, headers included.
+    TooManyViolationColumns { row: usize },
+    /// VB6 hits a runtime error inside `DigestTabDelimitedTextFile` (caught as "Program error ...
+    /// #43922", then `End`): the second line has an input cell but no candidate cell
+    /// (`SecondRow(2)` out of range, `Main.frm:4384`), or the abbreviation row is a single cell
+    /// (negative `mAbbrev` index, `Main.frm:4174`).
+    InputFileProgramError { row: usize },
+    /// An input form has no candidates (an input-only line not followed by candidates). VB6
+    /// goes on with stale array contents; we refuse instead.
+    FormWithoutCandidates { input: String },
     /// The file contains no input forms.
     NoInputForms,
 
@@ -150,7 +160,9 @@ impl OtError {
             OtError::TableauTooShort => "tableau_too_short",
             OtError::NoConstraints => "no_constraints",
             OtError::ConstraintNameMismatch { .. } => "constraint_name_mismatch",
-            OtError::OutputWithoutInput { .. } => "output_without_input",
+            OtError::TooManyViolationColumns { .. } => "too_many_violation_columns",
+            OtError::InputFileProgramError { .. } => "input_file_program_error",
+            OtError::FormWithoutCandidates { .. } => "form_without_candidates",
             OtError::NoInputForms => "no_input_forms",
             OtError::AprioriTooFewLines { .. } => "apriori_too_few_lines",
             OtError::AprioriHeaderMismatch { .. } => "apriori_header_mismatch",
@@ -203,10 +215,18 @@ impl fmt::Display for OtError {
             OtError::NoConstraints => write!(f, "No constraints found in tableau"),
             OtError::ConstraintNameMismatch { full_names, abbreviations } => write!(
                 f,
-                "Mismatch between full names ({full_names}) and abbreviations ({abbreviations})"
+                "The abbreviation row has {abbreviations} abbreviations but there are only {full_names} full constraint names"
             ),
-            OtError::OutputWithoutInput { output } => {
-                write!(f, "Found output '{output}' without an input form")
+            OtError::TooManyViolationColumns { row } => write!(
+                f,
+                "In row #{row} of your input file, you have more columns of constraint violations than you have actual constraints"
+            ),
+            OtError::InputFileProgramError { row } => write!(
+                f,
+                "Program error while reading row #{row} of the input file (VB6 error #43922)"
+            ),
+            OtError::FormWithoutCandidates { input } => {
+                write!(f, "Input form '{input}' has no candidates")
             }
             OtError::NoInputForms => write!(f, "No valid input forms found in tableau"),
             OtError::AprioriTooFewLines { lines, required, constraints } => write!(
