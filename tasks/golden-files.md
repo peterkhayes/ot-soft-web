@@ -26,6 +26,7 @@ Collect these with the hardened automation, in fresh OTSoft sessions:
 | New: GLA SOT with include-tableaux on and "where needed" axes, and a short-label file | `PrintTableaux.PickAxes` flags only the first qualifying form and the label total is never reset; with total <= 75 VB6 may index an unallocated array. Port prints normal tableaux ([gla-output-literal](done/gla-output-literal.md)) |
 | New: RCD, BCD and LFCD "Show how ranking was done" files (HowIRanked*.txt) on Tiny, plus a BCD run with a final-stratum tie and one with a non-final tie, and an HTML FRed run with Detailed arguments | HowIRanked text (RCD transcribed, BCD/LFCD only partly), the MsgBox tie rule, verbose HTML ERC table |
 | New: GLA run with history, full history, CollateRuns on | Exact `Print` text of Doubles/Singles (exponent forms, sign slot, trailing tabs) in `output/gla.rs` and `gla.rs` history helpers |
+| New: HTML output for a priori rankings, the cautionary note, ranking failure with diagnostics, constraint-set problems, and FRed with Detailed arguments | Text outside tables is compared now ([harness-html-text](done/harness-html-text.md)), but the 4 HTML goldens cover only successful runs without a priori rankings |
 
 Dropped (not collectable, per [vb6-extra-options](done/vb6-extra-options.md)): the `*_maxent_prior`, `*_maxent_sigma10`, `ilokano_bcd_specific` and `anttila_bcd_specific` cases.
 

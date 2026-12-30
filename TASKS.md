@@ -12,7 +12,7 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 ## Testing and data
 
-Goldens are collected on GitHub Actions (`conformance/automation/README.md`). Suggested order: harness-html-text, then synthetic-corpus + golden-files.
+Goldens are collected on GitHub Actions (`conformance/automation/README.md`). Suggested order: synthetic-corpus + golden-files.
 
 - [Shipped OTSoft 2.7 GLA-SOT differs from `source/vb6`](tasks/gla-binary-source-mismatch.md)
 - [Synthetic conformance corpus](tasks/synthetic-corpus.md)
