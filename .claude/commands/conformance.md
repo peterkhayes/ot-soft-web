@@ -12,17 +12,20 @@ Run `make conformance-test` and report results. If any tests fail, analyze the d
 
 ---
 
-## Option B — Collect golden files from Windows
+## Option B — Collect golden files from VB6
 
-Trigger golden file collection from VB6 OTSoft on the remote Windows machine.
+Ask whether to collect **all** cases or filter by regex (e.g. `"rcd_defaults$"`), and which manifest if not the default.
 
-1. Ask the user if they want to collect **all** cases or filter by regex (e.g. `"rcd_defaults$"`).
-2. Run `./conformance/automation/remote_run.sh` with the appropriate arguments.
-3. After collection completes, run `git pull` to fetch the new golden files.
-4. Run `make conformance-test` to verify the new golden files match Rust output.
-5. Report any new failures and suggest next steps.
+Default route: GitHub Actions on a hosted Windows runner.
 
-If the server is not reachable, suggest `./conformance/automation/remote_run.sh --status` to check, or `--reload` to restart after a git pull on the Windows side.
+1. `gh workflow run vb6-goldens.yml [-f filter=REGEX] [-f manifest=PATH]` (the workflow runs from the pushed branch; push first).
+2. Find the run id (`gh run list --workflow vb6-goldens.yml --limit 1`), then `gh run watch <id>`.
+3. `gh run download <id> -n vb6-run -D <scratch dir>`.
+4. Inspect `golden-diff-stat.txt` and `events.jsonl`. For each failed case, read `<case id>/screenshot.png` (view with the Read tool), `windows.json`, `info.json`.
+5. Copy wanted goldens from the artifact's `golden/` into `conformance/golden/` and commit.
+6. `make conformance-test` to verify; report new failures and next steps.
+
+Alternative: the Windows laptop. Run `./conformance/automation/remote_run.sh [--filter REGEX]` (failed-case evidence, including `screenshot.png`, is mirrored to `conformance/automation/runs/<run_id>/`), then `git pull` and verify as above. If the server is unreachable, try `--status`, or `--reload` after a git pull on the Windows side.
 
 ---
 

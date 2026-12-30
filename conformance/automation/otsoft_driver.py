@@ -297,13 +297,18 @@ class OTSoftDriver:
                    label=f"wait for {framework_option} form", timeout=STEP_TIMEOUT + 5)
         return form
 
-    def wait_for_form_to_close(self, form, *, output_ready: Callable[[], bool], timeout: float, label: str):
+    def run_form_until_unloaded(self, form, run_btn, *, output_ready: Callable[[], bool],
+                                timeout: float, label: str):
         """
+        Click a learner form's Run button and wait for the run to finish.
+
         GLA, NHG and batch MaxEnt forms `Unload Me` on success, so "done" is:
         the form is gone, the main window answers messages, and output is ready.
-        On failure or cancel the form stays, and this times out.
+        On failure or cancel the form stays, and this times out. The handle is
+        taken before clicking because pywinauto can't resolve a vanished form.
         """
-        hwnd = form.handle
+        hwnd = self._step(lambda: form.wrapper_object().handle, label=f"{label} form handle")
+        self._step(run_btn.click, label=f"click Run ({label})")
         streak = [0]
 
         def done() -> bool:
@@ -349,8 +354,8 @@ class OTSoftDriver:
                 self.set_textbox(box, params[param], label=param)
 
         run_btn = maxent_win.child_window(class_name=VB_BUTTON, title_re=r"(?i)&?run maxent")
-        self._step(run_btn.click, label="click Run maxent")
-        self.wait_for_form_to_close(maxent_win, output_ready=output_ready, timeout=timeout, label="MaxEnt")
+        self.run_form_until_unloaded(maxent_win, run_btn, output_ready=output_ready,
+                                     timeout=timeout, label="MaxEnt")
 
     def run_learner(self, algorithm: str, params: dict, *, output_ready: Callable[[], bool],
                     timeout: float = ALGORITHM_TIMEOUT_LONG):
@@ -373,8 +378,8 @@ class OTSoftDriver:
             self.set_menu_checked(bool(params.get(param, False)), *menu, window=form)
 
         run_btn = form.child_window(class_name=VB_BUTTON, title_re=r"(?i)&run.*")
-        self._step(run_btn.click, label=f"click Run ({algorithm})")
-        self.wait_for_form_to_close(form, output_ready=output_ready, timeout=timeout, label=algorithm)
+        self.run_form_until_unloaded(form, run_btn, output_ready=output_ready,
+                                     timeout=timeout, label=algorithm)
 
     def find_textboxes(self, window, initial_texts: dict[str, str]) -> dict:
         """

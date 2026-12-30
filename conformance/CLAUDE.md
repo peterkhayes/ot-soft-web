@@ -22,15 +22,20 @@ Each test case has:
 - **ignore_sections** (optional): List of section header substrings to strip before comparison. Sections matching `N. <header containing substring>` through the next numbered section are removed from both expected and actual output. Use for known VB6 bugs where we intentionally diverge.
 - **input_file**: Path to input file relative to repo root
 - **apriori_file**: Path to a priori rankings file, or `null`
-- **algorithm**: One of `rcd`, `bcd`, `lfcd`, `maxent`, `factorial_typology`
+- **algorithm**: One of `rcd`, `bcd`, `lfcd`, `maxent`, `factorial_typology`, plus automation-only `gla`, `nhg` (the Rust runner does not support these yet: keep them out of `manifest.json`; use a separate manifest, e.g. `automation/smoke_manifest.json`)
 - **format**: `"text"` (default) or `"html"` — determines comparison strategy
 - **params**: Algorithm-specific parameters (varies by algorithm)
 - **golden_file**: Path to expected output, relative to repo root
+- Automation-only (ignored by the Rust runner; details in `automation/README.md`):
+  - **dialogs**: scripted answers `{match, button, record}` for VB6 MsgBoxes
+  - **side_files**: globs of extra VB6 output files to collect into `<golden dir>/<case id>/`
+  - **settings**: raw VB6 settings-file key to value overrides
+  - **timeout**: seconds to wait for the VB6 run
 
 ### Algorithm params
 
 - **rcd/bcd/lfcd**: `include_fred`, `use_mib`, `show_details`, `include_mini_tableaux` (booleans); bcd also has `specific`
-- **maxent**: `iterations`, `weight_min`, `weight_max`, `use_prior`, `sigma_squared`
+- **maxent**: `iterations`, `weight_min`, `weight_max`, `use_prior`, `sigma_squared`, `decimal_places`
 - **factorial_typology**: `include_full_listing`
 
 ## Comparison Strategies
