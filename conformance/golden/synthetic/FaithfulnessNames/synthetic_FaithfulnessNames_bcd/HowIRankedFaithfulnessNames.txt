@@ -1,0 +1,76 @@
+******Application of Biased Constraint Demotion******
+
+Input file:  D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FaithfulnessNames.txt
+
+
+******Now doing Stratum #1******
+
+Faithfulness Delay:
+  Markedness constraint f:low prefers no losers, joins stratum #1.
+  Markedness constraint Fricative prefers no losers, joins stratum #1.
+  Faithfulness constraints are excluded from stratum.
+
+Results so far:
+
+  Stratum 1 (newly ranked):    f:low
+                               Fricative
+
+  Markedness constraints still unranked:
+    *A
+  Faithfulness constraints still unranked:
+    F:Onset
+    Id(voice)
+    *Map(p,b)
+    FAITH
+    MAP(x)
+
+******Now doing Stratum #2******
+
+Faithfulness Delay:
+  Markedness constraint *A prefers no losers, joins stratum #2.
+  Faithfulness constraints are excluded from stratum.
+
+Results so far:
+
+  Stratum 1 (already ranked):  f:low
+                               Fricative
+  Stratum 2 (newly ranked):    *A
+
+  Markedness constraints still unranked:
+    (none)
+  Faithfulness constraints still unranked:
+    F:Onset
+    Id(voice)
+    *Map(p,b)
+    FAITH
+    MAP(x)
+
+******Now doing Stratum #3******
+
+Faithfulness Delay:
+  No rankable markedness constraints are available for this stratum.
+
+  No active Faithfulness constraints are available for this stratum.
+Faithfulness constraint F:Onset joins stratum #3 by default.
+Faithfulness constraint Id(voice) joins stratum #3 by default.
+Faithfulness constraint *Map(p,b) joins stratum #3 by default.
+Faithfulness constraint FAITH joins stratum #3 by default.
+Faithfulness constraint MAP(x) joins stratum #3 by default.
+
+Results so far:
+
+  Stratum 1 (already ranked):  f:low
+                               Fricative
+  Stratum 2 (already ranked):  *A
+  Stratum 3 (newly ranked):    F:Onset
+                               Id(voice)
+                               *Map(p,b)
+                               FAITH
+                               MAP(x)
+
+  Markedness constraints still unranked:
+    (none)
+  Faithfulness constraints still unranked:
+    (none)
+
+Ranking is complete and yields successful grammar.

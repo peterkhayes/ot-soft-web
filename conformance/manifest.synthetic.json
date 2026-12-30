@@ -2889,10 +2889,29 @@
     {
       "algorithm": "maxent",
       "apriori_file": null,
-      "description": "Violations of one constraint are all negative (rewards)",
+      "description": "Violations of one constraint are all negative (rewards): weights run away, then overflow",
+      "expected_error": {
+        "rust_code": "maxent_overflow",
+        "vb6_status": "runtime_error"
+      },
       "golden_file": "conformance/golden/synthetic/MaxEntNegativeViolations/maxent.txt",
       "id": "synthetic_MaxEntNegativeViolations_maxent",
       "input_file": "examples/synthetic/MaxEntNegativeViolations.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      }
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "A weight of 11.859498 prints as 11.860: rounded to 7 digits, then to 3 decimals",
+      "golden_file": "conformance/golden/synthetic/MaxEntRoundsTwice/maxent.txt",
+      "id": "synthetic_MaxEntRoundsTwice_maxent",
+      "input_file": "examples/synthetic/MaxEntRoundsTwice.txt",
       "params": {
         "iterations": 100,
         "sigma_squared": 1.0,

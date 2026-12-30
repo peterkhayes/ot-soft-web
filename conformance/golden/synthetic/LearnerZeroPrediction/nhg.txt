@@ -1,0 +1,60 @@
+Result of Applying Noisy Harmonic Grammar to LearnerZeroPrediction.txt
+
+12-30-2026, 9:17 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+1. Weights Found
+
+0.000        Max
+0.738        *A
+
+2. Matchup to Input Frequencies
+
+
+   /x/ Input Fr. Gen Fr.  Input #     Gen. #
+   a     0.900   0.888       1798       1775
+   b     0.100   0.113        202        225
+
+3. Testing the Grammar:  Details
+
+The grammar was tested for 2000 cycles.
+
+Average error per candidate:  0.010 percent
+
+Log likelihood of the data: -3.259
+
+Learning time:  0.000 minutes
+
+
+
+4. Parameter Values Used
+
+
+   The algorithm used was the Classical version of Noisy Harmonic Grammar (Boersma and Pater 2013).
+
+   Noise was set to have a standard deviation of 1.
+
+   Negative weights were not permitted.
+   The number of times that a negative weight was clipped during learning and testing was 2871 out of 8365 chances.
+
+   The number of ties between winner and rival was 852 out of 8000 chances.
+   Ties were resolved by making a random choice.
+
+   Noise was applied to constraints, hence the same for all candidates.
+
+   Noise was applied before weights multiplied by violations.
+
+   Initial Weights
+
+      All constraints started out at the default value of 0.
+
+   Schedule for Plasticity
+
+      Stage   Trials   PlastMark  PlastFaith 
+     1        500        2.000      2.000      
+     2        500        0.200      0.200      
+     3        500        0.020      0.020      
+     4        500        0.002      0.002      
+
+      There were a total of 2000 learning trials.

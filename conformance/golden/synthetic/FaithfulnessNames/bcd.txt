@@ -1,0 +1,73 @@
+Results of Applying Biased Constraint Demotion to FaithfulnessNames.txt
+
+
+12-30-2026, 9:17 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+A ranking was found that generates the correct outputs.
+
+   Stratum #1
+      f:low                                     f:low
+      Fricative                                 Fricative
+   Stratum #2
+      *A                                        *A
+   Stratum #3
+      F:Onset                                   F:Onset
+      Id(voice)                                 Id(voice)
+      *Map(p,b)                                 *Map(p,b)
+      FAITH                                     FAITH
+      MAP(x)                                    MAP(x)
+
+2. Tableaux
+
+
+/p/: 
+   f:low¦Fricative|*A|Id(voice)¦*Map(p,b)¦FAITH¦F:Onset¦MAP(x)
+>q      ¦         |1 |         ¦         ¦     ¦       ¦      
+ r      ¦   1!    |  |         ¦   1     ¦     ¦  1    ¦      
+ s  1!  ¦         |  |   1     ¦         ¦ 1   ¦       ¦  1   
+
+
+3. Status of Proposed Constraints:  Necessary or Unnecessary
+
+   *A         Not necessary
+   F:Onset    Not necessary
+   f:low      Not necessary
+   Id(voice)  Not necessary
+   *Map(p,b)  Not necessary
+   FAITH      Not necessary
+   Fricative  Not necessary
+   MAP(x)     Not necessary
+
+
+A check has determined that, although the grammar will still work with the
+removal of ANY ONE of the constraints marked above as unnecessary, the
+grammar will NOT work if they are removed en masse.
+
+
+4. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+
+      At least one of { f:low, Id(voice), FAITH, MAP(x) } >> *A
+      At least one of { F:Onset, *Map(p,b), Fricative } >> *A
+
+5. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+No such tableaux could be created.  You may wish to remedy this 
+by adding more candidates to your input file.
+

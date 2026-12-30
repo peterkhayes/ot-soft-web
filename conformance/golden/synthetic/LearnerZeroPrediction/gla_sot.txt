@@ -1,0 +1,74 @@
+Result of Applying Gradual Learning Algorithm -- Stochastic OT to LearnerZeroPrediction.txt
+
+12-30-2026, 9:17 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+The GLA was used to find best-fit ranking values for a Stochastic OT grammar (Boersma 1998).
+
+
+1. Ranking Values Found
+
+Max     100.0000
+*A      -12.9600
+
+
+2. Matchup to Input Frequencies
+
+   /x/ Input Fr. Gen Fr.  Input #     Gen. #
+   a     0.9000   1.0000       1788    2000      0.8940
+   b     0.1000   0.0000        212    0      0.1060
+
+3. Ranking Value to Ranking Probability Conversion
+
+The computed ranking values imply the pairwise ranking probabilities given below.  
+In the table, the probability given is that of the constraint in the row headings outranking the 
+constraint in the column headings.
+
+        *A   
+Max  >.999999
+
+
+
+4. Active Constraints
+
+A constraint is active if it causes the winning candidate to defeat a rival 
+in at least one competition.
+
+Max  Inactive
+*A   Active  
+
+
+
+5. Testing the Grammar:  Details
+
+The grammar was tested for 2000 cycles.
+
+Average error per candidate:  0.667 percent
+
+Learning time:  0.000 minutes
+
+Negative weights were not permitted.
+
+
+
+6. Parameter Values Used by the GLA
+
+Initial Rankings
+
+All constraints started out at the default value of 100.
+
+Schedule for GLA Parameters
+
+Stage  Trials  PlastMark  PlastFaith  NoiseMark  NoiseFaith
+1       500     2.0000      2.0000     2.0000      2.0000  
+2       500     0.2000      0.2000     2.0000      2.0000  
+3       500     0.0200      0.0200     2.0000      2.0000  
+4       500     0.0020      0.0020     2.0000      2.0000  
+
+
+There were a total of 2000 learning trials.
+
+
+Log likelihood of the data:  -6.907755
+Caution:  there were attested values assigned zero probability. To enable likelihood calculation, these were assigned the probability 0.001 by convention.

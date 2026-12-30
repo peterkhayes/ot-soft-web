@@ -1,0 +1,87 @@
+******Application of Low Faithfulness Constraint Demotion******
+
+Input file:  D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FaithfulnessNames.txt
+
+
+******Now doing Stratum #1******
+
+Avoid Preference For Losers:
+  *A is excluded from stratum; prefers loser *[r] for /p/.
+
+Favor Markedness:
+  f:low is a Markedness constraint that favors no losers, joins new stratum.
+  Fricative is a Markedness constraint that favors no losers, joins new stratum.
+  Faithfulness constraints are excluded from stratum.
+
+Results so far:
+
+  Stratum 1 (newly ranked):    f:low
+                               Fricative
+
+  Markedness constraints still unranked:
+    *A
+  Faithfulness constraints still unranked:
+    F:Onset
+    Id(voice)
+    *Map(p,b)
+    FAITH
+    MAP(x)
+
+******Now doing Stratum #2******
+
+Avoid Preference For Losers:
+  Search found no unranked constraints that prefer losers.
+
+Favor Markedness:
+  *A is a Markedness constraint that favors no losers, joins new stratum.
+  Faithfulness constraints are excluded from stratum.
+
+Results so far:
+
+  Stratum 1 (already ranked):  f:low
+                               Fricative
+  Stratum 2 (newly ranked):    *A
+
+  Markedness constraints still unranked:
+    (none)
+  Faithfulness constraints still unranked:
+    F:Onset
+    Id(voice)
+    *Map(p,b)
+    FAITH
+    MAP(x)
+
+******Now doing Stratum #3******
+
+Avoid Preference For Losers:
+  Search found no unranked constraints that prefer losers.
+
+Favor Markedness:
+  There are no rankable Markedness constraints.
+
+Favor Activeness:
+  Only remaining rankable constraints are inactive Faithfulness constraints.  
+  All of them join the current stratum:
+    F:Onset
+    Id(voice)
+    *Map(p,b)
+    FAITH
+    MAP(x)
+
+Results so far:
+
+  Stratum 1 (already ranked):  f:low
+                               Fricative
+  Stratum 2 (already ranked):  *A
+  Stratum 3 (newly ranked):    F:Onset
+                               Id(voice)
+                               *Map(p,b)
+                               FAITH
+                               MAP(x)
+
+  Markedness constraints still unranked:
+    (none)
+  Faithfulness constraints still unranked:
+    (none)
+
+Ranking is complete and yields successful grammar.
