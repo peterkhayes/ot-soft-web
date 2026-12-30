@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: bug
 priority: medium
 depends_on: [parser-values]
@@ -27,12 +27,14 @@ Done (Dec 2026):
 
 VB6 types results from operands: Single op Single is Single (including `/`); Single with Long, or anything with Double, is Double; `Exp`/`Log` use Double. Native-compiled VB6 keeps intermediates on the x87 stack and rounds at stores (p-code would round per operation); undocumented, so unverified. Rust evaluates each expression unrounded in f64, rounding at the assignment. Exact (Double intermediates): `Harmony + W*Viol`, `Z + eHarmony`, `eHarmony / Z`, `Observed + Freq*Viol`, `Delta` update `W - Delta`. Uncertain (inner Single*Single or Single/Single): `Buffer + LogProb*Freq`, `Total*Pred*Viol`, `Log(Obs/Exp)/Slowing`, and in `DeltaUsingPrior` `Delta*Slowing` and `(W+Delta)/Sigma`. No clear mistakes found (frequencies are already Single-rounded at parse). Documented in the `maxent.rs` module doc.
 
-## Remaining
+## Goldens after learning (Dec 2026)
 
-- [ ] Only `TinyIllustrativeFile` (0 iterations) has a golden (wanted goldens: `golden-files.md`). After collecting VB6 goldens with iterations > 0 (Ilokano, Anttila, 100/1000 iterations), verify the f32 emulation; the open question is whether VB6 rounds the inner `Single * Single` / `Single / Single` intermediates (see "Rounding review").
-- [ ] VB6 denormal handling in `SafeExp` (Rust keeps f32 denormals).
+- [x] 1/5/100/1000 iterations on Tiny, Ilokano, Anttila (1/100/1000; 5 already existed), with both history files (every iteration, 7 digits). All pass strictly.
+- [x] Rounding settled: unrounded inner intermediates (current code). Rounding `Total * Pred` to `Single` breaks Anttila 100/1000; rounding `Observed / Expected` breaks Ilokano and Anttila from iteration 1. `Buffer + LogProb * Freq` is indistinguishable at printed precision; kept unrounded by the same rule.
+- [x] `SafeExp` denormals: VB6 keeps them (`synthetic_maxent_denormal`, `examples/synthetic/MaxEntDenormal.txt`: `Exp(-90)` prints `8.194009E-40`, no `Stop`). Rust already matched.
+- [x] Fixed `Str`/`Print #` of Singles (`vb6/num.rs`): E-notation iff the fixed form needs more than 7 digits after the point (`.0844279`, `.0009529`, but `9.828874E-02`, `1.429231E-03`); `Print #` keeps the leading zero (` 0.2801093 `). `Print #` of a Double assumed the same (no golden).
 
 ## Acceptance Criteria
 
-- [ ] Weights after 1, 2, 5, 10, 100 and 1000 iterations match VB6 to all printed digits on the synthetic MaxEnt set
+- [x] Weights after 1, 2, 5, 10, 100 and 1000 iterations match VB6 to all printed digits (history files of the Tiny/Ilokano/Anttila 1000-iteration runs)
 - [x] History file formats match VB6

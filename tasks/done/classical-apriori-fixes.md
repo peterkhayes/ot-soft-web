@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: bug
 priority: low
 depends_on: [winner-rival-model]
@@ -14,11 +14,9 @@ depends_on: [winner-rival-model]
 - LFCD quirks (`Main.frm:5298` swapped args): a priori labels are checked against full names; faithfulness is classified by abbreviation. LFCD now shows the A Priori section, FRed ERCs and necessity like RCD when a priori is active.
 - `lfcd_apriori` conformance: `dialogs` leniency removed.
 
-## Remaining
-
-- No VB6 golden has a priori *active* in LFCD (the Tiny file uses abbreviations, so VB6 rejects it). Recollect `TinyIllustrativeFile_lfcd_apriori`-style case with a full-name-header file, then check the A Priori section, FRed and necessity output.
-- Failure path still differs from VB6 (pseudo-stratum for unrankable constraints); see [classical-failure-path](done/classical-failure-path.md) (done).
+- `TinyIllustrativeFile_lfcd_apriori_active` (full-name file `*No Onset >> *Coda`, `Max(t) >> Dep(?)`; changes the strata): A Priori section, FRed and necessity match VB6 as ported.
+- `TinyIllustrativeFile_lfcd_apriori_contradiction` (`Max(t) >> *Coda`, diagnostics on): fixed failure-path blank lines (`PrintPara` + `PrintLevel1Header`: two blanks before each header after the Result, Diagnostic Tableaux and their Tableaux header; also applies to "Contradiction Located", unverified by golden).
 
 ## Acceptance Criteria
 
-- [ ] LFCD a priori-active case recollected and passing
+- [x] LFCD a priori-active case recollected and passing

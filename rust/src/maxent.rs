@@ -19,23 +19,23 @@
 //!
 //! VB6 types an arithmetic result from its operands: `Single op Single` is `Single`
 //! (`/` too), `Single op Long` and anything with a `Double` operand is `Double`, and
-//! `Exp`/`Log` take and return `Double`. Whether a multi-operand expression rounds its
-//! intermediate `Single` results is not documented for natively compiled VB6 (the x87
-//! keeps them on the FPU stack and only rounds at the store), and no golden settles it
-//! yet, so every expression below is evaluated unrounded in `f64` and rounded once at the
-//! assignment. Site by site (VB6 operand types in parentheses):
+//! `Exp`/`Log` take and return `Double`. Natively compiled VB6 keeps intermediate results
+//! on the x87 FPU stack and rounds only at the store: the 1/100/1000-iteration goldens
+//! (Tiny, Ilokano, Anttila, with both history files at seven digits) match only when every
+//! expression is evaluated unrounded in `f64` and rounded once at the assignment. Rounding
+//! the inner `Total * Pred` or `Observed / Expected` to `Single` breaks them. Site by site
+//! (VB6 operand types in parentheses):
 //!
 //! - `Harmony = Harmony + W * Viol` (S + S*L): the product is `Double` either way, so the
 //!   only rounding is the store. Exact.
 //! - `MyScoreSum`/`Z = Z + eHarmony` (S + D): `Double` sum, rounded at the store. Exact.
 //! - `Pred = eHarmony / MyScoreSum` (D / S), `Log(eHarmony / Z)`: `Double`. Exact.
-//! - `Buffer + LogProb * Freq` (S + S*S) and `Total * Pred * Viol` (S*S*L): the inner
-//!   `Single * Single` is the uncertain case (rounded to `Single` under per-operation
-//!   rounding). Evaluated unrounded here; this is the main golden-dependent guess.
-//! - `Log(Observed / Expected) / SlowingFactor` (S/S, then D/S): same uncertainty for the
-//!   quotient before `Log`.
-//! - `DeltaUsingPrior`: `Delta * SlowingFactor` (S*S, then `Exp`), `(W + Delta) / Sigma`
-//!   (S+S, then /S) have the same uncertainty; `Expected * Exp(..)` is `Double`.
+//! - `Total * Pred * Viol` (S*S*L) and `Log(Observed / Expected) / SlowingFactor` (S/S,
+//!   then D/S): inner `Single` result unrounded (golden-verified).
+//! - `Buffer + LogProb * Freq` (S + S*S) and, in `DeltaUsingPrior`, `Delta * SlowingFactor`
+//!   and `(W + Delta) / Sigma`: unrounded by the same rule (no golden distinguishes them).
+//! - `SafeExp` keeps `Single` denormals (`Exp(-90)` prints as `8.194009E-40`; the
+//!   `MaxEntDenormal` golden), as `f32` does.
 //! - `Abs(FunctionValue) < 0.00001` compares in `Double`; frequencies are rounded to
 //!   `Single` when parsed.
 //!
