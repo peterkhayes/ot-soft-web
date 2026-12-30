@@ -1,4 +1,5 @@
 import { gla_model_parameters_template, InitialRankings } from '../../wasm.ts'
+import InitialValuesChoice from '../InitialValuesChoice.tsx'
 import TextFileEditor from '../TextFileEditor.tsx'
 import type { GlaParams, SetGlaParams } from './types.ts'
 
@@ -10,18 +11,13 @@ interface GlaInitialRankingsOptionsProps {
   previousRunValuesText: string
 }
 
-const CHOICES: { value: InitialRankings; label: string }[] = [
-  { value: InitialRankings.AllSame, label: 'Use default initial values (all same)' },
-  {
-    value: InitialRankings.MarkednessFaithfulness,
-    label: 'Use separate initial values for Markedness and Faithfulness',
-  },
-  { value: InitialRankings.FullyCustomized, label: 'Use fully customized initial values' },
-  {
-    value: InitialRankings.ValuesFromPreviousRun,
-    label: 'Use results of previous run as initial values',
-  },
-]
+const LABELS: Record<InitialRankings, string> = {
+  [InitialRankings.AllSame]: 'Use default initial values (all same)',
+  [InitialRankings.MarkednessFaithfulness]:
+    'Use separate initial values for Markedness and Faithfulness',
+  [InitialRankings.FullyCustomized]: 'Use fully customized initial values',
+  [InitialRankings.ValuesFromPreviousRun]: 'Use results of previous run as initial values',
+}
 
 /** VB6 "Initial ranking values/weights" menu, plus the file behind the fully customized choice. */
 function GlaInitialRankingsOptions({
@@ -40,21 +36,14 @@ function GlaInitialRankingsOptions({
   return (
     <div className="nhg-options" data-testid="gla-initial-rankings">
       <div className="nhg-options-label">Initial ranking values/weights</div>
-      {CHOICES.map(({ value, label }) => (
-        <label className="nhg-checkbox" key={value}>
-          <input
-            type="radio"
-            name="gla-initial-rankings"
-            checked={choice === value}
-            disabled={
-              gaussianPrior || (value === InitialRankings.ValuesFromPreviousRun && noPreviousRun)
-            }
-            onChange={() => setParams({ initialRankings: value })}
-          />
-          {label}
-          {value === InitialRankings.ValuesFromPreviousRun && noPreviousRun && ' (none yet)'}
-        </label>
-      ))}
+      <InitialValuesChoice
+        name="gla-initial-rankings"
+        value={choice}
+        onChange={(value) => setParams({ initialRankings: value })}
+        labels={LABELS}
+        previousRunAvailable={!noPreviousRun}
+        disabled={gaussianPrior}
+      />
       {gaussianPrior && (
         <div className="text-file-editor-hint">
           The Gaussian prior reads Mu and Sigma for each constraint from the customized initial

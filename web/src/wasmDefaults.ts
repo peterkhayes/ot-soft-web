@@ -10,12 +10,11 @@
  */
 
 import { DEFAULT_SCHEDULE_TEMPLATE } from './constants.ts'
-import type { InitialRankings } from './wasm.ts'
 import {
   FredOptions,
   FtOptions,
   GlaOptions,
-  InitialWeightsMode,
+  InitialRankings,
   MaxEntOptions,
   NhgOptions,
 } from './wasm.ts'
@@ -138,7 +137,7 @@ export interface NhgDefaults {
   generateHistory: boolean
   generateFullHistory: boolean
   includeTableaux: boolean
-  initialWeightsMode: InitialWeightsMode
+  initialWeightsMode: InitialRankings
   initialWeightMark: number
   initialWeightFaith: number
   // UI-only (no Rust equivalent)

@@ -1,4 +1,5 @@
-import { InitialWeightsMode } from '../../wasm.ts'
+import { InitialRankings } from '../../wasm.ts'
+import InitialValuesChoice from '../InitialValuesChoice.tsx'
 import TextFileEditor from '../TextFileEditor.tsx'
 import type { NhgParams, SetNhgParams } from './types.ts'
 
@@ -11,15 +12,13 @@ interface NhgInitialWeightsOptionsProps {
   previousWeightsAvailable: boolean
 }
 
-const MODE_LABELS: { mode: InitialWeightsMode; label: string }[] = [
-  { mode: InitialWeightsMode.Default, label: 'All constraints start at 0' },
-  {
-    mode: InitialWeightsMode.SeparateMarkFaith,
-    label: 'Separate initial weights for markedness and faithfulness',
-  },
-  { mode: InitialWeightsMode.Customized, label: 'Customized initial weights' },
-  { mode: InitialWeightsMode.PreviousRun, label: 'Weights from the previous run' },
-]
+const LABELS: Record<InitialRankings, string> = {
+  [InitialRankings.AllSame]: 'All constraints start at 0',
+  [InitialRankings.MarkednessFaithfulness]:
+    'Separate initial weights for markedness and faithfulness',
+  [InitialRankings.FullyCustomized]: 'Customized initial weights',
+  [InitialRankings.ValuesFromPreviousRun]: 'Weights from the previous run',
+}
 
 function NhgInitialWeightsOptions({
   params,
@@ -29,9 +28,10 @@ function NhgInitialWeightsOptions({
 }: NhgInitialWeightsOptionsProps) {
   const { initialWeightsMode, initialWeightMark, initialWeightFaith, initialWeightsText } = params
 
-  function chooseMode(mode: InitialWeightsMode) {
+  function chooseMode(mode: InitialRankings) {
     // A customized file starts from the template the first time it is chosen.
-    const needsTemplate = mode === InitialWeightsMode.Customized && initialWeightsText.trim() === ''
+    const needsTemplate =
+      mode === InitialRankings.FullyCustomized && initialWeightsText.trim() === ''
     setParams(
       needsTemplate
         ? { initialWeightsMode: mode, initialWeightsText: template }
@@ -42,19 +42,14 @@ function NhgInitialWeightsOptions({
   return (
     <div className="nhg-options" data-testid="nhg-initial-weights">
       <div className="nhg-options-label">Initial weights</div>
-      {MODE_LABELS.map(({ mode, label }) => (
-        <label className="nhg-checkbox" key={mode}>
-          <input
-            type="radio"
-            name="nhg-initial-weights"
-            checked={initialWeightsMode === mode}
-            disabled={mode === InitialWeightsMode.PreviousRun && !previousWeightsAvailable}
-            onChange={() => chooseMode(mode)}
-          />
-          {label}
-        </label>
-      ))}
-      {initialWeightsMode === InitialWeightsMode.SeparateMarkFaith && (
+      <InitialValuesChoice
+        name="nhg-initial-weights"
+        value={initialWeightsMode}
+        onChange={chooseMode}
+        labels={LABELS}
+        previousRunAvailable={previousWeightsAvailable}
+      />
+      {initialWeightsMode === InitialRankings.MarkednessFaithfulness && (
         <div className="maxent-params">
           <label className="param-label">
             Markedness
@@ -76,7 +71,7 @@ function NhgInitialWeightsOptions({
           </label>
         </div>
       )}
-      {initialWeightsMode === InitialWeightsMode.Customized && (
+      {initialWeightsMode === InitialRankings.FullyCustomized && (
         <TextFileEditor
           value={initialWeightsText}
           onChange={(text) => setParams({ initialWeightsText: text })}

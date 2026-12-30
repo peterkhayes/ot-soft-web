@@ -34,6 +34,14 @@ interface GlaPanelProps {
   sortByHarmony: boolean
 }
 
+/** The previous run's final values and the tableau they belong to. */
+interface PreviousRunValues {
+  tableauText: string
+  values: string
+}
+
+const NO_PREVIOUS_RUN: PreviousRunValues = { tableauText: '', values: '' }
+
 /** Text of the initial-values file the chosen option reads (empty when none applies). */
 function initialRankingsText(params: GlaParams, previousRunValuesText: string): string {
   const effective =
@@ -59,10 +67,13 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
   const [params, setParams] = useLocalStorage<GlaParams>('otsoft:params:gla', glaDefaults())
   const { maxentMode, multipleRunsCount } = params
 
-  const [previousRunValuesText, setPreviousRunValuesText] = useLocalStorageValue<string>(
-    'otsoft:gla:previousRunValues',
-    '',
+  // VB6 keys MostRecentRankingValues.txt by input file name; we key by tableau text so a run
+  // of another tableau is never used as initial values.
+  const [previousRun, setPreviousRun] = useLocalStorageValue<PreviousRunValues>(
+    'otsoft:gla:previousRun',
+    NO_PREVIOUS_RUN,
   )
+  const previousRunValuesText = previousRun.tableauText === tableauText ? previousRun.values : ''
   const [scheduleError, setScheduleError] = useState<string | null>(null)
   const download = useDownload()
 
@@ -86,7 +97,7 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
     opts.include_tableaux = !params.maxentMode && params.includeTableaux
     opts.axis_mode = axisMode
     opts.sort_candidates_by_harmony = sortByHarmony
-    if (!params.maxentMode && params.aprioriText.trim()) {
+    if (params.aprioriText.trim()) {
       opts.apriori_text = params.aprioriText
       opts.apriori_gap = params.aprioriGap
     }
@@ -173,11 +184,11 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
         formattedOutput: r.format_output(tableau, inputFilename || 'tableau.txt'),
       }
       // VB6 saves MostRecentRankingValues.txt after every run (`boersma.frm:3623`).
-      setPreviousRunValuesText(r.most_recent_ranking_values(tableau))
+      setPreviousRun({ tableauText, values: r.most_recent_ranking_values(tableau) })
       r.free()
       return extracted
     },
-    [tableau, tableauText, maxentMode, inputFilename, setPreviousRunValuesText],
+    [tableau, tableauText, maxentMode, inputFilename, setPreviousRun],
   )
 
   const { state: runnerState, run: handleRun } = useChunkedRunner(createRunner, extractResult)
@@ -260,7 +271,7 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
         scheduleError={scheduleError}
         setScheduleError={setScheduleError}
       />
-      {!maxentMode && <GlaAprioriOptions params={params} setParams={setParams} />}
+      <GlaAprioriOptions params={params} setParams={setParams} />
       <GlaInitialRankingsOptions
         params={params}
         setParams={setParams}

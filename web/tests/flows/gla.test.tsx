@@ -198,18 +198,15 @@ test('GLA: generate full history and download', async () => {
   expect(lines.length).toBeGreaterThan(2)
 })
 
-test('GLA: a priori rankings section appears in Stochastic OT, not MaxEnt', async () => {
+test('GLA: a priori rankings section appears in both Stochastic OT and MaxEnt', async () => {
   renderApp()
   await loadExample()
 
   await page.getByText('Stochastic OT', { exact: true }).click()
-
-  // A priori section should be visible in StochasticOT mode
   await expect.element(page.getByText('A priori rankings', { exact: true })).toBeVisible()
 
-  // Switch to MaxEnt — a priori section should disappear
   await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
-  await expect.element(page.getByText('A priori rankings', { exact: true })).not.toBeInTheDocument()
+  await expect.element(page.getByText('A priori rankings', { exact: true })).toBeVisible()
 })
 
 test('GLA: load a priori file and run', async () => {
@@ -323,4 +320,28 @@ test('GLA (MaxEnt): Gaussian prior with blank Sigma column reports the VB6 crash
   await page.getByText('Run GLA').click()
 
   await expect.element(page.getByText(/sigma = 0/)).toBeVisible()
+})
+
+test('GLA: previous-run initial values do not carry over to another tableau', async () => {
+  renderApp()
+  await loadExample()
+  await page.getByText('Stochastic OT', { exact: true }).click()
+
+  const previousRun = page.getByRole('radio', { name: /Use results of previous run/ })
+  await expect.element(previousRun).toBeDisabled()
+
+  await page.getByText('Run GLA').click()
+  await expect
+    .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
+    .toBeVisible()
+  await expect.element(previousRun).toBeEnabled()
+
+  // A different tableau (one constraint) has no previous run of its own.
+  const other = new File(['\t\t\tC1\n\t\t\tC1\nin\tout\t1\t0\n\tother\t0\t1\n'], 'Other.txt', {
+    type: 'text/plain',
+  })
+  await page.getByTestId('file-input').upload(other)
+  await expect
+    .element(page.getByRole('radio', { name: /Use results of previous run/ }))
+    .toBeDisabled()
 })

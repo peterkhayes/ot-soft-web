@@ -5,7 +5,7 @@ import { useDownload } from '../contexts/downloadContext.ts'
 import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
 import { useLocalStorage } from '../hooks/useLocalStorage.ts'
 import { isAtDefaults, makeOutputFilename } from '../utils.ts'
-import { AxisMode, InitialWeightsMode, NhgOptions, NhgRunner } from '../wasm.ts'
+import { AxisMode, InitialRankings, NhgOptions, NhgRunner } from '../wasm.ts'
 import { nhgDefaults } from '../wasmDefaults.ts'
 import DownloadMenu from './DownloadMenu.tsx'
 import NhgInitialWeightsOptions from './nhg/NhgInitialWeightsOptions.tsx'
@@ -65,7 +65,7 @@ function NhgPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
     opts.initial_weight_mark = params.initialWeightMark
     opts.initial_weight_faith = params.initialWeightFaith
     opts.initial_weights_text =
-      params.initialWeightsMode === InitialWeightsMode.PreviousRun
+      params.initialWeightsMode === InitialRankings.ValuesFromPreviousRun
         ? (previousWeightsText ?? '')
         : params.initialWeightsText
     if (params.useCustomSchedule) {
