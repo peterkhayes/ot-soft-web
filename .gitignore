@@ -41,3 +41,6 @@ conformance/automation/runs/
 
 # Random conformance sweeps (make corpus-sweep)
 conformance/sweep/
+
+# Third-party datasets for local checks: never commit (tasks/private-data-check.md)
+conformance/private/

@@ -9,7 +9,7 @@ depends_on: []
 
 Survey (2026-12-29) of https://brucehayes.org/: homepage, subpages, 94 papers, 12 supplement zips. Paths below are relative to that URL unless absolute.
 
-Status: nothing imported. Permission is unresolved (question 1); do not commit any of this data before Bruce answers. "Ranks"/"fails" come from a throwaway RCD script, not VB6 or our Rust.
+Status: nothing imported. Permission is unresolved (question 1); do not commit any of this data before Bruce answers. Checking it locally without committing is a separate task: [private-data-check](private-data-check.md). "Ranks"/"fails" come from a throwaway RCD script, not VB6 or our Rust.
 
 ## Tier 1
 
