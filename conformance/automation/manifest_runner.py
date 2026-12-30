@@ -49,6 +49,9 @@ CASE_FIELDS = {
 DEFAULT_DIALOG_RULES = [
     # MyMaxEnt.frm PrintAHeader: a leftover debugging MsgBox on every batch MaxEnt run.
     DialogRule(match=r"Trying to print; mhtmfile is", button="OK", record=False),
+    # The GLA form checks the candidate history menu by default, and "Multiple runs" reloads the
+    # form, so Stochastic OT runs 2 and up show this. The driver unchecks it for single runs.
+    DialogRule(match=r"difficult to track the probability of candidates", button="OK", record=False),
 ]
 
 # Ways VB6 itself can fail (the other statuses mean trouble in the automation).

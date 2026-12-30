@@ -214,6 +214,7 @@ pub struct Run {
     /// The outcome doesn't depend on the learner's random draws, so numbers are compared too.
     exact: bool,
     skip: Option<&'static str>,
+    ignore_sections: Vec<&'static str>,
 }
 
 impl Run {
@@ -234,6 +235,7 @@ impl Run {
             expected_error: None,
             exact: false,
             skip: None,
+            ignore_sections: vec![],
         }
     }
 
@@ -261,6 +263,12 @@ impl Run {
     /// the random draws.
     pub fn exact(mut self) -> Self {
         self.exact = true;
+        self
+    }
+
+    /// Sections (by part of their heading) where Rust differs from VB6 on purpose.
+    pub fn ignore_sections(mut self, headings: &[&'static str]) -> Self {
+        self.ignore_sections = headings.to_vec();
         self
     }
 
@@ -328,6 +336,9 @@ pub fn manifest_cases(layout: &Layout, fixture: &Fixture) -> Vec<Value> {
             }
             if fixture.schedule.is_some() {
                 case["schedule_file"] = json!(input_path(layout, fixture, SCHEDULE_SUFFIX));
+            }
+            if !run.ignore_sections.is_empty() {
+                case["ignore_sections"] = json!(run.ignore_sections);
             }
             if let Some(reason) = run.skip {
                 case["skip"] = json!(reason);

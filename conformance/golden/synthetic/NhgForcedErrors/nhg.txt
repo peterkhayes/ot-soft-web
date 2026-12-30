@@ -1,0 +1,60 @@
+Result of Applying Noisy Harmonic Grammar to NhgForcedErrors.txt
+
+12-30-2026, 9:57 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+1. Weights Found
+
+0.000     1.000        *A
+-3.625    0.027        Max
+
+2. Matchup to Input Frequencies
+
+
+   /x/ Input Fr. Gen Fr.  Input #     Gen. #
+   a     1.000   0.000        248           
+   b     0.000   1.000                  2000
+
+3. Testing the Grammar:  Details
+
+The grammar was tested for 2000 cycles.
+
+Average error per candidate:  66.667 percent
+
+Log likelihood of the data: -6.908
+
+Caution:  at least one candidate with positive was assigned zero probability; since zero has no log this was approximated as .001.
+
+Learning time:  0.000 minutes
+
+
+
+4. Parameter Values Used
+
+
+
+   In calculating winners, Harmony values were exponentiated (Exponential NHG).
+
+   Noise was set to have a standard deviation of .1.
+
+   The number of ties between winner and rival was 0 out of 4496 chances.
+   Ties were resolved by making a random choice.
+
+   Noise was applied to constraints, hence the same for all candidates.
+
+   Noise was applied before weights multiplied by violations.
+
+   Initial Weights
+
+      All constraints started out at the default value of 0.
+
+   Schedule for Plasticity
+
+      Stage   Trials   PlastMark  PlastFaith 
+     1        62         0.000      0.000      
+     2        62         0.000      0.000      
+     3        62         0.000      0.000      
+     4        62         0.000      0.000      
+
+      There were a total of 250 learning trials.

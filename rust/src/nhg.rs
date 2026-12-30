@@ -158,8 +158,8 @@ fn draw_form_noise(grammar: &Grammar, rng: &mut Rng, stats: &mut NhgStats) -> Fo
 }
 
 /// Harmony of one candidate (VB6 `MyHarmony`, frm:2401-2573). Rounding follows
-/// VB6 types: `Single` operands give `Single` results; `Exp()` is a `Double`
-/// that is only rounded when stored into a `Single`.
+/// VB6 types: weight times violations (`Single * Long`) and `Exp()` are `Double`s, and the
+/// result is only rounded when stored into a `Single`.
 fn candidate_harmony(
     violations: &[i32],
     grammar: &Grammar,
@@ -178,9 +178,9 @@ fn candidate_harmony(
             // zero-violation cells included; variance = number of constraints.
             let g = gaussian_single(rng);
             harmony = if exp {
-                single(harmony + (single(single(w * v) + g)).exp())
+                single(harmony + (w * v + g).exp())
             } else {
-                single(single(harmony + single(w * v)) + g)
+                single(harmony + w * v + g)
             };
         } else if !config.post_mult_noise {
             let local = match noise {
@@ -206,7 +206,7 @@ fn candidate_harmony(
                 single(harmony + local.exp() * v)
             } else {
                 // A / B (frm:2418, 2439)
-                single(harmony + single(local * v))
+                single(harmony + local * v)
             };
         } else {
             let contribution = match noise {
@@ -229,7 +229,7 @@ fn c_d_contribution(
     config: &NhgVariantConfig,
     stats: &mut NhgStats,
 ) -> f64 {
-    let with_noise = single(single(w * v) + perturbation);
+    let with_noise = w * v + perturbation;
     let mut contribution = if v == 0.0 {
         if !config.noise_for_zero_cells {
             0.0 // D (frm:2451)
@@ -241,14 +241,14 @@ fn c_d_contribution(
     } else if config.exponential_nhg {
         single(with_noise.exp()) // frm:2468
     } else {
-        with_noise // frm:2471
+        single(with_noise) // frm:2471
     };
     // frm:2483: every cell is a chance, whatever its violations.
     stats.below_zero_chances += 1;
     if v != 0.0 {
         // frm:2493-2504: negative check on the effective weight. Applies in
         // exponential mode too (Rust used to skip it).
-        if single(w + single(perturbation / v)) < 0.0 {
+        if w + perturbation / v < 0.0 {
             stats.below_zero += 1;
             if !config.negative_weights_ok {
                 contribution = 0.0;
@@ -272,11 +272,11 @@ fn e_f_contribution(
     stats: &mut NhgStats,
 ) -> f64 {
     let mut contribution = if v != 0.0 || config.noise_for_zero_cells {
-        let with_noise = single(single(w * v) + gaussian_single(rng));
+        let with_noise = w * v + gaussian_single(rng);
         if config.exponential_nhg {
             single(with_noise.exp()) // E, exponential (frm:2534)
         } else {
-            with_noise // E (frm:2538)
+            single(with_noise) // E (frm:2538)
         }
     } else {
         0.0 // F (frm:2542)
@@ -285,7 +285,7 @@ fn e_f_contribution(
     stats.below_zero_chances += 1;
     // frm:2563-2572: the check reads `Perturbation(c)`, which is never filled
     // in per-cell mode (always 0), so it reduces to `w < 0`.
-    if v != 0.0 && single(w + 0.0 / v) < 0.0 {
+    if v != 0.0 && w < 0.0 {
         stats.below_zero += 1;
         if !config.negative_weights_ok {
             contribution = 0.0;
@@ -1060,8 +1060,8 @@ impl NhgRunner {
             } else {
                 plast_mark
             });
-            // frm:2200-2210: Single arithmetic throughout.
-            let mut w = single(self.weights[c] + single(plast * (wv - tv)));
+            // frm:2200-2210: `Single * Long` is a Double, rounded when stored.
+            let mut w = single(self.weights[c] + plast * (wv - tv));
             self.stats.record_weight_check(w < 0.0);
             if w < 0.0 && !self.negative_weights_ok && !self.exponential_nhg {
                 w = 0.0;

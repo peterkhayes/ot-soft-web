@@ -1062,14 +1062,10 @@ fn learners() -> Vec<Fixture> {
             &pair_of_one,
             vec![
                 sot()
-                    .with("sot", with_changes(&short, json!({"history": true})))
-                    .side_files(&["LearnerForcedErrorsHistory.txt", "*TabbedOutput.txt"])
-                    .exact(),
-                sot()
-                    .with("sot_full_history", with_changes(&short, json!({"full_history": true})))
-                    .side_files(&["*FullHistory.txt"])
+                    .with("sot", with_changes(&short, json!({"history": true, "full_history": true})))
+                    .side_files(&["*History.txt"])
                     .exact()
-                    .skip("the shipped VB6 program prints no change columns (tasks/gla-binary-source-mismatch.md)"),
+                    .skip("the shipped VB6 program updates ranking values differently (tasks/gla-binary-source-mismatch.md)"),
                 online_maxent()
                     .with("maxent", with_changes(&short, json!({
                         "framework": "maxent", "history": true, "full_history": true, "candidate_history": true
@@ -1092,17 +1088,19 @@ fn learners() -> Vec<Fixture> {
                         "history": true, "full_history": true,
                     }))
                     .side_files(&["*History.xls"])
+                    // The shipped VB6's caution there lacks the word "frequency".
+                    .ignore_sections(&["Testing the Grammar"])
                     .exact(),
             ],
         ),
         Fixture::new(
             "LearnerNoErrors",
-            "The a priori ranking is right from the start: a full history without changes",
+            "The a priori ranking is right from the start: history files without changes",
             &pair_of_one,
             vec![
                 sot()
-                    .with("sot", with_changes(&short, json!({"full_history": true})))
-                    .side_files(&["*FullHistory.txt"])
+                    .with("sot", with_changes(&short, json!({"history": true, "full_history": true})))
+                    .side_files(&["*History.txt", "*TabbedOutput.txt"])
                     .exact(),
             ],
         )
@@ -1111,7 +1109,11 @@ fn learners() -> Vec<Fixture> {
             "GlaCollateRuns",
             "Ten runs collected in CollateRuns.txt; the winner is bounded, so all runs are the same",
             &content("*A Max", &[("x", &[("a", "2.5", "0 1"), ("b", "0", "0 0")])]),
-            vec![sot().with("collate_runs", json!({"trials": 500, "test_trials": 500, "multiple_runs": 10})).exact()],
+            vec![sot().with("collate_runs", json!({
+                "trials": 500, "test_trials": 500, "multiple_runs": 10,
+                // The same in Single (shipped VB6) and Double (its source): gla-binary-source-mismatch.
+                "initial_plasticity": 0.1875, "final_plasticity": 0.1875,
+            })).exact()],
         ),
         Fixture::new(
             "GlaSchedule",

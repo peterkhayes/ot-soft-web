@@ -134,6 +134,10 @@ fn pad(text: &str, width: usize, alignment: Alignment) -> String {
     }
 }
 
+/// Empty cells count as one space wide: the HTML printer, which runs first on the same array,
+/// has turned them into `&nbsp;`, and `PrintTextTable` turns that into a space.
+const EMPTY_CELL_WIDTH: usize = 1;
+
 fn table(rows: &[Vec<String>], alignment: Alignment) -> String {
     let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
     let width = |c: usize| {
@@ -142,6 +146,7 @@ fn table(rows: &[Vec<String>], alignment: Alignment) -> String {
             .map(|s| s.chars().count())
             .max()
             .unwrap_or(0)
+            .max(EMPTY_CELL_WIDTH)
     };
     let widths: Vec<usize> = (0..columns).map(width).collect();
     let mut out = String::new();

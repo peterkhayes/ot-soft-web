@@ -1,0 +1,41 @@
+Result of Applying Gradual Learning Algorithm -- MaxEnt to LearnerForcedErrors.txt
+
+12-30-2026, 9:56 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+The GLA was used to find best-fit MaxEnt weights in gradual fashion, as in Jäger (2004).
+
+
+1. Weights Found
+
+*A      1.1034
+Max     18.8966
+
+
+2. Matchup to Input Frequencies
+
+   /x/ Input Fr.  P     Input #
+   a     1.0000   0.0000    248   
+   b     0.0000   1.0000    0   
+
+
+3. Parameter Values Used by the GLA
+
+Initial Weights
+
+All weights started out at the default value of 0.
+
+Schedule for GLA Parameters
+
+Stage  Trials  PlastMark  PlastFaith      
+1        62     0.0100      0.0100        
+2        62     0.0046      0.0046        
+3        62     0.0022      0.0022        
+4        62     0.0010      0.0010        
+
+
+There were a total of 250 learning trials.
+
+
+Log likelihood of the data:  -17.79329

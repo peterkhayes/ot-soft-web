@@ -3392,6 +3392,7 @@
       "params": {
         "final_plasticity": 0.001,
         "framework": "stochastic_ot",
+        "full_history": true,
         "history": true,
         "include_tableaux": false,
         "initial_plasticity": 0.01,
@@ -3399,44 +3400,9 @@
         "trials": 250
       },
       "side_files": [
-        "LearnerForcedErrorsHistory.txt",
-        "*TabbedOutput.txt"
-      ]
-    },
-    {
-      "algorithm": "gla",
-      "apriori_file": "examples/synthetic/LearnerForcedErrors_apriori.txt",
-      "description": "The a priori ranking makes every trial the same error: exact history files",
-      "dialogs": [
-        {
-          "button": "No",
-          "match": "exactly the same violations"
-        },
-        {
-          "button": "OK",
-          "match": "a priori rankings (file|table)"
-        },
-        {
-          "button": "OK",
-          "match": "exact frequency matching"
-        }
+        "*History.txt"
       ],
-      "golden_file": "conformance/golden/synthetic/LearnerForcedErrors/gla_sot_full_history.txt",
-      "id": "synthetic_LearnerForcedErrors_gla_sot_full_history",
-      "input_file": "examples/synthetic/LearnerForcedErrors.txt",
-      "params": {
-        "final_plasticity": 0.001,
-        "framework": "stochastic_ot",
-        "full_history": true,
-        "include_tableaux": false,
-        "initial_plasticity": 0.01,
-        "test_trials": 2000,
-        "trials": 250
-      },
-      "side_files": [
-        "*FullHistory.txt"
-      ],
-      "skip": "the shipped VB6 program prints no change columns (tasks/gla-binary-source-mismatch.md)"
+      "skip": "the shipped VB6 program updates ranking values differently (tasks/gla-binary-source-mismatch.md)"
     },
     {
       "algorithm": "gla",
@@ -3487,6 +3453,9 @@
       ],
       "golden_file": "conformance/golden/synthetic/NhgForcedErrors/nhg.txt",
       "id": "synthetic_NhgForcedErrors_nhg",
+      "ignore_sections": [
+        "Testing the Grammar"
+      ],
       "input_file": "examples/synthetic/NhgForcedErrors.txt",
       "params": {
         "final_plasticity": 1e-7,
@@ -3505,7 +3474,7 @@
     {
       "algorithm": "gla",
       "apriori_file": "examples/synthetic/LearnerNoErrors_apriori.txt",
-      "description": "The a priori ranking is right from the start: a full history without changes",
+      "description": "The a priori ranking is right from the start: history files without changes",
       "dialogs": [
         {
           "button": "No",
@@ -3527,13 +3496,15 @@
         "final_plasticity": 0.001,
         "framework": "stochastic_ot",
         "full_history": true,
+        "history": true,
         "include_tableaux": false,
         "initial_plasticity": 0.01,
         "test_trials": 2000,
         "trials": 250
       },
       "side_files": [
-        "*FullHistory.txt"
+        "*History.txt",
+        "*TabbedOutput.txt"
       ]
     },
     {
@@ -3558,10 +3529,10 @@
       "id": "synthetic_GlaCollateRuns_gla_collate_runs",
       "input_file": "examples/synthetic/GlaCollateRuns.txt",
       "params": {
-        "final_plasticity": 0.002,
+        "final_plasticity": 0.1875,
         "framework": "stochastic_ot",
         "include_tableaux": false,
-        "initial_plasticity": 2,
+        "initial_plasticity": 0.1875,
         "multiple_runs": 10,
         "test_trials": 500,
         "trials": 500

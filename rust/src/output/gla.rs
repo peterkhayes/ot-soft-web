@@ -310,7 +310,7 @@ impl GlaResult {
             });
             rows.push(std::iter::once(abbrevs[r].clone()).chain(cells).collect());
         }
-        out.push_str(&text_table(&rows));
+        out.push_str(&centered_text_table(&rows));
         out
     }
 
@@ -770,7 +770,7 @@ mod tests {
              The computed ranking values imply the pairwise ranking probabilities given below.  \n\
              In the table, the probability given is that of the constraint in the row headings outranking the \n\
              constraint in the column headings.\n\n\
-             \x20      Max     \n\
+             \x20        Max   \n\
              *Coda  >.999999\n\n"
         );
         assert_eq!(
