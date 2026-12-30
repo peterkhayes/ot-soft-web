@@ -240,14 +240,19 @@ fn print_feature_counts(tableaux: &[Content]) {
 
 /// A sweep runs every tableau through each algorithm once, so the report options are spread over
 /// the algorithms: between them, all optional sections appear.
-fn sweep_run(algorithm: Algorithm) -> Run {
+fn sweep_run(algorithm: Algorithm, shown: &BTreeSet<Feature>) -> Run {
     let run = Run::new(algorithm);
     match algorithm {
-        Algorithm::Rcd => run.with("", json!({"save_sorted": true})).side_files(&[
-            "*Sorted.txt",
-            "HowIRanked*.txt",
-            "StringencyRelations*.txt",
-        ]),
+        Algorithm::Rcd => {
+            let run = run
+                .with("", json!({"save_sorted": true}))
+                .side_files(&["HowIRanked*.txt", "StringencyRelations*.txt"]);
+            if features::lacks_tableaux(shown) {
+                run // VB6 writes the sorted file while printing tableaux
+            } else {
+                run.side_files(&["*Sorted.txt"])
+            }
+        }
         Algorithm::Bcd => run.with("", json!({"show_details": true})),
         Algorithm::Lfcd => run.with("", json!({"use_mib": true, "show_details": true})),
         Algorithm::FactorialTypology => {
@@ -263,11 +268,12 @@ fn sweep(root: &Path, seed: u64, count: usize) {
         .iter()
         .enumerate()
         .map(|(i, content)| {
+            let shown = features::features(content);
             random_fixture(
                 format!("Sweep{seed}n{}", i + 1),
                 content,
                 "Random sweep",
-                SWEEP_ALGORITHMS.map(sweep_run).to_vec(),
+                SWEEP_ALGORITHMS.map(|a| sweep_run(a, &shown)).to_vec(),
             )
         })
         .collect();

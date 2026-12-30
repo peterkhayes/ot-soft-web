@@ -123,21 +123,46 @@ pub fn print_long(value: i64) -> String {
     format!("{} ", str_long(value))
 }
 
-/// Digits of the decimal expansion kept when rounding in [`format_fixed`]; far more than
-/// any `Single` needs to resolve a tie.
-const FIXED_EXPANSION_DIGITS: usize = 40;
-
-/// VB6 `Format(<Single>, "##,##0.000...")` with `places` decimals: thousands separators,
-/// exact value of the `Single`, ties rounded away from zero, and the minus sign kept for
-/// negative values that round to zero (`-0.000`).
+/// VB6 `Format(<Single>, "##,##0.000...")` with `places` decimals: thousands separators, ties
+/// rounded away from zero, and the minus sign kept for negative values that round to zero
+/// (`-0.000`).
+///
+/// VB6 rounds twice: first to the seven digits a `Single` shows, then to `places`
+/// (23.774496 is 23.7745, hence 23.775).
 pub fn format_fixed(value: f32, places: usize) -> String {
-    format_fixed_double(f64::from(value), places)
+    format_with_digits(f64::from(value), places, SINGLE_SIGNIFICANT_DIGITS)
 }
 
-/// VB6 `Format(<Double>, "##,##0.000...")`: as [`format_fixed`] for a `Double`.
+/// VB6 `Format(<Double>, "##,##0.000...")`: as [`format_fixed`], from the fifteen digits of a
+/// `Double`.
 pub fn format_fixed_double(value: f64, places: usize) -> String {
-    let exact = format!("{:.FIXED_EXPANSION_DIGITS$}", value.abs());
-    let (int_part, frac_part) = exact.split_once('.').expect("fixed format has a point");
+    format_with_digits(value, places, DOUBLE_SIGNIFICANT_DIGITS)
+}
+
+/// Integer and fractional digits of `value` (not negative) rounded to `significant_digits`,
+/// with at least `min_fraction` fractional digits.
+fn decimal_digits(value: f64, significant_digits: usize, min_fraction: usize) -> (String, String) {
+    let scientific = format!("{:.*e}", significant_digits - 1, value);
+    let (mantissa, exponent) = scientific
+        .split_once('e')
+        .expect("`e` format has an exponent");
+    let exponent: i32 = exponent.parse().expect("`e` format exponent is an integer");
+    let digits = mantissa.replace('.', "");
+    let (int_part, frac_part) = if exponent < 0 {
+        let zeros = "0".repeat((-exponent - 1) as usize);
+        ("0".to_string(), format!("{zeros}{digits}"))
+    } else {
+        let int_len = exponent as usize + 1;
+        let padded = format!("{digits:0<int_len$}");
+        let (int_part, frac_part) = padded.split_at(int_len);
+        (int_part.to_string(), frac_part.to_string())
+    };
+    (int_part, format!("{frac_part:0<min_fraction$}"))
+}
+
+/// Shared body of `Format` for floating-point types with `significant_digits` of precision.
+fn format_with_digits(value: f64, places: usize, significant_digits: usize) -> String {
+    let (int_part, frac_part) = decimal_digits(value.abs(), significant_digits, places + 1);
     let kept = int_part.len() + places;
     let digits: Vec<u8> = format!("{int_part}{frac_part}")
         .bytes()
@@ -488,5 +513,8 @@ mod tests {
         assert_eq!(format_fixed(999.9996, 3), "1,000.000");
         assert_eq!(format_fixed(-0.0001, 3), "-0.000");
         assert_eq!(format_fixed(1234567.0, 1), "1,234,567.0");
+        // Rounded to seven digits first (random sweep, MaxEnt weights).
+        assert_eq!(format_fixed(23.774_496, 3), "23.775");
+        assert_eq!(format_fixed(11.859_498, 3), "11.860");
     }
 }

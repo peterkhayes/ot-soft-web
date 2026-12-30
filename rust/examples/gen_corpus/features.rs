@@ -19,16 +19,25 @@ pub const SWEEP_ALGORITHMS: [Algorithm; 5] = [
 /// A feature belongs to the algorithm whose output shows it.
 pub type Feature = (Algorithm, String);
 
+const IDENTICAL_RIVAL: &str = "rival identical to winner";
+const BOUNDING_RIVAL: &str = "rival bounds winner";
+const CONTRADICTION: &str = "contradicting minimal pairs";
+
+/// Whether the RCD report ends before any tableau: some winner can't win, or minimal pairs
+/// contradict each other.
+pub fn lacks_tableaux(shown: &BTreeSet<Feature>) -> bool {
+    [IDENTICAL_RIVAL, BOUNDING_RIVAL, CONTRADICTION]
+        .iter()
+        .any(|name| shown.contains(&(Algorithm::Rcd, name.to_string())))
+}
+
 /// Report text that marks a branch of the ranking reports.
 const REPORT_PHRASES: [(&str, &str); 11] = [
     ("Cautionary Note", "several winners"),
     ("two candidate were tied", "tied winners"),
-    (
-        "has exactly the same violations as",
-        "rival identical to winner",
-    ),
+    ("has exactly the same violations as", IDENTICAL_RIVAL),
     ("Moreover, for input", "several unwinnable forms"),
-    ("Contradiction Located", "contradicting minimal pairs"),
+    ("Contradiction Located", CONTRADICTION),
     ("Diagnostic Tableaux", "diagnostic tableaux"),
     (
         "Not necessary (but included",
@@ -37,7 +46,7 @@ const REPORT_PHRASES: [(&str, &str); 11] = [
     ("will still work even if", "mass deletion works"),
     ("will NOT work if", "mass deletion fails"),
     ("Mini-Tableaux", "mini-tableaux"),
-    ("harmonically bounds", "rival bounds winner"),
+    ("harmonically bounds", BOUNDING_RIVAL),
 ];
 
 pub fn features(content: &Content) -> BTreeSet<Feature> {

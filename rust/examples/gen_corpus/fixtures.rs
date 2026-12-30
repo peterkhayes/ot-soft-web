@@ -873,13 +873,22 @@ fn maxent() -> Vec<Fixture> {
         ),
         Fixture::new(
             "MaxEntNegativeViolations",
-            "Violations of one constraint are all negative (rewards)",
+            "Violations of one constraint are all negative (rewards): weights run away, then overflow",
             &content(
                 "C1 C2",
                 &[(
                     "x",
                     &[("a", "3", "-1 1"), ("b", "1", "0 2"), ("c", "0", "-2 0")],
                 )],
+            ),
+            vec![max_ent().fails("runtime_error", "maxent_overflow")],
+        ),
+        Fixture::new(
+            "MaxEntRoundsTwice",
+            "A weight of 11.859498 prints as 11.860: rounded to 7 digits, then to 3 decimals",
+            &content(
+                "*Voice Max(V)",
+                &[("in1", &[("out1a", "10", "1 0"), ("out1b", "0", "0 2")])],
             ),
             vec![max_ent()],
         ),
@@ -969,23 +978,25 @@ fn learners() -> Vec<Fixture> {
         ],
     );
     // One constraint does all the work, so the ranking is the same whatever the random draws.
+    // The idle ones come first because the shipped VB6 program would otherwise move them along
+    // (tasks/gla-binary-source-mismatch.md).
     let wide = content(
-        "*ComplexOnsetCluster *VoicedObstruentCoda *NasalVoicelessStop Dep(vowel) Max(consonant)",
+        "*VoicedObstruentCoda *NasalVoicelessStop Dep(vowel) *ComplexOnsetCluster Max(consonant)",
         &[
             (
                 "banda",
                 &[
                     ("bada", "1", "0 0 0 0 1"),
-                    ("banda", "0", "20 0 0 0 0"),
-                    ("bandad", "0", "10 0 0 0 0"),
+                    ("banda", "0", "0 0 0 20 0"),
+                    ("bandad", "0", "0 0 0 10 0"),
                 ],
             ),
             (
                 "stra",
                 &[
                     ("sta", "1", "0 0 0 0 1"),
-                    ("satara", "0", "30 0 0 0 0"),
-                    ("stra", "0", "20 0 0 0 0"),
+                    ("satara", "0", "0 0 0 30 0"),
+                    ("stra", "0", "0 0 0 20 0"),
                 ],
             ),
         ],

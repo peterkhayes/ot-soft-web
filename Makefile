@@ -146,7 +146,9 @@ corpus-sweep: ## Write COUNT random tableaux from SEED to conformance/sweep (not
 
 conformance-sweep: ## Compare Rust with the VB6 results in conformance/sweep
 	@cd rust && CONFORMANCE_MANIFEST=conformance/sweep/manifest.json REQUIRE_GOLDEN=1 \
-		cargo test --release conformance_tests -- --nocapture $(HIDE_LOG)
+		cargo test --release --test conformance conformance_tests -- --nocapture \
+		> ../conformance/sweep/report.txt 2>&1; status=$$?; \
+		sed -n '/^error/,$$p;/^conformance: [0-9]/,$$p' ../conformance/sweep/report.txt; exit $$status
 
 conformance-test: ## Run conformance tests against VB6 golden files
 	@echo "Running conformance tests..."
