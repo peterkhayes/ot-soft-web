@@ -1,0 +1,3 @@
+# OTSoft:  Problem with your input file
+There are candidates for the same input that have exactly the same violations.  This usually produces unreliable results. Pick Yes to deal with this by merging the duplicates into a single virtual candidate, No to proceed without merging, and Cancel to exit OTSoft.
+> &No

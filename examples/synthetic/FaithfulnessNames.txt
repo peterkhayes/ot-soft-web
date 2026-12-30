@@ -1,0 +1,5 @@
+			*A	F:Onset	f:low	Id(voice)	*Map(p,b)	FAITH	Fricative	MAP(x)
+			*A	F:Onset	f:low	Id(voice)	*Map(p,b)	FAITH	Fricative	MAP(x)
+p	q	1	1							
+	r			1			1		1	
+	s				1	1		1		1

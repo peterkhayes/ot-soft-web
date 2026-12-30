@@ -1,0 +1,85 @@
+Result of Applying Noisy Harmonic Grammar to NhgWideTableaux.txt
+
+12-30-2026, 9:12 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+1. Weights Found
+
+40.000       *ComplexOnsetCluster
+0.000        *VoicedObstruentCoda
+0.000        *NasalVoicelessStop
+0.000        Dep(vowel)
+0.000        Max(consonant)
+
+2. Matchup to Input Frequencies
+
+
+   /banda/  Input Fr. Gen Fr.  Input #     Gen. #
+   bada       1.000   1.000        960       2000
+   banda      0.000   0.000                      
+   bandad     0.000   0.000                      
+
+   /stra/   Input Fr. Gen Fr.  Input #     Gen. #
+   sta        1.000   1.000       1040       2000
+   satara     0.000   0.000                      
+   stra       0.000   0.000                      
+
+/banda/: 
+              *ComplexOnsetCluster (40)|*VoicedObstruentCoda (0)|*NasalVoicelessStop (0)|Dep(vowel) (0)|Max(consonant) (0)
+>                                      |                        |                       |              |                  
+ bada (1.000)                          |                        |                       |              |        1         
+ bandad                 10             |                        |                       |              |                  
+ banda                  20             |                        |                       |              |                  
+
+
+/stra/: 
+             *ComplexOnsetCluster (40)|*VoicedObstruentCoda (0)|*NasalVoicelessStop (0)|Dep(vowel) (0)|Max(consonant) (0)
+>                                     |                        |                       |              |                  
+ sta (1.000)                          |                        |                       |              |        1         
+ stra                  20             |                        |                       |              |                  
+ satara                30             |                        |                       |              |                  
+
+
+3. Testing the Grammar:  Details
+
+The grammar was tested for 2000 cycles.
+
+Average error per candidate:  0.000 percent
+
+Log likelihood of the data: 0.000
+
+Learning time:  0.000 minutes
+
+
+
+4. Parameter Values Used
+
+
+   The algorithm used was the Classical version of Noisy Harmonic Grammar (Boersma and Pater 2013).
+
+   Noise was set to have a standard deviation of 1.
+
+   Negative weights were not permitted.
+   The number of times that a negative weight was clipped during learning and testing was 11953 out of 30002 chances.
+
+   The number of ties between winner and rival was 2 out of 18000 chances.
+   Ties were resolved by making a random choice.
+
+   Noise was applied to constraints, hence the same for all candidates.
+
+   Noise was applied before weights multiplied by violations.
+
+   Initial Weights
+
+      All constraints started out at the default value of 0.
+
+   Schedule for Plasticity
+
+      Stage   Trials   PlastMark  PlastFaith 
+     1        500        2.000      2.000      
+     2        500        0.200      0.200      
+     3        500        0.020      0.020      
+     4        500        0.002      0.002      
+
+      There were a total of 2000 learning trials.

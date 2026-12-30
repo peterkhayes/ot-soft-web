@@ -486,6 +486,22 @@ fn classical() -> Vec<Fixture> {
             vec![how(bcd()), how(lfcd())],
         ),
         Fixture::new(
+            "FaithfulnessNames",
+            "Which names count as Faithfulness: F: (not f:), Id(, *Map, FAITH, MAP",
+            &content(
+                "*A F:Onset f:low Id(voice) *Map(p,b) FAITH Fricative MAP(x)",
+                &[(
+                    "p",
+                    &[
+                        ("q", "1", "1 0 0 0 0 0 0 0"),
+                        ("r", "0", "0 1 0 0 1 0 1 0"),
+                        ("s", "0", "0 0 1 1 0 1 0 1"),
+                    ],
+                )],
+            ),
+            vec![how(bcd()), how(lfcd())],
+        ),
+        Fixture::new(
             "BcdFinalTie",
             "BCD ties between Faithfulness constraints only in the last choice",
             &content(
@@ -834,19 +850,27 @@ fn maxent() -> Vec<Fixture> {
         ),
         Fixture::new(
             "MaxEntNegativeViolations",
-            "Some violations are negative (rewards)",
+            "Violations of one constraint are all negative (rewards)",
             &content(
-                "C1 C2 C3",
+                "C1 C2",
                 &[(
                     "x",
-                    &[
-                        ("a", "3", "-1 0 1"),
-                        ("b", "1", "0 2 0"),
-                        ("c", "0", "2 0 -1"),
-                    ],
+                    &[("a", "3", "-1 1"), ("b", "1", "0 2"), ("c", "0", "-2 0")],
                 )],
             ),
-            vec![max_ent().fails("runtime_error", "maxent_log_of_negative")],
+            vec![max_ent()],
+        ),
+        Fixture::new(
+            "MaxEntCancellingViolations",
+            "Positive and negative violations cancel out in the first iteration: VB6 stops",
+            &content(
+                "C1 C2",
+                &[(
+                    "x",
+                    &[("a", "3", "0 1"), ("b", "1", "2 0"), ("c", "0", "1 -1")],
+                )],
+            ),
+            vec![max_ent().fails("dialog", "maxent_zero_expected_violations")],
         ),
         Fixture::new(
             "MaxEntNoWinnerViolations",
@@ -890,9 +914,10 @@ fn maxent() -> Vec<Fixture> {
 
 // ── GLA and Noisy Harmonic Grammar ───────────────────────────────────────────
 
-/// GLA schedule with next to no noise: once learned, a ranking never varies between runs.
+/// GLA schedule with next to no noise while learning, and steps so large that the noise of the
+/// final test (about 2, whatever the schedule) can't reverse a learned ranking.
 const NOISELESS_SCHEDULE: &str =
-    "Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n1000\t1\t1\t.001\t.001\n";
+    "Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n1000\t20\t20\t.001\t.001\n";
 
 fn learners() -> Vec<Fixture> {
     let sot = || Run::new(Algorithm::Gla).with("sot", json!({"framework": "stochastic_ot"}));
@@ -947,7 +972,9 @@ fn learners() -> Vec<Fixture> {
         Fixture::new(
             "LearnerZeroPrediction",
             "An attested candidate that no ranking generates gets probability 0",
-            &content("*A Max", &[("x", &[("a", "9", "0 1"), ("b", "1", "1 1")])]),
+            // Max comes first because the shipped VB6 program would move it along with *A
+            // (tasks/gla-binary-source-mismatch.md).
+            &content("Max *A", &[("x", &[("a", "9", "1 0"), ("b", "1", "1 1")])]),
             vec![sot(), nhg()],
         ),
         Fixture::new(
@@ -993,11 +1020,15 @@ fn learners() -> Vec<Fixture> {
             &pair,
             vec![sot(), online_maxent()],
         )
-        .schedule("Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n500\t2\t1\t5\t5\n1000\t.2\t.1\t.01\t.01\n"),
+        .schedule("Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n500\t20\t10\t5\t5\n1000\t.2\t.1\t.01\t.01\n"),
         Fixture::new(
             "NhgSchedule",
             "A custom learning schedule with NHG's three columns",
-            &pair,
+            // Many violations: NHG's fixed noise can then never reverse what is learned.
+            &content(
+                "*A Max",
+                &[("x", &[("a", "1", "0 1"), ("b", "0", "20 0")]), ("y", &[("c", "1", "0 1"), ("d", "0", "30 0")])],
+            ),
             vec![nhg()],
         )
         .schedule("Trials\tPlastMark\tPlastFaith\n500\t2\t1\n1000\t.2\t.1\n"),

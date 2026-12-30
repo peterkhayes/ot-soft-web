@@ -1,0 +1,39 @@
+Results of Applying Low Faithfulness Constraint Demotion to AprioriRankingFails.txt
+
+
+12-30-2026, 9:11 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+There is no ranking of the proposed constraints which yields the correct outputs.  
+You can learn more about why the constraints fail by selecting Show How Ranking Was Done from the View menu.
+
+
+2. A Priori Rankings
+
+In the following table, "yes" means that the constraint of the indicated row 
+was marked a priori to dominate the constraint in the given column.
+
+     *A   Max
+*A           
+Max  yes     
+
+
+3. Diagnostic Tableaux
+
+The following tables are provided for diagnosis.  They omit all constraints 
+that were ranked before the algorithm crashed, and all data that are explained 
+by rankable constraints.  They also exclude all constraints that prefer neither winners nor losers in the remaining data.
+
+
+4. Tableaux
+
+
+/x/: 
+   *A¦Max
+>y   ¦1  
+ z 1 ¦   
+

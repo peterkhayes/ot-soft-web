@@ -1,0 +1,2 @@
+status: dialog
+unscripted dialog 'OTSoft': Stop statement encountered

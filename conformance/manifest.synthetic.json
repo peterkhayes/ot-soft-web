@@ -1687,6 +1687,62 @@
     {
       "algorithm": "bcd",
       "apriori_file": null,
+      "description": "Which names count as Faithfulness: F: (not f:), Id(, *Map, FAITH, MAP",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FaithfulnessNames/bcd.txt",
+      "id": "synthetic_FaithfulnessNames_bcd",
+      "input_file": "examples/synthetic/FaithfulnessNames.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "HowIRanked*.txt"
+      ]
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Which names count as Faithfulness: F: (not f:), Id(, *Map, FAITH, MAP",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FaithfulnessNames/lfcd.txt",
+      "id": "synthetic_FaithfulnessNames_lfcd",
+      "input_file": "examples/synthetic/FaithfulnessNames.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "HowIRanked*.txt"
+      ]
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
       "description": "BCD ties between Faithfulness constraints only in the last choice",
       "dialogs": [
         {
@@ -2755,14 +2811,33 @@
     {
       "algorithm": "maxent",
       "apriori_file": null,
-      "description": "Some violations are negative (rewards)",
-      "expected_error": {
-        "rust_code": "maxent_log_of_negative",
-        "vb6_status": "runtime_error"
-      },
+      "description": "Violations of one constraint are all negative (rewards)",
       "golden_file": "conformance/golden/synthetic/MaxEntNegativeViolations/maxent.txt",
       "id": "synthetic_MaxEntNegativeViolations_maxent",
       "input_file": "examples/synthetic/MaxEntNegativeViolations.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Positive and negative violations cancel out in the first iteration: VB6 stops",
+      "expected_error": {
+        "rust_code": "maxent_zero_expected_violations",
+        "vb6_status": "dialog"
+      },
+      "golden_file": "conformance/golden/synthetic/MaxEntCancellingViolations/maxent.txt",
+      "id": "synthetic_MaxEntCancellingViolations_maxent",
+      "input_file": "examples/synthetic/MaxEntCancellingViolations.txt",
       "params": {
         "iterations": 100,
         "sigma_squared": 1.0,
