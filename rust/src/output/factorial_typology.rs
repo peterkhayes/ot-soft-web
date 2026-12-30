@@ -107,7 +107,6 @@ impl FactorialTypologyResult {
     fn summary_section(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
         let nc = tableau.constraints.len();
         let np = self.patterns.len();
-        let show_finger = !crate::winners::deduce_winners(tableau).more_than_one_winner;
 
         let mut out = String::from("\n");
         out.push_str(&sections.next_header("Summary Information"));
@@ -123,12 +122,13 @@ impl FactorialTypologyResult {
             "There were {} different output patterns.",
             np
         )));
-        if show_finger {
-            out.push_str(&format!(
-                "Forms marked as winners in the input file are marked with {}.\n",
-                POINTING_FINGER
-            ));
-        }
+        // VB6 shows the finger only if `Form1.mMoreThanOneWinner` is False, but only
+        // `DeduceWinnersFromFrequencies` sets that flag, and it runs for RCD/BCD/LFCD
+        // alone. In a fresh FT run the flag is always False, so the finger always shows.
+        out.push_str(&format!(
+            "Forms marked as winners in the input file are marked with {}.\n",
+            POINTING_FINGER
+        ));
         out.push('\n');
 
         // VB6 quirk: the first column is widened only when an input is longer
@@ -183,7 +183,7 @@ impl FactorialTypologyResult {
                 for (k, pattern) in block.iter().enumerate() {
                     let cand_idx = pattern[fi];
                     let name = &form.candidates[cand_idx].form;
-                    let finger = if show_finger && self.compacted_index(fi, cand_idx) == 1 {
+                    let finger = if self.compacted_index(fi, cand_idx) == 1 {
                         POINTING_FINGER
                     } else {
                         " "

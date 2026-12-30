@@ -14,7 +14,7 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 ### Classical OT
 - [A priori rankings: VB6 rejects Tiny a priori file for LFCD only](tasks/classical-apriori-fixes.md)
 - [FRed / mini-tableaux / HowIRanked output fidelity](tasks/fred-output-fidelity.md)
-- [Factorial typology output fidelity (Anttila goldens waiting)](tasks/ft-fidelity.md)
+- [Factorial typology: unported options (Include tableaux, FRed, amalgamation)](tasks/ft-fidelity.md)
 
 ### Stochastic / MaxEnt
 - [Stochastic OT: accuracy discrepancy with VB6 (root cause found)](tasks/stochastic-ot-accuracy.md)
@@ -23,7 +23,7 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 ## Testing and data
 
-Goldens are collected on GitHub Actions (`conformance/automation/README.md`). Suggested order: ft-fidelity (goldens waiting), conformance-runner-coverage, seeded-rng, then synthetic-corpus + golden-files.
+Goldens are collected on GitHub Actions (`conformance/automation/README.md`). Suggested order: conformance-runner-coverage, seeded-rng, then synthetic-corpus + golden-files.
 
 - [Compare side files and dialogs in the conformance runner](tasks/conformance-runner-coverage.md)
 - [Emulate VB6 `Rnd` and replay VB6 runs exactly](tasks/seeded-rng.md)

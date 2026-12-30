@@ -9,7 +9,7 @@ depends_on: [winner-rival-model]
 
 ## Description
 
-The five FT conformance cases (TinyIllustrativeFile, ilokano) now pass with strict whitespace and no `normalize` opt-outs. Done:
+The seven FT conformance cases (TinyIllustrativeFile, ilokano, Anttila) now pass with strict whitespace and no `normalize` opt-outs. Done:
 
 - [x] `>` marker on the first derivable candidate (compacted index 1); suppressed when `mMoreThanOneWinner`.
 - [x] "(actual)" when the compacted index equals the number of candidates.
@@ -21,6 +21,7 @@ The five FT conformance cases (TinyIllustrativeFile, ilokano) now pass with stri
 - [x] Grammar-line padding 36; all text tables padded like `PrintTextTable`.
 - [x] "For a tabbed listing..." paragraph; the path line is normalized by the harness (see `conformance/CLAUDE.md`).
 - [x] Step 1a confirmed: Rust does not install winners as candidates. The pre-filter drops permanent losers sequentially, as VB6 does.
+- [x] Anttila FT goldens committed and passing. VB6 only sets `mMoreThanOneWinner` in `DeduceWinnersFromFrequencies` (RCD/BCD/LFCD), so in a fresh FT run it is False and the `>` finger and its legend always show; Rust no longer checks multiple winners here. 11 constraints prints `3.99168E+07`.
 - [x] Harness opt-outs (whitespace, tabbed_listing, blank_lines) removed from all FT cases; the `tabbed_listing` leniency is gone.
 
 ## Remaining
@@ -28,9 +29,8 @@ The five FT conformance cases (TinyIllustrativeFile, ilokano) now pass with stri
 - [ ] Unported option: "Include tableaux" (`mnuIncludeTableaux`) in the complete listing.
 - [ ] Unported option: FRed for FT (`chkArguerOn`).
 - [ ] Duplicate-violation amalgamation (`AmalgamateCandidates`), which needs a UI choice (merge / ignore).
-- [ ] Anttila FT: collected by CI (`gh workflow run vb6-goldens.yml -f filter=anttila_ft`; duplicate-violation prompt answered "No" via the manifest) but **not committed**: Rust fails both. VB6 prints `>` on the winner columns of the derivable-patterns table for multi-winner Anttila (Rust suppresses it), and Rust has one line fewer. Fix, then collect and commit the goldens. Also check E-notation (`3.99168E+07`) for 11 constraints.
 
 ## Acceptance Criteria
 
 - [x] Fixtures for each bullet match VB6 (strict whitespace), where goldens exist
-- [x] FT uses `mMoreThanOneWinner` to suppress the pointing finger
+- [x] FT pointing finger matches VB6 (always shown in a fresh run)
