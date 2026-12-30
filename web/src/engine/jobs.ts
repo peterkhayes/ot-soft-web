@@ -44,6 +44,21 @@ function observedPercents(form: FormData): number[] {
   return form.candidates.map((c) => (total > 0 ? (c.frequency / total) * 100 : 0))
 }
 
+/** The forms a result's candidate indices refer to: those of `merge()` if duplicates were merged. */
+function formsAfterMerging(
+  forms: FormData[],
+  handling: DuplicateHandling | undefined,
+  merge: () => wasm.Tableau,
+): FormData[] {
+  if (handling !== DuplicateHandling.Merge) return forms
+  const merged = merge()
+  try {
+    return toTableauData(merged).forms
+  } finally {
+    merged.free()
+  }
+}
+
 export interface GlaJobResult extends GlaResultState {
   /** VB6 `MostRecentRankingValues.txt`, offered as initial values for the next run. */
   mostRecentRankingValues: string
@@ -139,6 +154,9 @@ export const jobs = {
           value: r.get_ranking_value(i),
           active: r.get_active_constraint(i),
         }))
+        const forms = formsAfterMerging(data.forms, init.duplicates, () =>
+          r.effective_tableau(tableau),
+        )
         const maxentMode = r.is_maxent_mode()
 
         let hasseDot: string | undefined
@@ -161,7 +179,7 @@ export const jobs = {
 
         return {
           values,
-          forms: data.forms.map((form, fi) => {
+          forms: forms.map((form, fi) => {
             const obsPcts = observedPercents(form)
             return {
               input: form.input,
@@ -212,15 +230,9 @@ export const jobs = {
       try {
         // With merged duplicates the result's candidate indices refer to the merged tableau.
         const { tableau, data } = cachedTableau(text)
-        let forms = data.forms
-        if (init.duplicates === DuplicateHandling.Merge) {
-          const merged = tableau.with_duplicates_handled(DuplicateHandling.Merge)
-          try {
-            forms = toTableauData(merged).forms
-          } finally {
-            merged.free()
-          }
-        }
+        const forms = formsAfterMerging(data.forms, init.duplicates, () =>
+          tableau.with_duplicates_handled(DuplicateHandling.Merge),
+        )
 
         const patternCount = r.pattern_count()
         const patterns = Array.from({ length: patternCount }, (_, pi) => {

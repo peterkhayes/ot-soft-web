@@ -946,8 +946,31 @@ fn conformance_tests() {
 // mode name in header, and that SOT-only vs MaxEnt-only sections are correctly
 // included or excluded.
 
+/// Whether an input file has candidates of one input with identical violations. If so, VB6 GLA
+/// reports them in an extra first section (`HuntForDuplicateViolations`).
+#[derive(Clone, Copy, PartialEq)]
+enum Duplicates {
+    Absent,
+    Present,
+}
+
+/// Assert that a report has exactly these sections, numbered in this order.
+fn assert_section_numbers(output: &str, label: &str, duplicates: Duplicates, headings: &[&str]) {
+    let first =
+        (duplicates == Duplicates::Present).then_some("Candidates with duplicate violations");
+    let expected: Vec<String> = first
+        .into_iter()
+        .chain(headings.iter().copied())
+        .enumerate()
+        .map(|(i, heading)| format!("{}. {heading}", i + 1))
+        .collect();
+    let section_re = Regex::new(r"(?m)^\d+\. .*$").unwrap();
+    let actual: Vec<&str> = section_re.find_iter(output).map(|m| m.as_str()).collect();
+    assert_eq!(actual, expected, "{label}: section headings");
+}
+
 /// Assert expected structure for a Stochastic OT formatted output.
-fn assert_gla_sot_structure(output: &str, label: &str) {
+fn assert_gla_sot_structure(output: &str, label: &str, duplicates: Duplicates) {
     assert!(
         output.contains("Gradual Learning Algorithm -- Stochastic OT"),
         "{label}: missing 'Stochastic OT' in header"
@@ -956,26 +979,19 @@ fn assert_gla_sot_structure(output: &str, label: &str) {
         output.contains("OTSoft 2.7"),
         "{label}: missing version line"
     );
-    assert!(
-        output.contains("1. Ranking Values Found"),
-        "{label}: missing section 1 (Ranking Values Found)"
+    assert_section_numbers(
+        output,
+        label,
+        duplicates,
+        &[
+            "Ranking Values Found",
+            "Matchup to Input Frequencies",
+            "Ranking Value to Ranking Probability Conversion",
+            "Active Constraints",
+            "Testing the Grammar:  Details",
+            "Parameter Values Used by the GLA",
+        ],
     );
-    assert!(
-        output.contains("2. Matchup to Input Frequencies"),
-        "{label}: missing section 2 (Matchup to Input Frequencies)"
-    );
-    // VB6 order: values, matchup, pairwise, active constraints, testing details, parameters.
-    for heading in [
-        "3. Ranking Value to Ranking Probability Conversion",
-        "4. Active Constraints",
-        "5. Testing the Grammar:  Details",
-        "6. Parameter Values Used by the GLA",
-    ] {
-        assert!(
-            output.contains(heading),
-            "{label}: missing section {heading}"
-        );
-    }
     assert!(
         !output.contains("(sorted)"),
         "{label}: VB6 prints no sorted ranking values section"
@@ -986,13 +1002,13 @@ fn assert_gla_sot_structure(output: &str, label: &str) {
     );
     // MaxEnt-only sections must NOT appear
     assert!(
-        !output.contains("1. Weights Found"),
+        !output.contains(". Weights Found"),
         "{label}: SOT output should not contain 'Weights Found'"
     );
 }
 
 /// Assert expected structure for a GLA-MaxEnt formatted output.
-fn assert_gla_maxent_structure(output: &str, label: &str) {
+fn assert_gla_maxent_structure(output: &str, label: &str, duplicates: Duplicates) {
     assert!(
         output.contains("Gradual Learning Algorithm -- MaxEnt"),
         "{label}: missing 'MaxEnt' in header"
@@ -1001,17 +1017,15 @@ fn assert_gla_maxent_structure(output: &str, label: &str) {
         output.contains("OTSoft 2.7"),
         "{label}: missing version line"
     );
-    assert!(
-        output.contains("1. Weights Found"),
-        "{label}: missing section 1 (Weights Found)"
-    );
-    assert!(
-        output.contains("2. Matchup to Input Frequencies"),
-        "{label}: missing section 2 (Matchup to Input Frequencies)"
-    );
-    assert!(
-        output.contains("3. Parameter Values Used by the GLA"),
-        "{label}: missing section 3 (Parameter Values Used by the GLA)"
+    assert_section_numbers(
+        output,
+        label,
+        duplicates,
+        &[
+            "Weights Found",
+            "Matchup to Input Frequencies",
+            "Parameter Values Used by the GLA",
+        ],
     );
     assert!(
         output.contains("Log likelihood of the data:"),
@@ -1027,7 +1041,7 @@ fn assert_gla_maxent_structure(output: &str, label: &str) {
         "{label}: MaxEnt output should not contain pairwise probability section"
     );
     assert!(
-        !output.contains("1. Ranking Values Found"),
+        !output.contains(". Ranking Values Found"),
         "{label}: MaxEnt output should not contain 'Ranking Values Found'"
     );
 }
@@ -1066,7 +1080,7 @@ fn gla_structural_conformance() {
         sot_opts.test_trials = 100;
         let sot_output = ot_soft::format_gla_output(&input_text, filename, &sot_opts)
             .unwrap_or_else(|e| panic!("GLA-SOT failed for {filename}: {e}"));
-        assert_gla_sot_structure(&sot_output, &format!("{filename}/sot"));
+        assert_gla_sot_structure(&sot_output, &format!("{filename}/sot"), Duplicates::Absent);
 
         // MaxEnt
         let mut maxent_opts = GlaOptions::new();
@@ -1075,7 +1089,11 @@ fn gla_structural_conformance() {
         maxent_opts.test_trials = 100;
         let maxent_output = ot_soft::format_gla_output(&input_text, filename, &maxent_opts)
             .unwrap_or_else(|e| panic!("GLA-MaxEnt failed for {filename}: {e}"));
-        assert_gla_maxent_structure(&maxent_output, &format!("{filename}/maxent"));
+        assert_gla_maxent_structure(
+            &maxent_output,
+            &format!("{filename}/maxent"),
+            Duplicates::Absent,
+        );
     }
 }
 
@@ -1207,7 +1225,7 @@ fn gla_structural_anttila() {
     sot_opts.test_trials = 100;
     let sot_output = ot_soft::format_gla_output(&input_text, filename, &sot_opts)
         .unwrap_or_else(|e| panic!("GLA-SOT failed for Anttila: {e}"));
-    assert_gla_sot_structure(&sot_output, "Anttila/sot");
+    assert_gla_sot_structure(&sot_output, "Anttila/sot", Duplicates::Present);
 
     // GLA-MaxEnt — short run for speed
     let mut maxent_opts = GlaOptions::new();
@@ -1216,7 +1234,7 @@ fn gla_structural_anttila() {
     maxent_opts.test_trials = 100;
     let maxent_output = ot_soft::format_gla_output(&input_text, filename, &maxent_opts)
         .unwrap_or_else(|e| panic!("GLA-MaxEnt failed for Anttila: {e}"));
-    assert_gla_maxent_structure(&maxent_output, "Anttila/maxent");
+    assert_gla_maxent_structure(&maxent_output, "Anttila/maxent", Duplicates::Present);
 }
 
 // ── NHG structural conformance ──────────────────────────────────────────────

@@ -103,6 +103,26 @@ test('GLA (Online MaxEnt): tabbed output download', async () => {
   expect(downloads[0].content).toContain('Input#\tInput\tCand#\tCand\t')
 })
 
+test('GLA: merging duplicate candidates changes the matchup and the report', async () => {
+  const { downloads } = renderApp()
+  await expect.element(page.getByTestId('file-input')).toBeInTheDocument()
+  const text = '\t\t\tC1\tC2\n\t\t\tC1\tC2\nX\tx1\t3\t1\t\n\tx2\t2\t1\t\n\tx3\t1\t\t1\n'
+  await page.getByTestId('file-input').upload(new File([text], 'Dup.txt', { type: 'text/plain' }))
+  await expect.element(page.getByText('Tableau Analysis')).toBeVisible()
+  await page.getByText('Stochastic OT', { exact: true }).click()
+  await page
+    .getByLabelText('Candidates with identical violations')
+    .first()
+    .selectOptions('Merge into a single virtual candidate')
+  await page.getByText('Run GLA').click()
+
+  await expect.element(page.getByRole('cell', { name: 'x1 & x2' })).toBeVisible()
+  await clickDownload('Download Results')
+  await expect.poll(() => downloads).toHaveLength(1)
+  expect(downloads[0].content).toContain('1. Candidates with duplicate violations')
+  expect(downloads[0].content).toContain('amalgamating candidates')
+})
+
 test('GLA: custom learning schedule runs successfully', async () => {
   renderApp()
   await loadExample()

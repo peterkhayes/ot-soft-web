@@ -184,6 +184,8 @@ pub struct GlaOptions {
     pub magri_update_rule: bool,
     /// Present data in exact proportions (shuffled-array selection instead of random sampling).
     pub exact_proportions: bool,
+    /// Answer to the duplicate-violations prompt (`boersma.frm:1381`).
+    pub duplicates: DuplicateHandling,
     /// Minimum gap enforced between a priori ranked constraints (initial values only; both modes).
     /// Default 20, matching VB6 txtValueThatImplementsAPrioriRankings default.
     pub apriori_gap: f64,
@@ -236,6 +238,7 @@ impl GlaOptions {
             custom_rank_faith: 100.0,
             magri_update_rule: false,
             exact_proportions: false,
+            duplicates: DuplicateHandling::Ignore,
             apriori_gap: DEFAULT_APRIORI_GAP,
             generate_history: false,
             generate_full_history: false,

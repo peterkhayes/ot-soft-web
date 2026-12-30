@@ -1,4 +1,5 @@
 import { DEFAULT_SCHEDULE_TEMPLATE } from '../../constants.ts'
+import DuplicateCandidatesChoice from '../DuplicateCandidatesChoice.tsx'
 import TextFileEditor from '../TextFileEditor.tsx'
 import type { GlaParams, SetGlaParams } from './types.ts'
 
@@ -25,6 +26,7 @@ function GlaOptionsGrid({
     generateHistory,
     generateFullHistory,
     generateCandidateProbHistory,
+    mergeDuplicates,
   } = params
 
   return (
@@ -127,6 +129,11 @@ function GlaOptionsGrid({
           </label>
         )}
       </div>
+
+      <DuplicateCandidatesChoice
+        merge={mergeDuplicates}
+        onChange={(merge) => setParams({ mergeDuplicates: merge })}
+      />
     </div>
   )
 }

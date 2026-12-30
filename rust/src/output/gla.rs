@@ -4,6 +4,7 @@
 //! auxiliary files (`TabbedOutput.txt`, `MostRecentRankingValues.txt`) and the `CollateRuns.txt`
 //! records of `MultipleRuns`. Section order and wording follow VB6 exactly, including its quirks.
 
+use super::duplicate_violations::duplicate_violations_section;
 use super::hasse::lookup_gla_probability_481;
 use super::text_print::{
     SectionCounter, centered_text_table, fill_string_to, format_a_priori_rankings, four_dec_places,
@@ -495,7 +496,7 @@ impl GlaResult {
         out
     }
 
-    /// The whole draft file.
+    /// The whole draft file, for `tableau` as parsed.
     fn format_report(
         &self,
         tableau: &Tableau,
@@ -504,6 +505,13 @@ impl GlaResult {
     ) -> String {
         let mut sections = SectionCounter::default();
         let mut out = self.format_header(filename, now);
+        out.push_str(&duplicate_violations_section(
+            tableau,
+            self.duplicates,
+            &mut sections,
+        ));
+        // Everything else describes the tableau after any merging.
+        let tableau = &self.effective_tableau(tableau);
         out.push_str(&self.format_values_found(tableau, &mut sections));
         if !self.apriori.is_empty() {
             out.push_str(&self.format_a_priori(tableau, &mut sections));
@@ -522,7 +530,7 @@ impl GlaResult {
     }
 
     /// `TabbedOutput.txt`: abbreviations with ranking values, then one tab-separated line per
-    /// candidate (VB6 writes the headings in `GLATestGrammar`).
+    /// candidate (VB6 writes the headings in `GLATestGrammar`). `tableau` is as parsed.
     fn format_tabbed_output(&self, tableau: &Tableau) -> String {
         let mut out = String::new();
         for (constraint, &value) in tableau.constraints.iter().zip(&self.ranking_values) {
@@ -535,7 +543,7 @@ impl GlaResult {
         out.push('\n');
         out.push_str(&TABBED_HEADINGS.join(TAB));
         out.push('\n');
-        for (form_idx, form) in tableau.forms.iter().enumerate() {
+        for (form_idx, form) in self.effective_tableau(tableau).forms.iter().enumerate() {
             let proportions = Self::input_proportions(form);
             for (cand_idx, cand) in form.candidates.iter().enumerate() {
                 let cells = [
@@ -543,7 +551,7 @@ impl GlaResult {
                     form.input.clone(),
                     print_long(cand_idx as i64 + 1),
                     cand.form.clone(),
-                    print_single(cand.frequency as f32),
+                    print_single(unmerged_frequency(tableau, form_idx, cand_idx)),
                     print_long(self.actual_frequency_share[form_idx][cand_idx] as i64),
                     print_long(self.test_counts[form_idx][cand_idx] as i64),
                     print_double(proportions[cand_idx]),
@@ -633,6 +641,14 @@ impl GlaResult {
     }
 }
 
+/// `mRivalFrequency(FormIndex, RivalIndex)`, printed by the side files. VB6 bug, reproduced:
+/// `AmalgamateCandidates` (`boersma.frm:1866-1870`) updates `mFrequency` but not this array, so
+/// after a merge a slot shows the frequency of the candidate that had that position in the
+/// file, neither summed nor moved. `tableau` is as parsed.
+fn unmerged_frequency(tableau: &Tableau, form_idx: usize, cand_idx: usize) -> f32 {
+    tableau.forms[form_idx].candidates[cand_idx].frequency as f32
+}
+
 /// Append G and O records for one GLA run to `out` (VB6 `MultipleRuns`, `boersma.frm:1137-1156`).
 ///
 /// G records: `G<TAB>{run}<TAB>{constraint_full_name}<TAB>{ranking_value}`
@@ -640,6 +656,7 @@ impl GlaResult {
 /// The run number is `Trim(Str())`; the other numbers go through `Print`, so each carries a sign
 /// slot and trailing space (` 1 `). VB6 loops `RivalIndex = 1 To NumberOfRivals`, so every
 /// candidate gets a record, and `mPercentageGenerated` is a proportion (0-1, a `Single`).
+/// `tableau` is as parsed; the records list candidates after any merging.
 pub(crate) fn append_collate_run(
     tableau: &Tableau,
     run_idx: usize,
@@ -653,7 +670,7 @@ pub(crate) fn append_collate_run(
             print_double(result.ranking_values[ci])
         ));
     }
-    for (fi, form) in tableau.forms.iter().enumerate() {
+    for (fi, form) in result.effective_tableau(tableau).forms.iter().enumerate() {
         for (ci, cand) in form.candidates.iter().enumerate() {
             let proportion = result
                 .test_probs
@@ -667,7 +684,7 @@ pub(crate) fn append_collate_run(
                 form.input,
                 print_long(ci as i64 + 1),
                 cand.form,
-                print_single(cand.frequency as f32),
+                print_single(unmerged_frequency(tableau, fi, ci)),
                 print_single(proportion as f32),
             ));
         }
@@ -677,7 +694,7 @@ pub(crate) fn append_collate_run(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{GlaOptions, InitialRankings};
+    use crate::{DuplicateHandling, GlaOptions, InitialRankings};
 
     const TABLEAU_TEXT: &str =
         "\t\t\t*Coda\tMax(t)\n\t\t\t*Coda\tMax\ntat\tta\t3\t\t1\n\ttat\t1\t1\t\n";
@@ -855,6 +872,60 @@ mod tests {
              Input#\tInput\tCand#\tCand\tFreq. from input file\tLearning tokens\tOutput of grammar test\tTarget proportion\tPredicted proportion\n\
              \x201 \ttat\t 1 \tta\t 3 \t 0 \t 1 \t 0.75 \t 1 \n\
              \x201 \ttat\t 2 \ttat\t 1 \t 0 \t 0 \t 0.25 \t 0 \n"
+        );
+    }
+
+    /// `ta` and `da` have the same violations.
+    const DUPLICATES_TEXT: &str =
+        "\t\t\t*Coda\tMax(t)\n\t\t\t*Coda\tMax\ntat\tta\t3\t\t1\n\tda\t2\t\t1\n\ttat\t1\t1\t\n";
+
+    fn duplicates_run(duplicates: DuplicateHandling, maxent_mode: bool) -> (Tableau, GlaResult) {
+        let tableau = Tableau::parse(DUPLICATES_TEXT).unwrap();
+        let result = tableau
+            .run_gla(&GlaOptions {
+                cycles: 0,
+                test_trials: 1,
+                maxent_mode,
+                duplicates,
+                ..Default::default()
+            })
+            .unwrap();
+        (tableau, result)
+    }
+
+    #[test]
+    fn duplicates_are_reported_first_even_when_ignored() {
+        for maxent_mode in [false, true] {
+            let (tableau, result) = duplicates_run(DuplicateHandling::Ignore, maxent_mode);
+            let report = result.format_report(&tableau, "x.txt", fixed_time());
+            let section = report
+                .find("\n1. Candidates with duplicate violations\n")
+                .expect("duplicates section");
+            assert!(section < report.find("\n2. ").unwrap(), "{report}");
+            assert!(report.contains("User elected to ignore this."), "{report}");
+            assert_eq!(result.warnings().len(), 1);
+            assert_eq!(result.test_probs[0].len(), 3);
+        }
+    }
+
+    #[test]
+    fn merged_duplicates_sum_frequencies_except_in_the_side_files() {
+        let (tableau, result) = duplicates_run(DuplicateHandling::Merge, true);
+        let report = result.format_report(&tableau, "x.txt", fixed_time());
+        assert!(report.contains("amalgamating candidates"), "{report}");
+        // 5 of 6 tokens.
+        assert!(report.contains("ta & da     0.8333"), "{report}");
+        // Side files keep the frequencies of the original slots (VB6 `mRivalFrequency`).
+        let tabbed = result.tabbed_output(&tableau);
+        assert!(tabbed.contains("\t 1 \tta & da\t 3 \t"), "{tabbed}");
+        assert!(tabbed.contains("\t 2 \ttat\t 2 \t"), "{tabbed}");
+        let mut collate = String::new();
+        append_collate_run(&tableau, 1, &result, &mut collate);
+        assert!(
+            collate.ends_with(
+                "O\t1\t 1 \ttat\t 1 \tta & da\t 3 \t 0.5 \nO\t1\t 1 \ttat\t 2 \ttat\t 2 \t 0.5 \n"
+            ),
+            "{collate}"
         );
     }
 }

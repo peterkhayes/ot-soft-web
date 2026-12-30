@@ -13,6 +13,7 @@
 //! Reproduces VB6 boersma.frm:GLACore, RankingValueAdjustment, MaxEntSampledCandidate,
 //! GLATestGrammar, GenerateMaxEntPredictions.
 
+use crate::duplicates::{MergedFrequency, duplicate_violations_warning};
 use crate::error::OtError;
 use crate::learning::exemplars::{ExemplarSelector, Precision, has_only_whole_frequencies};
 use crate::learning::initial_rankings::{InitialRankingSpec, InitialValues, initial_values};
@@ -20,6 +21,7 @@ use crate::learning::likelihood::calculate_log_likelihood;
 use crate::learning::rng::{GaussianMode, Rng};
 use crate::learning::schedule::LearningSchedule;
 use crate::options::AxisMode;
+use crate::options::DuplicateHandling;
 use crate::output::text_print::four_dec_places;
 use crate::tableau::Tableau;
 use crate::vb6::num::{print_double, print_single, str_double, to_single};
@@ -266,6 +268,9 @@ pub struct GlaResult {
     pub(crate) reported_learning_trials: usize,
     /// Whether data were presented in exact proportions (after VB6's fallback to off).
     pub(crate) exact_proportions: bool,
+    /// What was done about candidates with identical violations. Per-candidate data here refer
+    /// to [`GlaResult::effective_tableau`].
+    pub(crate) duplicates: DuplicateHandling,
     /// Initial values before any a priori adjustment (VB6 `mInitialRankingValue`).
     pub(crate) initial_values: Vec<f64>,
     /// VB6 `InitialRankingChoice = AllSame`: the report then skips the initial-values table.
@@ -323,6 +328,7 @@ impl GlaResult {
             schedule: LearningSchedule::default_4stage(0, 0.0, 0.0),
             reported_learning_trials: 0,
             exact_proportions: false,
+            duplicates: DuplicateHandling::Ignore,
             initial_values: Vec::new(),
             initial_values_all_same: true,
             test_counts: Vec::new(),
@@ -353,6 +359,12 @@ impl GlaResult {
 
 #[wasm_bindgen]
 impl GlaResult {
+    /// The tableau the run worked on, whose candidates the per-candidate results refer to:
+    /// `tableau` (as parsed) with duplicates merged if the options said so.
+    pub fn effective_tableau(&self, tableau: &Tableau) -> Tableau {
+        tableau.with_gla_duplicates_handled(self.duplicates)
+    }
+
     pub fn get_ranking_value(&self, constraint_index: usize) -> f64 {
         self.ranking_values
             .get(constraint_index)
@@ -412,6 +424,7 @@ impl GlaResult {
 
 /// Parsed and validated inputs for a GLA run (shared by every WASM entry point).
 pub(crate) struct GlaInputs {
+    /// As parsed: the runner merges duplicates, and reports need the original.
     pub(crate) tableau: Tableau,
     pub(crate) schedule: LearningSchedule,
     pub(crate) apriori: Vec<Vec<bool>>,
@@ -440,10 +453,22 @@ impl Tableau {
     /// file that was never opened (`boersma.frm:2555`, runtime error 52). With a
     /// fractional frequency VB6 instead turns the option off (a warning, not an error).
     pub(crate) fn validate_gla_options(&self, opts: &crate::GlaOptions) -> Result<(), OtError> {
-        if opts.exact_proportions && has_only_whole_frequencies(self) {
+        // VB6 checks the frequencies after merging, which can make them whole.
+        if opts.exact_proportions
+            && has_only_whole_frequencies(&self.with_gla_duplicates_handled(opts.duplicates))
+        {
             return Err(OtError::GlaExactProportions);
         }
         Ok(())
+    }
+
+    /// The tableau GLA learns from once the duplicate-violations prompt is answered. Merged
+    /// frequencies are summed, unlike in [`Tableau::with_duplicates_handled`].
+    fn with_gla_duplicates_handled(&self, handling: DuplicateHandling) -> Tableau {
+        match handling {
+            DuplicateHandling::Ignore => self.clone(),
+            DuplicateHandling::Merge => self.amalgamated(MergedFrequency::Sum),
+        }
     }
 }
 
@@ -870,6 +895,7 @@ enum GlaPhase {
 
 /// Run settings carried unchanged into [`GlaResult`] for the report.
 struct ReportSetup {
+    duplicates: DuplicateHandling,
     reported_learning_trials: usize,
     exact_proportions: bool,
     initial_values: Vec<f64>,
@@ -886,7 +912,10 @@ struct ReportSetup {
 #[wasm_bindgen]
 pub struct GlaRunner {
     // ── Immutable config ────────────────────────────────────────────────────
+    /// With duplicates merged if the options say so (see [`GlaResult::effective_tableau`]).
     tableau: Tableau,
+    /// The duplicate-violations prompt, if VB6 would show it.
+    duplicate_warnings: Vec<String>,
     schedule: LearningSchedule,
     /// MsgBox texts from reading the a priori file (see `GlaResult::warnings`).
     apriori_warnings: Vec<String>,
@@ -1009,6 +1038,9 @@ impl GlaRunner {
         if !maxent_mode && opts.test_trials == 0 {
             return Err(OtError::GlaNoTestTrials);
         }
+        // `GLAPreliminaries` handles duplicates before anything else reads the candidates.
+        let duplicate_warnings = duplicate_violations_warning(&tableau);
+        let tableau = tableau.with_gla_duplicates_handled(opts.duplicates);
         let is_faith: Vec<bool> = tableau
             .constraints
             .iter()
@@ -1079,6 +1111,7 @@ impl GlaRunner {
 
         Ok(GlaRunner {
             schedule,
+            duplicate_warnings,
             apriori,
             apriori_warnings: crate::options::parse_gla_apriori(&tableau, opts)?.warnings,
             maxent_mode,
@@ -1092,6 +1125,7 @@ impl GlaRunner {
             is_faith,
             total_learning_trials,
             report_setup: ReportSetup {
+                duplicates: opts.duplicates,
                 reported_learning_trials,
                 exact_proportions: selector.exact_pool_size().is_some(),
                 initial_values: initial_values_before_apriori,
@@ -1327,6 +1361,7 @@ impl GlaRunner {
             schedule: self.schedule.clone(),
             reported_learning_trials: setup.reported_learning_trials,
             exact_proportions: setup.exact_proportions,
+            duplicates: setup.duplicates,
             initial_values: setup.initial_values.clone(),
             initial_values_all_same: setup.initial_values_all_same,
             test_counts: self.test_counts.clone(),
@@ -1343,8 +1378,9 @@ impl GlaRunner {
             total_rivals,
             zero_probability_warning: likelihood.includes_zero_probability,
             warnings: self
-                .apriori_warnings
+                .duplicate_warnings
                 .iter()
+                .chain(&self.apriori_warnings)
                 .cloned()
                 .chain(self.selector.exact_fallback_warning())
                 .collect(),

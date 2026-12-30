@@ -7,6 +7,7 @@ import { useLocalStorage, useLocalStorageValue } from '../hooks/useLocalStorage.
 import { isAtDefaults, makeOutputFilename } from '../utils.ts'
 import {
   AxisMode,
+  DuplicateHandling,
   type GlaOptionsInit,
   InitialRankings,
   type JobResult,
@@ -92,6 +93,7 @@ function GlaPanel({ tableauText, inputFilename, axisMode, sortByHarmony }: GlaPa
       initial_rankings_text: initialRankingsText(params, previousRunValuesText),
       magri_update_rule: !params.maxentMode && params.magriUpdateRule,
       exact_proportions: params.exactProportions,
+      duplicates: params.mergeDuplicates ? DuplicateHandling.Merge : DuplicateHandling.Ignore,
       include_tableaux: !params.maxentMode && params.includeTableaux,
       axis_mode: axisMode,
       sort_candidates_by_harmony: sortByHarmony,

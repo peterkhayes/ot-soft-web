@@ -63,6 +63,7 @@ export interface GlaDefaults {
   customRankMark: number
   customRankFaith: number
   magriUpdateRule: boolean
+  mergeDuplicates: boolean
   exactProportions: boolean
   aprioriText: string
   aprioriGap: number
@@ -95,6 +96,7 @@ export function glaDefaults(): GlaDefaults {
       customRankMark: d.custom_rank_mark,
       customRankFaith: d.custom_rank_faith,
       magriUpdateRule: d.magri_update_rule,
+      mergeDuplicates: d.duplicates === DuplicateHandling.Merge,
       exactProportions: d.exact_proportions,
       aprioriText: d.apriori_text,
       aprioriGap: d.apriori_gap,
