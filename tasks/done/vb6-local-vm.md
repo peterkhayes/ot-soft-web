@@ -1,11 +1,13 @@
 ---
-status: open
+status: superseded
 type: testing
 priority: low
 depends_on: []
 ---
 
 # Run VB6 OTSoft in a local Windows 11 ARM VM (fallback)
+
+Superseded (2026-12-30): goldens are collected on GitHub Actions ([vb6-ci-windows-runner](vb6-ci-windows-runner.md)).
 
 Not needed for collection: the CI route works ([vb6-ci-windows-runner](done/vb6-ci-windows-runner.md)). Only for running OTSoft by hand.
 

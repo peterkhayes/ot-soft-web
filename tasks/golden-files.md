@@ -3,7 +3,7 @@
 status: open
 type: testing
 priority: high
-depends_on: [vb6-extra-options]
+depends_on: [vb6-extra-options, conformance-runner-coverage]
 ---
 
 # Collect remaining VB6 golden files
@@ -12,7 +12,7 @@ depends_on: [vb6-extra-options]
 
 ## Description
 
-As of 2026-12-30, `make conformance-test` runs 32 cases and skips 2 (Anttila FT; see [ft-fidelity](ft-fidelity.md)). Collect with the `vb6-goldens` GitHub Actions workflow (`conformance/automation/README.md`).
+As of 2026-12-30, `make conformance-test` runs 32 cases and skips 2 (Anttila FT; see [ft-fidelity](ft-fidelity.md)). Collect with the `vb6-goldens` GitHub Actions workflow (`conformance/automation/README.md`). Rows that check side files (Sorted.txt, HowIRanked, history) need [conformance-runner-coverage](conformance-runner-coverage.md) first. Inputs for the "New:" rows can come from [synthetic-corpus](synthetic-corpus.md).
 
 Collect these with the hardened automation, in fresh OTSoft sessions:
 

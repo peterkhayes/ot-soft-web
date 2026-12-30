@@ -12,9 +12,9 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 - [Port input layout and Windows-1252 encoding rules](tasks/parser-layout-encoding.md)
 
 ### Classical OT
-- [A priori rankings: LFCD recollection](tasks/classical-apriori-fixes.md)
+- [A priori rankings: VB6 rejects Tiny a priori file for LFCD only](tasks/classical-apriori-fixes.md)
 - [FRed / mini-tableaux / HowIRanked output fidelity](tasks/fred-output-fidelity.md)
-- [Factorial typology output fidelity](tasks/ft-fidelity.md)
+- [Factorial typology output fidelity (Anttila goldens waiting)](tasks/ft-fidelity.md)
 
 ### Stochastic / MaxEnt
 - [Stochastic OT: accuracy discrepancy with VB6 (root cause found)](tasks/stochastic-ot-accuracy.md)
@@ -23,14 +23,16 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 ## Testing and data
 
-- [Run VB6 OTSoft in a local Windows 11 ARM VM (fallback)](tasks/vb6-local-vm.md)
-- [Run VB6 OTSoft under Wine on macOS (exploratory)](tasks/vb6-wine.md)
+Goldens are collected on GitHub Actions (`conformance/automation/README.md`). Suggested order: ft-fidelity (goldens waiting), conformance-runner-coverage, seeded-rng, then synthetic-corpus + golden-files.
+
+- [Compare side files and dialogs in the conformance runner](tasks/conformance-runner-coverage.md)
+- [Emulate VB6 `Rnd` and replay VB6 runs exactly](tasks/seeded-rng.md)
 - [Synthetic conformance corpus](tasks/synthetic-corpus.md)
 - [Collect remaining VB6 golden files](tasks/golden-files.md)
-- [Emulate VB6 `Rnd` and replay VB6 runs exactly](tasks/seeded-rng.md)
 - [Oracle and property tests](tasks/oracle-tests.md)
 - [Statistical conformance (fallback)](tasks/statistical-conformance.md)
 - [Questions and data requests for Bruce](tasks/bruce-requests.md)
+- [Verify the laptop collection route](tasks/laptop-route-check.md)
 
 ## Dependencies and docs
 

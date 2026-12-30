@@ -1,7 +1,7 @@
 ---
 status: open
 type: bug
-priority: low
+priority: high
 depends_on: [winner-rival-model]
 ---
 

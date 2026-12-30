@@ -1,11 +1,13 @@
 ---
-status: open
+status: superseded
 type: testing
 priority: low
 depends_on: []
 ---
 
 # Run VB6 OTSoft under Wine on macOS (exploratory)
+
+Superseded (2026-12-30): goldens are collected on GitHub Actions ([vb6-ci-windows-runner](vb6-ci-windows-runner.md)).
 
 - CrossOver or Homebrew Wine; `winetricks vb6run` + any OCX controls OTSoft needs. Apple Silicon goes through Rosetta 2.
 - Fine for running OTSoft by hand (e.g. spot-checking behavior while porting).

@@ -21,7 +21,7 @@ depends_on: []
 2. **Gaussian.** Port `Gaussian()` exactly: polar Box–Muller, fresh v2 with v1 cached, cache persisting across learning and testing.
 3. **RNG call order.** Reproduce VB6's call order (see [gla-learning-fidelity](done/gla-learning-fidelity.md)): noise before exemplar, cumulative-interval sampling, biased shuffle, one noisy grammar per test trial.
 4. **Seed recovery tool** (a make target). Given a VB6 FullHistory file (which logs input, generated and heard forms per trial), simulate the first ~20 trials for every candidate state and report the match. Brute force runs in seconds in Rust.
-5. **Prototype on one short GLA-SOT run** (e.g. 2,000 cycles, TinyIllustrativeFile). If the whole history replays bit-exactly, add `seed` to the manifest schema and make GLA/NHG goldens exact. If not, fall back to [statistical-conformance](statistical-conformance.md).
+5. **Prototype on one short GLA-SOT run** (collectable now: `smoke_gla_sot_history` in `conformance/automation/smoke_manifest.json` gives FullHistory via `gh workflow run vb6-goldens.yml -f manifest=...`) (e.g. 2,000 cycles, TinyIllustrativeFile). If the whole history replays bit-exactly, add `seed` to the manifest schema and make GLA/NHG goldens exact. If not, fall back to [statistical-conformance](statistical-conformance.md).
 6. **Web.** Seed `VbRnd` from the clock; never expose the seed in the UI. This also replaces the `getrandom` dependency ([deps-rust](deps-rust.md)).
 
 ## Risks

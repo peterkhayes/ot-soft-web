@@ -5,7 +5,7 @@ priority: medium
 depends_on: [winner-rival-model]
 ---
 
-# A priori rankings: LFCD recollection
+# A priori rankings: VB6 rejects the Tiny a priori file for LFCD only
 
 ## Done
 

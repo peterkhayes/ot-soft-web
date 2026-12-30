@@ -22,7 +22,7 @@ Include the settings he used and VB6's output files, where available.
 
 ## Questions
 
-1. **VB6 seed build.** Could he build a VB6 OTSoft with a hidden ini setting for a fixed `Rnd` seed (`Rnd -1: Randomize <seed>`)? This would make GLA/NHG goldens exact without seed recovery ([seeded-rng](seeded-rng.md)).
+1. **VB6 seed build.** (Hold: try seed recovery in [seeded-rng](seeded-rng.md) first; ask only if it fails.) Could he build a VB6 OTSoft with a hidden ini setting for a fixed `Rnd` seed (`Rnd -1: Randomize <seed>`)? This would make GLA/NHG goldens exact without seed recovery ([seeded-rng](seeded-rng.md)).
 2. **Rulings on VB6 behaviors we plan to reproduce:**
    - `Main.frm:5974`: `TrulyNeeded(OuterConstraintIndex)` is always index 0 when a priori rankings are on.
    - NHG variants C/E/F: the negative-weight check uses an unfilled `Perturbation` array.
