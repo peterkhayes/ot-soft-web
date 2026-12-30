@@ -18,7 +18,7 @@ Shared with factorial typology: `rust/src/duplicates.rs`, `output/duplicate_viol
 - VB6 bug, reproduced: the merge updates `mFrequency` but not `mRivalFrequency`, so `TabbedOutput.txt` and `CollateRuns.txt` print the frequency that slot had before merging (`unmerged_frequency` in `output/gla.rs`).
 - Exact proportions are validated after merging, which can make fractional frequencies whole.
 
-Transcribed from the source; no VB6 golden yet ([golden-files](../golden-files.md)).
+Transcribed from the source; no VB6 golden yet ([golden-files](golden-files.md)).
 
 ## Acceptance Criteria
 

@@ -14,7 +14,7 @@ Done (ported branch-for-branch from `Fred.bas`, `PrintMiniTableaux.bas`, `Main.f
 - [x] Minimal pairs: VB6 stores 4, lists 5 (slot 5 reads form 0: empty derivation and empty mini-tableau), counts the rest. 6+ in the second direction of a contradiction returns `OtError::MinimalPairsOverflow` (`RCDResult::check_diagnostics`, called by every `format_*` export; see [error-handling](error-handling.md)).
 - [x] Contradiction text now lists a mini-tableau per minimal pair (`PrintMiniTableaux.Main`, with `!` on the fatal violation).
 - [x] Messages: FRed "None of the constraints prefers a loser...", the unsatisfiable/duplicate warnings (the duplicate one omits the input form, as VB6 does), "No such tableaux could be created...". FRed that stops there prints no rankings and no mini-tableaux.
-- [x] Verbose FRed text is transcribed from `RecursiveRoutine` / `FusionOfTotalResidue` / `EntailmentCheck` / `ReportResults` (typed trace in `FRedResult::trace`, rendered in `output/fred.rs`); the "Final result" heading is a numbered level-1 heading. No golden covers verbose output yet ([golden-files](../golden-files.md)).
+- [x] Verbose FRed text is transcribed from `RecursiveRoutine` / `FusionOfTotalResidue` / `EntailmentCheck` / `ReportResults` (typed trace in `FRedResult::trace`, rendered in `output/fred.rs`); the "Final result" heading is a numbered level-1 heading. No golden covers verbose output yet ([golden-files](golden-files.md)).
 - [x] `format_section_fred` uses `FRedResult::ranking_groups` (shared with `ranking_strings`).
 - [x] "Not necessary (but included...)" continuation indent (longest abbreviation + 8).
 - [x] HTML: unbordered header cells carry no class, header text `/a/:`, mini-tableau shading follows `PrintTableaux.Main` (`cl9` after the winner's first winning constraint). All harness `normalize` opt-outs for the Ilokano and Tiny RCD/BCD/LFCD cases are gone.
@@ -25,7 +25,7 @@ Done (ported branch-for-branch from `Fred.bas`, `PrintMiniTableaux.bas`, `Main.f
 - [x] HTML FRed: verbose adds the two-column ERC table (Fred.bas:862-898) and both tables use one helper (`PrintHTMTable` cell format). Headings/paragraphs stay `<h2>`/`<p>` (the harness compares only tables).
 - [x] `format_fred_output` and `FRedResult::format_report` removed (no caller).
 
-- [x] BCD/LFCD HowIRanked text transcribed from `BCD.bas` / `LowFaithfulnessConstraintDemotion.bas` (Rust-invented "Starting"/"After stratum"/"SUCCEEDED" lines gone; "Input file:" omitted). LFCD prints full constraint names where VB6 says `Abbrev(i)`: `Main.frm:5298` swaps the arguments. No VB6 BCD/LFCD HowIRanked golden yet ([golden-files](../golden-files.md)).
+- [x] BCD/LFCD HowIRanked text transcribed from `BCD.bas` / `LowFaithfulnessConstraintDemotion.bas` (Rust-invented "Starting"/"After stratum"/"SUCCEEDED" lines gone; "Input file:" omitted). LFCD prints full constraint names where VB6 says `Abbrev(i)`: `Main.frm:5298` swaps the arguments. No VB6 BCD/LFCD HowIRanked golden yet ([golden-files](golden-files.md)).
 - [x] HTML FRed verbose search tree: `<p>` paragraphs plus one `PrintHTMTable` per ERC set (`FRedResult::trace_html`); the empty-residue table has one empty row per working-set ERC.
 - [x] HTML contradictions print the empty slot-5 mini-tableau.
 
@@ -36,5 +36,5 @@ Notes:
 ## Acceptance Criteria
 
 - [x] Open items above
-- [x] Fixtures (6+ minimal pairs; no loser-preferrers; unsatisfiable/duplicate warnings) covered by unit tests in `rcd.rs` and `fred.rs`. Still unverified against VB6: see the FRed rows in [golden-files](../golden-files.md).
+- [x] Fixtures (6+ minimal pairs; no loser-preferrers; unsatisfiable/duplicate warnings) covered by unit tests in `rcd.rs` and `fred.rs`. Still unverified against VB6: see the FRed rows in [golden-files](golden-files.md).
 - [x] `format_fred_output` removed.

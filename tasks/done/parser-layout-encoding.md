@@ -27,6 +27,6 @@ The Rust parser is a typed rewrite. VB6 parses with `Chomp`/`Residue`/`Val` (`Ma
 
 ## Acceptance Criteria
 
-- [x] Each bullet reproduced with unit tests (`tableau.rs`, `apriori.rs`); corpus fixtures moved to [synthetic-corpus](../synthetic-corpus.md)
+- [x] Each bullet reproduced with unit tests (`tableau.rs`, `apriori.rs`); corpus fixtures moved to [synthetic-corpus](synthetic-corpus.md)
 - [x] Web upload passes bytes (`decode_input_bytes` wasm export); Windows-1252 files round-trip accents (`test_parse_windows_1252_ipa_and_accents`)
 - [x] `second_row_is_violations` uses `vb6::num::is_an_integer`.

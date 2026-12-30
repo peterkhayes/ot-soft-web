@@ -40,4 +40,4 @@ Port the VB6 print routines line by line, including VB6 number formatting (`Prin
 - Gen. # is `test_counts`; web shows the log-likelihood Caution line; "Include tableaux" option (SOT only, as in VB6) uses the app-wide axis and sort-by-harmony choices.
 - Shared `PrintTableaux.Main` draft-file printer: `output/vb6_tableaux.rs` (`print_tableaux`, `TableauStyle::{Gla,Other}`) plus `approximate_form`/`pseudostrata` for `PrepareApproximateTableaux`. Quirks (PickAxes "where needed", unreset label total) are in its module doc.
 - Crash sites `Exp` overflow and zero SOT test trials are now `OtError` (`gla_maxent_exp_overflow`, `gla_no_test_trials`).
-- Unconfirmed without VB6: see the GLA rows in [golden-files](../golden-files.md).
+- Unconfirmed without VB6: see the GLA rows in [golden-files](golden-files.md).

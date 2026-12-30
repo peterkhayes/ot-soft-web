@@ -20,4 +20,4 @@ depends_on: [winner-rival-model, vb6-exchange-sort]
 ## Acceptance Criteria
 
 - [x] Unit tests with exact text (ties, fractional frequencies, non-ASCII, non-first winner)
-- [ ] Sorted.txt golden collected and matched: tracked in [golden-files](../golden-files.md) (no conformance runner support for Sorted.txt yet)
+- [ ] Sorted.txt golden collected and matched: tracked in [golden-files](golden-files.md) (no conformance runner support for Sorted.txt yet)

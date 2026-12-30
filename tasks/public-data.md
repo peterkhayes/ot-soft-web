@@ -36,7 +36,7 @@ Seminar sheets of interest:
 - Hayes & Moore-Cantwell MaxEnt book supplement (Aug 2026): `papers/SupplementaryMaterialsHayesMooreCantwellMaxentBookAugust%202026.zip`. Small clean inputs, some non-ASCII. Book appears unpublished.
 - Course files: `201A/IndonesianStartupFile.xlsx` (one sheet ranks, one fails), `201A/HebrewStart.zip`, `201A/JapaneseGeminatesInMaxEnt.xlsx`.
 
-Not found: a priori ranking files, IPA data, 2.7 outputs. Every import still needs fresh VB6 goldens ([golden-files](golden-files.md)).
+Not found: a priori ranking files, IPA data, 2.7 outputs. Every import still needs fresh VB6 goldens ([golden-files](done/golden-files.md)).
 
 ## Steps
 

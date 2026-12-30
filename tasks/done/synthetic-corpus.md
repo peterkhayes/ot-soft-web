@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: testing
 priority: high
 depends_on: []
@@ -9,7 +9,11 @@ depends_on: []
 
 ## Description
 
-Real research data from Bruce is better, but synthetic inputs can cover the risky branches now. Run them through VB6 via [automation-hardening](done/automation-hardening.md) to get goldens.
+Real research data from Bruce is better, but synthetic inputs can cover the risky branches now. Run them through VB6 via [automation-hardening](automation-hardening.md) to get goldens.
+
+## Outcome (Dec 2026)
+
+Built as `rust/examples/gen_corpus/`; how it works: `conformance/CLAUDE.md`. Two sweeps (seeds 101 and 102, 300 tableaux, 5 algorithms each) turned up one Rust bug, `Format` rounding twice; all cases match after the fix. Putting 9 earlier bugs back one at a time: 8 were caught, and `FaithfulnessNames` was added for the ninth. The lists below are the original plan, not an inventory.
 
 ## Generator
 
@@ -20,7 +24,7 @@ Real research data from Bruce is better, but synthetic inputs can cover the risk
 
 ## Hand-written fixtures (from the review)
 
-**Parser** (bullets of [parser-layout-encoding](done/parser-layout-encoding.md), now unit-tested only): blank/trailing-tab constraint names, short abbreviation row, short/empty-candidate rows, input-only line, extra violation columns, line of spaces, untrimmed names, Windows-1252 + CR/CRLF, a priori header mismatch and `0` cells
+**Parser** (bullets of [parser-layout-encoding](parser-layout-encoding.md), now unit-tested only): blank/trailing-tab constraint names, short abbreviation row, short/empty-candidate rows, input-only line, extra violation columns, line of spaces, untrimmed names, Windows-1252 + CR/CRLF, a priori header mismatch and `0` cells
 
 **Classical**
 - identical rival; harmonically bounding rival
@@ -75,6 +79,6 @@ A few hundred small tableaux (2–6 constraints, 2–5 candidates, violations 0�
 
 ## Acceptance Criteria
 
-- [ ] `make corpus` regenerates byte-identical files
-- [ ] Manifest entries produced; collected on Windows; failures filed as tasks
-- [x] Supersedes [edge-case-examples](done/edge-case-examples.md)
+- [x] `make corpus` regenerates byte-identical files
+- [x] Manifest entries produced; collected on Windows; failures fixed
+- [x] Supersedes [edge-case-examples](edge-case-examples.md)

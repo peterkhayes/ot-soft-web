@@ -1,0 +1,114 @@
+Result of Applying Gradual Learning Algorithm -- Stochastic OT to GlaWideTableaux.txt
+
+12-30-2026, 9:26 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+The GLA was used to find best-fit ranking values for a Stochastic OT grammar (Boersma 1998).
+
+
+1. Ranking Values Found
+
+*VoicedObstruentCoda     100.0000
+*NasalVoicelessStop      100.0000
+Dep(vowel)               100.0000
+*ComplexOnsetCluster     120.0000
+Max(consonant)           80.0000
+
+
+2. Matchup to Input Frequencies
+
+   /banda/  Input Fr. Gen Fr.  Input #     Gen. #
+   bada       1.0000   1.0000        503    2000      1.0000
+   banda      0.0000   0.0000               0      0.0000
+   bandad     0.0000   0.0000               0      0.0000
+
+   /stra/   Input Fr. Gen Fr.  Input #     Gen. #
+   sta        1.0000   1.0000        497    2000      1.0000
+   satara     0.0000   0.0000               0      0.0000
+   stra       0.0000   0.0000               0      0.0000
+
+3. Tableaux
+
+The following are approximate tableaux for this ranking.  
+Outputs are derived simply by sorting the constraints by 
+their ranking value, with no stochastic variation.
+
+To diagnose variation, consult two things:
+
+--The candidate frequencies (which are the generated frequencies, not the input frequencies).
+
+--The probability that each constraint outranks the next one down, given directly after the constraint labels.
+
+
+/banda/: 
+                            ||bada (1.000)|banda|bandad
+*ComplexOnsetCluster(1)     ||            |20   | 10   
+*VoicedObstruentCoda(1)     ||            |     |      
+*NasalVoicelessStop (0.501) ||            |     |      
+Dep(vowel) (0.501)          ||            |     |      
+Max(consonant)              ||     1      |     |      
+
+/stra/: 
+                            ||sta (1.000)|satara|stra
+*ComplexOnsetCluster(1)     ||           | 30   |20  
+*VoicedObstruentCoda(1)     ||           |      |    
+*NasalVoicelessStop (0.501) ||           |      |    
+Dep(vowel) (0.501)          ||           |      |    
+Max(consonant)              ||    1      |      |    
+
+4. Ranking Value to Ranking Probability Conversion
+
+The computed ranking values imply the pairwise ranking probabilities given below.  
+In the table, the probability given is that of the constraint in the row headings outranking the 
+constraint in the column headings.
+
+                      *NasalVoicelessStop  Dep(vowel)  *VoicedObstruentCoda  Max(consonant)
+*ComplexOnsetCluster       >.999999         >.999999         >.999999           >.999999   
+*NasalVoicelessStop                          0.501            0.501             >.999999   
+Dep(vowel)                                                    0.501             >.999999   
+*VoicedObstruentCoda                                                            >.999999   
+
+
+
+5. Active Constraints
+
+A constraint is active if it causes the winning candidate to defeat a rival 
+in at least one competition.
+
+*ComplexOnsetCluster  Active  
+*NasalVoicelessStop   Inactive
+Dep(vowel)            Inactive
+*VoicedObstruentCoda  Inactive
+Max(consonant)        Inactive
+
+
+
+6. Testing the Grammar:  Details
+
+The grammar was tested for 2000 cycles.
+
+Average error per candidate:  0.000 percent
+
+Learning time:  0.000 minutes
+
+Negative weights were not permitted.
+
+
+
+7. Parameter Values Used by the GLA
+
+Initial Rankings
+
+All constraints started out at the default value of 100.
+
+Schedule for GLA Parameters
+
+Stage  Trials  PlastMark  PlastFaith  NoiseMark  NoiseFaith
+1       1000    20.0000    20.0000     0.0010      0.0010  
+
+
+There were a total of 1000 learning trials.
+
+
+Log likelihood of the data:  0
