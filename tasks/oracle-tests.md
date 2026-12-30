@@ -22,7 +22,7 @@ These checks have known correct answers, independent of VB6.
 - **Factorial typology.** FastRCD agrees with brute-force enumeration of all rankings on small tableaux (≤6 constraints).
 - **RCD.** RCD succeeds iff the observed winners form a pattern in the factorial typology.
 
-Use a seeded RNG ([seeded-rng](seeded-rng.md)) and keep run counts modest so `make test` stays fast. Gate heavy runs behind `#[ignore]` plus a make flag.
+Use a seeded RNG ([seeded-rng](done/seeded-rng.md)) and keep run counts modest so `make test` stays fast. Gate heavy runs behind `#[ignore]` plus a make flag.
 
 ## Acceptance Criteria
 

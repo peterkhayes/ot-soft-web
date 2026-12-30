@@ -12,17 +12,14 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 ## Testing and data
 
-Goldens are collected on GitHub Actions (`conformance/automation/README.md`). Suggested order: seeded-rng, then synthetic-corpus + golden-files.
+Goldens are collected on GitHub Actions (`conformance/automation/README.md`). Suggested order: harness-html-text, then synthetic-corpus + golden-files.
 
 - [Shipped OTSoft 2.7 GLA-SOT differs from `source/vb6`](tasks/gla-binary-source-mismatch.md)
-- [Emulate VB6 `Rnd` and replay VB6 runs exactly](tasks/seeded-rng.md) (spike done; GLA-SOT replays)
 - [Synthetic conformance corpus](tasks/synthetic-corpus.md)
 - [Collect remaining VB6 golden files](tasks/golden-files.md)
 - [Oracle and property tests](tasks/oracle-tests.md)
-- [Statistical conformance (fallback)](tasks/statistical-conformance.md)
 - [Questions and data requests for Bruce](tasks/bruce-requests.md)
 - [Conformance inputs from Bruce's published data](tasks/public-data.md)
-- [Verify the laptop collection route](tasks/laptop-route-check.md)
 - [Conformance: compare HTML text outside tables](tasks/harness-html-text.md)
 
 ## Features

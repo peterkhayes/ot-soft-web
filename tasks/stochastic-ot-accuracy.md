@@ -36,6 +36,6 @@ Fixes: [gla-statistics-fidelity](done/gla-statistics-fidelity.md) (done), [gla-l
 
 ## Acceptance Criteria
 
-- [x] Items 1-4 above fixed and merged (log likelihood 0.001 rule in `learning/likelihood.rs`; noise, denominator, active constraints per [gla-learning-fidelity](done/gla-learning-fidelity.md) and [gla-statistics-fidelity](done/gla-statistics-fidelity.md)). Remaining cause is item 5 (output layout), tracked in [gla-output-literal](gla-output-literal.md), still open
-- [ ] After gla-output-literal, rerun Bruce's comparison (or a seeded replay per [seeded-rng](seeded-rng.md)) and confirm agreement
+- [x] Items 1-4 above fixed and merged (log likelihood 0.001 rule in `learning/likelihood.rs`; noise, denominator, active constraints per [gla-learning-fidelity](done/gla-learning-fidelity.md) and [gla-statistics-fidelity](done/gla-statistics-fidelity.md)). Item 5 (output layout) is done too: [gla-output-literal](done/gla-output-literal.md)
+- [ ] After [gla-binary-source-mismatch](gla-binary-source-mismatch.md) is settled, rerun Bruce's comparison (or a seeded replay per [seeded-rng](done/seeded-rng.md)) and confirm agreement
 - [ ] Ask Bruce whether his VB6 output showed the "Caution" line

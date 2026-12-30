@@ -1,9 +1,8 @@
 ---
-| New: NHG with include-tableaux on (axes switched and not, candidate sorting on and off) on TinyIllustrativeFile and Ilokano | Empty winner row and all candidates as rivals with appended generated proportions; `abbrev (weight)` labels via `Str(ThreeDecPlaces(w))` (assumed to print `3`, `1.5`, unverified; a thousands separator or `-0.000` also assumed) ([nhg-output-literal](done/nhg-output-literal.md)) |
 status: open
 type: testing
 priority: high
-depends_on: [vb6-extra-options, conformance-runner-coverage]
+depends_on: []
 ---
 
 # Collect remaining VB6 golden files
@@ -12,13 +11,13 @@ depends_on: [vb6-extra-options, conformance-runner-coverage]
 
 ## Description
 
-As of 2026-12-30, `make conformance-test` runs 49 cases and skips none. Collect with the `vb6-goldens` GitHub Actions workflow (`conformance/automation/README.md`). Rows that check side files (Sorted.txt, HowIRanked, history) need [conformance-runner-coverage](conformance-runner-coverage.md) first. Inputs for the "New:" rows can come from [synthetic-corpus](synthetic-corpus.md).
+As of 2026-12-30, `make conformance-test` runs 49 cases and skips none. Collect with the `vb6-goldens` GitHub Actions workflow (`conformance/automation/README.md`). Inputs for the "New:" rows can come from [synthetic-corpus](synthetic-corpus.md).
 
 Collect these with the hardened automation, in fresh OTSoft sessions:
 
 | Case | Notes |
 |---|---|
-| `anttila_ft_defaults`, `anttila_ft_full_listing` | Collected but held back until Rust passes ([ft-fidelity](done/ft-fidelity.md)) |
+| New: NHG with include-tableaux on (axes switched and not, candidate sorting on and off) on TinyIllustrativeFile and Ilokano | Empty winner row and all candidates as rivals with appended generated proportions; `abbrev (weight)` labels via `Str(ThreeDecPlaces(w))` (assumed to print `3`, `1.5`, unverified; a thousands separator or `-0.000` also assumed) ([nhg-output-literal](done/nhg-output-literal.md)) |
 | New: FT with "Include tableaux" on and FRed on/off (TinyIllustrativeFile, Ilokano; axes switched and not, candidate sorting on and off; MIB, details, mini-tableaux variants), and FT on a file with duplicate-violation candidates answering Yes (merge) in the prompt (dialog rule `button: Yes`) | Per-pattern "Tableaux:" and FRed layout and blank lines around the level-1 headers (assumed one leading blank per header, as `PrintLevel1Header`), `& `-joined merged candidate names, merge answer text; `Sorted.txt` side effect of `PrintTableaux.Main` in FT not ported ([ft-fidelity](done/ft-fidelity.md)) |
 | New: FRed edge cases for [fred-output-fidelity](done/fred-output-fidelity.md): (a) "Detailed arguments" on with RCD and with MIB (text, Tiny and Ilokano); (b) a failed ranking with diagnostics where a contradiction has 1, 5 and 6 minimal pairs in each direction (checks the mini-tableau text, the empty fifth slot and the crash for 6); (c) no loser-preferring constraint at all (every rival bounded by the winner); (d) Mini-Tableaux with no qualifying pair | Verbose text, `PrintMiniTableaux` spacing, the `minimal_pairs_overflow` crash and "No such tableaux" are transcribed but unverified |
 | New: classical failure path. 3-way cycle C1>>C2>>C3>>C1 over three forms plus an always-satisfied C0; RCD, BCD, LFCD with "Diagnostics if Ranking Fails" on and off. Also a subset-problem input (Anttila) with a priori rankings on | Failure Result text, diagnostic tableaux layout and blank lines, empty BCD diagnostics, whether the A Priori section prints after `SkipHooeyPoint` ([classical-failure-path](done/classical-failure-path.md)) |

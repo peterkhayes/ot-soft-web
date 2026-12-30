@@ -1,11 +1,13 @@
 ---
-status: open
+status: superseded
 type: testing
 priority: low
 depends_on: []
 ---
 
 # Verify the laptop collection route
+
+Superseded (2026-12-30): goldens are collected on GitHub Actions ([vb6-ci-windows-runner](vb6-ci-windows-runner.md)). Reopen if the laptop is used again.
 
 The rewritten `server.py` (event streaming, `/file`, `/abort`, hard timeout) and `remote_run.sh` (deadline, evidence download) were never run: the laptop was offline. Only needed if the laptop stays in use; GitHub Actions is the default route.
 

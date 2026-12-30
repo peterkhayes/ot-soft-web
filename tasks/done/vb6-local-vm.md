@@ -9,7 +9,7 @@ depends_on: []
 
 Superseded (2026-12-30): goldens are collected on GitHub Actions ([vb6-ci-windows-runner](vb6-ci-windows-runner.md)).
 
-Not needed for collection: the CI route works ([vb6-ci-windows-runner](done/vb6-ci-windows-runner.md)). Only for running OTSoft by hand.
+Not needed for collection: the CI route works ([vb6-ci-windows-runner](vb6-ci-windows-runner.md)). Only for running OTSoft by hand.
 
 - UTM (free) or Parallels on the Mac; Microsoft Windows 11 ARM image (unactivated works, watermark only).
 - Windows on ARM emulates x86, which covers 32-bit VB6 apps.

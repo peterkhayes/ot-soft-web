@@ -18,7 +18,7 @@ depends_on: []
 
 1. **Done.** For each `side_files` glob, compare the collected file with the matching Rust output (map VB6 file names to Rust exporters; fail if a golden has no Rust counterpart rather than silently skipping). Same normalizations as the main output.
 2. **Done.** Compare `dialogs.txt` with the warnings/errors Rust reports for the case, in order (exact text, after a documented normalization for MsgBox line wrapping if needed). Decide where Rust exposes these (the run's warnings list).
-3. Moved to [seeded-rng](../seeded-rng.md): `gla`/`nhg` dispatch.
+3. Moved to [seeded-rng](seeded-rng.md): `gla`/`nhg` dispatch.
 4. **Done** (`TinyIllustrativeFile_rcd_side_files`, `TinyIllustrativeFile_ft_side_files`). Then add side-file cases to `manifest.json` (Sorted.txt, HowIRanked, FTSum) and collect them with the `vb6-goldens` workflow.
 
 ## Acceptance Criteria

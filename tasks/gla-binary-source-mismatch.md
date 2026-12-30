@@ -7,7 +7,7 @@ depends_on: []
 
 # Shipped OTSoft 2.7 GLA-SOT differs from `source/vb6`
 
-Found by replaying a real VB6 run ([seeded-rng](seeded-rng.md); `make gla-seed-recovery`, state `0x65EE00`, smoke case `smoke_gla_sot_history`). Both identify as "OTSoft 2.7, 2/1/2026".
+Found by replaying a real VB6 run ([seeded-rng](done/seeded-rng.md); `make gla-seed-recovery`, state `0x65EE00`, smoke case `smoke_gla_sot_history`). Both identify as "OTSoft 2.7, 2/1/2026".
 
 ## Differences
 

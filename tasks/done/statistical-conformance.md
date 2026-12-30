@@ -1,13 +1,15 @@
 ---
-status: open
+status: superseded
 type: testing
 priority: low
 depends_on: [seeded-rng]
 ---
 
-> **Status (Dec 2026):** fallback plan. Prefer exact replay via [seeded-rng](seeded-rng.md). Use this approach only for cases that replay can't cover (e.g. if seed recovery fails, or for long runs). Before collecting the GLA probability data below, apply the GLA fidelity fixes ([gla-statistics-fidelity](done/gla-statistics-fidelity.md), [gla-learning-fidelity](done/gla-learning-fidelity.md)). The Rust variance tables below predate those fixes.
+> **Status (Dec 2026):** fallback plan. Prefer exact replay via [seeded-rng](seeded-rng.md). Use this approach only for cases that replay can't cover (e.g. if seed recovery fails, or for long runs). Before collecting the GLA probability data below, apply the GLA fidelity fixes ([gla-statistics-fidelity](gla-statistics-fidelity.md), [gla-learning-fidelity](gla-learning-fidelity.md)). The Rust variance tables below predate those fixes.
 
 # Statistical conformance for nondeterministic algorithms
+
+Superseded (2026-12-30): was the fallback for [seeded-rng](seeded-rng.md), whose spike succeeded. Reopen if VB6 conformance is wanted for NHG or GLA-MaxEnt.
 
 ## Summary
 

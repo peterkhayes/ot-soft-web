@@ -1,5 +1,5 @@
 //! Recover the VB6 `Rnd` state of a GLA Stochastic OT run from its FullHistory file, then
-//! replay the run and report the first divergence (tasks/seeded-rng.md).
+//! replay the run and report the first divergence (tasks/done/seeded-rng.md).
 //!
 //! Usage: gla_seed_recovery <input.txt> <FullHistory.txt> <cycles> <initial_plast> <final_plast>
 //! Env: `ALL_STATES=1` searches all 2^24 states instead of the 65,536 a fresh-process

@@ -9,7 +9,7 @@ depends_on: []
 
 ## Description
 
-Follow-up to [error-handling](done/error-handling.md). Today all computation runs on the main thread: `useChunkedRunner` slices GLA/NHG/MaxEnt/FT runs into `requestAnimationFrame` chunks, and `web/src/wasm.ts` recovers from a Rust panic by loading a second WASM instance beside the dead one.
+Follow-up to [error-handling](error-handling.md). Today all computation runs on the main thread: `useChunkedRunner` slices GLA/NHG/MaxEnt/FT runs into `requestAnimationFrame` chunks, and `web/src/wasm.ts` recovers from a Rust panic by loading a second WASM instance beside the dead one.
 
 Moving the module into a Worker would:
 

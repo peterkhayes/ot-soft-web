@@ -44,7 +44,7 @@ The higher plasticity may produce better results, but it doesn't match VB6 behav
 
 ## Related
 
-- See also: [Stochastic OT accuracy discrepancy](stochastic-ot-accuracy.md)
+- See also: [Stochastic OT accuracy discrepancy](../stochastic-ot-accuracy.md)
 
 ## Acceptance Criteria
 

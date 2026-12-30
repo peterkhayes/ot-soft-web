@@ -77,4 +77,4 @@ A few hundred small tableaux (2–6 constraints, 2–5 candidates, violations 0�
 
 - [ ] `make corpus` regenerates byte-identical files
 - [ ] Manifest entries produced; collected on Windows; failures filed as tasks
-- [ ] Supersedes [edge-case-examples](edge-case-examples.md)
+- [x] Supersedes [edge-case-examples](done/edge-case-examples.md)
