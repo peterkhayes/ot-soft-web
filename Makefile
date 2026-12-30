@@ -1,4 +1,4 @@
-.PHONY: build test serve dev clean help web-install web-build web-test web-lint web-fmt web-check precommit lint fmt conformance-test watch automation-test
+.PHONY: build test serve dev clean help web-install web-build web-test web-lint web-fmt web-check precommit lint fmt conformance-test watch automation-test gla-seed-recovery
 
 # Default target
 .DEFAULT_GOAL := help
@@ -128,6 +128,10 @@ else
 	@cd rust && cargo fmt
 	@echo "✓ Format complete"
 endif
+
+gla-seed-recovery: ## Recover a VB6 GLA-SOT run's Rnd seed and replay it (INPUT, HISTORY, CYCLES, PLAST_INITIAL, PLAST_FINAL)
+	@cd rust && cargo run --quiet --release --example gla_seed_recovery -- \
+		"$(abspath $(INPUT))" "$(abspath $(HISTORY))" $(CYCLES) $(PLAST_INITIAL) $(PLAST_FINAL) 2>/dev/null
 
 conformance-test: ## Run conformance tests against VB6 golden files
 	@echo "Running conformance tests..."

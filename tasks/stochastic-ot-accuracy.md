@@ -32,6 +32,8 @@ Fixes: [gla-statistics-fidelity](done/gla-statistics-fidelity.md) (done), [gla-l
 - Matchup "Input Number (exact)" is the number of learning tokens actually sampled (`mActualFrequencyShare`); the 5th SOT column (share per input, 4 places) was added.
 - Still open: whether Bruce's VB6 output showed the "Caution" line.
 
+**Likely remaining cause (Dec 2026):** the shipped exe's Stochastic OT update also moves constraints that don't distinguish the two candidates, unlike `source/vb6` and Rust ([gla-binary-source-mismatch](gla-binary-source-mismatch.md)). That would make VB6 learn worse, matching Bruce's report.
+
 ## Acceptance Criteria
 
 - [x] Items 1-4 above fixed and merged (log likelihood 0.001 rule in `learning/likelihood.rs`; noise, denominator, active constraints per [gla-learning-fidelity](done/gla-learning-fidelity.md) and [gla-statistics-fidelity](done/gla-statistics-fidelity.md)). Remaining cause is item 5 (output layout), tracked in [gla-output-literal](gla-output-literal.md), still open

@@ -998,6 +998,24 @@ impl GlaRunner {
     }
 }
 impl GlaRunner {
+    /// Like [`GlaRunner::new`], but drawing from the given VB6 `Rnd` state, to replay a VB6 run
+    /// whose post-`Randomize` state is known (seed recovery).
+    pub fn with_vb_rnd(
+        text: &str,
+        opts: &crate::GlaOptions,
+        rnd: crate::vb6::rnd::VbRnd,
+    ) -> Result<GlaRunner, OtError> {
+        let mut runner = Self::new(text, opts)?;
+        runner.rng = Rng::from_vb_rnd(GaussianMode::Standard, rnd);
+        Ok(runner)
+    }
+
+    /// The full history written so far (`None` unless requested), for comparing a partial
+    /// replay against a VB6 FullHistory file.
+    pub fn full_history_so_far(&self) -> Option<&str> {
+        self.bufs.full_history.as_deref()
+    }
+
     /// Build a runner from already-parsed parts. Shared by the WASM constructor
     /// and the batch `Tableau::run_gla_with_schedule`.
     pub(crate) fn from_parts(
@@ -1474,6 +1492,41 @@ mod tests {
     fn load_tiny() -> String {
         std::fs::read_to_string("../examples/TinyIllustrativeFile.txt")
             .expect("Failed to load examples/TinyIllustrativeFile.txt")
+    }
+
+    /// A real VB6 2.7 run (smoke_gla_sot_history: TinyIllustrativeFile, 2000 trials,
+    /// plasticity 2 to 0.002) seeded by `Randomize` to `0x65EE00`, recovered with
+    /// `make gla-seed-recovery`: replaying that state picks VB6's exemplars. Exemplar choice
+    /// depends only on the random draws, so this pins `Rnd`, `Randomize` and the draws per trial.
+    #[test]
+    fn vb6_rnd_state_replays_vb6_exemplar_sequence() {
+        const VB6_INPUTS: &str = "at at at a tat at tat tat tat at tat at a a at tat tat tat at \
+            tat at tat tat a at a at a at a a tat tat tat at a a at tat a";
+        let opts = crate::GlaOptions {
+            cycles: 2000,
+            initial_plasticity: 2.0,
+            final_plasticity: 0.002,
+            generate_full_history: true,
+            ..Default::default()
+        };
+        let rnd = crate::vb6::rnd::VbRnd::randomize_candidate(0x65EE);
+        let mut runner = super::GlaRunner::with_vb_rnd(&load_tiny(), &opts, rnd).unwrap();
+        let expected: Vec<&str> = VB6_INPUTS.split_whitespace().collect();
+        runner.run_chunk(expected.len()).unwrap();
+        let nc = runner.ranking_values.len();
+        // Each row ends with input, generated, heard, then one value per constraint
+        // (mismatched trials start with change columns).
+        let inputs: Vec<&str> = runner
+            .full_history_so_far()
+            .unwrap()
+            .lines()
+            .skip(2)
+            .map(|l| {
+                let cells: Vec<&str> = l.split('\t').collect();
+                cells[cells.len() - 3 - nc]
+            })
+            .collect();
+        assert_eq!(inputs, expected);
     }
 
     #[test]

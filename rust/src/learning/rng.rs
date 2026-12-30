@@ -1,25 +1,16 @@
 //! Shared Gaussian RNG for stochastic learners (GLA, NHG).
 //!
-//! Box-Muller transform matching the VB6 `Gaussian()` function.
-//! Uses `getrandom` for a WASM-compatible (js) and native-compatible uniform source.
+//! Box-Muller transform matching the VB6 `Gaussian()` function, over VB6's own `Rnd`
+//! generator ([`VbRnd`]), so a run seeded with a VB6 run's state replays it.
 
-/// Number of distinct values VB6 `Rnd()` produces (its LCG state is 24 bits).
-const VB6_RND_STEPS: f64 = 16_777_216.0;
+use crate::vb6::rnd::{VbRnd, RANDOMIZE_CANDIDATES};
 
-/// Uniform sample in [0, 1) from a cryptographic source.
-///
-/// Uses the top 53 bits, so the result is exact and strictly below 1.0 (dividing all 64 bits
-/// by 2^64 can round up to 1.0).
-pub fn getrandom_uniform() -> f64 {
-    let mut bytes = [0u8; 8];
+/// A VB6 `Randomize` in a fresh process, with the clock hash drawn from `getrandom`
+/// (WASM-compatible via the `js` feature).
+fn randomized_vb_rnd() -> VbRnd {
+    let mut bytes = [0u8; 4];
     getrandom::getrandom(&mut bytes).expect("getrandom failed");
-    let n = u64::from_le_bytes(bytes) >> 11;
-    (n as f64) / 9_007_199_254_740_992.0 // 2^53
-}
-
-/// Map a uniform `u` in [0, 1) onto VB6 `Rnd()`'s grid of multiples of 2^-24.
-fn to_vb6_rnd_grid(u: f64) -> f64 {
-    (u * VB6_RND_STEPS).floor() / VB6_RND_STEPS
+    VbRnd::randomize_candidate(u32::from_le_bytes(bytes) % RANDOMIZE_CANDIDATES)
 }
 
 /// Controls how `gaussian()` maps its output.
@@ -34,6 +25,7 @@ pub enum GaussianMode {
 
 /// Gaussian RNG state. Caches the second value from Box-Muller.
 pub struct Rng {
+    rnd: VbRnd,
     stored: Option<f64>,
     mode: GaussianMode,
     /// Test hook: scripted standard-normal values returned (in order) before
@@ -46,9 +38,15 @@ pub struct Rng {
 }
 
 impl Rng {
-    /// Create a new RNG with the given Gaussian mode.
+    /// Create a new RNG with the given Gaussian mode, seeded like VB6 `Randomize` (clock).
     pub fn new(mode: GaussianMode) -> Self {
+        Self::from_vb_rnd(mode, randomized_vb_rnd())
+    }
+
+    /// Create a new RNG drawing from the given VB6 generator state (replay).
+    pub fn from_vb_rnd(mode: GaussianMode, rnd: VbRnd) -> Self {
         Rng {
+            rnd,
             stored: None,
             mode,
             #[cfg(test)]
@@ -64,12 +62,10 @@ impl Rng {
         self.scripted.extend(values.iter().copied());
     }
 
-    /// VB6 `Rnd()`: uniform in [0, 1) on VB6's 24-bit grid (multiples of 2^-24), so the
-    /// value is exact as a `Single` and never reaches 1.0. (Rounding an f64 draw to `Single`
-    /// instead can give exactly 1.0, which VB6 never returns; see the GLA MaxEnt sampler.)
-    /// The sequence itself is not VB6's LCG yet (seeded-rng).
+    /// VB6 `Rnd()`: uniform in [0, 1) on VB6's 24-bit grid (multiples of 2^-24), exact as a
+    /// `Single` and never 1.0.
     pub fn uniform(&mut self) -> f64 {
-        to_vb6_rnd_grid(getrandom_uniform())
+        f64::from(self.rnd.rnd())
     }
 
     /// Standard normal deviate (σ=1). Scale by noise_sigma at call site.
@@ -87,8 +83,9 @@ impl Rng {
             stored
         } else {
             loop {
-                let v1 = 2.0 * getrandom_uniform() - 1.0;
-                let v2 = 2.0 * getrandom_uniform() - 1.0;
+                // `2 * Rnd - 1` is exact in Single, so f64 here matches VB6.
+                let v1 = 2.0 * self.uniform() - 1.0;
+                let v2 = 2.0 * self.uniform() - 1.0;
                 let r = v1 * v1 + v2 * v2;
                 if r > 0.0 && r < 1.0 {
                     let fac = (-2.0 * r.ln() / r).sqrt();
@@ -109,15 +106,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn vb6_rnd_grid_stays_below_one_and_is_exact_as_single() {
-        // The largest f64 below 1.0 must not round up to 1.0 (which VB6 Rnd never returns).
-        let top = to_vb6_rnd_grid(1.0 - f64::EPSILON / 2.0);
-        assert_eq!(top, 1.0 - 1.0 / VB6_RND_STEPS);
-        assert_eq!(f64::from(top as f32), top);
-        assert_eq!(to_vb6_rnd_grid(0.0), 0.0);
-        for _ in 0..1000 {
-            let u = getrandom_uniform();
-            assert!((0.0..1.0).contains(&u));
+    fn uniform_follows_vb_rnd() {
+        let mut rng = Rng::from_vb_rnd(GaussianMode::Standard, VbRnd::fresh_process());
+        let mut rnd = VbRnd::fresh_process();
+        for _ in 0..10 {
+            assert_eq!(rng.uniform(), f64::from(rnd.rnd()));
         }
     }
 }

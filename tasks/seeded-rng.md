@@ -2,10 +2,16 @@
 status: open
 type: testing
 priority: medium
-depends_on: []
+depends_on: [gla-binary-source-mismatch]
 ---
 
 # Emulate VB6 `Rnd` and replay VB6 runs exactly
+
+> **Spike result (Dec 2026).** Steps 1, 4 and 5 are done for GLA-SOT.
+> - `vb6/rnd.rs` (`VbRnd`) is bit-exact; `learning/rng.rs` draws from it (web seeds it via `getrandom`, like a clock `Randomize`).
+> - `make gla-seed-recovery` found the smoke run's state, `0x65EE00`, the only one of all 2^24 states that picks VB6's first 40 exemplars. Its low byte is 0, as the `Randomize` model predicts. Test: `vb6_rnd_state_replays_vb6_exemplar_sequence`.
+> - Full replay diverges at trial 2 because the shipped `OTSoft2.7.exe` does not match `source/vb6`. See [gla-binary-source-mismatch](gla-binary-source-mismatch.md). Patching Rust to follow the binary's update rule replayed all 2,000 trials exactly (forms and 4-decimal values), so exact replay is feasible for GLA-SOT.
+> - User position: statistical equivalence is acceptable for sampling details; exact replay is a nice-to-have. Remaining steps (NHG, GLA-MaxEnt, conformance dispatch) are optional.
 
 (Replaces the earlier xorshift plan. A Rust-only PRNG gives regression determinism but can never match VB6; emulating VB6's generator gives both.)
 
@@ -33,6 +39,6 @@ depends_on: []
 
 ## Acceptance Criteria
 
-- [ ] `VbRnd` matches known VB6 sequences
-- [ ] Seed recovered for a real VB6 run, and the full history replays exactly (or the reason it can't is documented)
+- [x] `VbRnd` matches known VB6 sequences
+- [x] Seed recovered for a real VB6 run, and the full history replays exactly (or the reason it can't is documented): blocked only by [gla-binary-source-mismatch](gla-binary-source-mismatch.md)
 - For bit-exact NHG/GLA replay: default-schedule plasticity interpolation `(p1·p1·p4)^(1/3)` is computed in f64 then rounded to f32; VB6 rounds intermediates to Single. Custom-schedule trial counts parse as integers, not VB6 `Val` (from nhg-noise-literal).

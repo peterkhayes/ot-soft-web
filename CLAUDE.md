@@ -43,6 +43,7 @@ Always use `make` targets rather than invoking `cargo`, `npm`, or other tools di
 | `make serve` | Start Vite dev server |
 | `make dev` | Build WASM + start dev server |
 | `make conformance-test` | Run conformance tests vs VB6 golden files |
+| `make gla-seed-recovery` | Recover a VB6 GLA-SOT run's `Rnd` seed and replay it (args in `make help`) |
 
 Flags can be passed as `VAR=1`:
 

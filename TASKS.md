@@ -17,7 +17,8 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 Goldens are collected on GitHub Actions (`conformance/automation/README.md`). Suggested order: seeded-rng, then synthetic-corpus + golden-files.
 
-- [Emulate VB6 `Rnd` and replay VB6 runs exactly](tasks/seeded-rng.md)
+- [Shipped OTSoft 2.7 GLA-SOT differs from `source/vb6`](tasks/gla-binary-source-mismatch.md)
+- [Emulate VB6 `Rnd` and replay VB6 runs exactly](tasks/seeded-rng.md) (spike done; GLA-SOT replays)
 - [Synthetic conformance corpus](tasks/synthetic-corpus.md)
 - [Collect remaining VB6 golden files](tasks/golden-files.md)
 - [Oracle and property tests](tasks/oracle-tests.md)
