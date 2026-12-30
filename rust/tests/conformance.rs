@@ -738,10 +738,34 @@ fn side_file_output(case: &TestCase, root: &Path, name: &str) -> Result<String, 
         maxent_history(&input, case, MaxEntResult::output_prob_history)
     } else if alg == "gla" {
         return gla_side_file(case, root, name.strip_prefix(stem).unwrap_or(name));
+    } else if alg == "nhg" {
+        return nhg_side_file(case, root, name.strip_prefix(stem).unwrap_or(name));
     } else {
         return Err(format!("no Rust exporter for side file {name}"));
     };
     output.map_err(|e| e.to_string())
+}
+
+/// An NHG history file, by the part of its name after the input file's stem.
+fn nhg_side_file(case: &TestCase, root: &Path, suffix: &str) -> Result<String, String> {
+    let (input, apriori) = read_inputs(case, root)?;
+    let mut opts = build_nhg_options(&case.params, "", &apriori, &read_schedule(case, root)?);
+    opts.generate_history = suffix == "History.xls";
+    opts.generate_full_history = suffix == "FullHistory.xls";
+    let result = ot_soft::parse_tableau(&input)
+        .and_then(|t| t.run_nhg(&opts))
+        .map_err(|e| e.to_string())?;
+    result
+        .history()
+        .or(result.full_history())
+        .ok_or_else(|| format!("no Rust exporter for NHG side file *{suffix}"))
+}
+
+/// `CollateRuns.txt`, the main output of a case with `multiple_runs`.
+fn collate_runs(input: &str, opts: &GlaOptions, runs: u32) -> Result<String, ot_soft::OtError> {
+    let mut runner = ot_soft::GlaMultipleRunsRunner::new(input, runs, opts)?;
+    while !runner.run_chunk(1)? {}
+    Ok(runner.take_result())
 }
 
 /// A GLA side file, by the part of its name after the input file's stem.
@@ -750,12 +774,14 @@ fn gla_side_file(case: &TestCase, root: &Path, suffix: &str) -> Result<String, S
     let mut opts = build_gla_options(&case.params, "", &apriori, &read_schedule(case, root)?);
     opts.generate_history = suffix == "History.txt";
     opts.generate_full_history = suffix == "FullHistory.txt";
+    opts.generate_candidate_prob_history = suffix == "HistoryOfCandidateProbabilities.txt";
     let result = ot_soft::run_gla(&input, &opts).map_err(|e| e.to_string())?;
     let tableau = ot_soft::parse_tableau(&input).map_err(|e| e.to_string())?;
     let output = match suffix {
         "TabbedOutput.txt" => Some(result.tabbed_output(&tableau)),
         "History.txt" => result.history(),
         "FullHistory.txt" => result.full_history(),
+        "HistoryOfCandidateProbabilities.txt" => result.candidate_prob_history(),
         _ => return Err(format!("no Rust exporter for GLA side file *{suffix}")),
     };
     Ok(output.expect("the requested history was generated"))
@@ -848,7 +874,10 @@ fn run_case_typed(case: &TestCase, root: &Path) -> Result<Result<String, OtError
         }
         ("gla", OutputFormat::Text) => {
             let opts = build_gla_options(&case.params, filename, &apriori_text, &schedule);
-            ot_soft::format_gla_output(&input_text, filename, &opts)
+            match case.params["multiple_runs"].as_u64() {
+                Some(runs) => collate_runs(&input_text, &opts, runs as u32),
+                None => ot_soft::format_gla_output(&input_text, filename, &opts),
+            }
         }
         ("nhg", OutputFormat::Text) => {
             let opts = build_nhg_options(&case.params, filename, &apriori_text, &schedule);

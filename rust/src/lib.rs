@@ -64,7 +64,7 @@ pub use apriori::{AprioriFileNames, AprioriRankings};
 pub use classical::RCDResult;
 pub use factorial_typology::FactorialTypologyResult;
 pub use fred::FRedResult;
-pub use gla::{GlaResult, GlaRunner};
+pub use gla::{GlaMultipleRunsRunner, GlaResult, GlaRunner};
 pub use maxent::MaxEntResult;
 pub use nhg::NhgResult;
 use options::{AprioriLabels, build_nhg_schedule, parse_apriori_text};

@@ -211,6 +211,9 @@ pub struct Run {
     side_files: Vec<&'static str>,
     html: bool,
     expected_error: Option<(&'static str, &'static str)>,
+    /// The outcome doesn't depend on the learner's random draws, so numbers are compared too.
+    exact: bool,
+    skip: Option<&'static str>,
 }
 
 impl Run {
@@ -229,6 +232,8 @@ impl Run {
             side_files,
             html: false,
             expected_error: None,
+            exact: false,
+            skip: None,
         }
     }
 
@@ -249,6 +254,19 @@ impl Run {
 
     pub fn side_files(mut self, globs: &[&'static str]) -> Self {
         self.side_files.extend(globs);
+        self
+    }
+
+    /// For learners: compare the numbers too. Only for inputs whose outcome is the same whatever
+    /// the random draws.
+    pub fn exact(mut self) -> Self {
+        self.exact = true;
+        self
+    }
+
+    /// Collected from VB6 but not compared, for this reason.
+    pub fn skip(mut self, reason: &'static str) -> Self {
+        self.skip = Some(reason);
         self
     }
 
@@ -311,7 +329,10 @@ pub fn manifest_cases(layout: &Layout, fixture: &Fixture) -> Vec<Value> {
             if fixture.schedule.is_some() {
                 case["schedule_file"] = json!(input_path(layout, fixture, SCHEDULE_SUFFIX));
             }
-            if matches!(run.algorithm, Algorithm::Gla | Algorithm::Nhg) {
+            if let Some(reason) = run.skip {
+                case["skip"] = json!(reason);
+            }
+            if matches!(run.algorithm, Algorithm::Gla | Algorithm::Nhg) && !run.exact {
                 case["normalize"] = json!(["numbers"]);
                 case["normalize_reason"] =
                     json!("The learner draws random numbers, so only the layout is comparable");

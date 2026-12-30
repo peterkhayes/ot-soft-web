@@ -55,6 +55,9 @@ DEFAULT_DIALOG_RULES = [
 VB6_FAILURES = (CaseStatus.DIALOG, CaseStatus.RUNTIME_ERROR, CaseStatus.CRASH, CaseStatus.EXITED,
                 CaseStatus.HANG)
 
+# The counts on GLA's "Multiple runs" menu.
+MULTIPLE_RUNS = (10, 100, 1000)
+
 SORTED_COPY_MENU = ("&Options", "On ranking, save copy of input file, &sorted by rank")
 
 
@@ -81,6 +84,9 @@ def validate_case(case: dict):
         raise ValueError(f"{case['id']}: format must be text or html")
     if case.get("schedule_file") and case["algorithm"] not in LEARNERS:
         raise ValueError(f"{case['id']}: schedule_file is only for {LEARNERS}")
+    runs = fc.multiple_runs(case)
+    if runs is not None and (case["algorithm"] != "gla" or runs not in MULTIPLE_RUNS):
+        raise ValueError(f"{case['id']}: multiple_runs is only for gla, one of {MULTIPLE_RUNS}")
     parse_dialog_rules(case)
     expected_failure(case)
 
@@ -182,7 +188,8 @@ def run_case(driver, case: dict, *, repo_root: str, run_dir: str, events: EventL
         prepare_case(case, abs_input=abs_input, repo_root=repo_root,
                      otsoft_dir=os.path.dirname(driver.otsoft_path))
         since = time.time()
-        output_ready = fc.OutputReady(fc.main_output_path(abs_input, case.get("format", "text")), since)
+        output_ready = fc.OutputReady(fc.main_output_path(abs_input, case), since,
+                                      last_run=fc.multiple_runs(case))
 
         step("launch")
         driver.start(abs_input, case_id=case_id,

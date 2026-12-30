@@ -3370,6 +3370,205 @@
     },
     {
       "algorithm": "gla",
+      "apriori_file": "examples/synthetic/LearnerForcedErrors_apriori.txt",
+      "description": "The a priori ranking makes every trial the same error: exact history files",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerForcedErrors/gla_sot.txt",
+      "id": "synthetic_LearnerForcedErrors_gla_sot",
+      "input_file": "examples/synthetic/LearnerForcedErrors.txt",
+      "params": {
+        "final_plasticity": 0.001,
+        "framework": "stochastic_ot",
+        "history": true,
+        "include_tableaux": false,
+        "initial_plasticity": 0.01,
+        "test_trials": 2000,
+        "trials": 250
+      },
+      "side_files": [
+        "LearnerForcedErrorsHistory.txt",
+        "*TabbedOutput.txt"
+      ]
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": "examples/synthetic/LearnerForcedErrors_apriori.txt",
+      "description": "The a priori ranking makes every trial the same error: exact history files",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerForcedErrors/gla_sot_full_history.txt",
+      "id": "synthetic_LearnerForcedErrors_gla_sot_full_history",
+      "input_file": "examples/synthetic/LearnerForcedErrors.txt",
+      "params": {
+        "final_plasticity": 0.001,
+        "framework": "stochastic_ot",
+        "full_history": true,
+        "include_tableaux": false,
+        "initial_plasticity": 0.01,
+        "test_trials": 2000,
+        "trials": 250
+      },
+      "side_files": [
+        "*FullHistory.txt"
+      ],
+      "skip": "the shipped VB6 program prints no change columns (tasks/gla-binary-source-mismatch.md)"
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": "examples/synthetic/LearnerForcedErrors_apriori.txt",
+      "description": "The a priori ranking makes every trial the same error: exact history files",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerForcedErrors/gla_maxent.txt",
+      "id": "synthetic_LearnerForcedErrors_gla_maxent",
+      "input_file": "examples/synthetic/LearnerForcedErrors.txt",
+      "params": {
+        "candidate_history": true,
+        "final_plasticity": 0.001,
+        "framework": "maxent",
+        "full_history": true,
+        "history": true,
+        "include_tableaux": false,
+        "initial_plasticity": 0.01,
+        "test_trials": 2000,
+        "trials": 250
+      },
+      "side_files": [
+        "*History.txt",
+        "*HistoryOfCandidateProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "nhg",
+      "apriori_file": null,
+      "description": "Every trial is the same error: exact history files. Weights start at exp(0) = 1, so 100,000 violations outweigh any noise",
+      "dialogs": [
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NhgForcedErrors/nhg.txt",
+      "id": "synthetic_NhgForcedErrors_nhg",
+      "input_file": "examples/synthetic/NhgForcedErrors.txt",
+      "params": {
+        "final_plasticity": 1e-7,
+        "full_history": true,
+        "history": true,
+        "include_tableaux": false,
+        "initial_plasticity": 2e-7,
+        "nhg_exponential": true,
+        "test_trials": 2000,
+        "trials": 250
+      },
+      "side_files": [
+        "*History.xls"
+      ]
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": "examples/synthetic/LearnerNoErrors_apriori.txt",
+      "description": "The a priori ranking is right from the start: a full history without changes",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerNoErrors/gla_sot.txt",
+      "id": "synthetic_LearnerNoErrors_gla_sot",
+      "input_file": "examples/synthetic/LearnerNoErrors.txt",
+      "params": {
+        "final_plasticity": 0.001,
+        "framework": "stochastic_ot",
+        "full_history": true,
+        "include_tableaux": false,
+        "initial_plasticity": 0.01,
+        "test_trials": 2000,
+        "trials": 250
+      },
+      "side_files": [
+        "*FullHistory.txt"
+      ]
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "Ten runs collected in CollateRuns.txt; the winner is bounded, so all runs are the same",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/GlaCollateRuns/gla_collate_runs.txt",
+      "id": "synthetic_GlaCollateRuns_gla_collate_runs",
+      "input_file": "examples/synthetic/GlaCollateRuns.txt",
+      "params": {
+        "final_plasticity": 0.002,
+        "framework": "stochastic_ot",
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "multiple_runs": 10,
+        "test_trials": 500,
+        "trials": 500
+      }
+    },
+    {
+      "algorithm": "gla",
       "apriori_file": null,
       "description": "A custom learning schedule with noise other than 2",
       "dialogs": [

@@ -112,7 +112,7 @@ These extend the schema in `conformance/CLAUDE.md`; unknown fields are rejected.
 
 ### Algorithms
 
-- `gla`: `framework` (`stochastic_ot` | `maxent`), `trials`, `initial_plasticity`, `final_plasticity`, `test_trials`, `history`, `full_history`, `candidate_history`, plus settings-backed booleans.
+- `gla`: `framework` (`stochastic_ot` | `maxent`), `trials`, `initial_plasticity`, `final_plasticity`, `test_trials`, `history`, `full_history`, `candidate_history`, plus settings-backed booleans. `multiple_runs` (10, 100 or 1000) uses the "Multiple runs" menu; `CollateRuns.txt` is then the golden file.
 - `nhg`: same numeric params, `history`, `full_history`, and `nhg_*` booleans.
 - Param to settings-key mappings: `BOOL_PARAM_KEYS` and `NUMBER_PARAM_KEYS` in `settings_file.py`.
 - `maxent` needs `params.iterations`. `decimal_places` is supported (blank behaves like 0 in VB6).

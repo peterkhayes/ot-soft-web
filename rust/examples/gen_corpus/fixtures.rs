@@ -2,7 +2,7 @@
 //! the behavior concerns.
 
 use crate::case::{Algorithm, Content, Fixture, Run, content, vb6_bytes};
-use serde_json::json;
+use serde_json::{Value, json};
 
 pub fn all() -> Vec<Fixture> {
     [
@@ -1001,6 +1001,14 @@ fn learners() -> Vec<Fixture> {
             ),
         ],
     );
+    let pair_of_one = content("*A Max", &[("x", &[("a", "1", "0 1"), ("b", "0", "1 0")])]);
+    // Too little learning to close the a priori gap of 20.
+    let short = json!({"trials": 250, "initial_plasticity": 0.01, "final_plasticity": 0.001});
+    let with_changes = |base: &Value, changes: Value| {
+        let mut merged = base.as_object().expect("an object").clone();
+        merged.extend(changes.as_object().expect("an object").clone());
+        Value::Object(merged)
+    };
     let merged = |run: Run, name: &str| run.with(name, json!({"merge_duplicates": true}));
     vec![
         Fixture::new(
@@ -1048,6 +1056,63 @@ fn learners() -> Vec<Fixture> {
             vec![sot()],
         )
         .apriori(&apriori_table("*A Max", &[("*A", "Max", "1")])),
+        Fixture::new(
+            "LearnerForcedErrors",
+            "The a priori ranking makes every trial the same error: exact history files",
+            &pair_of_one,
+            vec![
+                sot()
+                    .with("sot", with_changes(&short, json!({"history": true})))
+                    .side_files(&["LearnerForcedErrorsHistory.txt", "*TabbedOutput.txt"])
+                    .exact(),
+                sot()
+                    .with("sot_full_history", with_changes(&short, json!({"full_history": true})))
+                    .side_files(&["*FullHistory.txt"])
+                    .exact()
+                    .skip("the shipped VB6 program prints no change columns (tasks/gla-binary-source-mismatch.md)"),
+                online_maxent()
+                    .with("maxent", with_changes(&short, json!({
+                        "framework": "maxent", "history": true, "full_history": true, "candidate_history": true
+                    })))
+                    .side_files(&["*History.txt", "*HistoryOfCandidateProbabilities.txt"])
+                    .exact(),
+            ],
+        )
+        .apriori(&apriori_table("*A Max", &[("Max", "*A", "1")])),
+        Fixture::new(
+            "NhgForcedErrors",
+            "Every trial is the same error: exact history files. Weights start at exp(0) = 1, so 100,000 \
+             violations outweigh any noise",
+            &content("*A Max", &[("x", &[("a", "1", "0 100000"), ("b", "0", "1 0")])]),
+            vec![
+                nhg()
+                    .with("", json!({
+                        "trials": 250, "initial_plasticity": 0.0000002, "final_plasticity": 0.0000001,
+                        "nhg_exponential": true,
+                        "history": true, "full_history": true,
+                    }))
+                    .side_files(&["*History.xls"])
+                    .exact(),
+            ],
+        ),
+        Fixture::new(
+            "LearnerNoErrors",
+            "The a priori ranking is right from the start: a full history without changes",
+            &pair_of_one,
+            vec![
+                sot()
+                    .with("sot", with_changes(&short, json!({"full_history": true})))
+                    .side_files(&["*FullHistory.txt"])
+                    .exact(),
+            ],
+        )
+        .apriori(&apriori_table("*A Max", &[("*A", "Max", "1")])),
+        Fixture::new(
+            "GlaCollateRuns",
+            "Ten runs collected in CollateRuns.txt; the winner is bounded, so all runs are the same",
+            &content("*A Max", &[("x", &[("a", "2.5", "0 1"), ("b", "0", "0 0")])]),
+            vec![sot().with("collate_runs", json!({"trials": 500, "test_trials": 500, "multiple_runs": 10})).exact()],
+        ),
         Fixture::new(
             "GlaSchedule",
             "A custom learning schedule with noise other than 2",

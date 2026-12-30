@@ -74,6 +74,10 @@ class SettingsForCaseTest(unittest.TestCase):
         self.assertNotIn(sf.KEY_FT_TABLEAUX, nhg)
         self.assertEqual(nhg[sf.BOOL_PARAM_KEYS["include_tableaux"]], "yes")
 
+    def test_small_numbers_are_written_without_exponent(self):
+        nhg = sf.settings_for_case({"algorithm": "nhg", "params": {"final_plasticity": 1e-07}}, "x.txt")
+        self.assertEqual(nhg[sf.NUMBER_PARAM_KEYS["final_plasticity"]], "0.0000001")
+
     def test_unknown_algorithm_raises(self):
         with self.assertRaises(ValueError):
             sf.settings_for_case({"algorithm": "nope"}, "x.txt")
@@ -194,6 +198,14 @@ class FileCollectorTest(unittest.TestCase):
         self.assertTrue(ready())  # unchanged
         self.write("o.txt", "abcdef")
         self.assertFalse(ready())  # grew
+
+    def test_output_ready_waits_for_the_last_run(self):
+        path = self.write("CollateRuns.txt", "G\t1\tMax\t 90 \nO\t1\t 1 \n")
+        ready = fc.OutputReady(path, self.since, last_run=10)
+        self.assertFalse(ready() or ready())
+        self.write("CollateRuns.txt", "G\t10\tMax\t 90 \nO\t10\t 1 \n")
+        self.assertFalse(ready())
+        self.assertTrue(ready())
 
     def test_output_ready_stale_never_ready(self):
         path = self.write("o.txt", "abc", mtime=self.since - 1000)

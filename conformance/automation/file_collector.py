@@ -46,9 +46,18 @@ def schedule_dest(abs_input: str) -> str:
     return os.path.join(output_dir(abs_input), f"{base_name(abs_input)}CustomLearningSchedule.txt")
 
 
-def main_output_path(abs_input: str, output_format: str) -> str:
+def multiple_runs(case: dict) -> int | None:
+    """How many GLA runs the case makes with the "Multiple runs" menu, if it does."""
+    return (case.get("params") or {}).get("multiple_runs")
+
+
+def main_output_path(abs_input: str, case: dict) -> str:
+    """The file that becomes the case's golden_file."""
+    if multiple_runs(case):  # the runs' own reports are named 1<name>, 2<name>, ...
+        return os.path.join(os.path.dirname(abs_input), "CollateRuns.txt")
     name = base_name(abs_input)
-    filename = f"ResultsFor{name}.htm" if output_format == "html" else f"{name}DraftOutput.txt"
+    html = case.get("format", "text") == "html"
+    filename = f"ResultsFor{name}.htm" if html else f"{name}DraftOutput.txt"
     return os.path.join(output_dir(abs_input), filename)
 
 
@@ -71,12 +80,14 @@ def is_fresh(path: str, since: float) -> bool:
 class OutputReady:
     """
     Callable for driver waits: true once the output exists, is fresh, is
-    non-empty, and its size didn't change since the previous call.
+    non-empty, and its size didn't change since the previous call. With
+    `last_run`, CollateRuns.txt must also have reached that run's output lines.
     """
 
-    def __init__(self, path: str, since: float):
+    def __init__(self, path: str, since: float, last_run: int | None = None):
         self.path = path
         self.since = since
+        self.last_run = last_run
         self._last_size: int | None = None
 
     def __call__(self) -> bool:
@@ -88,7 +99,13 @@ class OutputReady:
             return False
         stable = size > 0 and fresh and size == self._last_size
         self._last_size = size
-        return stable
+        return stable and self._has_last_run()
+
+    def _has_last_run(self) -> bool:
+        if self.last_run is None:
+            return True
+        with open(self.path, "rb") as f:
+            return f"\nO\t{self.last_run}\t".encode() in f.read()
 
 
 def fresh_outputs(abs_input: str, since: float) -> list[str]:
@@ -124,7 +141,7 @@ def collect_case(
     written. Raises CaseAborted (MISSING_OUTPUT / STALE_OUTPUT) if the main
     output or a requested side file is absent or older than the case.
     """
-    source = main_output_path(abs_input, case.get("format", "text"))
+    source = main_output_path(abs_input, case)
     if not os.path.exists(source) or os.path.getsize(source) == 0:
         raise CaseAborted(Incident(CaseStatus.MISSING_OUTPUT, f"{os.path.basename(source)} not written"))
     if not is_fresh(source, since):

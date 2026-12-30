@@ -21,6 +21,7 @@ Everything except `install_settings` is pure and runs on any OS.
 
 import os
 from collections.abc import Callable, Mapping
+from decimal import Decimal
 
 SETTINGS_FILENAME = "OTSoftRememberUserChoices.txt"
 
@@ -121,6 +122,11 @@ def yes_no(value: bool) -> str:
     return "yes" if value else "no"
 
 
+def plain_number(value) -> str:
+    """A number as a user would type it: `1e-07` becomes `0.0000001`."""
+    return format(Decimal(str(value)), "f") if isinstance(value, float) else str(value)
+
+
 def settings_for_case(case: Mapping, input_path: str) -> dict[str, str]:
     """
     Settings-file overrides for one manifest case (pure).
@@ -149,7 +155,7 @@ def settings_for_case(case: Mapping, input_path: str) -> dict[str, str]:
             overrides[key] = yes_no(bool(params[param]))
     for param, key in NUMBER_PARAM_KEYS.items():
         if param in params:
-            overrides[key] = str(params[param])
+            overrides[key] = plain_number(params[param])
 
     if "axis_mode" in params:
         overrides[KEY_AXES] = AXIS_MODES[params["axis_mode"]]

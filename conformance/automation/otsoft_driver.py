@@ -298,10 +298,10 @@ class OTSoftDriver:
                    label=f"wait for {framework_option} form", timeout=STEP_TIMEOUT + 5)
         return form
 
-    def run_form_until_unloaded(self, form, run_btn, *, output_ready: Callable[[], bool],
+    def run_form_until_unloaded(self, form, start_run: Callable[[], None], *, output_ready: Callable[[], bool],
                                 timeout: float, label: str):
         """
-        Click a learner form's Run button and wait for the run to finish.
+        Start a learner form's run (`start_run` clicks) and wait for the run to finish.
 
         GLA, NHG and batch MaxEnt forms `Unload Me` on success, so "done" is:
         the form is gone, the main window answers messages, and output is ready.
@@ -309,7 +309,7 @@ class OTSoftDriver:
         taken before clicking because pywinauto can't resolve a vanished form.
         """
         hwnd = self._step(lambda: form.wrapper_object().handle, label=f"{label} form handle")
-        self._step(run_btn.click, label=f"click Run ({label})")
+        self._step(start_run, label=f"click Run ({label})")
         streak = [0]
 
         def done() -> bool:
@@ -355,7 +355,7 @@ class OTSoftDriver:
                 self.set_textbox(box, params[param], label=param)
 
         run_btn = maxent_win.child_window(class_name=VB_BUTTON, title_re=r"(?i)&?run maxent")
-        self.run_form_until_unloaded(maxent_win, run_btn, output_ready=output_ready,
+        self.run_form_until_unloaded(maxent_win, run_btn.click, output_ready=output_ready,
                                      timeout=timeout, label="MaxEnt")
 
     def run_learner(self, algorithm: str, params: dict, *, custom_schedule: bool,
@@ -380,8 +380,13 @@ class OTSoftDriver:
 
         self.set_menu_checked(custom_schedule, *SCHEDULE_MENU, window=form)
 
-        run_btn = form.child_window(class_name=VB_BUTTON, title_re=r"(?i)&run.*")
-        self.run_form_until_unloaded(form, run_btn, output_ready=output_ready,
+        runs = params.get("multiple_runs")
+        if runs:
+            def start_run():
+                form.menu_select(f"&Options->Multiple runs->{runs} runs")
+        else:
+            start_run = form.child_window(class_name=VB_BUTTON, title_re=r"(?i)&run.*").click
+        self.run_form_until_unloaded(form, start_run, output_ready=output_ready,
                                      timeout=timeout, label=algorithm)
 
     def find_textboxes(self, window, initial_texts: dict[str, str]) -> dict:
