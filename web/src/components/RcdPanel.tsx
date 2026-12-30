@@ -183,7 +183,12 @@ function RcdPanel({
 
   function handleDownloadLog() {
     if (rcdResult && !('error' in rcdResult) && rcdResult.log) {
-      download(rcdResult.log, makeOutputFilename(inputFilename, 'HowIRanked'))
+      try {
+        download(rcdResult.log, makeOutputFilename(inputFilename, 'HowIRanked'))
+      } catch (err) {
+        console.error('Log download error:', err)
+        alert('Error generating log: ' + err)
+      }
     }
   }
 
