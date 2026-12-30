@@ -59,6 +59,9 @@ jobs:
       - name: Rust tests
         run: make test
 
+      - name: Automation tests
+        run: make automation-test
+
       # Web tests and type-checks need the generated WASM package.
       - name: Build WASM
         run: make build

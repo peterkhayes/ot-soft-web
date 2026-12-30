@@ -1,0 +1,56 @@
+Last file read:  Name  (e.g. French)
+SampleInputFile
+Last file read:  suffix (.txt/.in)
+.txt
+Last file read:  path (e.g. c:\program files\otsoft\)
+C:\Dropbox\AR\VarietiesOfNoisyHarmonicGrammar\2Point5\DistributeOTSoft2.5\
+last ranking algorithm used (constraint demotion/low faith/gla):
+Constraint demotion
+Diagnostics if ranking fails (yes/no):
+yes
+Ranking argumentation(yes/no):
+yes
+Use Most Informative Basis (yes/no):
+no
+Show details of argumentation (yes/no):
+yes
+Include illustrative minitableaux (yes/no):
+yes
+Include rankings in factorial typology printout (yes/no):
+no
+Include tableaux in factorial typology printout (yes/no):
+no
+Switch axes for all crowded tableaux (all/where needed/never):
+all
+sort candidates in tableaux by harmony
+yes
+Word processor for examining results (pcwrite/internal/custom):
+internal
+Font for printing candidates (normal/IPA):
+normal
+Delete .tmp files on exit (yes/no):
+no
+Include summary file for factorial typology (yes/no):
+no
+Compact file for factorial typology, collapsing neutralized outputs (yes/no):
+no
+Constraint names in small caps (yes/no):
+no
+Times to go through forms
+ 0 
+Initial plasticity
+ 0 
+Final plasticity
+ 0 
+Number of times to test grammar
+ 0 
+Include Tableaux in GLA Output (yes/no)
+no
+Input forms to GLA in exact proportion to their frequency (yes/no)
+no
+Use the Magri update rule
+no
+Frequency at which learning state should be reported
+ 0 
+shading color for html output (use normal html color codes, i.e. six-digit hexadecimal)
+

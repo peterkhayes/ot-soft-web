@@ -1,8 +1,15 @@
 """
-Reads conformance/manifest.json and orchestrates test case execution.
+Runs manifest cases against VB6 OTSoft, one fresh OTSoft process per case.
 
-Groups cases by input file to minimize file-open operations,
-then drives OTSoftDriver for each case.
+VB6 keeps static and module state across runs (FRed `CheckSet`, GLA/NHG
+totals, a priori tables...), and settings persist in a file, so each case:
+
+1. deletes VB6's output folder and writes a known settings file,
+2. launches OTSoft on the input file under a ProcessMonitor,
+3. sets the remaining options through the GUI and runs,
+4. collects goldens (or evidence, on failure), and kills OTSoft.
+
+Every case produces one CaseResult and a `case_end` event.
 """
 
 import json
@@ -10,183 +17,186 @@ import logging
 import os
 import re
 import shutil
-from collections import defaultdict
+import time
+from collections import Counter
+from collections.abc import Callable
 
-from otsoft_driver import OTSoftDriver, DialogDismissedError, StepTimeoutError
-from file_collector import collect_output, get_apriori_dest, cleanup_output_dir
+import file_collector as fc
+import settings_file
+from supervisor import (
+    CaseAborted, CaseResult, CaseStatus, DialogRule, EventLog, capture_evidence, parse_dialog_rules,
+)
 
 logger = logging.getLogger(__name__)
 
+ALGORITHMS = ("rcd", "bcd", "lfcd", "maxent", "factorial_typology", "gla", "nhg")
+CLASSICAL = ("rcd", "bcd", "lfcd")
+DEFAULT_MANIFEST = os.path.join("conformance", "manifest.json")
+CASE_FIELDS = {
+    "id", "description", "skip", "normalize", "normalize_reason", "ignore_sections", "input_file",
+    "apriori_file", "algorithm", "format", "params", "golden_file",
+    # automation-only
+    "dialogs", "side_files", "settings", "timeout",
+}
 
-def load_manifest(repo_root: str) -> list[dict]:
-    """Load and return test cases from manifest.json."""
-    manifest_path = os.path.join(repo_root, "conformance", "manifest.json")
-    with open(manifest_path) as f:
-        data = json.load(f)
-    return data["cases"]
+# Dialogs VB6 shows on normal runs, answered for every case and not recorded.
+DEFAULT_DIALOG_RULES = [
+    # MyMaxEnt.frm PrintAHeader: a leftover debugging MsgBox on every batch MaxEnt run.
+    DialogRule(match=r"Trying to print; mhtmfile is", button="OK", record=False),
+]
+
+SORTED_COPY_MENU = ("&Options", "On ranking, save copy of input file, &sorted by rank")
+
+
+def load_manifest(repo_root: str, manifest: str = DEFAULT_MANIFEST) -> list[dict]:
+    with open(os.path.join(repo_root, manifest), encoding="utf-8") as f:
+        return json.load(f)["cases"]
+
+
+def validate_case(case: dict):
+    """Reject manifest mistakes before launching anything (pure)."""
+    unknown = set(case) - CASE_FIELDS
+    if unknown:
+        raise ValueError(f"{case.get('id')}: unknown fields {sorted(unknown)}")
+    if case.get("algorithm") not in ALGORITHMS:
+        raise ValueError(f"{case.get('id')}: algorithm must be one of {ALGORITHMS}")
+    if case.get("format", "text") not in ("text", "html"):
+        raise ValueError(f"{case['id']}: format must be text or html")
+    parse_dialog_rules(case)
 
 
 def filter_cases(cases: list[dict], pattern: str | None) -> list[dict]:
-    """Filter test cases by regex pattern on case ID."""
     if not pattern:
         return cases
     regex = re.compile(pattern)
-    filtered = [c for c in cases if regex.search(c["id"])]
-    logger.info("Filtered %d/%d cases matching '%s'", len(filtered), len(cases), pattern)
-    return filtered
+    return [c for c in cases if regex.search(c["id"])]
 
 
-def group_by_input(cases: list[dict]) -> dict[str, list[dict]]:
-    """Group test cases by input_file to minimize file-open operations."""
-    groups = defaultdict(list)
-    for case in cases:
-        groups[case["input_file"]].append(case)
-    return dict(groups)
-
-
-def run_case(driver: OTSoftDriver, case: dict, repo_root: str) -> bool:
-    """
-    Execute a single test case and collect the output.
-
-    Returns True if the golden file was successfully collected.
-    """
-    case_id = case["id"]
+def configure_and_run(driver, case: dict, output_ready: Callable[[], bool]):
+    """GUI steps for one case, after launch (dispatch on algorithm)."""
     algorithm = case["algorithm"]
-    params = case.get("params", {})
-    output_format = case.get("format", "text")
-    apriori_file = case.get("apriori_file")
-    input_file = case["input_file"]
+    params = case.get("params") or {}
+    timeout = case.get("timeout")
+    kw = {"output_ready": output_ready} | ({"timeout": timeout} if timeout else {})
 
-    logger.info("=" * 60)
-    logger.info("Running case: %s", case_id)
-    logger.info("  algorithm=%s, format=%s", algorithm, output_format)
-    logger.info("  params=%s", params)
+    driver.set_apriori(bool(case.get("apriori_file")))
+    if "save_sorted" in params:
+        driver.set_menu_checked(bool(params["save_sorted"]), *SORTED_COPY_MENU)
 
-    # No need to restore_defaults() — we relaunch OTSoft between cases,
-    # so the app starts fresh. We explicitly set all needed options below.
-
-    # Handle a priori rankings
-    if apriori_file:
-        abs_apriori = os.path.join(repo_root, apriori_file)
-        apriori_dest = get_apriori_dest(input_file, repo_root)
-        os.makedirs(os.path.dirname(apriori_dest), exist_ok=True)
-        shutil.copy2(abs_apriori, apriori_dest)
-        logger.info("Copied a priori file: %s -> %s", abs_apriori, apriori_dest)
-        driver.enable_apriori_rankings()
-    else:
-        driver.disable_apriori_rankings()
-
-    # Configure and run based on algorithm type
-    if algorithm in ("rcd", "bcd", "lfcd"):
+    if algorithm in CLASSICAL:
         driver.select_classical_ot()
         driver.set_algorithm_variant(algorithm, params)
         driver.configure_ranking_options(params)
-        driver.run_rank()
-
-    elif algorithm == "maxent":
-        driver.run_maxent(params)
-
+        driver.run_rank(**kw)
     elif algorithm == "factorial_typology":
         driver.select_classical_ot()
         driver.configure_factorial_typology(params)
-        driver.run_factorial_typology()
+        driver.run_factorial_typology(**kw)
+    elif algorithm == "maxent":
+        driver.run_maxent(params, **kw)
+    elif algorithm in ("gla", "nhg"):
+        driver.run_learner(algorithm, params, **kw)
+    else:  # validate_case guarantees this is unreachable
+        raise AssertionError(f"unhandled algorithm {algorithm}")
 
-    else:
-        logger.error("Unknown algorithm: %s", algorithm)
-        return False
 
-    # Collect the output
-    success = collect_output(
-        input_file=input_file,
-        golden_file=case["golden_file"],
-        output_format=output_format,
-        repo_root=repo_root,
+def prepare_case(case: dict, *, abs_input: str, repo_root: str, otsoft_dir: str):
+    """Filesystem setup: clean outputs, settings file, a priori file."""
+    fc.reset_output_dir(abs_input)
+    text = settings_file.render_settings(
+        settings_file.load_baseline(), settings_file.settings_for_case(case, abs_input)
     )
+    written = settings_file.install_settings(text, otsoft_dir)
+    logger.info("Settings written to %s", ", ".join(written))
+    if case.get("apriori_file"):
+        dest = fc.apriori_dest(abs_input)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        shutil.copyfile(os.path.join(repo_root, case["apriori_file"]), dest)
 
-    if success:
-        logger.info("SUCCESS: %s -> %s", case_id, case["golden_file"])
-    else:
-        logger.error("FAILED to collect output for: %s", case_id)
 
-    return success
+def run_case(driver, case: dict, *, repo_root: str, run_dir: str, events: EventLog) -> CaseResult:
+    """Run one case end to end. Never raises; failures become a CaseResult."""
+    case_id = case["id"]
+    abs_input = os.path.abspath(os.path.join(repo_root, case["input_file"]))
+    evidence_dir = os.path.join(run_dir, case_id)
+    started = time.time()
+    result = CaseResult(case_id=case_id, status=CaseStatus.OK)
+
+    def step(name: str, detail: str = ""):
+        events.emit("step", case=case_id, step=name, **({"detail": detail} if detail else {}))
+
+    try:
+        validate_case(case)
+        step("prepare")
+        prepare_case(case, abs_input=abs_input, repo_root=repo_root,
+                     otsoft_dir=os.path.dirname(driver.otsoft_path))
+        since = time.time()
+        output_ready = fc.OutputReady(fc.main_output_path(abs_input, case.get("format", "text")), since)
+
+        step("launch")
+        driver.start(abs_input, case_id=case_id,
+                     rules=parse_dialog_rules(case) + DEFAULT_DIALOG_RULES, events=events)
+        step("run", case["algorithm"])
+        configure_and_run(driver, case, output_ready)
+        result.dialogs = list(driver.monitor.dialogs)
+        driver.monitor.check()  # a dialog may have appeared right at the end
+
+        step("collect")
+        result.collected = fc.collect_case(case, abs_input=abs_input, since=since,
+                                           repo_root=repo_root, dialogs=result.dialogs)
+        fc.save_evidence_outputs(abs_input, since, evidence_dir)
+    except CaseAborted as e:
+        result.status, result.detail = e.incident.status, e.incident.detail
+    except Exception as e:
+        logger.exception("driver error in %s", case_id)
+        result.status, result.detail = CaseStatus.DRIVER_ERROR, f"{type(e).__name__}: {e}"
+
+    if result.status is not CaseStatus.OK:
+        if driver.monitor:
+            result.dialogs = list(driver.monitor.dialogs)
+        try:
+            capture_evidence(evidence_dir, pid=driver.pid, info={
+                "case": case, "status": result.status.value, "detail": result.detail,
+                "dialogs": result.dialogs,
+            })
+            fc.save_evidence_outputs(abs_input, started, evidence_dir)
+            result.evidence = os.path.relpath(evidence_dir, run_dir)
+        except Exception as e:
+            logger.warning("evidence capture failed: %s", e)
+
+    driver.close()
+    result.duration = round(time.time() - started, 1)
+    return result
 
 
 def run_all(
-    driver: OTSoftDriver,
+    driver,
+    *,
     repo_root: str,
+    run_dir: str,
+    events: EventLog,
+    manifest: str = DEFAULT_MANIFEST,
     filter_pattern: str | None = None,
     no_cleanup: bool = False,
-) -> dict:
-    """
-    Run all (or filtered) test cases from the manifest.
+) -> list[CaseResult]:
+    cases = filter_cases(load_manifest(repo_root, manifest), filter_pattern)
+    events.emit("run_start", cases=len(cases), otsoft=driver.otsoft_path, manifest=manifest)
+    results = []
+    for index, case in enumerate(cases, start=1):
+        events.emit("case_start", case=case["id"], index=index, total=len(cases))
+        logger.info("=" * 60)
+        logger.info("[%d/%d] %s", index, len(cases), case["id"])
+        result = run_case(driver, case, repo_root=repo_root, run_dir=run_dir, events=events)
+        logger.info("[%d/%d] %s: %s %s", index, len(cases), case["id"], result.status.value, result.detail)
+        events.emit("case_end", case=result.case_id, status=result.status.value, detail=result.detail,
+                    duration=result.duration, evidence=result.evidence, collected=result.collected)
+        results.append(result)
 
-    Returns a dict with 'passed', 'failed', and 'errors' lists.
-    """
-    cases = load_manifest(repo_root)
-    cases = filter_cases(cases, filter_pattern)
-
-    if not cases:
-        logger.warning("No test cases to run")
-        return {"passed": [], "failed": [], "errors": []}
-
-    groups = group_by_input(cases)
-    results = {"passed": [], "failed": [], "errors": [], "details": {}}
-
-    for input_file, group_cases in groups.items():
-        logger.info("\n" + "=" * 70)
-        logger.info("Input file: %s (%d cases)", input_file, len(group_cases))
-        logger.info("=" * 70)
-
-        # Start MsgBox dismisser early so it catches dialogs during file open
-        driver.start_msgbox_dismisser()
-        try:
-            # Open the input file (relaunches OTSoft with this file)
-            abs_input = os.path.join(repo_root, input_file)
-            try:
-                driver.open_file(abs_input)
-            except Exception as e:
-                logger.error("Failed to open file %s: %s", input_file, e)
-                for case in group_cases:
-                    results["errors"].append(case["id"])
-                    results["details"][case["id"]] = f"File open failed: {e}"
-                continue
-            for i, case in enumerate(group_cases):
-                try:
-                    success = run_case(driver, case, repo_root)
-                    if success:
-                        results["passed"].append(case["id"])
-                    else:
-                        results["failed"].append(case["id"])
-                except DialogDismissedError as e:
-                    logger.error(
-                        "Dialog dismissed during %s: %s",
-                        case["id"], e.messages,
-                    )
-                    results["errors"].append(case["id"])
-                    results["details"][case["id"]] = (
-                        f"VB6 dialog: {'; '.join(e.messages)}"
-                    )
-                except (TimeoutError, StepTimeoutError) as e:
-                    logger.error("Timeout running %s: %s", case["id"], e)
-                    results["errors"].append(case["id"])
-                    results["details"][case["id"]] = str(e)
-                except Exception as e:
-                    logger.error("Error running %s: %s", case["id"], e, exc_info=True)
-                    results["errors"].append(case["id"])
-                    results["details"][case["id"]] = str(e)
-
-                # Reopen the file between cases to reset VB6 state,
-                # but skip after the last case in the group
-                if i < len(group_cases) - 1:
-                    try:
-                        driver.open_file(abs_input)
-                    except Exception:
-                        pass
-        finally:
-            driver.stop_msgbox_dismisser()
-
-        # Cleanup VB6 output directories
-        if not no_cleanup:
-            cleanup_output_dir(input_file, repo_root)
-
+    if not no_cleanup:
+        for input_file in {c["input_file"] for c in cases}:
+            shutil.rmtree(fc.output_dir(os.path.join(repo_root, input_file)), ignore_errors=True)
     return results
+
+
+def summarize(results: list[CaseResult]) -> dict[str, int]:
+    return dict(Counter(r.status.value for r in results))

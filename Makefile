@@ -1,4 +1,4 @@
-.PHONY: build test serve dev clean help web-install web-build web-test web-lint web-fmt web-check precommit lint fmt conformance-test watch
+.PHONY: build test serve dev clean help web-install web-build web-test web-lint web-fmt web-check precommit lint fmt conformance-test watch automation-test
 
 # Default target
 .DEFAULT_GOAL := help
@@ -30,6 +30,15 @@ else
 	@cd rust && cargo test --quiet
 endif
 	@echo "✓ Tests complete"
+
+automation-test: ## Run unit tests for the VB6 automation scripts
+	@echo "Running automation tests..."
+ifdef VERBOSE
+	@python3 -m unittest discover -v -s conformance/automation/tests -t conformance/automation
+else
+	@python3 -m unittest discover -s conformance/automation/tests -t conformance/automation
+endif
+	@echo "✓ Automation tests complete"
 
 serve: ## Start Vite dev server
 	@cd web && npm run dev
