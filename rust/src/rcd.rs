@@ -703,6 +703,25 @@ mod tests {
     }
 
     #[test]
+    fn test_html_five_minimal_pairs_print_an_empty_fifth_mini_tableau() {
+        // Four real pairs and the unfilled slot each get a mini-tableau, as in the text report.
+        let tableau = lopsided_contradiction(5);
+        let result = tableau.run_rcd();
+        let html = result.format_html_output_with_options(
+            &tableau,
+            "test.txt",
+            "RCD",
+            crate::options::AxisMode::default(),
+            true,
+        );
+        assert!(html.contains("<td>&#x261E;&nbsp;</td>"), "{html}");
+        assert_eq!(
+            html.matches("&#x261E;&nbsp;").count() - html.matches("&#x261E;&nbsp;w").count(),
+            1
+        );
+    }
+
+    #[test]
     fn test_diagnostics_disabled_no_output() {
         let tableau = Tableau::parse(contradictory_tableau()).expect("Failed to parse");
         let result = tableau.run_rcd();

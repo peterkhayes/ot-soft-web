@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: bug
 priority: low
 depends_on: [winner-rival-model]
@@ -25,11 +25,9 @@ Done (ported branch-for-branch from `Fred.bas`, `PrintMiniTableaux.bas`, `Main.f
 - [x] HTML FRed: verbose adds the two-column ERC table (Fred.bas:862-898) and both tables use one helper (`PrintHTMTable` cell format). Headings/paragraphs stay `<h2>`/`<p>` (the harness compares only tables).
 - [x] `format_fred_output` and `FRedResult::format_report` removed (no caller).
 
-Open:
-
-- [ ] BCD/LFCD HowIRanked message texts are still Rust's own ("Starting BCD with N pairs", "After stratum", ...); only the shared "Results so far" block is transcribed.
-- [ ] HTML FRed verbose search-tree detail is still a `<pre>` (VB6 prints `PrintHTMTable` per ERC set, Fred.bas:292-351, 645).
-- [ ] HTML contradictions skip the mini-tableau for the unfilled slot-5 evidence.
+- [x] BCD/LFCD HowIRanked text transcribed from `BCD.bas` / `LowFaithfulnessConstraintDemotion.bas` (Rust-invented "Starting"/"After stratum"/"SUCCEEDED" lines gone; "Input file:" omitted). LFCD prints full constraint names where VB6 says `Abbrev(i)`: `Main.frm:5298` swaps the arguments. No VB6 BCD/LFCD HowIRanked golden yet ([golden-files](golden-files.md)).
+- [x] HTML FRed verbose search tree: `<p>` paragraphs plus one `PrintHTMTable` per ERC set (`FRedResult::trace_html`); the empty-residue table has one empty row per working-set ERC.
+- [x] HTML contradictions print the empty slot-5 mini-tableau.
 
 Notes:
 
@@ -37,6 +35,6 @@ Notes:
 
 ## Acceptance Criteria
 
-- [ ] Remaining open items above
+- [x] Open items above
 - [x] Fixtures (6+ minimal pairs; no loser-preferrers; unsatisfiable/duplicate warnings) covered by unit tests in `rcd.rs` and `fred.rs`. Still unverified against VB6: see the FRed rows in [golden-files](golden-files.md).
 - [x] `format_fred_output` removed.

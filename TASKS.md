@@ -13,7 +13,6 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 ### Classical OT
 - [A priori rankings: VB6 rejects Tiny a priori file for LFCD only](tasks/classical-apriori-fixes.md)
-- [FRed / mini-tableaux / HowIRanked output fidelity](tasks/fred-output-fidelity.md)
 - [Factorial typology: unported options (Include tableaux, FRed, amalgamation)](tasks/ft-fidelity.md)
 
 ### Stochastic / MaxEnt
