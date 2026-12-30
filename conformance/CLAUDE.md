@@ -22,9 +22,9 @@ The two manifests are peers, split by where the *input* came from (option varian
 - **Regression set** (`main.rs`): the fewest random tableaux showing every feature in `features.rs`. Changing `random.rs`, `features.rs` or the seed changes the set: collect goldens again.
 - **Sweeps** find unknown bugs. `gh workflow run vb6-goldens.yml -f sweep_seed=N -f sweep_count=M`, download the artifact, replace `conformance/sweep/` with its `sweep/`, run `make conformance-sweep`. Shrink a mismatch to a small input and add it as a fixture. If the feature counts `make corpus-sweep SEED=N COUNT=M` prints show a rare or missing feature, change `random.rs`. Expected failure: about 2% of FT cases have no golden because VB6 crashes (error 9) when a grammar's ranking arguments come out empty (see `ListingSession` in `output/factorial_typology.rs`).
 
-GLA/NHG cases must give the same layout for every seed: near-zero noise while learning and steps large enough that the final test (noise about 2) never flips a candidate.
+GLA/NHG cases must give the same layout for every seed: near-zero noise while learning and steps large enough that the final test (noise about 2) never flips a candidate. Where every trial has the same outcome whatever the seed (`LearnerForcedErrors`, `NhgForcedErrors`, `LearnerNoErrors`, `GlaCollateRuns`), use `Run::exact()`: numbers are compared too.
 
-Not covered: GLA CollateRuns and history files, the 0.1 a priori gap, BCD `specific` and the MaxEnt prior (unreachable in VB6). LF-only inputs: Rust reads them on purpose, VB6 can't.
+Not covered: Stochastic OT history files on trials with errors (`tasks/gla-binary-source-mismatch.md`), the 0.1 a priori gap, BCD `specific` and the MaxEnt prior (unreachable in VB6). LF-only inputs: Rust reads them on purpose, VB6 can't.
 
 `make corpus CHECK=1` (in CI) fails if the generated files are out of date.
 
@@ -85,7 +85,7 @@ Use the narrowest set that passes.
 
 ### Side files
 
-Every file in `<golden dir>/<case id>/` except `dialogs.txt` is compared (text strategy, same normalization) with the Rust exporter for its name, chosen in `side_file_output` (`rust/tests/conformance.rs`): GLA `<stem>TabbedOutput.txt`, `<stem>History.txt`, `<stem>FullHistory.txt`; `<stem>Sorted.txt`, `HowIRanked<stem>.txt` (`get_log()` after the run), `StringencyRelationsAmongContraintsFor<stem>.txt`, `<stem>FTSum.txt`, `<stem>CompactSum.txt`, `<stem>TOrder.txt`, `<stem>HistoryOfWeights.txt` and `<stem>HistoryOfOutputProbabilities.txt` (MaxEnt). A name with no exporter fails the case. Collect with the case's `side_files` globs.
+Every file in `<golden dir>/<case id>/` except `dialogs.txt` is compared (text strategy, same normalization) with the Rust exporter for its name, chosen in `side_file_output` (`rust/tests/conformance.rs`): GLA `<stem>TabbedOutput.txt`, `<stem>History.txt`, `<stem>FullHistory.txt`, `<stem>HistoryOfCandidateProbabilities.txt`; NHG `<stem>History.xls`, `<stem>FullHistory.xls`; `<stem>Sorted.txt`, `HowIRanked<stem>.txt` (`get_log()` after the run), `StringencyRelationsAmongContraintsFor<stem>.txt`, `<stem>FTSum.txt`, `<stem>CompactSum.txt`, `<stem>TOrder.txt`, `<stem>HistoryOfWeights.txt` and `<stem>HistoryOfOutputProbabilities.txt` (MaxEnt). A name with no exporter fails the case. Collect with the case's `side_files` globs.
 
 ### Dialogs
 

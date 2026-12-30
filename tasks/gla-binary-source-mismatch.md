@@ -24,6 +24,13 @@ Found by replaying a real VB6 run ([seeded-rng](done/seeded-rng.md); `make gla-s
    - Untested: whether the stale value carries faith vs markedness plasticity across constraint types, and its interaction with Magri.
    - Seen again (Dec 2026) in Bruce's shipped exe: input `*A Max`, a `0 1` 90%, b `1 1` 10% ends with *both* constraints at -28.292 though Max never distinguishes them. The fixture `LearnerZeroPrediction` lists Max first to avoid this; put `*A` first again once decided.
 2. **FullHistory change columns.** The source prints `RankingValueAdjustment`'s per-constraint change columns before each mismatched trial's row (`:2795-2836`); the exe's FullHistory has none. Rust follows the source (`record_mismatch_deltas`).
+3. **A priori rankings.** The exe re-applies the a priori gap by *lowering* constraints after each update; the source (and Rust) only applies it to the initial values. Golden `LearnerForcedErrors_gla_sot`: *A should rise 0.01 per trial but falls with Max, staying exactly 20 below.
+4. **Plasticity precision.** The exe's GLA plasticities are `Single`, the source's `mCustomPlastMark` is `Double`. Shows from about the 9th digit (`*TabbedOutput.txt`, CollateRuns): 248 online MaxEnt trials end at 1.10335345077328, source arithmetic gives 1.10335345846597.
+5. **Texts.** The exe says "I'm sorry, but for computational reasons it is difficult to track the probability of candidates in Stochastic OT" (commented out at `:1412`), and NHG's zero-probability caution lacks the word "frequency" (`NoisyHarmonicGrammar.frm:3526`).
+
+## Likely explanation
+
+The exe was built from an *older* version than `source/vb6`. The block commented out at `boersma.frm:2845-2890` behaves like the exe in 1-3: `RankingValueChange` is not reset when violations are equal, `AdjustAPrioriRankings_Down` runs after each constraint, and nothing is printed to FullHistory. The live code above it looks like Bruce's later fix. If he confirms, Rust is already right, and SOT cases need goldens from a newer exe.
 
 Probably explains Bruce's report that Rust's Stochastic OT does better than VB6 ([stochastic-ot-accuracy](stochastic-ot-accuracy.md)).
 

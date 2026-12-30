@@ -14,7 +14,6 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 Goldens are collected on GitHub Actions (`conformance/automation/README.md`). Suggested order: oracle-tests; the rest waits for Bruce.
 
 - [Shipped OTSoft 2.7 GLA-SOT differs from `source/vb6`](tasks/gla-binary-source-mismatch.md)
-- [VB6 goldens for GLA history files and CollateRuns](tasks/gla-side-file-goldens.md)
 - [Oracle and property tests](tasks/oracle-tests.md)
 - [Questions and data requests for Bruce](tasks/bruce-requests.md)
 - [Conformance inputs from Bruce's published data](tasks/public-data.md)

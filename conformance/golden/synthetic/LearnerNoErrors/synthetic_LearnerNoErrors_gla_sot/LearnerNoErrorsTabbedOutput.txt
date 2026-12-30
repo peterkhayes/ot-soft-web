@@ -1,0 +1,6 @@
+*A	 120 
+Max	 100 
+
+Input#	Input	Cand#	Cand	Freq. from input file	Learning tokens	Output of grammar test	Target proportion	Predicted proportion
+ 1 	x	 1 	a	 1 	 248 	 2000 	 1 	 1 
+ 1 	x	 2 	b	 0 	 0 	 0 	 0 	 0 

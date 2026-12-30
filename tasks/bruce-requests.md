@@ -22,7 +22,7 @@ Include the settings he used and VB6's output files, where available.
 
 ## Questions
 
-1. **Released exe vs source.** The shipped `OTSoft2.7.exe` does not match the source we have ([gla-binary-source-mismatch](gla-binary-source-mismatch.md)): its Stochastic OT update moves constraints that don't distinguish the two candidates, and its FullHistory lacks the change columns. Which source built the exe, and which update rule does he intend?
+1. **Released exe vs source.** The shipped `OTSoft2.7.exe` does not match the source we have ([gla-binary-source-mismatch](gla-binary-source-mismatch.md)): its Stochastic OT update moves constraints that don't distinguish the two candidates, it re-applies a priori rankings after every trial, and its FullHistory lacks the change columns. All three match the block commented out at `boersma.frm:2845-2890`, so the exe looks older than the source. Is that right, is the source's update the one he intends, and can he send an exe built from it?
 2. **Rulings on VB6 behaviors we plan to reproduce:**
    - `Main.frm:5974`: `TrulyNeeded(OuterConstraintIndex)` is always index 0 when a priori rankings are on.
    - NHG variants C/E/F: the negative-weight check uses an unfilled `Perturbation` array.

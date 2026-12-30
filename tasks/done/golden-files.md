@@ -40,7 +40,7 @@ Dropped (not collectable, per [vb6-extra-options](vb6-extra-options.md)): the `*
 
 ## Acceptance Criteria
 
-- [x] All listed goldens collected, except GLA history files and CollateRuns ([gla-side-file-goldens](../gla-side-file-goldens.md))
+- [x] All listed goldens collected, except GLA history files and CollateRuns ([gla-side-file-goldens](gla-side-file-goldens.md))
 - [x] `REQUIRE_GOLDEN=1 make conformance-test` reports no missing files
 
 ## Side files (runner compares them; see `conformance/CLAUDE.md`)

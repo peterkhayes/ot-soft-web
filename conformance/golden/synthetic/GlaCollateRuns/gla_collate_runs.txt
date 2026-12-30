@@ -1,0 +1,40 @@
+G	1	*A	 100 
+G	1	Max	 6.25 
+O	1	 1 	x	 1 	a	 2.5 	 0 
+O	1	 1 	x	 2 	b	 0 	 1 
+G	2	*A	 100 
+G	2	Max	 6.25 
+O	2	 1 	x	 1 	a	 2.5 	 0 
+O	2	 1 	x	 2 	b	 0 	 1 
+G	3	*A	 100 
+G	3	Max	 6.25 
+O	3	 1 	x	 1 	a	 2.5 	 0 
+O	3	 1 	x	 2 	b	 0 	 1 
+G	4	*A	 100 
+G	4	Max	 6.25 
+O	4	 1 	x	 1 	a	 2.5 	 0 
+O	4	 1 	x	 2 	b	 0 	 1 
+G	5	*A	 100 
+G	5	Max	 6.25 
+O	5	 1 	x	 1 	a	 2.5 	 0 
+O	5	 1 	x	 2 	b	 0 	 1 
+G	6	*A	 100 
+G	6	Max	 6.25 
+O	6	 1 	x	 1 	a	 2.5 	 0 
+O	6	 1 	x	 2 	b	 0 	 1 
+G	7	*A	 100 
+G	7	Max	 6.25 
+O	7	 1 	x	 1 	a	 2.5 	 0 
+O	7	 1 	x	 2 	b	 0 	 1 
+G	8	*A	 100 
+G	8	Max	 6.25 
+O	8	 1 	x	 1 	a	 2.5 	 0 
+O	8	 1 	x	 2 	b	 0 	 1 
+G	9	*A	 100 
+G	9	Max	 6.25 
+O	9	 1 	x	 1 	a	 2.5 	 0 
+O	9	 1 	x	 2 	b	 0 	 1 
+G	10	*A	 100 
+G	10	Max	 6.25 
+O	10	 1 	x	 1 	a	 2.5 	 0 
+O	10	 1 	x	 2 	b	 0 	 1 
