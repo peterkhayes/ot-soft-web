@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-- [Rust](https://rustup.rs/) (latest stable)
-- [wasm-pack](https://rustwasm.github.io/wasm-pack/installer/)
+- [Rust](https://rustup.rs/) (rustup installs the version pinned in `rust/rust-toolchain.toml`)
+- [wasm-pack](https://github.com/wasm-bindgen/wasm-pack/releases) (CI pins its version in `.github/actions/setup-rust-wasm`)
 - [Node.js](https://nodejs.org/) (for the Vite dev server)
 
 After checkout, run `make web-install` once (installs web dependencies and the Playwright browser).

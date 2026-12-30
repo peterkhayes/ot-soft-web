@@ -25,10 +25,6 @@ Goldens are collected on GitHub Actions (`conformance/automation/README.md`). Su
 - [Verify the laptop collection route](tasks/laptop-route-check.md)
 - [Conformance: compare HTML text outside tables](tasks/harness-html-text.md)
 
-## Dependencies and docs
-
-- [Upgrade Rust toolchain and dependencies](tasks/deps-rust.md)
-
 ## Features
 
 - [HTML shading customization](tasks/html-shading-options.md)
