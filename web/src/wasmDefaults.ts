@@ -141,7 +141,10 @@ export interface NhgDefaults {
   initialWeightsMode: InitialRankings
   initialWeightMark: number
   initialWeightFaith: number
+  aprioriText: string
+  aprioriGap: number
   // UI-only (no Rust equivalent)
+  showApriori: boolean
   initialWeightsText: string
   useCustomSchedule: boolean
   customSchedule: string
@@ -171,6 +174,9 @@ export function nhgDefaults(): NhgDefaults {
       initialWeightsMode: d.initial_weights_mode,
       initialWeightMark: d.initial_weight_mark,
       initialWeightFaith: d.initial_weight_faith,
+      aprioriText: d.apriori_text,
+      aprioriGap: d.apriori_gap,
+      showApriori: false,
       initialWeightsText: '',
       useCustomSchedule: false,
       customSchedule: DEFAULT_SCHEDULE_TEMPLATE,

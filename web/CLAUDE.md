@@ -39,7 +39,6 @@ web/
 │       │   ├── GlaFrameworkOptions.tsx   # Framework radio (Stochastic OT / MaxEnt)
 │       │   ├── GlaParameterInputs.tsx    # Cycles, plasticity, test trials
 │       │   ├── GlaOptionsGrid.tsx        # Learning schedule, multiple runs, output options
-│       │   ├── GlaAprioriOptions.tsx     # A priori rankings
 │       │   ├── GlaInitialRankingsOptions.tsx  # Initial values choice + ModelParameters.txt editor
 │       │   └── GlaResults.tsx            # Result display (values, forms, Hasse, pairwise, active)
 │       ├── NhgPanel.tsx         # Noisy Harmonic Grammar
@@ -68,6 +67,7 @@ web/
 │       ├── RunButton.tsx        # Primary run button (play icon / hourglass while loading)
 │       ├── RunnerProgressBar.tsx # Progress bar for chunked runners
 │       ├── WarningList.tsx      # Renders a result's warnings() (VB6 MsgBox texts), keeping line breaks
+│       ├── AprioriOptions.tsx   # A priori rankings section (GLA, NHG)
 │       ├── TextFileEditor.tsx   # Textarea with file load/save, used for a priori rankings and schedules
 │       ├── DownloadMenu.tsx     # WAI-ARIA menu button for download actions (used by all panels + Hasse)
 │       └── HasseDiagram.tsx     # Hasse diagram viewer (lazy-loads @viz-js/viz, SVG + PNG export)

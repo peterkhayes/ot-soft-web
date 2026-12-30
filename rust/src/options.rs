@@ -11,6 +11,9 @@ use wasm_bindgen::prelude::*;
 /// VB6 default of the initial-weight text boxes (`frmInitialRankings.txtMark/txtFaith`).
 pub(crate) const DEFAULT_CUSTOM_INITIAL_WEIGHT: f64 = 100.0;
 
+/// VB6 default of the "Constraints ranked a priori must differ by" text boxes.
+pub(crate) const DEFAULT_APRIORI_GAP: f64 = 20.0;
+
 /// Options for the Noisy Harmonic Grammar algorithm.
 #[wasm_bindgen]
 pub struct NhgOptions {
@@ -49,6 +52,13 @@ pub struct NhgOptions {
     pub initial_weight_faith: f64,
     /// Text of the initial-weights file for `Customized` / `PreviousRun`.
     pub(crate) initial_weights_text: String,
+    /// A priori rankings file text. Empty string = no a priori rankings.
+    pub(crate) apriori_text: String,
+    /// VB6 `txtValueThatImplementsAPrioriRankings`: how far apart constraints ranked a priori
+    /// must be (default 20).
+    pub apriori_gap: f64,
+    /// Name of the input file (with extension), quoted in a priori warnings.
+    pub(crate) input_file_name: String,
 }
 
 impl Default for NhgOptions {
@@ -85,7 +95,30 @@ impl NhgOptions {
             initial_weight_mark: DEFAULT_CUSTOM_INITIAL_WEIGHT,
             initial_weight_faith: DEFAULT_CUSTOM_INITIAL_WEIGHT,
             initial_weights_text: String::new(),
+            apriori_text: String::new(),
+            apriori_gap: DEFAULT_APRIORI_GAP,
+            input_file_name: String::new(),
         }
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn apriori_text(&self) -> String {
+        self.apriori_text.clone()
+    }
+
+    #[wasm_bindgen(setter)]
+    pub fn set_apriori_text(&mut self, v: String) {
+        self.apriori_text = v;
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn input_file_name(&self) -> String {
+        self.input_file_name.clone()
+    }
+
+    #[wasm_bindgen(setter)]
+    pub fn set_input_file_name(&mut self, v: String) {
+        self.input_file_name = v;
     }
 
     #[wasm_bindgen(getter)]
@@ -203,7 +236,7 @@ impl GlaOptions {
             custom_rank_faith: 100.0,
             magri_update_rule: false,
             exact_proportions: false,
-            apriori_gap: 20.0,
+            apriori_gap: DEFAULT_APRIORI_GAP,
             generate_history: false,
             generate_full_history: false,
             generate_candidate_prob_history: false,
@@ -476,6 +509,19 @@ pub(crate) fn parse_apriori_text(
 pub(crate) fn parse_gla_apriori(
     tableau: &Tableau,
     opts: &GlaOptions,
+) -> Result<AprioriRankings, OtError> {
+    parse_apriori_text(
+        tableau,
+        &opts.apriori_text(),
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::for_input(&opts.input_file_name),
+    )
+}
+
+/// An NHG run's a priori rankings (empty table when none, or when VB6 gave up on the file).
+pub(crate) fn parse_nhg_apriori(
+    tableau: &Tableau,
+    opts: &NhgOptions,
 ) -> Result<AprioriRankings, OtError> {
     parse_apriori_text(
         tableau,

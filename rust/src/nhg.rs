@@ -393,6 +393,8 @@ pub struct NhgResult {
     pub(crate) weights: Vec<f64>,
     /// Weights before learning (`mInitialWeight`)
     pub(crate) initial_weights: Vec<f64>,
+    /// A priori rankings in effect (`gAPrioriRankingsTable`); empty when none.
+    pub(crate) apriori: Vec<Vec<bool>>,
     /// Predicted probabilities from testing: test_probs[form_idx][cand_idx]
     pub(crate) test_probs: Vec<Vec<f64>>,
     /// Raw win counts from testing: test_counts[form_idx][cand_idx]
@@ -481,6 +483,84 @@ const NONSTOCHASTIC_WARNING: &str =
 
 /// VB6 MsgBox shown once, at the first tie in Exponential NHG (frm:2616).
 const EXPONENTIAL_TIE_WARNING: &str = "Caution:  a candidate has just yield two tied winners. A possible cause of this in Exponential HNG is that a weight has gone so low that its exponentiated version is represented as zero by the programming language; though there can be other causes. In any event, the result of this run should not be considered reliable.";
+
+/// Margin tolerance of VB6 `AdjustAPrioriRankings_Up` ("Amazingly, the addition of x to y ...").
+const APRIORI_MARGIN_TOLERANCE: f64 = 0.0001;
+
+/// One raise made by `AdjustAPrioriRankings_Up`.
+#[derive(Debug, Clone, PartialEq)]
+struct AprioriRaise {
+    /// The constraint that was raised.
+    higher: usize,
+    /// The constraint it must dominate.
+    lower: usize,
+    /// `mNumericalEquivalentOfStrictRanking - Margin`: how far the weight rose.
+    delta: f64,
+    /// The raised constraint's weight afterwards.
+    new_weight: f64,
+}
+
+/// VB6 `AdjustAPrioriRankings_Up` (frm:1800): raise each dominating constraint until it exceeds
+/// every constraint it dominates by `gap`, repeating until nothing changes. Returns the raises in
+/// order (for the full history). Terminates because the table has been vetted as acyclic.
+fn adjust_apriori_up(weights: &mut [f64], apriori: &[Vec<bool>], gap: f64) -> Vec<AprioriRaise> {
+    let gap = single(gap);
+    let mut raises = Vec::new();
+    loop {
+        let mut keep_going = false;
+        for higher in 0..weights.len() {
+            for lower in 0..weights.len() {
+                if !apriori[higher][lower] {
+                    continue;
+                }
+                let margin = single(weights[higher] - weights[lower]);
+                if margin < gap - APRIORI_MARGIN_TOLERANCE {
+                    weights[higher] = single(weights[lower] + gap);
+                    keep_going = true;
+                    raises.push(AprioriRaise {
+                        higher,
+                        lower,
+                        delta: single(gap - margin),
+                        new_weight: weights[higher],
+                    });
+                }
+            }
+        }
+        if !keep_going {
+            return raises;
+        }
+    }
+}
+
+/// The "Apriori" rows `AdjustAPrioriRankings_Up` writes to the full history (frm:1827-1840).
+fn format_apriori_history_rows(tableau: &Tableau, raises: &[AprioriRaise]) -> String {
+    use std::fmt::Write;
+    let mut out = String::new();
+    for raise in raises {
+        write!(
+            out,
+            "Apriori\t{} >> {}\t",
+            tableau.constraints[raise.higher].abbrev(),
+            tableau.constraints[raise.lower].abbrev()
+        )
+        .unwrap();
+        for c in 0..tableau.constraints.len() {
+            if c == raise.higher {
+                write!(
+                    out,
+                    "\t{}\t{}",
+                    print_single(raise.delta as f32),
+                    print_single(raise.new_weight as f32)
+                )
+                .unwrap();
+            } else {
+                out.push_str("\t\t");
+            }
+        }
+        out.push('\n');
+    }
+    out
+}
 
 /// Check the options VB6 vets before running (`RunNoisyHarmonicGrammar`).
 pub(crate) fn validate_nhg_options(opts: &crate::NhgOptions) -> Result<(), OtError> {
@@ -646,6 +726,8 @@ pub struct NhgRunner {
     exponential_nhg: bool,
     negative_weights_ok: bool,
     initial_weights: Vec<f64>,
+    /// A priori table (empty when none in effect).
+    apriori: Vec<Vec<bool>>,
     params: NhgReportParams,
 
     // ── Mutable algorithm state ───────────────────────────────────────────────
@@ -704,6 +786,7 @@ impl NhgRunner {
         let noise_std = if opts.exponential_nhg { 0.1 } else { 1.0 };
         let variant_config = NhgVariantConfig::from_opts(opts);
         let initial_weights = initial_weights(&tableau, opts)?;
+        let use_apriori = !opts.apriori_text.trim().is_empty();
 
         let mut warnings = Vec::new();
         if variant_config.post_mult_noise
@@ -719,6 +802,20 @@ impl NhgRunner {
         let selector = ExemplarSelector::new(&tableau, Precision::Single, opts.exact_proportions);
         warnings.extend(selector.exact_fallback_warning());
 
+        // A priori rankings (frm:1351-1369). VB6 keeps `mUseAPrioriRankings` on even when it
+        // gives up on the file, so the learning loop's `Stop` is reached either way.
+        let crate::apriori::AprioriRankings {
+            table: apriori,
+            warnings: apriori_warnings,
+        } = crate::options::parse_nhg_apriori(&tableau, opts)?;
+        warnings.extend(apriori_warnings);
+        let mut weights = initial_weights.clone();
+        let apriori_raises = if apriori.is_empty() {
+            Vec::new()
+        } else {
+            adjust_apriori_up(&mut weights, &apriori, opts.apriori_gap)
+        };
+
         let schedule = if let Some(pool_size) = selector
             .exact_pool_size()
             .filter(|_| schedule.is_default_built)
@@ -732,6 +829,9 @@ impl NhgRunner {
             schedule
         };
         let total_learning_trials = schedule.total_cycles();
+        if use_apriori && total_learning_trials > 0 && !selector.is_empty() {
+            return Err(OtError::NhgAprioriNotImplemented);
+        }
         // Quirk (frm:1738-1741): the default schedule reports the cycles box as typed (even when
         // it is not a multiple of 4), unless exact proportions rounded it.
         let reported_learning_trials =
@@ -750,12 +850,16 @@ impl NhgRunner {
             use std::fmt::Write;
             // frm:1485-1500, 1909-1921: header and "(Initial)" row both end in a tab.
             let mut header = String::from("Trial\tInput\tGenerated\tHeard\t");
+            if use_apriori {
+                header.push_str("Adj. Num\t");
+            }
             for c in &tableau.constraints {
                 write!(header, "{}\tnow\t", c.abbrev()).unwrap();
             }
             header.push('\n');
+            header.push_str(&format_apriori_history_rows(&tableau, &apriori_raises));
             header.push_str("(Initial)\t\t\t\t");
-            for &w in &initial_weights {
+            for &w in &weights {
                 write!(header, "\t{}\t", print_single(w as f32)).unwrap();
             }
             header.push('\n');
@@ -802,8 +906,9 @@ impl NhgRunner {
             variant_config,
             exponential_nhg: opts.exponential_nhg,
             negative_weights_ok: opts.negative_weights_ok,
-            weights: initial_weights.clone(),
+            weights,
             initial_weights,
+            apriori,
             params,
             selector,
             rng: Rng::new(gaussian_mode),
@@ -1088,6 +1193,7 @@ impl NhgRunner {
         self.result = Some(NhgResult {
             weights: self.weights.clone(),
             initial_weights: self.initial_weights.clone(),
+            apriori: self.apriori.clone(),
             test_probs,
             test_counts: self.test_counts.clone(),
             training_counts: self.training_counts.clone(),
@@ -1815,5 +1921,86 @@ mod tests {
             lines.len() == 2 || lines[2].starts_with("i\tb\ta\t 2 \t"),
             "{lines:?}"
         );
+    }
+    const TWO_CONSTRAINTS: &str = "\t\t\tC1\tC2\n\t\t\tC1\tC2\ni\ta\t1\t1\t\n\tb\t0\t\t1\n";
+    const C1_OVER_C2: &str = "\tC1\tC2\nC1\t\t1\nC2\t\t\n";
+
+    fn apriori_opts(text: &str) -> crate::NhgOptions {
+        crate::NhgOptions {
+            cycles: 0,
+            test_trials: 0,
+            generate_full_history: true,
+            apriori_text: text.to_string(),
+            input_file_name: "Two.txt".to_string(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn apriori_rankings_with_learning_stop_like_vb6() {
+        let tableau = Tableau::parse(TWO_CONSTRAINTS).unwrap();
+        let opts = crate::NhgOptions {
+            cycles: 8,
+            test_trials: 0,
+            apriori_text: C1_OVER_C2.to_string(),
+            ..Default::default()
+        };
+        assert_eq!(
+            tableau.run_nhg(&opts).unwrap_err().code(),
+            "nhg_apriori_not_implemented"
+        );
+        // VB6 keeps the a priori flag on after rejecting the file, so it stops there too.
+        let rejected = crate::NhgOptions {
+            apriori_text: "\tX\tC2\nC1\t\t\nC2\t\t\n".to_string(),
+            ..opts
+        };
+        assert_eq!(
+            tableau.run_nhg(&rejected).unwrap_err().code(),
+            "nhg_apriori_not_implemented"
+        );
+    }
+
+    #[test]
+    fn apriori_rankings_raise_initial_weights_and_report() {
+        let tableau = Tableau::parse(TWO_CONSTRAINTS).unwrap();
+        let mut opts = apriori_opts(C1_OVER_C2);
+        opts.apriori_gap = 7.5;
+        let result = tableau.run_nhg(&opts).unwrap();
+        assert_eq!(result.get_weight(0), 7.5);
+        assert_eq!(result.get_weight(1), 0.0);
+        let history = result.full_history().unwrap();
+        let lines: Vec<&str> = history.lines().collect();
+        assert_eq!(
+            lines[0],
+            "Trial\tInput\tGenerated\tHeard\tAdj. Num\tC1\tnow\tC2\tnow\t"
+        );
+        assert_eq!(lines[1], "Apriori\tC1 >> C2\t\t 7.5 \t 7.5 \t\t");
+        assert!(lines[2].starts_with("(Initial)"));
+        let report = result.format_output(&tableau, "Two.txt");
+        assert!(report.contains("A Priori Rankings"), "{report}");
+        assert!(report.contains("yes"));
+    }
+
+    #[test]
+    fn apriori_default_gap_is_vb6s_twenty() {
+        let tableau = Tableau::parse(TWO_CONSTRAINTS).unwrap();
+        let result = tableau.run_nhg(&apriori_opts(C1_OVER_C2)).unwrap();
+        assert_eq!(result.get_weight(0), 20.0);
+    }
+
+    #[test]
+    fn rejected_apriori_file_warns_with_real_names_and_leaves_weights() {
+        let tableau = Tableau::parse(TWO_CONSTRAINTS).unwrap();
+        let result = tableau
+            .run_nhg(&apriori_opts("\tX\tC2\nC1\t\t\nC2\t\t\n"))
+            .unwrap();
+        let warnings = result.warnings();
+        assert_eq!(warnings.len(), 1);
+        assert!(warnings[0].contains("file, TwoAPriori.txt, column"));
+        assert!(warnings[0].contains("input file Two.txt,"));
+        assert_eq!(result.get_weight(0), 0.0);
+        assert!(!result
+            .format_output(&tableau, "Two.txt")
+            .contains("A Priori Rankings"));
     }
 }

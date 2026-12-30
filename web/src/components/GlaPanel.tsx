@@ -15,8 +15,8 @@ import {
   InitialRankings,
 } from '../wasm.ts'
 import { glaDefaults } from '../wasmDefaults.ts'
+import AprioriOptions from './AprioriOptions.tsx'
 import DownloadMenu from './DownloadMenu.tsx'
-import GlaAprioriOptions from './gla/GlaAprioriOptions.tsx'
 import GlaFrameworkOptions from './gla/GlaFrameworkOptions.tsx'
 import GlaInitialRankingsOptions from './gla/GlaInitialRankingsOptions.tsx'
 import GlaOptionsGrid from './gla/GlaOptionsGrid.tsx'
@@ -272,7 +272,7 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
         scheduleError={scheduleError}
         setScheduleError={setScheduleError}
       />
-      <GlaAprioriOptions params={params} setParams={setParams} />
+      <AprioriOptions params={params} setParams={setParams} testId="gla-apriori-file-input" />
       <GlaInitialRankingsOptions
         params={params}
         setParams={setParams}
