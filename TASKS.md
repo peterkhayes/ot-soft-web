@@ -2,16 +2,13 @@
 
 Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into errors (see tasks/done/error-handling.md). Options VB6 can't reach but that fit the program's goals stay, with VB6 defaults; only test them in unit tests. Respect `depends_on` in each task's frontmatter.
 
-## Foundation
-
-- [Run WASM computation in a Web Worker](tasks/web-worker.md)
-
 ## Fidelity bugs
 
 ### Cross-cutting
 
 ### Stochastic / MaxEnt
 - [Stochastic OT: accuracy discrepancy with VB6 (root cause found)](tasks/stochastic-ot-accuracy.md)
+- [GLA: offer the TabbedOutput.txt download](tasks/gla-tabbed-output.md)
 
 ## Testing and data
 

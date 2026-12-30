@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: infra
 priority: low
 depends_on: []
@@ -25,6 +25,13 @@ Moving the module into a Worker would:
 
 ## Acceptance Criteria
 
-- [ ] No algorithm runs on the main thread
-- [ ] A forced panic (`debug_panic`) terminates and respawns the worker; the app keeps working
-- [ ] Web tests in `web/tests/flows` pass unchanged apart from async plumbing
+- [x] No algorithm runs on the main thread
+- [x] A forced panic (`debug_panic`) terminates and respawns the worker; the app keeps working
+- [x] Web tests in `web/tests/flows` pass unchanged apart from async plumbing
+
+## Outcome
+
+- `web/src/engine/` (worker) owns the only WASM instance; `web/src/wasm.ts` is an async client. Plain data only crosses `postMessage`; WASM objects live only inside one worker call.
+- Jobs run `run_chunk` in ~50 ms slices, yielding so cancel and other calls interleave. `useEngineJob` replaced `useChunkedRunner`.
+- Panic: worker reports `last_panic_message`, main thread terminates + respawns it and rejects pending requests. The tableau is plain data, so no reparse/remount.
+- Audit removed WASM exports nothing called: `run_fred`, `run_nhg`, `format_gla_multiple_runs_output`, `validate_learning_schedule`, `gla_pairwise_probabilities`, `GlaResult::format_pairwise_probabilities`, `Tableau::summary`, `NhgResult::infinity_warning`, `MaxEntResult::{iterations,use_prior,sigma_squared}` (and fields), `GlaResult::{gaussian_prior,prior_mu,prior_sigma}`; `FRedResult` is no longer exported.
