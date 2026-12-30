@@ -16,6 +16,7 @@ depends_on: [winner-rival-model]
 ## Remaining
 
 - LFCD with a priori: VB6 A Priori section (`Main.frm:5601`), FRed ERCs (`Fred.bas:162`) and the buggy necessity path (`Main.frm:5974`) depend only on the menu check, not the algorithm. The `lfcd_apriori` golden shows none of them (a priori probably inactive at capture), so Rust still omits all three for LFCD (`lfcd.rs` passes `&[]` to `compute_extra_analyses`; `lib.rs` passes `&[]` to `apply_fred_options`). **Recollect** with a priori rankings that change the LFCD ranking (e.g. Max>>*Coda), then make LFCD behave like RCD.
+- **Finding (Dec 2026 CI run):** with `TinyIllustrativeFileAPriori.txt`, VB6 LFCD shows "Sorry, I can't do a priori rankings ... column 2, you have the constraint name *NoOns, but in the input file ... *No Onset" and runs without a priori (`golden/TinyIllustrativeFile/TinyIllustrativeFile_lfcd_apriori/dialogs.txt`). The same file raises no dialog for `rcd_apriori`/`ft_apriori`. So the existing golden *is* VB6's LFCD+a priori output for this file. Find the VB6 check that compares full names (LFCD only?) before recollecting with another file.
 - Failure path still differs from VB6 (pseudo-stratum for unrankable constraints); see [classical-failure-path](done/classical-failure-path.md) (done).
 
 ## Acceptance Criteria

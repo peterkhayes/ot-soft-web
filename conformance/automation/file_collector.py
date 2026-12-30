@@ -129,6 +129,9 @@ def collect_case(
     written = []
 
     def put(src: str, rel_dest: str):
+        rel_dest = rel_dest.replace(os.sep, "/")
+        if rel_dest in written:  # overlapping side_files globs
+            return
         dest = os.path.join(repo_root, rel_dest)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         shutil.copyfile(src, dest)
@@ -151,7 +154,7 @@ def collect_case(
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         with open(dest, "w", encoding="utf-8", newline="\n") as f:
             f.write(recorded)
-        written.append(os.path.join(case_dir, DIALOGS_FILENAME))
+        written.append(os.path.join(case_dir, DIALOGS_FILENAME).replace(os.sep, "/"))
 
     for rel in written:
         logger.info("Collected %s", rel)

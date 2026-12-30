@@ -28,7 +28,7 @@ The five FT conformance cases (TinyIllustrativeFile, ilokano) now pass with stri
 - [ ] Unported option: "Include tableaux" (`mnuIncludeTableaux`) in the complete listing.
 - [ ] Unported option: FRed for FT (`chkArguerOn`).
 - [ ] Duplicate-violation amalgamation (`AmalgamateCandidates`), which needs a UI choice (merge / ignore).
-- [ ] Anttila FT goldens are not collected (cases skip); once collected, check E-notation (`3.99168E+07`) for 11 constraints.
+- [ ] Anttila FT: collected by CI (`gh workflow run vb6-goldens.yml -f filter=anttila_ft`; duplicate-violation prompt answered "No" via the manifest) but **not committed**: Rust fails both. VB6 prints `>` on the winner columns of the derivable-patterns table for multi-winner Anttila (Rust suppresses it), and Rust has one line fewer. Fix, then collect and commit the goldens. Also check E-notation (`3.99168E+07`) for 11 constraints.
 
 ## Acceptance Criteria
 

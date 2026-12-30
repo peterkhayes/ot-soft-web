@@ -9,7 +9,7 @@ depends_on: []
 
 ## Description
 
-Real research data from Bruce is better, but synthetic inputs can cover the risky branches now. Run them through VB6 via [automation-hardening](automation-hardening.md) to get goldens.
+Real research data from Bruce is better, but synthetic inputs can cover the risky branches now. Run them through VB6 via [automation-hardening](done/automation-hardening.md) to get goldens.
 
 ## Generator
 

@@ -2,7 +2,7 @@
 status: open
 type: testing
 priority: medium
-depends_on: [automation-hardening]
+depends_on: []
 ---
 
 # Emulate VB6 `Rnd` and replay VB6 runs exactly
