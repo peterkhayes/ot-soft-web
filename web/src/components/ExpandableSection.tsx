@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 
-const COLLAPSED_MAX_HEIGHT = 900
-const COLLAPSED_MAX_HEIGHT_MOBILE = 1350
-const MOBILE_BREAKPOINT = 768
+/** Content this much taller than the collapsed height is still shown whole. */
+const OVERFLOW_TOLERANCE_PX = 100
 
-/** Collapses tall content behind an Expand/Collapse toggle (only shown when the content overflows). */
+const FORM_CONTROL_SELECTOR = 'input, select, textarea'
+
+/** The collapsed height for the current viewport, defined in style.css. */
+function collapsedMaxHeight(el: HTMLElement): number {
+  return parseFloat(getComputedStyle(el).getPropertyValue('--collapsed-max-height'))
+}
+
+/**
+ * Collapses tall content behind an Expand/Collapse toggle (only shown when the content overflows).
+ * Using a form control inside expands the section, so the form's action buttons are never hidden.
+ */
 export default function ExpandableSection({ children }: { children: React.ReactNode }) {
   const [expanded, setExpanded] = useState(false)
   const [overflows, setOverflows] = useState(false)
@@ -14,19 +23,28 @@ export default function ExpandableSection({ children }: { children: React.ReactN
     const el = bodyRef.current
     if (!el) return
     const ro = new ResizeObserver(() => {
-      const maxHeight =
-        window.innerWidth <= MOBILE_BREAKPOINT ? COLLAPSED_MAX_HEIGHT_MOBILE : COLLAPSED_MAX_HEIGHT
-      setOverflows(el.scrollHeight > maxHeight + 100)
+      setOverflows(el.scrollHeight > collapsedMaxHeight(el) + OVERFLOW_TOLERANCE_PX)
     })
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+
+  // Expands even when nothing overflows yet: an option may reveal more controls and push the
+  // action buttons past the threshold.
+  function expandOnFormUse(event: React.SyntheticEvent) {
+    if (event.target instanceof Element && event.target.matches(FORM_CONTROL_SELECTOR)) {
+      setExpanded(true)
+    }
+  }
 
   return (
     <div className="expandable-section">
       <div
         ref={bodyRef}
         className={`expandable-body${!expanded ? ' expandable-body--collapsed' : ''}${overflows ? ' expandable-body--overflows' : ''}`}
+        // Focus covers keyboard use; click covers the hidden radios, which never take focus.
+        onFocus={expandOnFormUse}
+        onClick={expandOnFormUse}
       >
         {children}
       </div>
