@@ -1,0 +1,5 @@
+	*No Onset	*Coda	Max(t)	Dep(?)
+*No Onset
+*Coda
+Max(t)		1
+Dep(?)
