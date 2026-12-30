@@ -178,27 +178,6 @@ pub fn format_rcd_output(
     ))
 }
 
-/// Run FRed (Fusional Reduction Algorithm) on a tableau.
-///
-/// `apriori_text`: contents of an a priori rankings file, or empty string for none.
-/// `use_mib`: if true, use Most Informative Basis; if false (default), use Skeletal Basis.
-#[wasm_bindgen]
-pub fn run_fred(text: &str, apriori_text: &str, use_mib: bool) -> Result<FRedResult, OtError> {
-    let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(
-        &tableau,
-        apriori_text,
-        AprioriLabels::Abbreviations,
-        &AprioriFileNames::default(),
-    )?
-    .table;
-    if apriori.is_empty() {
-        Ok(tableau.run_fred(use_mib))
-    } else {
-        Ok(tableau.run_fred_with_apriori(use_mib, &apriori))
-    }
-}
-
 /// Run BCD on a parsed tableau
 #[wasm_bindgen]
 pub fn run_bcd(text: &str, specific: bool) -> Result<RCDResult, OtError> {
@@ -227,14 +206,6 @@ pub fn format_maxent_output(
     tableau.validate_maxent_options(opts)?;
     let result = tableau.run_maxent(opts)?;
     Ok(result.format_output(&tableau, filename, opts.sort_by_weight))
-}
-
-/// Run Noisy Harmonic Grammar on a tableau
-#[wasm_bindgen]
-pub fn run_nhg(text: &str, opts: &NhgOptions) -> Result<NhgResult, OtError> {
-    let tableau = Tableau::parse(text)?;
-    let sched = build_nhg_schedule(opts)?;
-    tableau.run_nhg_with_schedule(&sched, opts)
 }
 
 /// Format NHG results as text for download
@@ -536,41 +507,6 @@ pub fn format_gla_output(text: &str, filename: &str, opts: &GlaOptions) -> Resul
     Ok(result.format_output(&tableau, filename))
 }
 
-/// Run GLA `run_count` times and return the collated results as `CollateRuns.txt` content.
-///
-/// Reproduces VB6 `boersma.frm:MultipleRuns`. The output is a tab-delimited text file with
-/// two record types per run:
-///   - **G records**: grammar state — `G\t{run}\t{constraint}\t{ranking_value}`
-///   - **O records**: output predictions — `O\t{run}\t{form_idx}\t{input}\t{rival_idx}\t{rival}\t{freq}\t{pct_gen}`
-///
-/// `run_count` is typically 10, 100, or 1000.
-#[wasm_bindgen]
-pub fn format_gla_multiple_runs_output(
-    text: &str,
-    run_count: u32,
-    opts: &GlaOptions,
-) -> Result<String, OtError> {
-    let gla::GlaInputs {
-        tableau,
-        schedule,
-        apriori,
-    } = gla::GlaInputs::prepare(text, opts)?;
-    tableau.format_collate_runs_output(run_count as usize, &schedule, &apriori, opts)
-}
-
-/// Validate a learning schedule text and return a formatted description, or an error message.
-///
-/// Useful for the web UI to give feedback before running the full algorithm.
-#[wasm_bindgen]
-pub fn validate_learning_schedule(text: &str) -> Result<String, OtError> {
-    let sched = learning::schedule::LearningSchedule::parse(text)?;
-    Ok(format!(
-        "Valid: {} stage(s), {} total cycles",
-        sched.stages.len(),
-        sched.total_cycles()
-    ))
-}
-
 /// Run factorial typology on a tableau.
 /// `apriori_text`: contents of an a priori rankings file, or empty string for none.
 #[wasm_bindgen]
@@ -676,27 +612,6 @@ pub fn format_compact_sum_output(
     .table;
     let (tableau, result) = tableau.run_factorial_typology_with(&apriori, opts.duplicates);
     Ok(result.format_compact_sum(&tableau))
-}
-
-/// Generate the pairwise ranking probability table for GLA (Stochastic OT).
-///
-/// `text`: tableau file contents (used to obtain constraint names).
-/// `ranking_values`: final ranking values from GLA, one per constraint in tableau order.
-///
-/// Returns a formatted text table showing P(Ci >> Cj) for all constraint pairs.
-#[wasm_bindgen]
-pub fn gla_pairwise_probabilities(text: &str, ranking_values: Vec<f64>) -> Result<String, OtError> {
-    let tableau = Tableau::parse(text)?;
-    if tableau.constraints.len() != ranking_values.len() {
-        return Err(OtError::invalid_argument(format!(
-            "ranking_values length {} != constraint count {}",
-            ranking_values.len(),
-            tableau.constraints.len()
-        )));
-    }
-    // Build a minimal GlaResult just for formatting the pairwise table
-    let result = GlaResult::for_pairwise_table(ranking_values);
-    Ok(result.format_pairwise_probabilities(&tableau, 5))
 }
 
 /// Structured pairwise ranking probability data for GLA (Stochastic OT).

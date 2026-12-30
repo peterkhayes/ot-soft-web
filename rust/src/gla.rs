@@ -376,23 +376,6 @@ impl GlaResult {
         self.maxent_mode
     }
 
-    pub fn gaussian_prior(&self) -> bool {
-        self.gaussian_prior
-    }
-
-    /// Prior mean for a constraint (0 unless read from the initial-values file).
-    pub fn prior_mu(&self, constraint_index: usize) -> f64 {
-        self.prior_mu.get(constraint_index).copied().unwrap_or(0.0)
-    }
-
-    /// Prior sigma for a constraint (0 unless read from the initial-values file).
-    pub fn prior_sigma(&self, constraint_index: usize) -> f64 {
-        self.prior_sigma
-            .get(constraint_index)
-            .copied()
-            .unwrap_or(0.0)
-    }
-
     /// The report's log-likelihood "Caution" line, when attested values got zero probability.
     pub fn likelihood_caution(&self) -> Option<String> {
         self.zero_probability_warning
@@ -1683,10 +1666,10 @@ mod tests {
             ..Default::default()
         };
         let result = tableau.run_gla(&opts).unwrap();
-        assert!(result.gaussian_prior());
+        assert!(result.gaussian_prior);
         for c in 0..tableau.constraint_count() {
             assert_eq!(result.get_ranking_value(c), 7.0);
-            assert_eq!((result.prior_mu(c), result.prior_sigma(c)), (2.0, 3.0));
+            assert_eq!((result.prior_mu[c], result.prior_sigma[c]), (2.0, 3.0));
         }
     }
 
@@ -1879,7 +1862,10 @@ mod tests {
             })
             .unwrap();
 
-        let table = result.format_pairwise_probabilities(&tableau, 5);
+        let table = result.format_pairwise_section(
+            &tableau,
+            &mut crate::output::text_print::SectionCounter::starting_after(4),
+        );
         assert!(table.contains("5. Ranking Value to Ranking Probability Conversion"));
         assert!(table.contains("outranking the \nconstraint in the column headings"));
 

@@ -461,10 +461,6 @@ impl NhgResult {
         self.zero_prediction_warning
     }
 
-    pub fn infinity_warning(&self) -> bool {
-        self.stats.infinity_warning
-    }
-
     /// Cautions VB6 showed in a MsgBox before carrying on (e.g. exact proportions requested
     /// with fractional frequencies).
     pub fn warnings(&self) -> Vec<String> {

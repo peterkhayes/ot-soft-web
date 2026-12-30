@@ -627,15 +627,6 @@ impl GlaResult {
             matrix_json.join(",")
         )
     }
-
-    /// The pairwise-probability section, numbered `section_num`.
-    /// Only meaningful in Stochastic OT mode (not MaxEnt).
-    pub fn format_pairwise_probabilities(&self, tableau: &Tableau, section_num: usize) -> String {
-        self.format_pairwise_section(
-            tableau,
-            &mut SectionCounter::starting_after(section_num - 1),
-        )
-    }
 }
 
 /// Append G and O records for one GLA run to `out` (VB6 `MultipleRuns`, `boersma.frm:1137-1156`).

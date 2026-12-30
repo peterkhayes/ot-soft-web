@@ -9,7 +9,6 @@
 
 use crate::tableau::Tableau;
 use std::collections::HashSet;
-use wasm_bindgen::prelude::*;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ERC helpers
@@ -430,52 +429,26 @@ impl FRedState {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Result of running the FRed algorithm.
-#[wasm_bindgen]
 #[derive(Debug, Clone)]
 pub struct FRedResult {
     /// The Valhalla: the final basis of ERCs.
-    #[wasm_bindgen(skip)]
     pub(crate) valhalla: Vec<String>,
     /// Whether the algorithm encountered an unrankable configuration.
     pub(crate) failure: bool,
     /// Whether Skeletal Basis mode was used (false = Most Informative Basis).
     pub(crate) use_skeletal_basis: bool,
     /// Constraint abbreviations for formatting ranking statements.
-    #[wasm_bindgen(skip)]
     pub(crate) constraint_abbrevs: Vec<String>,
     /// Whether "Detailed arguments" was requested (the trace below is recorded only then).
     pub(crate) verbose: bool,
     /// Set when FRed stopped before the search (`FormTheOriginalERCs` returned False).
-    #[wasm_bindgen(skip)]
     pub(crate) abort: Option<FredAbort>,
     /// How the search failed, if it did.
-    #[wasm_bindgen(skip)]
     pub(crate) failure_kind: Option<FredFailure>,
     /// The starting ERC set (shown when verbose).
-    #[wasm_bindgen(skip)]
     pub(crate) original_ercs: Vec<OriginalErc>,
     /// The recursive search, step by step (verbose only).
-    #[wasm_bindgen(skip)]
     pub(crate) trace: Vec<FredEvent>,
-}
-
-#[wasm_bindgen]
-impl FRedResult {
-    pub fn failure(&self) -> bool {
-        self.failure
-    }
-
-    pub fn use_skeletal_basis(&self) -> bool {
-        self.use_skeletal_basis
-    }
-
-    pub fn valhalla_size(&self) -> usize {
-        self.valhalla.len()
-    }
-
-    pub fn get_valhalla_erc(&self, index: usize) -> Option<String> {
-        self.valhalla.get(index).cloned()
-    }
 }
 
 impl FRedResult {

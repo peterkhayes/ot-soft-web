@@ -444,12 +444,12 @@ impl RCDResult {
             section,
         ));
 
-        let basis_name = if fred.use_skeletal_basis() {
+        let basis_name = if fred.use_skeletal_basis {
             "Skeletal Basis"
         } else {
             "Most Informative Basis"
         };
-        let purpose = if fred.use_skeletal_basis() {
+        let purpose = if fred.use_skeletal_basis {
             "keep each final ranking argument as pithy as possible"
         } else {
             "minimize the set of final ranking arguments"
@@ -477,7 +477,7 @@ impl RCDResult {
                 "<h2>{}. Ranking argumentation:  Final result</h2>\n",
                 section
             ));
-            if !fred.failure() {
+            if !fred.failure {
                 out.push_str(&format!(
                     "<p>The following set of ERCs forms the {} for the ERC set as a whole, \
                      and thus encapsulates the available ranking information.</p>\n",
@@ -487,7 +487,7 @@ impl RCDResult {
         } else if fred.failure_kind == Some(crate::fred::FredFailure::NoL) {
             out.push_str("<p>The fused ERC set has no L.  This means that any ranking will work; there are no ranking arguments here.</p>\n");
         }
-        if fred.failure() {
+        if fred.failure {
             out.push_str(
                 "<p>The constraints cannot be ranked to yield the desired outcomes.</p>\n",
             );

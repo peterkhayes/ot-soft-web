@@ -320,15 +320,6 @@ impl Tableau {
     pub fn get_form(&self, index: usize) -> Option<InputForm> {
         self.forms.get(index).cloned()
     }
-
-    /// Get a summary string of the tableau
-    pub fn summary(&self) -> String {
-        format!(
-            "Tableau with {} constraints and {} input forms",
-            self.constraints.len(),
-            self.forms.len()
-        )
-    }
 }
 
 /// Return indices sorted by `values[i]` descending.

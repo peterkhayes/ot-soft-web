@@ -76,11 +76,6 @@ pub struct MaxEntResult {
     pub(crate) e_harmony: Vec<Vec<f64>>,
     /// Log probability of the training data under the learned grammar
     pub(crate) log_prob: f64,
-    /// Number of GIS iterations actually run
-    pub(crate) iterations: usize,
-    /// Gaussian prior parameters (None if no prior)
-    pub(crate) use_prior: bool,
-    pub(crate) sigma_squared: f64,
     /// Optional history of weights recorded at each GIS iteration.
     pub(crate) history: Option<String>,
     /// Optional history of output probabilities recorded at each GIS iteration.
@@ -109,18 +104,6 @@ impl MaxEntResult {
 
     pub fn log_prob(&self) -> f64 {
         self.log_prob
-    }
-
-    pub fn iterations(&self) -> usize {
-        self.iterations
-    }
-
-    pub fn use_prior(&self) -> bool {
-        self.use_prior
-    }
-
-    pub fn sigma_squared(&self) -> f64 {
-        self.sigma_squared
     }
 
     pub fn history(&self) -> Option<String> {
@@ -750,9 +733,6 @@ impl MaxEntRunner {
                 .collect(),
             e_harmony: log_probability.e_harmony,
             log_prob: f64::from(log_probability.log_prob),
-            iterations: self.total_iterations,
-            use_prior: self.use_prior,
-            sigma_squared: f64::from(self.sigma_squared),
             history: self.history_buf.take(),
             output_prob_history: self.output_prob_history_buf.take(),
             learning_time_secs: (chrono::Utc::now() - self.learning_start).num_milliseconds()
@@ -906,12 +886,6 @@ mod tests {
         assert!(
             result.log_prob().is_finite(),
             "Log prob should be finite with prior"
-        );
-        assert!(result.use_prior(), "use_prior() should return true");
-        assert_eq!(
-            result.sigma_squared(),
-            1.0,
-            "sigma_squared() should return 1.0"
         );
     }
 
