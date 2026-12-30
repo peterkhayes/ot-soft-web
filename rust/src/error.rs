@@ -198,7 +198,10 @@ impl fmt::Display for OtError {
                 "Tableau must have at least 2 lines (constraint names and one data row)"
             ),
             OtError::NoConstraints => write!(f, "No constraints found in tableau"),
-            OtError::ConstraintNameMismatch { full_names, abbreviations } => write!(
+            OtError::ConstraintNameMismatch {
+                full_names,
+                abbreviations,
+            } => write!(
                 f,
                 "The abbreviation row has {abbreviations} abbreviations but there are only {full_names} full constraint names"
             ),
@@ -228,7 +231,10 @@ impl fmt::Display for OtError {
                 "Learning schedule line {line}: expected {expected} columns ({columns}), got {found}"
             ),
             OtError::ScheduleInvalidValue { line, field, value } => {
-                write!(f, "Learning schedule line {line}: invalid {field} '{value}'")
+                write!(
+                    f,
+                    "Learning schedule line {line}: invalid {field} '{value}'"
+                )
             }
             OtError::ScheduleEmpty => write!(
                 f,
@@ -324,7 +330,11 @@ impl fmt::Display for OtError {
                  original OTSoft has not implemented this and stops at the first learning trial. \
                  Turn off a priori rankings, or set the number of cycles to 0."
             ),
-            OtError::MinimalPairsOverflow { higher, lower, count } => write!(
+            OtError::MinimalPairsOverflow {
+                higher,
+                lower,
+                count,
+            } => write!(
                 f,
                 "{count} minimal pairs show that {higher} must dominate {lower}, which is more than the \
                  diagnostics can list (the original OTSoft crashes when there are more than 5)."

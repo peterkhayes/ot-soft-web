@@ -121,7 +121,7 @@ fn compare_encoded_bytes(
     golden_bytes: &[u8],
     rust: &str,
 ) -> Option<String> {
-    use ot_soft::vb6::text::{decode_input, decode_windows_1252, encode_output, InputEncoding};
+    use ot_soft::vb6::text::{InputEncoding, decode_input, decode_windows_1252, encode_output};
     let golden = decode_input(golden_bytes);
     if golden.encoding != InputEncoding::Windows1252 && !golden.text.is_ascii() {
         return Some(format!("{label}: golden is not Windows-1252"));

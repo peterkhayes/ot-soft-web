@@ -220,8 +220,10 @@ mod tests {
         let problems = find_subset_problems(&t);
         assert_eq!(problems.len(), 1);
         assert_eq!(problems[0].kind, SubsetProblemKind::Bounds);
-        assert!(subset_problems_text(&t, &problems)
-            .contains("harmonically bounds winning candidate [x]."));
+        assert!(
+            subset_problems_text(&t, &problems)
+                .contains("harmonically bounds winning candidate [x].")
+        );
     }
 
     #[test]

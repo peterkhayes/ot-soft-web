@@ -128,7 +128,7 @@ impl Tableau {
         // Already ranked, sorted by stratum.
         for s in 1..current_stratum {
             let mut first = true;
-            for (c_idx, _) in strata.iter().enumerate().filter(|(_, &st)| st == s) {
+            for (c_idx, _) in strata.iter().enumerate().filter(|&(_, &st)| st == s) {
                 if first {
                     crate::ot_log!("  Stratum {} (already ranked):  {}", s, abbrev(c_idx));
                     first = false;
@@ -142,7 +142,7 @@ impl Tableau {
         for (c_idx, _) in strata
             .iter()
             .enumerate()
-            .filter(|(_, &st)| st == current_stratum)
+            .filter(|&(_, &st)| st == current_stratum)
         {
             if first {
                 crate::ot_log!(
@@ -267,7 +267,9 @@ impl Tableau {
                     }
                 }
                 if !found_apriori {
-                    crate::ot_log!("  Search found no constraints that must be demoted due to an a priori ranking.");
+                    crate::ot_log!(
+                        "  Search found no constraints that must be demoted due to an a priori ranking."
+                    );
                 }
                 crate::ot_log!("");
             }
@@ -320,7 +322,9 @@ impl Tableau {
                 if apriori.is_empty() {
                     crate::ot_log!("This constraint set cannot derive only winners.");
                 } else {
-                    crate::ot_log!("At least under the a priori rankings specified, this constraint set cannot derive only winners.");
+                    crate::ot_log!(
+                        "At least under the a priori rankings specified, this constraint set cannot derive only winners."
+                    );
                 }
                 // VB6 RecursiveConstraintDemotion.bas:229-241, 247-248: unrankable constraints get a
                 // pseudo-stratum and NumberOfStrata = CurrentStratum.

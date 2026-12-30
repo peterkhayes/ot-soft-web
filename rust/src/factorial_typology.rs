@@ -435,15 +435,13 @@ fn compute_torder(patterns: &[Vec<usize>], nf: usize) -> Vec<TOrderEntry> {
                     }
                 }
 
-                if consistent {
-                    if let Some(imp_cand) = implicated_cand {
-                        torder.push(TOrderEntry {
-                            implicator_form,
-                            implicator_candidate: implicator_cand,
-                            implicated_form,
-                            implicated_candidate: imp_cand,
-                        });
-                    }
+                if consistent && let Some(imp_cand) = implicated_cand {
+                    torder.push(TOrderEntry {
+                        implicator_form,
+                        implicator_candidate: implicator_cand,
+                        implicated_form,
+                        implicated_candidate: imp_cand,
+                    });
                 }
             }
         }

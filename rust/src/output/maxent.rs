@@ -2,8 +2,8 @@
 //! (PrintAHeader, QuickiePrintout, PrintMaxentResults, PrintFinalDetails)
 //! plus the `PrintTableaux` routine of the same file.
 
-use super::text_print::{centered_text_table, para, SectionCounter};
-use crate::maxent::{harmony, MaxEntResult};
+use super::text_print::{SectionCounter, centered_text_table, para};
+use crate::maxent::{MaxEntResult, harmony};
 use crate::tableau::{Constraint, InputForm, Tableau};
 use crate::vb6::num::{cstr_single, format_fixed, str_single};
 use wasm_bindgen::prelude::*;

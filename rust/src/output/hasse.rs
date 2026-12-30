@@ -751,7 +751,7 @@ mod tests {
         // C1 >> C3 is Certain from "WeL"
         // "WWL": both C1 and C2 are W, C3 is L → C1→C3 stays Certain, C2→C3 becomes Disjunctive
         assert!(dot.contains("style=dotted")); // C2→C3 is disjunctive
-                                               // Certain edge line for 1→3 should not have "dotted"
+        // Certain edge line for 1→3 should not have "dotted"
         let lines: Vec<&str> = dot.lines().collect();
         let edge_1_3: Vec<_> = lines.iter().filter(|l| l.contains("1 -> 3")).collect();
         assert_eq!(edge_1_3.len(), 1);

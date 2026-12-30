@@ -6,7 +6,7 @@
 
 use super::classical_html::{html_escape, html_text_table};
 use super::text_print::{para, text_table};
-use crate::fred::{w_count, EntailmentOutcome, FRedResult, FredAbort, FredEvent, FredFailure};
+use crate::fred::{EntailmentOutcome, FRedResult, FredAbort, FredEvent, FredFailure, w_count};
 
 /// One piece of a trace event's output, rendered as text or as HTML.
 enum TracePart {
@@ -228,7 +228,9 @@ impl FRedResult {
                 fusion,
                 null_residue,
             } => vec![TracePart::Para(if *null_residue {
-                format!("   {fusion} has a null residue PARAand thus may be retained in the {basis} of ERCs.")
+                format!(
+                    "   {fusion} has a null residue PARAand thus may be retained in the {basis} of ERCs."
+                )
             } else {
                 format!("   Thus it may be retained in the {basis} of ERCs.")
             })],
@@ -315,14 +317,17 @@ impl FRedResult {
 }
 
 /// Fred.bas:377: printed whether or not the argument details are on.
-const NO_L_MESSAGE: &str =
-    "   The fused ERC set has no L.  PARA   This means that any ranking will work; there are no ranking arguments here.";
+const NO_L_MESSAGE: &str = "   The fused ERC set has no L.  PARA   This means that any ranking will work; there are no ranking arguments here.";
 
 impl FredAbort {
     /// The warning `FormTheOriginalERCs` prints before it gives up (`PARA` marks line breaks).
     pub(crate) fn message(&self) -> String {
         match self {
-            FredAbort::Unsatisfiable { input, rival, winner } => format!(
+            FredAbort::Unsatisfiable {
+                input,
+                rival,
+                winner,
+            } => format!(
                 "Warning:  the constraints cannot be ranked because for input PARA/{input}/, \
                  the rival candidate [{rival}] harmonically bounds the winning candidate PARA[{winner}]."
             ),
@@ -332,7 +337,8 @@ impl FredAbort {
                  the rival candidate [{rival}] has the exact same violations as the winning PARAcandidate {winner}."
             ),
             FredAbort::NoLoserPreferred => {
-                "None of the constraints prefers a loser, so no ranking is possible or necessary.".to_string()
+                "None of the constraints prefers a loser, so no ranking is possible or necessary."
+                    .to_string()
             }
         }
     }

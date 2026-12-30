@@ -6,12 +6,12 @@
 
 use super::hasse::lookup_gla_probability_481;
 use super::text_print::{
-    centered_text_table, fill_string_to, format_a_priori_rankings, four_dec_places, int8,
-    nice_date_time, para, text_table, three_dec_places, three_dec_places_double, SectionCounter,
+    SectionCounter, centered_text_table, fill_string_to, format_a_priori_rankings, four_dec_places,
+    int8, nice_date_time, para, text_table, three_dec_places, three_dec_places_double,
 };
 use super::vb6_tableaux::{
-    approximate_form, print_tableaux, pseudostrata, ApproximateCandidate, TableauStyle,
-    TableauxForm, TableauxInput, TableauxOptions,
+    ApproximateCandidate, TableauStyle, TableauxForm, TableauxInput, TableauxOptions,
+    approximate_form, print_tableaux, pseudostrata,
 };
 use crate::gla::GlaResult;
 use crate::learning::likelihood::ZERO_PROBABILITY_CAUTION;
@@ -301,9 +301,11 @@ impl GlaResult {
         out.push_str(&para(
             "The computed ranking values imply the pairwise ranking probabilities given below.  PARAIn the table, the probability given is that of the constraint in the row headings outranking the PARAconstraint in the column headings.",
         ));
-        let mut rows: Vec<Vec<String>> = vec![std::iter::once(String::new())
-            .chain(abbrevs.iter().skip(1).cloned())
-            .collect()];
+        let mut rows: Vec<Vec<String>> = vec![
+            std::iter::once(String::new())
+                .chain(abbrevs.iter().skip(1).cloned())
+                .collect(),
+        ];
         for r in 0..n.saturating_sub(1) {
             let cells = (1..n).map(|k| {
                 if k <= r {
@@ -410,9 +412,11 @@ impl GlaResult {
 
     /// The schedule table: noise columns exist in the table for MaxEnt too, but stay empty.
     fn format_schedule(&self) -> String {
-        let mut rows = vec![["Stage", "Trials", "PlastMark", "PlastFaith", "", ""]
-            .map(str::to_string)
-            .to_vec()];
+        let mut rows = vec![
+            ["Stage", "Trials", "PlastMark", "PlastFaith", "", ""]
+                .map(str::to_string)
+                .to_vec(),
+        ];
         if !self.maxent_mode {
             rows[0][4] = "NoiseMark".to_string();
             rows[0][5] = "NoiseFaith".to_string();

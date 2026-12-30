@@ -20,8 +20,8 @@
 //! labels VB6 indexes an unallocated array (probably a crash). Here the label total is computed
 //! per call and the short-label case simply prints normal tableaux.
 
-use super::text_print::{para, three_dec_places, SectionCounter};
 use super::BROKEN_BAR;
+use super::text_print::{SectionCounter, para, three_dec_places};
 use crate::options::AxisMode;
 use crate::vb6::sort::{exchange_sort_by, lexicographically_before};
 

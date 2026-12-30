@@ -2,12 +2,12 @@
 //! FTSum and CompactSum files. Mirrors VB6 `FactorialTypology.bas` output
 //! (text file only), including its quirks.
 
-use super::text_print::{para, text_table, SectionCounter};
+use super::text_print::{SectionCounter, para, text_table};
 use super::vb6_tableaux::{
-    print_tableaux, TableauStyle, TableauxForm, TableauxInput, TableauxOptions, TableauxRival,
+    TableauStyle, TableauxForm, TableauxInput, TableauxOptions, TableauxRival, print_tableaux,
 };
 use crate::classical::RCDResult;
-use crate::factorial_typology::{factorial, find_duplicate_violations, FactorialTypologyResult};
+use crate::factorial_typology::{FactorialTypologyResult, factorial, find_duplicate_violations};
 use crate::options::{DuplicateHandling, FtOptions};
 use crate::tableau::Tableau;
 use crate::vb6::num::str_single;
@@ -189,11 +189,7 @@ impl FactorialTypologyResult {
                         .enumerate()
                         .map(|(fi, f)| {
                             let name = len(&f.candidates[block[k][fi]].form);
-                            if fi > 0 {
-                                name.max(label)
-                            } else {
-                                name
-                            }
+                            if fi > 0 { name.max(label) } else { name }
                         })
                         .max()
                         .unwrap_or(0)
@@ -288,14 +284,16 @@ impl FactorialTypologyResult {
             out.push_str(&text_table(&rows));
         }
 
-        let mut rows = vec![[
-            "If this input",
-            "has this output",
-            "then this input",
-            "has this output",
-        ]
-        .map(String::from)
-        .to_vec()];
+        let mut rows = vec![
+            [
+                "If this input",
+                "has this output",
+                "then this input",
+                "has this output",
+            ]
+            .map(String::from)
+            .to_vec(),
+        ];
         for [a, b, c, d] in &tables.implications {
             rows.push(vec![
                 format!("/{a}/"),
@@ -632,9 +630,11 @@ fn constraints_table(tableau: &Tableau) -> String {
 /// The a priori table. VB6 bug reproduced: every data cell is blank.
 fn apriori_table(tableau: &Tableau) -> String {
     let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-    let mut rows = vec![std::iter::once(String::new())
-        .chain(abbrevs.iter().cloned())
-        .collect::<Vec<_>>()];
+    let mut rows = vec![
+        std::iter::once(String::new())
+            .chain(abbrevs.iter().cloned())
+            .collect::<Vec<_>>(),
+    ];
     for abbrev in &abbrevs {
         let mut row = vec![abbrev.clone()];
         row.resize(abbrevs.len() + 1, String::new());

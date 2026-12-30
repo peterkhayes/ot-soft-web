@@ -193,11 +193,11 @@ pub fn val(s: &str) -> f64 {
     }
     let mut pos = 0;
     let mut text = String::new();
-    if let Some(&c) = chars.get(pos) {
-        if c == '+' || c == '-' {
-            text.push(c);
-            pos += 1;
-        }
+    if let Some(&c) = chars.get(pos)
+        && (c == '+' || c == '-')
+    {
+        text.push(c);
+        pos += 1;
     }
     let mut digits = 0;
     while let Some(&c) = chars.get(pos).filter(|c| c.is_ascii_digit()) {
@@ -360,11 +360,7 @@ pub fn is_an_integer(s: &str) -> bool {
 /// `CLng(Val(cell))` (so `"1.5"` becomes 2 and `"2.5"` becomes 2); otherwise
 /// the cell is left at its default of 0.
 pub fn parse_violation(cell: &str) -> i32 {
-    if is_numeric(cell) {
-        clng(val(cell))
-    } else {
-        0
-    }
+    if is_numeric(cell) { clng(val(cell)) } else { 0 }
 }
 
 /// Parse a frequency cell as VB6 does: `Val` stored into a `Single`.

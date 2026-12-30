@@ -55,12 +55,12 @@ pub use fred::FRedResult;
 pub use gla::{GlaResult, GlaRunner};
 pub use maxent::MaxEntResult;
 pub use nhg::NhgResult;
-use options::{build_nhg_schedule, parse_apriori_text, AprioriLabels};
+use options::{AprioriLabels, build_nhg_schedule, parse_apriori_text};
 pub use options::{
     AxisMode, DuplicateHandling, FredOptions, FtOptions, GlaOptions, InitialRankings,
     MaxEntOptions, NhgOptions,
 };
-pub use tableau::{is_faithfulness_name, Candidate, Constraint, InputForm, Tableau};
+pub use tableau::{Candidate, Constraint, InputForm, Tableau, is_faithfulness_name};
 
 /// Initialize the module
 #[wasm_bindgen(start)]
@@ -448,7 +448,7 @@ pub fn format_sorted_input_file(
         _ => {
             return Err(OtError::invalid_argument(format!(
                 "Unknown algorithm: {algorithm}"
-            )))
+            )));
         }
     };
     let fred_apriori: &[Vec<bool>] = if algorithm == "rcd" || algorithm == "lfcd" {

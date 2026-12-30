@@ -1,17 +1,19 @@
 [package]
 name = "ot-soft"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 wasm-bindgen = "0.2"
+# The default `wasmbind` feature gives wasm the browser's clock and local timezone.
 chrono = "0.4"
-getrandom = { version = "0.2", features = ["js"] }
-console_error_panic_hook = "0.1"
 js-sys = "0.3"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+console_error_panic_hook = "0.1"
 
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }

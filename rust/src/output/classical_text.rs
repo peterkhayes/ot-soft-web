@@ -4,7 +4,7 @@
 //! (plus the diagnostic sections written by `RCD.bas`).
 
 use super::text_print::para;
-use super::{ClassicalReportOptions, BROKEN_BAR, FATAL_MARK, NO_FATAL_MARK};
+use super::{BROKEN_BAR, ClassicalReportOptions, FATAL_MARK, NO_FATAL_MARK};
 use crate::classical::{ConstraintNecessity, MiniTableau, MinimalPairEvidence, RCDResult};
 use crate::tableau::{Candidate, Tableau};
 use crate::winners;
@@ -194,14 +194,14 @@ impl RCDResult {
         for stratum in 1..=self.num_strata {
             out.push_str(&format!("   Stratum #{}\n", stratum));
             for (c_idx, &c_stratum) in self.constraint_strata.iter().enumerate() {
-                if c_stratum == stratum {
-                    if let Some(constraint) = tableau.get_constraint(c_idx) {
-                        out.push_str(&format!(
-                            "      {:<42}{}\n",
-                            constraint.full_name(),
-                            constraint.abbrev()
-                        ));
-                    }
+                if c_stratum == stratum
+                    && let Some(constraint) = tableau.get_constraint(c_idx)
+                {
+                    out.push_str(&format!(
+                        "      {:<42}{}\n",
+                        constraint.full_name(),
+                        constraint.abbrev()
+                    ));
                 }
             }
         }

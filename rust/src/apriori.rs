@@ -389,9 +389,11 @@ mod tests {
             1
         );
         // Too few lines is silent.
-        assert!(crate::run_rcd(&tiny, "Tiny.txt", "\t*NoOns\n")
-            .unwrap()
-            .warnings()
-            .is_empty());
+        assert!(
+            crate::run_rcd(&tiny, "Tiny.txt", "\t*NoOns\n")
+                .unwrap()
+                .warnings()
+                .is_empty()
+        );
     }
 }

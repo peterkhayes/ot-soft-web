@@ -118,7 +118,7 @@ fn fusion_of_total_residue(ercs: &[&str], n: usize) -> (String, Vec<usize>) {
         .iter()
         .zip(include.iter())
         .enumerate()
-        .filter(|(_, (_, &inc))| inc)
+        .filter(|&(_, (_, &inc))| inc)
         .map(|(i, (erc, _))| {
             residue_indices.push(i);
             *erc

@@ -607,10 +607,10 @@ impl MaxEntRunner {
                 },
                 &self.tableau.constraints[c_idx].abbrev(),
             )?;
-            if let Some(warning) = outcome.warning {
-                if !self.warnings.contains(&warning) {
-                    self.warnings.push(warning);
-                }
+            if let Some(warning) = outcome.warning
+                && !self.warnings.contains(&warning)
+            {
+                self.warnings.push(warning);
             }
             (f64::from(weight) - f64::from(outcome.delta) / PRIOR_UPDATE_DIVISOR) as f32
         } else {
@@ -910,8 +910,10 @@ mod tests {
         let none = total_weight(false, 1.0);
         let tight = total_weight(true, 1.0);
         let loose = total_weight(true, 10.0);
-        assert!(tight < loose && loose < none,
-            "expected prior shrinkage: sigma^2=1 ({tight}) < sigma^2=10 ({loose}) < no prior ({none})");
+        assert!(
+            tight < loose && loose < none,
+            "expected prior shrinkage: sigma^2=1 ({tight}) < sigma^2=10 ({loose}) < no prior ({none})"
+        );
     }
 
     #[test]

@@ -95,7 +95,9 @@ impl ExemplarSelector {
         let all_whole = has_only_whole_frequencies(tableau);
         let exact = exact_requested && all_whole;
         if exact_requested && !all_whole {
-            crate::ot_log!("Exact proportions requested, but frequencies are not all whole numbers; using inexact frequency matching.");
+            crate::ot_log!(
+                "Exact proportions requested, but frequencies are not all whole numbers; using inexact frequency matching."
+            );
         }
         let pool: Vec<(usize, usize)> = if exact {
             positive()

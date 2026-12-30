@@ -9,7 +9,7 @@
 //! random draws alone (a fixed number of Gaussians, then one `Rnd`), not on ranking values, so
 //! the seed is found even when the learning logic disagrees with VB6.
 
-use ot_soft::vb6::rnd::{VbRnd, RANDOMIZE_CANDIDATES};
+use ot_soft::vb6::rnd::{RANDOMIZE_CANDIDATES, VbRnd};
 use ot_soft::{GlaOptions, GlaRunner};
 
 /// Trials compared per candidate state during the search.

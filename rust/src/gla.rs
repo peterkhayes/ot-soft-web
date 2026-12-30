@@ -14,8 +14,8 @@
 //! GLATestGrammar, GenerateMaxEntPredictions.
 
 use crate::error::OtError;
-use crate::learning::exemplars::{has_only_whole_frequencies, ExemplarSelector, Precision};
-use crate::learning::initial_rankings::{initial_values, InitialRankingSpec, InitialValues};
+use crate::learning::exemplars::{ExemplarSelector, Precision, has_only_whole_frequencies};
+use crate::learning::initial_rankings::{InitialRankingSpec, InitialValues, initial_values};
 use crate::learning::likelihood::calculate_log_likelihood;
 use crate::learning::rng::{GaussianMode, Rng};
 use crate::learning::schedule::LearningSchedule;
@@ -557,11 +557,7 @@ struct Plasticity {
 
 impl Plasticity {
     fn for_constraint(&self, is_faith: bool) -> f64 {
-        if is_faith {
-            self.faith
-        } else {
-            self.mark
-        }
+        if is_faith { self.faith } else { self.mark }
     }
 }
 
@@ -767,7 +763,7 @@ fn record_cand_prob_history(
     ranking_values: &[f64],
     trial_number: usize,
 ) -> Result<(), OtError> {
-    if let Some(ref mut buf) = buf {
+    if let Some(buf) = buf {
         buf.push_str(&trial_label(trial_number));
         buf.push_str(&candidate_probability_cells(&maxent_predictions(
             tableau,
@@ -1823,9 +1819,11 @@ mod tests {
         }
         // G records carry the full constraint name, not the abbreviation.
         let first = &tableau.constraints[0];
-        assert!(g_lines
-            .iter()
-            .any(|l| l.split('\t').nth(2) == Some(first.full_name().as_str())));
+        assert!(
+            g_lines
+                .iter()
+                .any(|l| l.split('\t').nth(2) == Some(first.full_name().as_str()))
+        );
 
         // G records have 4 tab-separated fields
         for line in &g_lines {

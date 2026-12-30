@@ -518,7 +518,9 @@ impl Tableau {
         crate::ot_log!("******Application of Biased Constraint Demotion******");
         crate::ot_log!("");
         if specific_bcd {
-            crate::ot_log!("Version of BCD used:  modified, gives priority to more specific Faithfulness constraints");
+            crate::ot_log!(
+                "Version of BCD used:  modified, gives priority to more specific Faithfulness constraints"
+            );
             crate::ot_log!("");
         }
 

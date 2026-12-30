@@ -218,9 +218,11 @@ pub(crate) fn format_a_priori_rankings(
     out.push_str(&para(
         "In the following table, \"yes\" means that the constraint of the indicated row PARAwas marked a priori to dominate the constraint in the given column.",
     ));
-    let mut rows = vec![std::iter::once(String::new())
-        .chain(abbrevs.iter().cloned())
-        .collect::<Vec<_>>()];
+    let mut rows = vec![
+        std::iter::once(String::new())
+            .chain(abbrevs.iter().cloned())
+            .collect::<Vec<_>>(),
+    ];
     for (i, abbrev) in abbrevs.iter().enumerate() {
         let cells = (0..abbrevs.len()).map(|j| if apriori[i][j] { "yes" } else { "" }.to_string());
         rows.push(std::iter::once(abbrev.clone()).chain(cells).collect());

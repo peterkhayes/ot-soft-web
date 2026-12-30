@@ -478,10 +478,12 @@ mod tests {
         let input = "\t\t\t\n\t\t\t\na\tb\t1";
         let result = Tableau::parse(input);
         assert!(result.is_err());
-        assert!(result
-            .unwrap_err()
-            .to_string()
-            .contains("No constraints found"));
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("No constraints found")
+        );
     }
 
     #[test]

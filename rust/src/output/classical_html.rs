@@ -3,11 +3,11 @@
 //! Mirrors the HTML output of VB6 `PrintTableaux.bas` / `PrintMiniTableaux.bas`.
 
 use super::{ClassicalReportOptions, FATAL_MARK, NO_FATAL_MARK};
+use crate::AxisMode;
 use crate::classical::{ConstraintNecessity, MiniTableau, MinimalPairEvidence, RCDResult};
 use crate::fred::FRedResult;
 use crate::tableau::Tableau;
 use crate::winners;
-use crate::AxisMode;
 
 /// Embedded CSS for the HTML tableau document.
 const HTML_STYLE: &str = r#"<style>
@@ -276,21 +276,21 @@ impl RCDResult {
         for stratum in 1..=self.num_strata {
             let mut first_in_stratum = true;
             for (c_idx, &c_stratum) in self.constraint_strata.iter().enumerate() {
-                if c_stratum == stratum {
-                    if let Some(constraint) = tableau.get_constraint(c_idx) {
-                        let stratum_label = if first_in_stratum {
-                            format!("Stratum #{stratum}")
-                        } else {
-                            "&nbsp;".to_string()
-                        };
-                        out.push_str(&format!(
-                            "  <tr><td>{}</td><td>{}</td><td>{}</td></tr>\n",
-                            stratum_label,
-                            html_escape(&constraint.full_name()),
-                            html_escape(&constraint.abbrev()),
-                        ));
-                        first_in_stratum = false;
-                    }
+                if c_stratum == stratum
+                    && let Some(constraint) = tableau.get_constraint(c_idx)
+                {
+                    let stratum_label = if first_in_stratum {
+                        format!("Stratum #{stratum}")
+                    } else {
+                        "&nbsp;".to_string()
+                    };
+                    out.push_str(&format!(
+                        "  <tr><td>{}</td><td>{}</td><td>{}</td></tr>\n",
+                        stratum_label,
+                        html_escape(&constraint.full_name()),
+                        html_escape(&constraint.abbrev()),
+                    ));
+                    first_in_stratum = false;
                 }
             }
         }
@@ -404,8 +404,9 @@ impl RCDResult {
                 let constraint = &tableau.constraints[c_idx];
                 let status = match necessity {
                     ConstraintNecessity::Necessary => "Necessary",
-                    ConstraintNecessity::UnnecessaryButShownForFaithfulness =>
-                        "Not necessary (but included to show Faithfulness violations of a winning candidate)",
+                    ConstraintNecessity::UnnecessaryButShownForFaithfulness => {
+                        "Not necessary (but included to show Faithfulness violations of a winning candidate)"
+                    }
                     ConstraintNecessity::CompletelyUnnecessary => "Not necessary",
                 };
                 out.push_str(&format!(

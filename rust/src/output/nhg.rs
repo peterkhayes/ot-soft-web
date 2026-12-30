@@ -6,14 +6,14 @@
 //! user ticks "include tableaux"; the shared printer is `vb6_tableaux.rs`.
 
 use super::text_print::{
-    fill_string_to, format_a_priori_rankings, int8, nice_date_time, para, three_dec_places,
-    SectionCounter,
+    SectionCounter, fill_string_to, format_a_priori_rankings, int8, nice_date_time, para,
+    three_dec_places,
 };
 use super::vb6_tableaux::{
-    approximate_form, print_tableaux, pseudostrata, ApproximateCandidate, TableauStyle,
-    TableauxForm, TableauxInput, TableauxOptions,
+    ApproximateCandidate, TableauStyle, TableauxForm, TableauxInput, TableauxOptions,
+    approximate_form, print_tableaux, pseudostrata,
 };
-use crate::nhg::{input_proportions, NhgResult};
+use crate::nhg::{NhgResult, input_proportions};
 use crate::tableau::Tableau;
 use crate::vb6::num::{print_double, print_long, print_single, str_double, str_single};
 use crate::vb6::sort::descending_slot_order;
@@ -674,7 +674,10 @@ mod tests {
             o.include_tableaux = true;
             o.axis_mode = crate::AxisMode::NeverSwitch;
         });
-        assert_eq!(result.format_approximate_tableaux(&tableau), "\n/tat/: \n     *Coda (3)|Max (1.5)\n>             |         \n ta           |   1     \n tat    1     |         \n\n");
+        assert_eq!(
+            result.format_approximate_tableaux(&tableau),
+            "\n/tat/: \n     *Coda (3)|Max (1.5)\n>             |         \n ta           |   1     \n tat    1     |         \n\n"
+        );
     }
 
     #[test]

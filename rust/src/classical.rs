@@ -175,16 +175,12 @@ pub struct RCDResult {
     /// Whether a valid ranking was found
     pub(crate) success: bool,
     /// Necessity classification for each constraint (not exposed to WASM)
-    #[wasm_bindgen(skip)]
     pub(crate) constraint_necessity: Vec<ConstraintNecessity>,
     /// FRed ranking-argumentation result (not exposed to WASM)
-    #[wasm_bindgen(skip)]
     pub(crate) fred_result: Option<FRedResult>,
     /// Mini-tableaux for ranking arguments; `None` when not requested (not exposed to WASM)
-    #[wasm_bindgen(skip)]
     pub(crate) mini_tableaux: Option<Vec<MiniTableau>>,
     /// VB6 MsgBox texts for this run, in the order VB6 shows them (see [`RCDResult::warnings`]).
-    #[wasm_bindgen(skip)]
     pub(crate) warnings: Vec<String>,
 }
 
@@ -483,7 +479,7 @@ impl RCDResult {
                         if cand_idx == wi {
                             return false;
                         } // Not a rival
-                          // Check: no ranked constraint eliminates this rival
+                        // Check: no ranked constraint eliminates this rival
                         !(0..nc).any(|c| {
                             self.constraint_strata[c] < last_stratum
                                 && rival.violations[c] > form.candidates[wi].violations[c]
@@ -744,8 +740,10 @@ mod tests {
         // Main.frm:6033: markedness constraints are never "shown for Faithfulness".
         let t = tableau("|||*A|*B|*C\n|||*A|*B|*C\nin|w|1|1|0|0\n|l||0|1|1\n");
         let result = t.run_rcd();
-        assert!(!result
-            .constraint_necessity
-            .contains(&ConstraintNecessity::UnnecessaryButShownForFaithfulness));
+        assert!(
+            !result
+                .constraint_necessity
+                .contains(&ConstraintNecessity::UnnecessaryButShownForFaithfulness)
+        );
     }
 }

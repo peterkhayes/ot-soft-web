@@ -474,8 +474,7 @@ impl NhgResult {
 const MAX_EXPONENTIAL_UPPER_PLASTICITY: f64 = 0.5;
 
 /// VB6 MsgBox shown (and the run continued) when every noise choice cancels out (frm:1167).
-const NONSTOCHASTIC_WARNING: &str =
-    "Caution:  by the choices you have made, the result will be non-stochastic (noise has no effect, one single winner per input).";
+const NONSTOCHASTIC_WARNING: &str = "Caution:  by the choices you have made, the result will be non-stochastic (noise has no effect, one single winner per input).";
 
 /// VB6 MsgBox shown once, at the first tie in Exponential NHG (frm:2616).
 const EXPONENTIAL_TIE_WARNING: &str = "Caution:  a candidate has just yield two tied winners. A possible cause of this in Exponential HNG is that a weight has gone so low that its exponentiated version is represented as zero by the programming language; though there can be other causes. In any event, the result of this run should not be considered reliable.";
@@ -1995,8 +1994,10 @@ mod tests {
         assert!(warnings[0].contains("file, TwoAPriori.txt, column"));
         assert!(warnings[0].contains("input file Two.txt,"));
         assert_eq!(result.get_weight(0), 0.0);
-        assert!(!result
-            .format_output(&tableau, "Two.txt")
-            .contains("A Priori Rankings"));
+        assert!(
+            !result
+                .format_output(&tableau, "Two.txt")
+                .contains("A Priori Rankings")
+        );
     }
 }

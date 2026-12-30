@@ -4,7 +4,7 @@
 //! (`DeduceWinnersFromFrequencies`, `CheckSubsetRelations`, `PrintPara`).
 
 use crate::tableau::Tableau;
-use crate::winners::{deduce_form_winner, FormWinner, SubsetProblem, SubsetProblemKind};
+use crate::winners::{FormWinner, SubsetProblem, SubsetProblemKind, deduce_form_winner};
 
 /// VB6 `PrintPara` for the text file: `PARA` splits the paragraph into lines,
 /// whitespace-only lines are dropped, and a blank line follows.
@@ -294,6 +294,5 @@ pub fn diagnostic_tableaux_intro_html() -> String {
 
 /// `PrepareMiniTableaux` (Fred.bas:604) when no winner-rival pair qualifies; `PARA` marks line
 /// breaks for `text_print::para`.
-pub(crate) const NO_MINI_TABLEAUX_MESSAGE: &str =
-    "No such tableaux could be created.  You may wish to remedy this \
+pub(crate) const NO_MINI_TABLEAUX_MESSAGE: &str = "No such tableaux could be created.  You may wish to remedy this \
      PARAby adding more candidates to your input file.";
