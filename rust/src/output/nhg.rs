@@ -323,7 +323,7 @@ impl NhgResult {
     fn format_initial_weights(&self, tableau: &Tableau) -> String {
         let mut out = String::from("\n");
         out.push_str(&format!("{STATEMENT_INDENT}Initial Weights"));
-        if self.params.initial_weights_mode == crate::InitialWeightsMode::Default {
+        if self.params.initial_weights_mode == crate::InitialRankings::AllSame {
             out.push_str(&format!(
                 "\n\n{SUBSECTION_INDENT}All constraints started out at the default value of 0.\n"
             ));
@@ -522,7 +522,7 @@ impl NhgResult {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{InitialWeightsMode, NhgOptions};
+    use crate::{InitialRankings, NhgOptions};
 
     const TABLEAU_TEXT: &str =
         "\t\t\t*Coda\tMax(t)\n\t\t\t*Coda\tMax\ntat\tta\t3\t\t1\n\ttat\t1\t1\t\n";
@@ -534,7 +534,7 @@ mod tests {
         let mut opts = NhgOptions {
             cycles: 0,
             test_trials: 0,
-            initial_weights_mode: InitialWeightsMode::SeparateMarkFaith,
+            initial_weights_mode: InitialRankings::MarkednessFaithfulness,
             initial_weight_mark: 3.0,
             initial_weight_faith: 1.5,
             ..Default::default()
@@ -627,7 +627,7 @@ mod tests {
     #[test]
     fn default_initial_weights_get_a_one_line_note() {
         let (tableau, result) =
-            untrained_result(|o| o.initial_weights_mode = InitialWeightsMode::Default);
+            untrained_result(|o| o.initial_weights_mode = InitialRankings::AllSame);
         assert_eq!(
             result.format_initial_weights(&tableau),
             "\n   Initial Weights\n\n      All constraints started out at the default value of 0.\n"

@@ -56,8 +56,7 @@ pub use maxent::MaxEntResult;
 pub use nhg::NhgResult;
 use options::{build_nhg_schedule, parse_apriori_text};
 pub use options::{
-    AxisMode, FredOptions, FtOptions, GlaOptions, InitialRankings, InitialWeightsMode,
-    MaxEntOptions, NhgOptions,
+    AxisMode, FredOptions, FtOptions, GlaOptions, InitialRankings, MaxEntOptions, NhgOptions,
 };
 pub use tableau::{Candidate, Constraint, InputForm, Tableau};
 

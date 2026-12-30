@@ -7,24 +7,6 @@ use crate::learning::schedule::LearningSchedule;
 use crate::tableau::Tableau;
 use wasm_bindgen::prelude::*;
 
-/// Where NHG initial weights come from (VB6 `InitialRankingChoice`).
-#[wasm_bindgen]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum InitialWeightsMode {
-    /// Every constraint starts at 0 (`AllSame`).
-    #[default]
-    Default,
-    /// Faithfulness and markedness constraints start at separate values
-    /// (`MarkednessFaithfulness`).
-    SeparateMarkFaith,
-    /// One `abbreviation<TAB>weight` line per constraint, from `initial_weights_text`
-    /// (VB6 `InitialRankings.txt`; `FullyCustomized`).
-    Customized,
-    /// The `MostRecentWeights` text of an earlier run, in `initial_weights_text`
-    /// (`ValuesFromPreviousRun`).
-    PreviousRun,
-}
-
 /// VB6 default of the initial-weight text boxes (`frmInitialRankings.txtMark/txtFaith`).
 pub(crate) const DEFAULT_CUSTOM_INITIAL_WEIGHT: f64 = 100.0;
 
@@ -59,7 +41,7 @@ pub struct NhgOptions {
     /// Format: header row + data rows with columns: Trials PlastMark PlastFaith NoiseMark NoiseFaith
     pub(crate) learning_schedule: String,
     /// Which of VB6's four initial-weight choices to use.
-    pub initial_weights_mode: InitialWeightsMode,
+    pub initial_weights_mode: InitialRankings,
     /// Initial weight of markedness constraints (`SeparateMarkFaith` only).
     pub initial_weight_mark: f64,
     /// Initial weight of faithfulness constraints (`SeparateMarkFaith` only).
@@ -98,7 +80,7 @@ impl NhgOptions {
             axis_mode: AxisMode::default(),
             sort_candidates_by_harmony: true,
             learning_schedule: String::new(),
-            initial_weights_mode: InitialWeightsMode::Default,
+            initial_weights_mode: InitialRankings::AllSame,
             initial_weight_mark: DEFAULT_CUSTOM_INITIAL_WEIGHT,
             initial_weight_faith: DEFAULT_CUSTOM_INITIAL_WEIGHT,
             initial_weights_text: String::new(),
@@ -126,7 +108,10 @@ impl NhgOptions {
     }
 }
 
-/// VB6 initial-ranking menu choices (`Module1.bas:134` `InitialRankingChoice`).
+/// VB6 initial-ranking menu choices (`Module1.bas:134` `InitialRankingChoice`), shared by GLA and
+/// NHG. The choices mean the same; the files and defaults differ per algorithm (GLA reads
+/// `ModelParameters.txt` with Mu/Sigma columns and starts at 100/0; NHG reads
+/// `InitialRankings.txt`, one weight per line, and starts at 0).
 #[wasm_bindgen]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InitialRankings {

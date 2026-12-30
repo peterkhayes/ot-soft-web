@@ -13,7 +13,7 @@ use crate::error::OtError;
 use crate::learning::exemplars::{ExemplarSelector, Precision};
 use crate::learning::rng::{GaussianMode, Rng};
 use crate::learning::schedule::LearningSchedule;
-use crate::options::{AxisMode, InitialWeightsMode};
+use crate::options::{AxisMode, InitialRankings};
 use crate::tableau::Tableau;
 use crate::vb6::num::{print_single, to_single};
 use wasm_bindgen::prelude::*;
@@ -373,7 +373,7 @@ pub(crate) struct NhgReportParams {
     pub(crate) noise: f64,
     /// `mnuExactProportions.Checked` at the end of the run (cleared when VB6 falls back).
     pub(crate) exact_proportions: bool,
-    pub(crate) initial_weights_mode: InitialWeightsMode,
+    pub(crate) initial_weights_mode: InitialRankings,
     pub(crate) schedule: LearningSchedule,
     /// `mReportedNumberOfDataPresentations`.
     pub(crate) reported_learning_trials: usize,
@@ -501,8 +501,8 @@ pub(crate) fn validate_nhg_options(opts: &crate::NhgOptions) -> Result<(), OtErr
 fn initial_weights(tableau: &Tableau, opts: &crate::NhgOptions) -> Result<Vec<f64>, OtError> {
     let n = tableau.constraints.len();
     match opts.initial_weights_mode {
-        InitialWeightsMode::Default => Ok(vec![0.0; n]),
-        InitialWeightsMode::SeparateMarkFaith => Ok(tableau
+        InitialRankings::AllSame => Ok(vec![0.0; n]),
+        InitialRankings::MarkednessFaithfulness => Ok(tableau
             .constraints
             .iter()
             .map(|c| {
@@ -513,10 +513,10 @@ fn initial_weights(tableau: &Tableau, opts: &crate::NhgOptions) -> Result<Vec<f6
                 })
             })
             .collect()),
-        mode @ (InitialWeightsMode::Customized | InitialWeightsMode::PreviousRun) => {
+        mode @ (InitialRankings::FullyCustomized | InitialRankings::ValuesFromPreviousRun) => {
             let text = opts.initial_weights_text();
             if text.trim().is_empty() {
-                let source = if mode == InitialWeightsMode::Customized {
+                let source = if mode == InitialRankings::FullyCustomized {
                     "customized initial weights"
                 } else {
                     "previous run"
@@ -894,8 +894,13 @@ impl NhgRunner {
             }
 
             // Select training exemplar
-            let (selected_form, selected_cand) = self.selector.select(&mut self.rng);
-            self.training_counts[selected_form][selected_cand] += 1;
+            let ((selected_form, selected_cand), matched) =
+                self.selector.select_counted(&mut self.rng);
+            // VB6 tallies the learning frequency only inside the interval match; a miss
+            // reuses the previous exemplar uncounted.
+            if matched {
+                self.training_counts[selected_form][selected_cand] += 1;
+            }
 
             let generated = {
                 let grammar = Grammar {
@@ -1693,7 +1698,7 @@ mod tests {
         };
 
         let separate = run(crate::NhgOptions {
-            initial_weights_mode: InitialWeightsMode::SeparateMarkFaith,
+            initial_weights_mode: InitialRankings::MarkednessFaithfulness,
             initial_weight_mark: 7.0,
             initial_weight_faith: 2.5,
             ..Default::default()
@@ -1704,7 +1709,7 @@ mod tests {
 
         let text = "a\t1.5\nb\t 4\nc\tx\nd\t-2\n";
         let custom = run(crate::NhgOptions {
-            initial_weights_mode: InitialWeightsMode::Customized,
+            initial_weights_mode: InitialRankings::FullyCustomized,
             initial_weights_text: text.to_string(),
             ..Default::default()
         })
@@ -1715,7 +1720,7 @@ mod tests {
         );
 
         let previous = run(crate::NhgOptions {
-            initial_weights_mode: InitialWeightsMode::PreviousRun,
+            initial_weights_mode: InitialRankings::ValuesFromPreviousRun,
             initial_weights_text: custom.most_recent_weights(&tableau),
             ..Default::default()
         })
@@ -1726,7 +1731,7 @@ mod tests {
         );
 
         let short = crate::NhgOptions {
-            initial_weights_mode: InitialWeightsMode::Customized,
+            initial_weights_mode: InitialRankings::FullyCustomized,
             initial_weights_text: "a\t1\n".into(),
             ..Default::default()
         };
@@ -1738,7 +1743,7 @@ mod tests {
             }
         );
         let missing = crate::NhgOptions {
-            initial_weights_mode: InitialWeightsMode::PreviousRun,
+            initial_weights_mode: InitialRankings::ValuesFromPreviousRun,
             ..Default::default()
         };
         assert_eq!(

@@ -145,6 +145,13 @@ impl ExemplarSelector {
     /// Draw the next exemplar. Calls the RNG once per trial (inexact mode);
     /// in exact mode, once per pool element on each reshuffle.
     pub(crate) fn select(&mut self, rng: &mut Rng) -> (usize, usize) {
+        self.select_counted(rng).0
+    }
+
+    /// Like [`select`](Self::select), also reporting whether the draw hit an interval. VB6
+    /// (NHG) tallies the learning frequency only on a hit; on a miss the previous exemplar is
+    /// reused uncounted.
+    pub(crate) fn select_counted(&mut self, rng: &mut Rng) -> ((usize, usize), bool) {
         if self.exact {
             let size = self.pool.len();
             if self.pool_cursor >= size {
@@ -158,26 +165,27 @@ impl ExemplarSelector {
             }
             let pair = self.pool[self.pool_cursor];
             self.pool_cursor += 1;
-            return pair;
+            return (pair, true);
         }
         // `Rnd()` is a VB6 Single in both GLA and NHG, whatever the interval precision.
         let r = to_single(rng.uniform());
-        if let Some(iv) = self
+        let hit = self
             .intervals
             .iter()
-            .find(|iv| r >= iv.lower && r < iv.upper)
-        {
+            .find(|iv| r >= iv.lower && r < iv.upper);
+        if let Some(iv) = hit {
             self.last = Some((iv.form, iv.candidate));
         }
         // Round-off can leave the top of [0,1) uncovered; VB6 then keeps the
         // previous selection. Before any selection, fall back to the last interval.
-        self.last.unwrap_or_else(|| {
+        let pair = self.last.unwrap_or_else(|| {
             let iv = self
                 .intervals
                 .last()
                 .expect("select called with no training data");
             (iv.form, iv.candidate)
-        })
+        });
+        (pair, hit.is_some())
     }
 }
 
@@ -201,5 +209,28 @@ mod tests {
         let tableau = Tableau::parse(TABLEAU).unwrap();
         let sel = ExemplarSelector::new(&tableau, Precision::Double, true);
         assert_eq!(sel.exact_pool_size(), None);
+    }
+
+    #[test]
+    fn interval_miss_reuses_previous_exemplar_uncounted() {
+        let tableau = Tableau::parse(TABLEAU).unwrap();
+        let mut sel = ExemplarSelector::new(&tableau, Precision::Single, false);
+        // Simulate round-off leaving the top of [0, 1) uncovered.
+        for iv in &mut sel.intervals {
+            iv.upper *= 0.5;
+        }
+        let mut rng = Rng::new(crate::learning::rng::GaussianMode::Standard);
+        let mut last_hit = None;
+        let mut misses = 0;
+        for _ in 0..200 {
+            let (pair, matched) = sel.select_counted(&mut rng);
+            if matched {
+                last_hit = Some(pair);
+            } else if let Some(prev) = last_hit {
+                assert_eq!(pair, prev);
+                misses += 1;
+            }
+        }
+        assert!(misses > 0, "expected some misses");
     }
 }
