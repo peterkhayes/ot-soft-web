@@ -1,0 +1,6 @@
+			Constraint1	Constraint2
+			C1	C2
+x	win	1		
+	lose		3	
+y	a	1		1
+	b			2

@@ -781,6 +781,25 @@
         "*HistoryOfOutputProbabilities.txt"
       ],
       "timeout": 1200
+    },
+    {
+      "id": "synthetic_maxent_denormal",
+      "description": "MaxEnt, weight minimum 30: /x/'s loser gets Exp(-90), a Single denormal (SafeExp denormal handling)",
+      "input_file": "examples/synthetic/MaxEntDenormal.txt",
+      "apriori_file": null,
+      "algorithm": "maxent",
+      "params": {
+        "iterations": 3,
+        "weight_min": 30.0,
+        "weight_max": 50.0,
+        "use_prior": false,
+        "sigma_squared": 1.0
+      },
+      "golden_file": "conformance/golden/MaxEntDenormal/maxent_3iter.txt",
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
     }
   ]
 }
