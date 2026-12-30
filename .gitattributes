@@ -5,3 +5,4 @@
 source/vb6/** -text
 examples/** -text
 conformance/golden/** -text
+conformance/automation/baseline_*.txt -text
