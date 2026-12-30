@@ -31,25 +31,23 @@ impl Constraint {
         self.abbrev.clone()
     }
 
-    /// Detect whether this constraint is a Faithfulness constraint.
-    /// Reproduces VB6 logic from Main.frm:FaithfulnessConstraint.
+    /// Whether this constraint is a Faithfulness constraint, judged by its full name
+    /// (see [`is_faithfulness_name`]).
     pub fn is_faithfulness(&self) -> bool {
-        let lower = self.full_name.to_lowercase();
-        let lower3 = if lower.len() >= 3 {
-            &lower[..3]
-        } else {
-            &lower
-        };
-        match lower3 {
-            "ide" | "fai" | "id(" | "max" | "dep" | "map" | "*ma" => return true,
-            _ => {}
-        }
-        // Case-sensitive check for "F:" prefix
-        if self.full_name.starts_with("F:") {
-            return true;
-        }
-        false
+        is_faithfulness_name(&self.full_name)
     }
+}
+
+/// Whether a constraint name looks like a Faithfulness constraint: the first three characters,
+/// lower-cased, are one of `ide fai id( max dep map *ma`, or the name starts with `F:` (case
+/// sensitive). Reproduces VB6 `Main.frm:FaithfulnessConstraint` (`LCase(Left(s, 3))`, which counts
+/// characters, not bytes). Names are not trimmed.
+pub fn is_faithfulness_name(name: &str) -> bool {
+    let lower_prefix: String = name.chars().take(3).collect::<String>().to_lowercase();
+    matches!(
+        lower_prefix.as_str(),
+        "ide" | "fai" | "id(" | "max" | "dep" | "map" | "*ma"
+    ) || name.starts_with("F:")
 }
 
 /// Represents a candidate output form
