@@ -20,6 +20,8 @@ export interface GlaResultState {
   candidateProbHistory?: string
   /** Download text for this exact run, formatted by Rust from the stored result. */
   formattedOutput: string
+  /** VB6 `TabbedOutput.txt` for this run. */
+  tabbedOutput: string
 }
 
 export type GlaState = ResultState<GlaResultState>

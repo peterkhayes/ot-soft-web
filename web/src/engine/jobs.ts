@@ -182,6 +182,7 @@ export const jobs = {
           fullHistory: r.full_history() ?? undefined,
           candidateProbHistory: r.candidate_prob_history() ?? undefined,
           formattedOutput: r.format_output(tableau, filename),
+          tabbedOutput: r.tabbed_output(tableau),
           mostRecentRankingValues: r.most_recent_ranking_values(tableau),
         }
       } finally {

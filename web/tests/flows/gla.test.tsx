@@ -89,6 +89,20 @@ test('GLA (Online MaxEnt): switch mode, run, see results', async () => {
   await expect.element(page.getByText('Log likelihood of data:')).toBeVisible()
 })
 
+test('GLA (Online MaxEnt): tabbed output download', async () => {
+  const { downloads } = renderApp()
+  await loadExample()
+  await page.getByText('Stochastic OT', { exact: true }).click()
+  await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
+  await page.getByText('Run GLA').click()
+  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
+
+  await clickDownload('Download Tabbed Output')
+  await expect.poll(() => downloads).toHaveLength(1)
+  expect(downloads[0].filename).toBe('TinyIllustrativeFileTabbedOutput.txt')
+  expect(downloads[0].content).toContain('Input#\tInput\tCand#\tCand\t')
+})
+
 test('GLA: custom learning schedule runs successfully', async () => {
   renderApp()
   await loadExample()

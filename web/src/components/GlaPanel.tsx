@@ -165,6 +165,12 @@ function GlaPanel({ tableauText, inputFilename, axisMode, sortByHarmony }: GlaPa
   const successResult: GlaResultState | null =
     result && !result.error ? (result as GlaResultState) : null
 
+  function handleDownloadTabbedOutput() {
+    if (successResult) {
+      void download(successResult.tabbedOutput, makeOutputFilename(inputFilename, 'TabbedOutput'))
+    }
+  }
+
   function handleDownloadHistory() {
     if (successResult?.history) {
       void download(successResult.history, makeOutputFilename(inputFilename, 'History'))
@@ -215,6 +221,7 @@ function GlaPanel({ tableauText, inputFilename, axisMode, sortByHarmony }: GlaPa
           <DownloadMenu
             items={[
               { label: 'Download Results', onClick: handleDownload },
+              { label: 'Download Tabbed Output', onClick: handleDownloadTabbedOutput },
               ...(successResult?.history
                 ? [{ label: 'Download History', onClick: handleDownloadHistory }]
                 : []),
