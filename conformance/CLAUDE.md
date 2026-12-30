@@ -40,7 +40,7 @@ Each test case has:
 
 ## Comparison Strategies
 
-Comparison is **strict by default**. Always normalized: CRLF, date lines, `OTSoft <version>` lines, `Learning time:` values, the machine-specific path line VB6 prints after "For a tabbed listing..." (FT; replaced by `<OUTPUT PATH>` in both outputs), and HowIRanked's `Input file:  <path>` line plus the blank line after it (dropped; the library has no path). Goldens are decoded as UTF-8, else Latin-1 (so VB6's `0xA6` is `¦`). Failures print a unified-style diff (`-` golden, `+` Rust) of all differing lines, capped at 60 per case.
+Comparison is **strict by default**. Always normalized: CRLF to LF (a lone CR is kept, so it shows as a diff), date lines, `OTSoft <version>` lines, `Learning time:` values, the machine-specific path line VB6 prints after "For a tabbed listing..." (FT; replaced by `<OUTPUT PATH>` in both outputs), and HowIRanked's `Input file:  <path>` line plus the blank line after it (dropped; the library has no path). Goldens are decoded as UTF-8, else Windows-1252 (so VB6's `0xA6` is `¦`). Failures print a unified-style diff (`-` golden, `+` Rust) of all differing lines, capped at 60 per case.
 
 - **Text**: exact line comparison after `ignore_sections` stripping.
 - **HTML**: Splits on `</table>` and extracts rows/cells by `<tr>` and `<td`/`<th` openings (handles VB6's missing `</td>`). Each cell is (text with tags stripped, whitespace collapsed; class `cl4`/`cl8`/`cl9`/`cl10`/none). Every table, row, cell, class and text is compared in order, one diff line per row. No table filtering or sorting.
@@ -52,7 +52,7 @@ Comparison is **strict by default**. Always normalized: CRLF, date lines, `OTSof
 | `whitespace` | Text: tabs to spaces, collapse space runs, trim trailing space |
 | `blank_lines` | Text: drop all blank lines |
 | `floats` | Text: round floats with 5+ decimals to 4 |
-| `broken_bar` | Text: U+FFFD to `¦` (rarely needed now that goldens decode as Latin-1) |
+| `broken_bar` | Text: U+FFFD to `¦` (rarely needed now that goldens decode as Windows-1252) |
 | `html_shading` | HTML: compare only border (`cl4`/`cl8`) vs none (`cl9`/`cl10`/absent) |
 | `html_colons` | HTML: ignore trailing colons in cell text |
 | `dialogs` | Skip the dialogs comparison (below) |

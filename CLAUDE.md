@@ -10,6 +10,8 @@ Maintain **logical** fidelity with original code as closely as possible. If the 
 
 To help ensure this, the files in `examples` can be used as a test suite.
 
+**Output equivalence.** VB6 and web outputs must read identically to a human. Files meant for software (Excel, R, ...) must parse identically; use judgement about likely consumers. Byte identity (line endings, encoding) matters only insofar as it makes these easy to test automatically. Where tests normalize instead, keep each normalization narrow and justified so it cannot hide a real diff (e.g. CRLF→LF, but not dropping lone CRs).
+
 However, maintain **visual** fidelity only loosely. Keep the available options, buttons, and menus the same, but use normal HTML/CSS with simple, readable styling.
 
 ### Modularity

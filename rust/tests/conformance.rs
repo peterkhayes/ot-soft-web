@@ -101,13 +101,11 @@ fn repo_root() -> PathBuf {
         .to_path_buf()
 }
 
-/// Decode a golden file: UTF-8 if valid, otherwise Latin-1 (VB6 writes ANSI
+/// Decode a golden file: UTF-8 if valid, otherwise Windows-1252 (VB6 writes ANSI
 /// bytes such as 0xA6 for `¦`).
 fn decode_golden(bytes: &[u8]) -> String {
-    match std::str::from_utf8(bytes) {
-        Ok(s) => s.to_string(),
-        Err(_) => bytes.iter().map(|&b| b as char).collect(),
-    }
+    // VB6 writes Windows-1252 (not Latin-1: 0x80-0x9F are curly quotes, dashes, etc.).
+    ot_soft::vb6::text::decode_input_bytes(bytes)
 }
 
 /// Maximum number of diff lines reported per case.
@@ -118,7 +116,9 @@ const MAX_DIFF_LINES: usize = 60;
 /// Strict baseline: only CRLF and VB6 run-specific values (date, version, FT output path,
 /// learning time) are normalized. Everything else is opt-in per case.
 fn normalize(text: &str, case: &TestCase) -> String {
-    let text = text.replace('\r', "");
+    // Only CRLF line ends are normalized (VB6 writes CRLF, Rust LF). A lone CR is
+    // kept so that it shows up as a diff instead of being silently dropped.
+    let text = text.replace("\r\n", "\n");
 
     // VB6: "2-16-2026, 8:39 p.m."  Rust: "2-24-2026, 1:53 pm"
     let date_re =
@@ -224,6 +224,7 @@ type TableGrid = Vec<Vec<HtmlCell>>;
 /// Classes are detected on both `<td>`/`<th>` attributes (Rust) and
 /// nested `<p>` elements (VB6).
 fn extract_html_tables(html: &str) -> Vec<TableGrid> {
+    // CR is insignificant whitespace in HTML, so dropping every CR cannot hide a rendered diff.
     let html = html.replace('\r', "");
     let table_end_re = Regex::new(r"(?i)</table>").unwrap();
     let row_re = Regex::new(r"(?is)<tr[^>]*>(.*?)</tr>").unwrap();
