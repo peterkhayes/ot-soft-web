@@ -2,10 +2,18 @@ import { useCallback, useRef, useState } from 'react'
 
 import type { Tableau } from '../../pkg/ot_soft.js'
 import { TINY_EXAMPLE } from '../constants.ts'
-import { decode_input_bytes, parse_tableau } from '../wasm.ts'
+import { DEFAULT_INPUT_ENCODING } from '../contexts/inputEncodingContext.ts'
+import { decodeInputFile } from '../inputFile.ts'
+import type { InputEncoding } from '../types.ts'
+import { parse_tableau } from '../wasm.ts'
 
 interface InputPanelProps {
-  onTableauLoaded: (tableau: Tableau, text: string, filename: string) => void
+  onTableauLoaded: (
+    tableau: Tableau,
+    text: string,
+    filename: string,
+    encoding: InputEncoding,
+  ) => void
   onParseError: (error: string) => void
   onReset: () => void
   loadedFilename: string | null
@@ -16,10 +24,10 @@ function InputPanel({ onTableauLoaded, onParseError, onReset, loadedFilename }: 
   const [isDragging, setIsDragging] = useState(false)
 
   const parseAndLoad = useCallback(
-    (text: string, filename: string) => {
+    (text: string, filename: string, encoding: InputEncoding) => {
       try {
         const tableau = parse_tableau(text)
-        onTableauLoaded(tableau, text, filename)
+        onTableauLoaded(tableau, text, filename, encoding)
       } catch (err) {
         console.error('Parse error:', err)
         onParseError(String(err))
@@ -34,7 +42,8 @@ function InputPanel({ onTableauLoaded, onParseError, onReset, loadedFilename }: 
       file
         .arrayBuffer()
         .then((buffer) => {
-          parseAndLoad(decode_input_bytes(new Uint8Array(buffer)), file.name)
+          const { text, encoding } = decodeInputFile(buffer)
+          parseAndLoad(text, file.name, encoding)
         })
         .catch((err) => {
           onParseError('Error reading file: ' + err)
@@ -43,7 +52,7 @@ function InputPanel({ onTableauLoaded, onParseError, onReset, loadedFilename }: 
   }
 
   function handleLoadExample() {
-    parseAndLoad(TINY_EXAMPLE, 'TinyIllustrativeFile.txt')
+    parseAndLoad(TINY_EXAMPLE, 'TinyIllustrativeFile.txt', DEFAULT_INPUT_ENCODING)
   }
 
   function handleDragOver(event: React.DragEvent<HTMLElement>) {
@@ -63,7 +72,8 @@ function InputPanel({ onTableauLoaded, onParseError, onReset, loadedFilename }: 
       file
         .arrayBuffer()
         .then((buffer) => {
-          parseAndLoad(decode_input_bytes(new Uint8Array(buffer)), file.name)
+          const { text, encoding } = decodeInputFile(buffer)
+          parseAndLoad(text, file.name, encoding)
         })
         .catch((err) => {
           onParseError('Error reading file: ' + err)

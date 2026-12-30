@@ -5,9 +5,13 @@ import { render } from 'vitest-browser-react'
 import App from '../src/App'
 import { BlobDownloadProvider } from '../src/contexts/blobDownloadContext'
 import { DownloadProvider } from '../src/contexts/downloadContext'
+import { decode_input_bytes } from '../src/wasm'
 
 export interface CapturedDownload {
+  /** The downloaded bytes, decoded back to text (UTF-8 BOM stripped, else Windows-1252). */
   content: string
+  /** The downloaded bytes as saved. */
+  bytes: Uint8Array
   filename: string
 }
 
@@ -26,7 +30,11 @@ export function renderApp(): AppDownloads {
   const downloads: CapturedDownload[] = []
   const blobDownloads: CapturedBlobDownload[] = []
   render(
-    <DownloadProvider value={(content, filename) => downloads.push({ content, filename })}>
+    <DownloadProvider
+      value={(bytes, filename) =>
+        downloads.push({ content: decode_input_bytes(bytes).text, bytes, filename })
+      }
+    >
       <BlobDownloadProvider value={(blob, filename) => blobDownloads.push({ blob, filename })}>
         <App />
       </BlobDownloadProvider>

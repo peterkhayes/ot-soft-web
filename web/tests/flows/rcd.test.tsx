@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 
-import { clickDownload, loadExample, normalizeOutput, renderApp } from '../helpers'
+import { clickDownload, loadExample, loadFile, normalizeOutput, renderApp } from '../helpers'
 
 /** Build a valid a priori rankings file for a given set of constraint abbreviations with no rankings set. */
 function emptyAprioriFile(abbrevs: string[]): string {
@@ -255,4 +255,23 @@ test('RCD: a priori warning names the real files', async () => {
   await page.getByText('Run RCD Algorithm').click()
   await expect.element(page.getByText(/TinyIllustrativeFileAPriori\.txt/)).toBeVisible()
   await expect.element(page.getByText(/input file TinyIllustrativeFile\.txt/)).toBeVisible()
+})
+
+test('RCD: a Windows-1252 input file downloads Windows-1252 bytes', async () => {
+  const { downloads } = renderApp()
+  await loadFile('tests/fixtures/Windows1252Cafe.txt')
+
+  await page.getByText('Classical OT', { exact: true }).click()
+  await page.getByText('Run RCD Algorithm').click()
+  await expect.element(page.getByText('Stratum 1')).toBeVisible()
+  await clickDownload('Download Results')
+
+  expect(downloads).toHaveLength(1)
+  const { bytes } = downloads[0]
+  // `é` is the single byte 0xE9 and the tableau's `¦` the single byte 0xA6; there is no BOM.
+  expect(Array.from(bytes)).toContain(0xe9)
+  expect(Array.from(bytes)).toContain(0xa6)
+  expect(Array.from(bytes)).not.toContain(0xc3)
+  expect(bytes.slice(0, 3)).not.toEqual(new Uint8Array([0xef, 0xbb, 0xbf]))
+  expect(downloads[0].content).toContain('café')
 })

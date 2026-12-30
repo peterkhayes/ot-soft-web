@@ -223,6 +223,7 @@ export const gla_model_parameters_template = wrapFunction('gla_model_parameters_
 export const gla_pairwise_probabilities = wrapFunction('gla_pairwise_probabilities')
 export const gla_pairwise_probabilities_json = wrapFunction('gla_pairwise_probabilities_json')
 export const decode_input_bytes = wrapFunction('decode_input_bytes')
+export const encode_output = wrapFunction('encode_output')
 export const parse_tableau = wrapFunction('parse_tableau')
 export const run_bcd = wrapFunction('run_bcd')
 export const run_factorial_typology = wrapFunction('run_factorial_typology')

@@ -174,7 +174,7 @@ function RcdPanel({
                 axisMode,
               )
 
-      download(htmlContent, makeOutputFilename(inputFilename, 'Output', '.html'))
+      download(htmlContent, makeOutputFilename(inputFilename, 'Output', '.html'), { html: true })
     } catch (err) {
       console.error('HTML download error:', err)
       alert('Error generating HTML download: ' + err)

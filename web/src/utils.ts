@@ -6,10 +6,10 @@ export function isAtDefaults<T extends object>(params: T, defaults: T): boolean 
 }
 
 /**
- * Trigger a browser download of text content as a file.
+ * Trigger a browser download of already-encoded bytes (see `encode_output` in Rust).
  */
-export function downloadTextFile(content: string, filename: string): void {
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+export function downloadBytesFile(bytes: Uint8Array<ArrayBuffer>, filename: string): void {
+  const blob = new Blob([bytes], { type: 'application/octet-stream' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url

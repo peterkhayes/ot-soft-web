@@ -15,7 +15,9 @@ import MaxEntPanel from './components/MaxEntPanel.tsx'
 import NhgPanel from './components/NhgPanel.tsx'
 import RcdPanel from './components/RcdPanel.tsx'
 import TableauAnalysisPanel from './components/TableauAnalysisPanel.tsx'
+import { DEFAULT_INPUT_ENCODING, InputEncodingProvider } from './contexts/inputEncodingContext.ts'
 import { useLocalStorageValue } from './hooks/useLocalStorage.ts'
+import type { InputEncoding } from './types.ts'
 import {
   AxisMode,
   dismissInternalError,
@@ -33,6 +35,8 @@ function App() {
   const [loadedTableau, setCurrentTableau] = useState<Tableau | null>(null)
   const [currentTableauText, setCurrentTableauText] = useState<string | null>(null)
   const [currentInputFilename, setCurrentInputFilename] = useState<string | null>(null)
+  const [currentInputEncoding, setCurrentInputEncoding] =
+    useState<InputEncoding>(DEFAULT_INPUT_ENCODING)
   const [parseError, setParseError] = useState<string | null>(null)
   const VALID_FRAMEWORKS = new Set<Framework>(['classical-ot', 'maxent', 'stochastic-ot', 'nhg'])
   const [framework, setFramework] = useLocalStorageValue<Framework>(
@@ -85,11 +89,17 @@ function App() {
     loadWasm()
   }, [])
 
-  function handleTableauLoaded(tableau: Tableau, text: string, filename: string) {
+  function handleTableauLoaded(
+    tableau: Tableau,
+    text: string,
+    filename: string,
+    encoding: InputEncoding,
+  ) {
     loadCountRef.current += 1
     setCurrentTableau(tableau)
     setCurrentTableauText(text)
     setCurrentInputFilename(filename)
+    setCurrentInputEncoding(encoding)
     setParseError(null)
   }
 
@@ -147,135 +157,137 @@ function App() {
   const notImplementedName = NOT_IMPLEMENTED[framework]
 
   return (
-    <>
-      <div className="grain-overlay"></div>
-      <div className="container">
-        <Header />
-        <main>
-          <div className="content">
-            {internalError && (
-              <div
-                className="status-message"
-                role="alert"
-                style={{ background: '#ffe8e8', borderLeftColor: '#e74c3c' }}
-              >
-                <span>{internalError}</span>
-                <button type="button" onClick={dismissInternalError}>
-                  Dismiss
-                </button>
-              </div>
-            )}
+    <InputEncodingProvider value={currentInputEncoding}>
+      <>
+        <div className="grain-overlay"></div>
+        <div className="container">
+          <Header />
+          <main>
+            <div className="content">
+              {internalError && (
+                <div
+                  className="status-message"
+                  role="alert"
+                  style={{ background: '#ffe8e8', borderLeftColor: '#e74c3c' }}
+                >
+                  <span>{internalError}</span>
+                  <button type="button" onClick={dismissInternalError}>
+                    Dismiss
+                  </button>
+                </div>
+              )}
 
-            <ExpandableSection>
-              <InputPanel
-                onTableauLoaded={handleTableauLoaded}
-                onParseError={handleParseError}
-                onReset={handleReset}
-                loadedFilename={currentInputFilename}
-              />
-            </ExpandableSection>
-
-            {(currentTableau || parseError) && (
               <ExpandableSection>
-                <TableauAnalysisPanel
-                  tableau={currentTableau}
-                  tableauText={currentTableauText}
-                  parseError={parseError}
-                  axisMode={axisMode}
-                  onAxisModeChange={setAxisMode}
-                  sortByHarmony={sortByHarmony}
-                  onSortByHarmonyChange={setSortByHarmony}
+                <InputPanel
+                  onTableauLoaded={handleTableauLoaded}
+                  onParseError={handleParseError}
+                  onReset={handleReset}
+                  loadedFilename={currentInputFilename}
                 />
               </ExpandableSection>
-            )}
 
-            {currentTableau && !parseError && (
-              <ExpandableSection>
-                <FrameworkPanel framework={framework} onFrameworkChange={setFramework} />
-              </ExpandableSection>
-            )}
+              {(currentTableau || parseError) && (
+                <ExpandableSection>
+                  <TableauAnalysisPanel
+                    tableau={currentTableau}
+                    tableauText={currentTableauText}
+                    parseError={parseError}
+                    axisMode={axisMode}
+                    onAxisModeChange={setAxisMode}
+                    sortByHarmony={sortByHarmony}
+                    onSortByHarmonyChange={setSortByHarmony}
+                  />
+                </ExpandableSection>
+              )}
 
-            {currentTableau && !parseError && framework === 'classical-ot' && (
-              <ExpandableSection>
-                <RcdPanel
-                  key={`${loadCountRef.current}-${generation}`}
-                  tableau={currentTableau}
-                  tableauText={currentTableauText!}
-                  inputFilename={currentInputFilename}
-                  axisMode={axisMode}
-                  sortByHarmony={sortByHarmony}
-                />
-              </ExpandableSection>
-            )}
+              {currentTableau && !parseError && (
+                <ExpandableSection>
+                  <FrameworkPanel framework={framework} onFrameworkChange={setFramework} />
+                </ExpandableSection>
+              )}
 
-            {currentTableau && !parseError && framework === 'classical-ot' && (
-              <ExpandableSection>
-                <FactorialTypologyPanel
-                  key={`${loadCountRef.current}-${generation}`}
-                  tableau={currentTableau}
-                  tableauText={currentTableauText!}
-                  inputFilename={currentInputFilename}
-                  axisMode={axisMode}
-                  sortByHarmony={sortByHarmony}
-                />
-              </ExpandableSection>
-            )}
+              {currentTableau && !parseError && framework === 'classical-ot' && (
+                <ExpandableSection>
+                  <RcdPanel
+                    key={`${loadCountRef.current}-${generation}`}
+                    tableau={currentTableau}
+                    tableauText={currentTableauText!}
+                    inputFilename={currentInputFilename}
+                    axisMode={axisMode}
+                    sortByHarmony={sortByHarmony}
+                  />
+                </ExpandableSection>
+              )}
 
-            {currentTableau && !parseError && framework === 'maxent' && (
-              <ExpandableSection>
-                <MaxEntPanel
-                  key={`${loadCountRef.current}-${generation}`}
-                  tableau={currentTableau}
-                  tableauText={currentTableauText!}
-                  inputFilename={currentInputFilename}
-                />
-              </ExpandableSection>
-            )}
+              {currentTableau && !parseError && framework === 'classical-ot' && (
+                <ExpandableSection>
+                  <FactorialTypologyPanel
+                    key={`${loadCountRef.current}-${generation}`}
+                    tableau={currentTableau}
+                    tableauText={currentTableauText!}
+                    inputFilename={currentInputFilename}
+                    axisMode={axisMode}
+                    sortByHarmony={sortByHarmony}
+                  />
+                </ExpandableSection>
+              )}
 
-            {currentTableau && !parseError && framework === 'nhg' && (
-              <ExpandableSection>
-                <NhgPanel
-                  key={`${loadCountRef.current}-${generation}`}
-                  tableau={currentTableau}
-                  tableauText={currentTableauText!}
-                  inputFilename={currentInputFilename}
-                  axisMode={axisMode}
-                  sortByHarmony={sortByHarmony}
-                />
-              </ExpandableSection>
-            )}
+              {currentTableau && !parseError && framework === 'maxent' && (
+                <ExpandableSection>
+                  <MaxEntPanel
+                    key={`${loadCountRef.current}-${generation}`}
+                    tableau={currentTableau}
+                    tableauText={currentTableauText!}
+                    inputFilename={currentInputFilename}
+                  />
+                </ExpandableSection>
+              )}
 
-            {currentTableau && !parseError && framework === 'stochastic-ot' && (
-              <ExpandableSection>
-                <GlaPanel
-                  key={`${loadCountRef.current}-${generation}`}
-                  tableau={currentTableau}
-                  tableauText={currentTableauText!}
-                  inputFilename={currentInputFilename}
-                  axisMode={axisMode}
-                  sortByHarmony={sortByHarmony}
-                />
-              </ExpandableSection>
-            )}
+              {currentTableau && !parseError && framework === 'nhg' && (
+                <ExpandableSection>
+                  <NhgPanel
+                    key={`${loadCountRef.current}-${generation}`}
+                    tableau={currentTableau}
+                    tableauText={currentTableauText!}
+                    inputFilename={currentInputFilename}
+                    axisMode={axisMode}
+                    sortByHarmony={sortByHarmony}
+                  />
+                </ExpandableSection>
+              )}
 
-            {currentTableau && !parseError && notImplementedName && (
-              <ExpandableSection>
-                <section className="analysis-panel">
-                  <div className="panel-header">
-                    <h2>Analysis</h2>
-                    <span className="panel-number">04</span>
-                  </div>
-                  <div className="rcd-status failure">
-                    {notImplementedName} is not yet implemented.
-                  </div>
-                </section>
-              </ExpandableSection>
-            )}
-          </div>
-        </main>
-        <Footer />
-      </div>
-    </>
+              {currentTableau && !parseError && framework === 'stochastic-ot' && (
+                <ExpandableSection>
+                  <GlaPanel
+                    key={`${loadCountRef.current}-${generation}`}
+                    tableau={currentTableau}
+                    tableauText={currentTableauText!}
+                    inputFilename={currentInputFilename}
+                    axisMode={axisMode}
+                    sortByHarmony={sortByHarmony}
+                  />
+                </ExpandableSection>
+              )}
+
+              {currentTableau && !parseError && notImplementedName && (
+                <ExpandableSection>
+                  <section className="analysis-panel">
+                    <div className="panel-header">
+                      <h2>Analysis</h2>
+                      <span className="panel-number">04</span>
+                    </div>
+                    <div className="rcd-status failure">
+                      {notImplementedName} is not yet implemented.
+                    </div>
+                  </section>
+                </ExpandableSection>
+              )}
+            </div>
+          </main>
+          <Footer />
+        </div>
+      </>
+    </InputEncodingProvider>
   )
 }
 

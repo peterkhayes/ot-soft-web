@@ -12,6 +12,11 @@ export default function Footer() {
           About
         </a>
       </p>
+      <p>
+        Downloads are saved in the encoding of the loaded file (Windows-1252 or UTF-8). UTF-8 files
+        with non-ASCII text start with a byte-order mark so Excel reads them correctly; in R, use{' '}
+        <code>read.delim(file, fileEncoding = &quot;UTF-8-BOM&quot;)</code>.
+      </p>
     </footer>
   )
 }

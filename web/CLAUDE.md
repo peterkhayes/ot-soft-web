@@ -107,7 +107,7 @@ Section sub-headers (`.nhg-options-label`) must:
 - WASM types from `pkg/ot_soft.d.ts` are used directly (fully type-safe)
 - Each algorithm panel manages its own result state and is self-contained
 - Algorithm params are persisted to localStorage via the `useLocalStorage` hook
-- Download functions are injected via `DownloadContext` — panels call `useDownload()` instead of `downloadTextFile` directly, making downloads interceptable in tests
+- Downloads: panels call `useDownload()` with text; it encodes in Rust (`encode_output`) using the loaded file's encoding (`InputEncodingContext`, set by `App` from `decodeInputFile` in `inputFile.ts`; UTF-8 for the example) and hands bytes to the injectable `DownloadContext` (tests capture `bytes` and decoded `content`). Pass `{ html: true }` for HTML
 
 ## Testing
 
