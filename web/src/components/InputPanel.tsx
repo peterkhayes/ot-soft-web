@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 
 import type { Tableau } from '../../pkg/ot_soft.js'
 import { TINY_EXAMPLE } from '../constants.ts'
-import { parse_tableau } from '../wasm.ts'
+import { decode_input_bytes, parse_tableau } from '../wasm.ts'
 
 interface InputPanelProps {
   onTableauLoaded: (tableau: Tableau, text: string, filename: string) => void
@@ -32,9 +32,9 @@ function InputPanel({ onTableauLoaded, onParseError, onReset, loadedFilename }: 
     const file = event.target.files?.[0]
     if (file) {
       file
-        .text()
-        .then((text) => {
-          parseAndLoad(text, file.name)
+        .arrayBuffer()
+        .then((buffer) => {
+          parseAndLoad(decode_input_bytes(new Uint8Array(buffer)), file.name)
         })
         .catch((err) => {
           onParseError('Error reading file: ' + err)
@@ -61,9 +61,9 @@ function InputPanel({ onTableauLoaded, onParseError, onReset, loadedFilename }: 
     const file = event.dataTransfer.files?.[0]
     if (file) {
       file
-        .text()
-        .then((text) => {
-          parseAndLoad(text, file.name)
+        .arrayBuffer()
+        .then((buffer) => {
+          parseAndLoad(decode_input_bytes(new Uint8Array(buffer)), file.name)
         })
         .catch((err) => {
           onParseError('Error reading file: ' + err)

@@ -44,7 +44,7 @@ mod output;
 mod panic;
 mod rcd;
 mod tableau;
-mod vb6;
+pub mod vb6;
 mod winners;
 
 // Re-export public types
@@ -66,6 +66,13 @@ pub use tableau::{Candidate, Constraint, InputForm, Tableau};
 pub fn init() {
     // Logs panics to the console and remembers the message for `last_panic_message()`.
     panic::install_panic_hook();
+}
+
+/// Decode the bytes of an uploaded input file: UTF-8 (BOM stripped) if valid, else
+/// Windows-1252 as VB6 read it. Pass the result to `parse_tableau` and the `run_*` functions.
+#[wasm_bindgen]
+pub fn decode_input_bytes(bytes: &[u8]) -> String {
+    vb6::text::decode_input_bytes(bytes)
 }
 
 /// Parse a tableau file and return the Tableau object for JavaScript to use
