@@ -59,6 +59,8 @@ function RcdPanel({
     show_details: showDetails,
     include_mini_tableaux: includeMiniTableaux,
     diagnostics,
+    axis_mode: axisMode,
+    sort_candidates_by_harmony: sortByHarmony,
   }
 
   async function handleRun() {
@@ -82,7 +84,7 @@ function RcdPanel({
 
   function handleDownloadHtml() {
     void download(
-      format_classical_html_output(input, fredOpts, axisMode),
+      format_classical_html_output(input, fredOpts),
       makeOutputFilename(inputFilename, 'Output', '.html'),
       { html: true },
     )

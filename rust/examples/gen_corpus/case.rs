@@ -174,6 +174,7 @@ impl Algorithm {
             }),
             Algorithm::FactorialTypology => json!({
                 "include_full_listing": true, "include_tableaux": false, "include_fred": false,
+                "use_mib": false, "show_details": false, "include_mini_tableaux": true,
             }),
             Algorithm::Gla | Algorithm::Nhg => learner,
         }

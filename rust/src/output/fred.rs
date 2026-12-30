@@ -5,7 +5,7 @@
 //! `ReportResults`), through `PrintPara` / `PrintLevel1Header` / `PrintTextTable`.
 
 use super::classical_html::{html_escape, html_text_table};
-use super::text_print::{para, text_table};
+use super::text_print::{SectionCounter, para, text_table};
 use crate::fred::{EntailmentOutcome, FRedResult, FredAbort, FredEvent, FredFailure, w_count};
 
 /// One piece of a trace event's output, rendered as text or as HTML.
@@ -59,12 +59,11 @@ impl FRedResult {
         }
     }
 
-    /// Format the FRed section of the text report. `section` is the running level-1 heading
+    /// Format the FRed section of the text report. `sections` is the running level-1 heading
     /// number; it advances for the section itself and, with detailed arguments, for the
     /// "Final result" heading (`PrintLevel1Header` bumps `gLevel1HeadingNumber`).
-    pub(crate) fn format_section_fred(&self, section: &mut usize) -> String {
-        *section += 1;
-        let mut out = format!("{}. {}\n\n", section, Self::TITLE);
+    pub(crate) fn format_section_fred(&self, sections: &mut SectionCounter) -> String {
+        let mut out = sections.next_header(Self::TITLE);
 
         let purpose = if self.use_skeletal_basis {
             "keep each final ranking argument as pithy as possible"
@@ -89,7 +88,7 @@ impl FRedResult {
         } else if self.failure_kind == Some(FredFailure::NoL) {
             out.push_str(&para(NO_L_MESSAGE));
         }
-        out.push_str(&self.report_results_text(section));
+        out.push_str(&self.report_results_text(sections));
         out
     }
 
@@ -267,14 +266,10 @@ impl FRedResult {
     }
 
     /// `ReportResults` (Fred.bas:540-610).
-    fn report_results_text(&self, section: &mut usize) -> String {
+    fn report_results_text(&self, sections: &mut SectionCounter) -> String {
         let mut out = String::from("\n");
         if self.verbose {
-            *section += 1;
-            out.push_str(&format!(
-                "\n{}. Ranking argumentation:  Final result\n\n",
-                section
-            ));
+            out.push_str(&sections.next_header("Ranking argumentation:  Final result"));
         }
 
         if self.failure {
@@ -310,8 +305,6 @@ impl FRedResult {
         for ranking in &messy {
             out.push_str(&format!("{ERC_INDENT}{ranking}\n"));
         }
-        // The blank line that precedes the next section's heading.
-        out.push('\n');
         out
     }
 }

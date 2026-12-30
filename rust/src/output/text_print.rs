@@ -32,13 +32,13 @@ pub(crate) struct SectionCounter(usize);
 
 impl SectionCounter {
     /// A counter whose next header is number `completed + 1`.
+    #[cfg(test)]
     pub(crate) fn starting_after(completed: usize) -> Self {
         SectionCounter(completed)
     }
-}
 
-impl SectionCounter {
     /// The number of the last header printed.
+    #[cfg(test)]
     pub(crate) fn current(&self) -> usize {
         self.0
     }

@@ -5,7 +5,6 @@
  * derives its async signatures from this object's type.
  */
 import type {
-  AxisMode,
   FredOptions as FredOptionsClass,
   FtOptions as FtOptionsClass,
   MaxEntOptions as MaxEntOptionsClass,
@@ -140,24 +139,14 @@ export const calls = {
           : wasm.format_rcd_output(text, filename, apriori, fredOpts)
     }),
 
-  format_classical_html_output: (
-    input: ClassicalInput,
-    fredInit: FredOptionsInit,
-    axisMode: AxisMode,
-  ): string =>
+  format_classical_html_output: (input: ClassicalInput, fredInit: FredOptionsInit): string =>
     withOptions(wasm.FredOptions, fredInit, (fredOpts) => {
       const { algorithm, text, filename, apriori } = input
       return isBcd(algorithm)
-        ? wasm.format_bcd_html_output(
-            text,
-            filename,
-            algorithm === 'bcd-specific',
-            fredOpts,
-            axisMode,
-          )
+        ? wasm.format_bcd_html_output(text, filename, algorithm === 'bcd-specific', fredOpts)
         : algorithm === 'lfcd'
-          ? wasm.format_lfcd_html_output(text, filename, apriori, fredOpts, axisMode)
-          : wasm.format_rcd_html_output(text, filename, apriori, fredOpts, axisMode)
+          ? wasm.format_lfcd_html_output(text, filename, apriori, fredOpts)
+          : wasm.format_rcd_html_output(text, filename, apriori, fredOpts)
     }),
 
   format_sorted_input_file: (

@@ -561,6 +561,7 @@ impl FtRunner {
         let crate::apriori::AprioriRankings {
             table: apriori,
             warnings: apriori_warnings,
+            ..
         } = crate::options::parse_apriori_text(
             &tableau,
             apriori_text,
@@ -956,7 +957,8 @@ mod tests {
         let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nX\tx1\t\t1\t1\n\tx2\t\t\t1\n";
         let tableau = Tableau::parse(text).expect("parse failed");
         let result = tableau.run_factorial_typology(&[]);
-        let report = result.format_report(&tableau, "t.txt", &[], &FtOptions::new());
+        let report =
+            result.format_report(&tableau, "t.txt", &Default::default(), &FtOptions::new());
         assert!(report.contains("\n/X/   >x2 \n"), "{report}");
         assert!(report.contains("   [x1]:  "), "{report}");
         assert!(
@@ -983,7 +985,7 @@ mod tests {
     fn report_with(text: &str, opts: &FtOptions) -> String {
         let tableau = parse(text);
         let (_, result) = tableau.run_factorial_typology_with(&[], opts.duplicates);
-        result.format_report(&tableau, "t.txt", &[], opts)
+        result.format_report(&tableau, "t.txt", &Default::default(), opts)
     }
 
     #[test]
@@ -1042,7 +1044,7 @@ mod tests {
         // The prompt is still shown, as in VB6.
         assert_eq!(result.warnings().len(), 1);
 
-        let report = result.format_report(&tableau, "t.txt", &[], &opts);
+        let report = result.format_report(&tableau, "t.txt", &Default::default(), &opts);
         assert!(
             report.contains("User elected to address this problem by amalgamating candidates"),
             "{report}"

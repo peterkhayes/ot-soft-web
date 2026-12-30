@@ -3,11 +3,12 @@
 //! Mirrors the HTML output of VB6 `PrintTableaux.bas` / `PrintMiniTableaux.bas`.
 
 use super::text_print::nice_date_time_now;
+use super::vb6_tableaux::AxisPicker;
 use super::{ClassicalReportOptions, FATAL_MARK, NO_FATAL_MARK};
-use crate::AxisMode;
 use crate::classical::{ConstraintNecessity, MiniTableau, MinimalPairEvidence, RCDResult};
 use crate::fred::FRedResult;
-use crate::tableau::Tableau;
+use crate::options::TableauLayout;
+use crate::tableau::{InputForm, Tableau};
 use crate::winners;
 
 /// Embedded CSS for the HTML tableau document.
@@ -128,6 +129,18 @@ pub(crate) fn format_html_viol(
     }
 }
 
+/// Second column of the ERC table (Fred.bas:866).
+const MUST_DOMINATE_HEADER: &str = "Must dominate these constraints";
+
+/// What `PrintTableaux` needs to draw one form: indices are in printing order, the winner first.
+struct FormTable<'a> {
+    form: &'a InputForm,
+    constraints: &'a [usize],
+    candidates: &'a [usize],
+    /// `mEx`, printed after a rival's fatal violation.
+    fatal_mark: char,
+}
+
 impl RCDResult {
     // ── HTML output ──────────────────────────────────────────────────────────
 
@@ -140,29 +153,8 @@ impl RCDResult {
                 algorithm_name: "Recursive Constraint Demotion",
                 apriori: &[],
                 diagnostics: false,
+                layout: TableauLayout::default(),
             },
-            AxisMode::default(),
-        )
-    }
-
-    /// Generate an HTML document with configurable algorithm name and axis mode.
-    pub(crate) fn format_html_output_with_options(
-        &self,
-        tableau: &Tableau,
-        filename: &str,
-        algorithm_name: &str,
-        axis_mode: AxisMode,
-        diagnostics: bool,
-    ) -> String {
-        self.format_html_output_full(
-            tableau,
-            filename,
-            &ClassicalReportOptions {
-                algorithm_name,
-                apriori: &[],
-                diagnostics,
-            },
-            axis_mode,
         )
     }
 
@@ -172,13 +164,14 @@ impl RCDResult {
         tableau: &Tableau,
         filename: &str,
         opts: &ClassicalReportOptions,
-        axis_mode: AxisMode,
     ) -> String {
         let ClassicalReportOptions {
             algorithm_name,
             apriori,
             diagnostics,
+            layout,
         } = *opts;
+        let mut axes = AxisPicker::default();
         let mut out = String::new();
         let mut section = 0usize;
 
@@ -207,7 +200,9 @@ impl RCDResult {
         }
 
         if self.success {
-            self.fmt_html_tableaux(&mut out, &mut section, tableau, axis_mode, FATAL_MARK);
+            section += 1;
+            out.push_str(&format!("<h2>{section}. Tableaux</h2>\n"));
+            out.push_str(&self.html_tableaux(tableau, layout, FATAL_MARK, &mut axes));
 
             if !self.constraint_necessity.is_empty() {
                 self.fmt_html_necessity(&mut out, &mut section, tableau, apriori);
@@ -218,11 +213,18 @@ impl RCDResult {
             }
 
             if let Some(minis) = self.mini_tableaux_to_print() {
-                self.fmt_html_mini_tableaux(&mut out, &mut section, tableau, minis);
+                self.fmt_html_mini_tableaux(
+                    &mut out,
+                    &mut section,
+                    tableau,
+                    minis,
+                    layout,
+                    &mut axes,
+                );
             }
         } else if diagnostics {
             // VB6 Main.frm:5370-5382: on failure only the optional diagnostics follow the Result.
-            self.fmt_html_diagnostics(&mut out, &mut section, tableau, axis_mode);
+            self.fmt_html_diagnostics(&mut out, &mut section, tableau, layout, &mut axes);
         }
 
         out.push_str("</body>\n</html>\n");
@@ -326,52 +328,42 @@ impl RCDResult {
         out.push_str("</table>\n");
     }
 
-    pub(crate) fn fmt_html_tableaux(
+    /// The tableaux of every form (`PrintTableaux.Main`, HTML file), without a heading.
+    pub(crate) fn html_tableaux(
         &self,
-        out: &mut String,
-        section: &mut usize,
         tableau: &Tableau,
-        axis_mode: AxisMode,
+        layout: TableauLayout,
         fatal_mark: char,
-    ) {
-        *section += 1;
-        out.push_str(&format!("<h2>{}. Tableaux</h2>\n", section));
-
-        let total_constraint_length: usize = tableau
-            .constraints
-            .iter()
-            .map(|c| crate::vb6::text::char_len(&c.abbrev()) + 1)
-            .sum();
-
+        axes: &mut AxisPicker,
+    ) -> String {
         let sorted = self.sorted_constraint_indices(tableau.constraints.len());
-        for form in &tableau.forms {
-            let winner_idx = Some(form.winner_index());
-            let use_reversed = match axis_mode {
-                AxisMode::SwitchAll => true,
-                AxisMode::NeverSwitch => false,
-                AxisMode::SwitchWhereNeeded => {
-                    if total_constraint_length <= 75 {
-                        false
-                    } else {
-                        let total_candidate_length: usize = form
-                            .candidates
-                            .iter()
-                            .map(|c| crate::vb6::text::char_len(&c.form) + 2)
-                            .sum();
-                        total_candidate_length < total_constraint_length + 5
-                    }
+        let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
+        let names: Vec<Vec<&str>> = tableau
+            .forms
+            .iter()
+            .map(|form| form.candidates.iter().map(|c| c.form.as_str()).collect())
+            .collect();
+        let reversal = axes.pick(abbrevs.iter().map(String::as_str), &names, layout.axis_mode);
+        tableau
+            .forms
+            .iter()
+            .zip(reversal)
+            .map(|(form, reversed)| {
+                let candidates =
+                    self.sorted_candidate_indices(form, &sorted, layout.sort_candidates_by_harmony);
+                let table = FormTable {
+                    form,
+                    constraints: &sorted,
+                    candidates: &candidates,
+                    fatal_mark,
+                };
+                if reversed {
+                    self.format_html_reversed_form_table(tableau, &table)
+                } else {
+                    self.format_html_form_table(tableau, &table)
                 }
-            };
-            if use_reversed {
-                out.push_str(
-                    &self.format_html_reversed_form_table(tableau, form, winner_idx, &sorted),
-                );
-            } else {
-                out.push_str(
-                    &self.format_html_form_table(tableau, form, winner_idx, &sorted, fatal_mark),
-                );
-            }
-        }
+            })
+            .collect()
     }
 
     pub(crate) fn fmt_html_necessity(
@@ -420,18 +412,12 @@ impl RCDResult {
             .filter(|n| **n != ConstraintNecessity::Necessary)
             .count();
         if num_deletable >= 2 {
-            if self.check_mass_deletion(tableau, apriori) {
-                out.push_str(
-                    "<p>A check has determined that the grammar will still work even if the \
-                     constraints marked above as unnecessary are removed en masse.</p>\n",
-                );
+            let note = if self.check_mass_deletion(tableau, apriori) {
+                super::classical_notes::MASS_DELETION_POSSIBLE
             } else {
-                out.push_str(
-                    "<p>A check has determined that, although the grammar will still work with the \
-                     removal of ANY ONE of the constraints marked above as unnecessary, the \
-                     grammar will NOT work if they are removed en masse.</p>\n",
-                );
-            }
+                super::classical_notes::MASS_DELETION_IMPOSSIBLE
+            };
+            out.push_str(&format!("<p>{}</p>\n", note.replace("PARA", "")));
         }
     }
 
@@ -498,22 +484,30 @@ impl RCDResult {
         if fred.verbose {
             let mut rows = vec![vec![
                 "This constraint".to_string(),
-                "Must dominate these constraints".to_string(),
+                MUST_DOMINATE_HEADER.to_string(),
             ]];
-            rows.extend(
-                fred.ercs_in_report_order()
-                    .into_iter()
-                    .map(|erc| vec![erc, String::new()]),
-            );
+            // VB6 forgets to count the header row, so the first ERC replaces "This constraint".
+            for (row, erc) in fred.ercs_in_report_order().into_iter().enumerate() {
+                match rows.get_mut(row) {
+                    Some(header) => header[0] = erc,
+                    None => rows.push(vec![erc, String::new()]),
+                }
+            }
             out.push_str(&html_text_table(&rows, false));
         }
 
         out.push_str("<p>The final rankings obtained are as follows:</p>\n");
-        let rankings: Vec<Vec<String>> = fred
+        let mut rankings: Vec<Vec<String>> = fred
             .ranking_strings()
             .into_iter()
             .map(|ranking| vec![ranking, String::new()])
             .collect();
+        // VB6 reuses the ERC table, header included.
+        if fred.verbose
+            && let Some(first) = rankings.first_mut()
+        {
+            first[1] = MUST_DOMINATE_HEADER.to_string();
+        }
         out.push_str(&html_text_table(&rankings, false));
     }
 
@@ -523,17 +517,18 @@ impl RCDResult {
         section: &mut usize,
         tableau: &Tableau,
         minis: &[MiniTableau],
+        layout: TableauLayout,
+        axes: &mut AxisPicker,
     ) {
         *section += 1;
         out.push_str(&format!("<h2>{}. Mini-Tableaux</h2>\n", section));
-        out.push_str(
-            "<p>The following small tableaux may be useful in presenting ranking arguments. \
-             They include all winner-rival comparisons in which there is just one \
-             winner-preferring constraint and at least one loser-preferring constraint. \
-             Constraints not violated by either candidate are omitted.</p>\n",
-        );
+        out.push_str(&format!(
+            "<p>{}</p>\n",
+            super::classical_notes::MINI_TABLEAUX_INTRO.replace("PARA", "")
+        ));
         for mini in minis {
-            out.push_str(&self.format_html_mini_tableau(tableau, mini));
+            let (sub_tableau, sub_result) = self.mini_subtableau(tableau, mini);
+            out.push_str(&sub_result.html_tableaux(&sub_tableau, layout, NO_FATAL_MARK, axes));
         }
         if minis.is_empty() {
             out.push_str(&format!(
@@ -547,14 +542,14 @@ impl RCDResult {
     ///
     /// `sorted` is the list of constraint indices sorted by stratum (from
     /// `sorted_constraint_indices`), matching VB6's `SortTheConstraints`.
-    pub(crate) fn format_html_form_table(
-        &self,
-        tableau: &Tableau,
-        form: &crate::tableau::InputForm,
-        winner_idx: Option<usize>,
-        sorted: &[usize],
-        fatal_mark: char,
-    ) -> String {
+    fn format_html_form_table(&self, tableau: &Tableau, table: &FormTable) -> String {
+        let FormTable {
+            form,
+            constraints: sorted,
+            candidates: sorted_cands,
+            fatal_mark,
+        } = *table;
+        let winner_idx = Some(form.winner_index());
         let num_constraints = sorted.len();
         let mut out = String::new();
 
@@ -577,9 +572,6 @@ impl RCDResult {
             ));
         }
         out.push_str("  </tr>\n");
-
-        // Sort candidates: winner first, rivals by harmony (matches VB6 SortTheCandidates)
-        let sorted_cands = self.sorted_candidate_indices(form, sorted);
 
         // Compute winner shading point (sorted position where all losers are dead).
         // Cells strictly after this position are shaded in the winner row.
@@ -609,7 +601,7 @@ impl RCDResult {
         };
 
         // Candidate rows (in sorted order: winner first, rivals by harmony)
-        for &orig_cand_idx in &sorted_cands {
+        for &orig_cand_idx in sorted_cands {
             let candidate = &form.candidates[orig_cand_idx];
             let is_winner = Some(orig_cand_idx) == winner_idx;
             out.push_str("  <tr>\n");
@@ -692,26 +684,31 @@ impl RCDResult {
     /// and each subsequent row shows one constraint with violations per candidate.
     /// `sorted` is the list of constraint indices sorted by stratum (from
     /// `sorted_constraint_indices`), matching VB6's `SortTheConstraints`.
-    pub(crate) fn format_html_reversed_form_table(
-        &self,
-        tableau: &Tableau,
-        form: &crate::tableau::InputForm,
-        winner_idx: Option<usize>,
-        sorted: &[usize],
-    ) -> String {
+    fn format_html_reversed_form_table(&self, tableau: &Tableau, table: &FormTable) -> String {
+        let FormTable {
+            form,
+            constraints: sorted,
+            candidates: sorted_cands,
+            fatal_mark,
+        } = *table;
+        let winner_idx = form.winner_index();
+        let winner = &form.candidates[winner_idx];
+        let first_fatal = |cand: usize| {
+            sorted
+                .iter()
+                .copied()
+                .find(|&c| form.candidates[cand].violations[c] > winner.violations[c])
+        };
         let mut out = String::new();
-
-        // Sort candidates: winner first, rivals by harmony
-        let sorted_cands = self.sorted_candidate_indices(form, sorted);
 
         out.push_str("<table>\n");
 
         // Header row: input form + candidate names as columns (sorted)
         out.push_str("  <tr>\n");
-        out.push_str(&format!("    <th>/{}/</th>\n", html_escape(&form.input)));
-        for &orig_cand_idx in &sorted_cands {
+        out.push_str(&format!("    <th>{}</th>\n", html_escape(&form.input)));
+        for &orig_cand_idx in sorted_cands {
             let candidate = &form.candidates[orig_cand_idx];
-            let is_winner = Some(orig_cand_idx) == winner_idx;
+            let is_winner = orig_cand_idx == winner_idx;
             let label = if is_winner {
                 format!("&#x261E;&nbsp;{}", html_escape(&candidate.form))
             } else {
@@ -739,14 +736,11 @@ impl RCDResult {
                 html_escape(&tableau.constraints[c_idx].abbrev()),
             ));
 
-            for &orig_cand_idx in &sorted_cands {
+            for &orig_cand_idx in sorted_cands {
                 let viols = form.candidates[orig_cand_idx].violations[c_idx];
-                let winner_viols = winner_idx
-                    .map(|wi| form.candidates[wi].violations[c_idx])
-                    .unwrap_or(0);
-                // In transposed layout we don't mark fatal violations (matches VB6 comment:
-                // "this needs work ... HTML output does not have stratal separators")
-                let content = format_html_viol(viols, winner_viols, false, FATAL_MARK);
+                let is_fatal = first_fatal(orig_cand_idx) == Some(c_idx);
+                let content =
+                    format_html_viol(viols, winner.violations[c_idx], is_fatal, fatal_mark);
                 let td_class = if stratum_break {
                     " class=\"stratum-break\""
                 } else {
@@ -756,76 +750,6 @@ impl RCDResult {
             }
             out.push_str("  </tr>\n");
         }
-
-        out.push_str("</table>\n\n");
-        out
-    }
-
-    /// Render a mini-tableau as an HTML table.
-    pub(crate) fn format_html_mini_tableau(&self, tableau: &Tableau, mini: &MiniTableau) -> String {
-        let form = &tableau.forms[mini.form_index];
-        let winner = &form.candidates[mini.winner_index];
-        let loser = &form.candidates[mini.loser_index];
-        // Sort included constraints by stratum using VB6's unstable selection sort,
-        // matching VB6's PrintTableaux.Main which calls SortTheConstraints.
-        let mut sorted_constraints = mini.included_constraints.clone();
-        self.vb6_sort_constraint_slice(&mut sorted_constraints);
-        let included = &sorted_constraints;
-        let num_included = included.len();
-        let has_border_at = |i: usize| {
-            i + 1 < num_included
-                && self.constraint_strata[included[i]] != self.constraint_strata[included[i + 1]]
-        };
-
-        // PrintTableaux.Main shading (FindWinnerShadingPoint / FatalViolationAlreadyFound) with
-        // a single rival: the winner row is shaded after the first constraint the winner
-        // wins (`ChooseCellStyle`: `MyConstraint > ShadingPoint`); the rival row after its
-        // first fatal violation (`ChooseCellStyleForRival`, decided before the flag is set).
-        let first_win = included
-            .iter()
-            .position(|&c| loser.violations[c] > winner.violations[c]);
-
-        let mut out = String::new();
-        out.push_str("<table>\n");
-
-        // Header row
-        out.push_str("  <tr>\n");
-        out.push_str(&format!("    <th>/{}/:</th>\n", html_escape(&form.input)));
-        for (i, &c_idx) in included.iter().enumerate() {
-            out.push_str(&html_header_cell(
-                &tableau.constraints[c_idx].abbrev(),
-                has_border_at(i),
-            ));
-        }
-        out.push_str("  </tr>\n");
-
-        // Winner row (no fatal markers in mini-tableaux, per text formatter)
-        out.push_str("  <tr>\n");
-        out.push_str(&format!(
-            "    <td>&#x261E;&nbsp;{}</td>\n",
-            html_escape(&winner.form)
-        ));
-        for (i, &c_idx) in included.iter().enumerate() {
-            let shaded = first_win.is_some_and(|p| i > p);
-            let class = html_cell_class(shaded, i + 1 == num_included, has_border_at(i));
-            let content = format_html_viol(winner.violations[c_idx], 0, false, FATAL_MARK);
-            out.push_str(&format!("    <td class=\"{class}\">{content}</td>\n"));
-        }
-        out.push_str("  </tr>\n");
-
-        // Loser row (no fatal markers in mini-tableaux)
-        out.push_str("  <tr>\n");
-        out.push_str(&format!(
-            "    <td>&nbsp;&nbsp;&nbsp;{}</td>\n",
-            html_escape(&loser.form)
-        ));
-        for (i, &c_idx) in included.iter().enumerate() {
-            let shaded = first_win.is_some_and(|p| i > p);
-            let class = html_cell_class(shaded, i + 1 == num_included, has_border_at(i));
-            let content = format_html_viol(loser.violations[c_idx], 0, false, FATAL_MARK);
-            out.push_str(&format!("    <td class=\"{class}\">{content}</td>\n"));
-        }
-        out.push_str("  </tr>\n");
 
         out.push_str("</table>\n\n");
         out
@@ -895,7 +819,7 @@ impl RCDResult {
             None => ("", "", ""),
         };
         out.push_str(&format!(
-            "/{}/  &rarr;  [{}], not *[{}]",
+            "/{}/  --&gt;  [{}], not *[{}]",
             html_escape(input),
             html_escape(winner),
             html_escape(rival),
@@ -911,15 +835,9 @@ impl RCDResult {
             out.push_str("    <th></th>\n");
         }
         out.push_str("  </tr>\n  <tr>\n    <td>&#x261E;&nbsp;</td>\n");
-        for is_last in [false, true] {
-            let class = html_cell_class(false, is_last, !is_last);
-            out.push_str(&format!("    <td class=\"{class}\"></td>\n"));
-        }
+        out.push_str(&"    <td></td>\n".repeat(2));
         out.push_str("  </tr>\n  <tr>\n    <td>&nbsp;&nbsp;&nbsp;</td>\n");
-        for is_last in [false, true] {
-            let class = html_cell_class(false, is_last, !is_last);
-            out.push_str(&format!("    <td class=\"{class}\"></td>\n"));
-        }
+        out.push_str(&"    <td></td>\n".repeat(2));
         out.push_str("  </tr>\n</table>\n");
     }
 
@@ -961,12 +879,9 @@ impl RCDResult {
             "    <td>&#x261E;&nbsp;{}</td>\n",
             html_escape(&winner.form)
         ));
-        for (i, &c_idx) in constraints.iter().enumerate() {
-            let is_last = i + 1 == constraints.len();
-            let has_border = !is_last; // stratum break between the two
-            let class = html_cell_class(false, is_last, has_border);
+        for &c_idx in &constraints {
             let content = format_html_viol(winner.violations[c_idx], 0, false, FATAL_MARK);
-            out.push_str(&format!("    <td class=\"{class}\">{content}</td>\n"));
+            out.push_str(&format!("    <td>{content}</td>\n"));
         }
         out.push_str("  </tr>\n");
 
@@ -977,11 +892,8 @@ impl RCDResult {
             html_escape(&rival.form)
         ));
         let winner_higher_viols = winner.violations[higher];
-        for (i, &c_idx) in constraints.iter().enumerate() {
-            let is_last = i + 1 == constraints.len();
-            let has_border = !is_last;
+        for &c_idx in &constraints {
             let is_fatal = rival.violations[c_idx] > winner.violations[c_idx];
-            let class = html_cell_class(is_fatal, is_last, has_border);
             let content = format_html_viol(
                 rival.violations[c_idx],
                 if c_idx == higher {
@@ -992,7 +904,7 @@ impl RCDResult {
                 is_fatal,
                 FATAL_MARK,
             );
-            out.push_str(&format!("    <td class=\"{class}\">{content}</td>\n"));
+            out.push_str(&format!("    <td>{content}</td>\n"));
         }
         out.push_str("  </tr>\n</table>\n");
     }
@@ -1003,7 +915,8 @@ impl RCDResult {
         out: &mut String,
         section: &mut usize,
         tableau: &Tableau,
-        axis_mode: AxisMode,
+        layout: TableauLayout,
+        axes: &mut AxisPicker,
     ) {
         // VB6 always prints both headers, even when nothing survives the filter, and then uses
         // the standard tableau printer on the filtered data (Main.frm:7019-7097).
@@ -1011,7 +924,9 @@ impl RCDResult {
         out.push_str(&format!("<h2>{}. Diagnostic Tableaux</h2>\n", section));
         out.push_str(&super::classical_notes::diagnostic_tableaux_intro_html());
         let (sub_tableau, sub_result) = self.diagnostic_subtableau(tableau);
-        sub_result.fmt_html_tableaux(out, section, &sub_tableau, axis_mode, NO_FATAL_MARK);
+        *section += 1;
+        out.push_str(&format!("<h2>{section}. Tableaux</h2>\n"));
+        out.push_str(&sub_result.html_tableaux(&sub_tableau, layout, NO_FATAL_MARK, axes));
     }
 
     /// Top-level HTML diagnostics: try minimal pairs first, fall back to diagnostic tableaux.
@@ -1020,10 +935,11 @@ impl RCDResult {
         out: &mut String,
         section: &mut usize,
         tableau: &Tableau,
-        axis_mode: AxisMode,
+        layout: TableauLayout,
+        axes: &mut AxisPicker,
     ) {
         if !self.fmt_html_contradictions(out, section, tableau) {
-            self.fmt_html_diagnostic_tableaux(out, section, tableau, axis_mode);
+            self.fmt_html_diagnostic_tableaux(out, section, tableau, layout, axes);
         }
     }
 }

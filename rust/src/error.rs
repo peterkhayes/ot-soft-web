@@ -36,9 +36,6 @@ pub enum OtError {
     /// (`SecondRow(2)` out of range, `Main.frm:4384`), or the abbreviation row is a single cell
     /// (negative `mAbbrev` index, `Main.frm:4174`).
     InputFileProgramError { row: usize },
-    /// An input form has no candidates (an input-only line not followed by candidates). VB6
-    /// goes on with stale array contents; we refuse instead.
-    FormWithoutCandidates { input: String },
     /// The file contains no input forms.
     NoInputForms,
 
@@ -46,6 +43,9 @@ pub enum OtError {
     /// The a priori table contains a cycle (VB6 `End`s the program; every other a priori
     /// problem is a warning, see `apriori::parse_apriori`).
     AprioriCircular,
+    /// RCD: the a priori rankings file can't be used (`RecursiveConstraintDemotion.bas:77`).
+    /// `reason` is VB6's message about the file, empty if it gave none.
+    AprioriRejected { reason: String },
 
     // ── Learning schedules ──
     /// A schedule row has fewer than five columns.
@@ -102,6 +102,9 @@ pub enum OtError {
     /// MaxEnt: `Log(0)` in `LogProbabilityOfData` for an attested candidate predicted at
     /// exactly 0 (VB6 runtime error 5).
     MaxEntLogOfZero { input: String, candidate: String },
+    /// MaxEnt: the observed and expected violations of a constraint differ in sign (negative
+    /// violations or frequencies), so the update takes `Log` of a negative number (VB6 error 5).
+    MaxEntLogOfNegative { constraint: String },
     /// MaxEnt: a probability denominator (`Z` / the score sum) is exactly 0 (VB6 error 11).
     MaxEntDivisionByZero { input: String },
     /// MaxEnt: `Exp` or a `Single` assignment overflows outside `SafeExp` (VB6 error 6).
@@ -150,9 +153,9 @@ impl OtError {
             OtError::ConstraintNameMismatch { .. } => "constraint_name_mismatch",
             OtError::TooManyViolationColumns { .. } => "too_many_violation_columns",
             OtError::InputFileProgramError { .. } => "input_file_program_error",
-            OtError::FormWithoutCandidates { .. } => "form_without_candidates",
             OtError::NoInputForms => "no_input_forms",
             OtError::AprioriCircular => "apriori_circular",
+            OtError::AprioriRejected { .. } => "apriori_rejected",
             OtError::ScheduleBadColumnCount { .. } => "schedule_bad_column_count",
             OtError::ScheduleInvalidValue { .. } => "schedule_invalid_value",
             OtError::ScheduleEmpty => "schedule_empty",
@@ -168,6 +171,7 @@ impl OtError {
             OtError::MaxEntZeroExpectedViolations { .. } => "maxent_zero_expected_violations",
             OtError::MaxEntNoData => "maxent_no_data",
             OtError::MaxEntLogOfZero { .. } => "maxent_log_of_zero",
+            OtError::MaxEntLogOfNegative { .. } => "maxent_log_of_negative",
             OtError::MaxEntDivisionByZero { .. } => "maxent_division_by_zero",
             OtError::MaxEntOverflow { .. } => "maxent_overflow",
             OtError::MaxEntNewtonDidNotConverge { .. } => "maxent_newton_did_not_converge",
@@ -213,10 +217,12 @@ impl fmt::Display for OtError {
                 f,
                 "Program error while reading row #{row} of the input file (VB6 error #43922)"
             ),
-            OtError::FormWithoutCandidates { input } => {
-                write!(f, "Input form '{input}' has no candidates")
-            }
             OtError::NoInputForms => write!(f, "No valid input forms found in tableau"),
+            OtError::AprioriRejected { reason } => write!(
+                f,
+                "RCD can't run with this a priori rankings file (the original OTSoft stops with \
+                 program error #72078). {reason}"
+            ),
             OtError::AprioriCircular => write!(
                 f,
                 "A priori rankings contain a circular dominance chain (A >> B >> ... >> A)"
@@ -292,6 +298,12 @@ impl fmt::Display for OtError {
                 f,
                 "MaxEnt: the grammar predicts probability 0 for the attested candidate {candidate} \
                  of input {input}, so its log probability is undefined (the original OTSoft crashes here)."
+            ),
+            OtError::MaxEntLogOfNegative { constraint } => write!(
+                f,
+                "MaxEnt: the observed and predicted violations of {constraint} have opposite signs, \
+                 so its weight can't be updated (the original OTSoft crashes here). Check the input \
+                 file for negative frequencies or violations."
             ),
             OtError::MaxEntDivisionByZero { input } => write!(
                 f,

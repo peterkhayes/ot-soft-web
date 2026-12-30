@@ -7,17 +7,17 @@
 use super::duplicate_violations::duplicate_violations_section;
 use super::hasse::lookup_gla_probability_481;
 use super::text_print::{
-    SectionCounter, centered_text_table, fill_string_to, format_a_priori_rankings, four_dec_places,
-    int8, nice_date_time, para, text_table, three_dec_places, three_dec_places_double,
+    SectionCounter, centered_text_table, fill_string_to, four_dec_places, int8, nice_date_time,
+    para, text_table, three_dec_places, three_dec_places_double,
 };
 use super::vb6_tableaux::{
-    ApproximateCandidate, TableauStyle, TableauxForm, TableauxInput, TableauxOptions,
+    ApproximateCandidate, AxisPicker, TableauStyle, TableauxForm, TableauxInput, TableauxOptions,
     approximate_form, print_tableaux, pseudostrata,
 };
 use crate::gla::GlaResult;
 use crate::learning::likelihood::ZERO_PROBABILITY_CAUTION;
 use crate::tableau::Tableau;
-use crate::vb6::num::{print_double, print_long, print_single, str_double, str_long, str_single};
+use crate::vb6::num::{print_double, print_long, print_single, str_long, str_single};
 use crate::vb6::sort::descending_slot_order;
 use wasm_bindgen::prelude::*;
 
@@ -99,17 +99,6 @@ impl GlaResult {
             out.push_str(&four_dec_places(value));
             out.push('\n');
         }
-        out
-    }
-
-    /// `Main.frm:PrintOutTheAprioriRankings`, as called for the GLA.
-    fn format_a_priori(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
-        let mut out = format_a_priori_rankings(tableau, &self.apriori, sections);
-        out.push('\n');
-        out.push_str(&para(&format!(
-            "  An a priori ranking was implemented as a minimal difference PARA  in ranking values of {}.",
-            str_double(self.apriori_gap).trim()
-        )));
         out
     }
 
@@ -283,6 +272,7 @@ impl GlaResult {
                 exclamation_points: false,
             },
             sections,
+            &mut AxisPicker::default(),
         )
     }
 
@@ -513,9 +503,8 @@ impl GlaResult {
         // Everything else describes the tableau after any merging.
         let tableau = &self.effective_tableau(tableau);
         out.push_str(&self.format_values_found(tableau, &mut sections));
-        if !self.apriori.is_empty() {
-            out.push_str(&self.format_a_priori(tableau, &mut sections));
-        }
+        // VB6 means to print any a priori rankings here, but tests a menu heading that is never
+        // checked (`boersma.frm:1267`), so it never does.
         out.push_str(&self.format_matchup(tableau, &mut sections));
         if !self.maxent_mode {
             if self.include_tableaux {

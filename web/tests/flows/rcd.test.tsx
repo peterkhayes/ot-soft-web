@@ -52,24 +52,28 @@ test('RCD: load example, run, see results, download', async () => {
 
 
     /a/: 
-        *NoOns¦*Coda|Max¦Dep
-    >?a       ¦     |   ¦1  
-     a    1!  ¦     |   ¦   
-
+           |>?a| a
+    *NoOns |   |1!
+    *Coda  |   |  
+    -------|---|--
+    Max    |   |  
+    Dep    |1  |  
 
     /tat/: 
-         *NoOns¦*Coda|Max¦Dep
-    >ta        ¦     |1  ¦   
-     tat       ¦ 1!  |   ¦   
-
+           |>ta| tat
+    *NoOns |   |    
+    *Coda  |   | 1! 
+    -------|---|----
+    Max    |1  |    
+    Dep    |   |    
 
     /at/: 
-         *NoOns¦*Coda|Max¦Dep
-    >?a        ¦     |1  ¦1  
-     ?at       ¦ 1!  |   ¦1  
-     a     1!  ¦     |1  ¦   
-     at    1!  ¦ 1   |   ¦   
-
+           |>?a| ?at| a| at
+    *NoOns |   |    |1!|1! 
+    *Coda  |   | 1! |  |1  
+    -------|---|----|--|---
+    Max    |1  |    |1 |   
+    Dep    |1  | 1  |  |   
 
     3. Status of Proposed Constraints:  Necessary or Unnecessary
 
@@ -105,28 +109,30 @@ test('RCD: load example, run, see results, download', async () => {
 
 
     /a/: 
-        *NoOns|Dep
-    >?a       |1  
-     a    1   |   
-
+           |>?a| a
+    *NoOns |   |1 
+    -------|---|--
+    Dep    |1  |  
 
     /tat/: 
-         *Coda|Max
-    >ta       |1  
-     tat  1   |   
-
-
-    /at/: 
-         *Coda|Max¦Dep
-    >?a       |1  ¦1  
-     ?at  1   |   ¦1  
-
+          |>ta| tat
+    *Coda |   | 1  
+    ------|---|----
+    Max   |1  |    
 
     /at/: 
-        *NoOns|Max¦Dep
-    >?a       |1  ¦1  
-     a    1   |1  ¦   
+          |>?a| ?at
+    *Coda |   | 1  
+    ------|---|----
+    Max   |1  |    
+    Dep   |1  | 1  
 
+    /at/: 
+           |>?a| a
+    *NoOns |   |1 
+    -------|---|--
+    Max    |1  |1 
+    Dep    |1  |  
     "
   `)
 })
@@ -259,6 +265,8 @@ test('RCD: a Windows-1252 input file downloads Windows-1252 bytes', async () => 
   const { downloads } = renderApp()
   await loadFile('tests/fixtures/Windows1252Cafe.txt')
 
+  // Only unswitched tableaux contain `¦`.
+  await page.getByText('Never switch', { exact: true }).click()
   await page.getByText('Classical OT', { exact: true }).click()
   await page.getByText('Run RCD Algorithm').click()
   await expect.element(page.getByText('Stratum 1')).toBeVisible()

@@ -138,20 +138,19 @@ pub fn parse_tableau(text: &str) -> Result<Tableau, OtError> {
 #[wasm_bindgen]
 pub fn run_rcd(text: &str, filename: &str, apriori_text: &str) -> Result<RCDResult, OtError> {
     let tableau = Tableau::parse(text)?;
-    let rankings = parse_apriori_text(
+    let apriori = parse_apriori_text(
         &tableau,
         apriori_text,
         AprioriLabels::Abbreviations,
         &AprioriFileNames::for_input(filename),
-    )?;
-    let result = if rankings.table.is_empty() {
+    )?
+    .for_rcd()?;
+    let result = if apriori.is_empty() {
         tableau.run_rcd()
     } else {
-        tableau.run_rcd_with_apriori(&rankings.table)
+        tableau.run_rcd_with_apriori(&apriori)
     };
-    Ok(result
-        .with_apriori_warnings(rankings.warnings)
-        .with_multiple_winners_caution(&tableau))
+    Ok(result.with_multiple_winners_caution(&tableau))
 }
 
 /// Format RCD results as text for download.
@@ -170,7 +169,7 @@ pub fn format_rcd_output(
         AprioriLabels::Abbreviations,
         &AprioriFileNames::for_input(filename),
     )?
-    .table;
+    .for_rcd()?;
     let mut result = if apriori.is_empty() {
         tableau.run_rcd()
     } else {
@@ -185,8 +184,8 @@ pub fn format_rcd_output(
             algorithm_name: "Recursive Constraint Demotion",
             apriori: &apriori,
             diagnostics: fred_opts.diagnostics,
+            layout: fred_opts.layout(),
         },
-        true,
     ))
 }
 
@@ -237,7 +236,6 @@ pub fn format_rcd_html_output(
     filename: &str,
     apriori_text: &str,
     fred_opts: &FredOptions,
-    axis_mode: AxisMode,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(
@@ -246,7 +244,7 @@ pub fn format_rcd_html_output(
         AprioriLabels::Abbreviations,
         &AprioriFileNames::for_input(filename),
     )?
-    .table;
+    .for_rcd()?;
     let mut result = if apriori.is_empty() {
         tableau.run_rcd()
     } else {
@@ -261,8 +259,8 @@ pub fn format_rcd_html_output(
             algorithm_name: "Recursive Constraint Demotion",
             apriori: &apriori,
             diagnostics: fred_opts.diagnostics,
+            layout: fred_opts.layout(),
         },
-        axis_mode,
     ))
 }
 
@@ -273,18 +271,20 @@ pub fn format_bcd_html_output(
     filename: &str,
     specific: bool,
     fred_opts: &FredOptions,
-    axis_mode: AxisMode,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let mut result = tableau.run_bcd(specific);
     result.apply_fred_options(&tableau, &[], fred_opts);
     result.check_diagnostics(&tableau, fred_opts.diagnostics)?;
-    Ok(result.format_html_output_with_options(
+    Ok(result.format_html_output_full(
         &tableau,
         filename,
-        "Biased Constraint Demotion",
-        axis_mode,
-        fred_opts.diagnostics,
+        &output::ClassicalReportOptions {
+            algorithm_name: "Biased Constraint Demotion",
+            apriori: &[],
+            diagnostics: fred_opts.diagnostics,
+            layout: fred_opts.layout(),
+        },
     ))
 }
 
@@ -296,7 +296,6 @@ pub fn format_lfcd_html_output(
     filename: &str,
     apriori_text: &str,
     fred_opts: &FredOptions,
-    axis_mode: AxisMode,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(
@@ -320,8 +319,8 @@ pub fn format_lfcd_html_output(
             algorithm_name: "Low Faithfulness Constraint Demotion",
             apriori: &apriori,
             diagnostics: fred_opts.diagnostics,
+            layout: fred_opts.layout(),
         },
-        axis_mode,
     ))
 }
 
@@ -337,11 +336,15 @@ pub fn format_bcd_output(
     let mut result = tableau.run_bcd(specific);
     result.apply_fred_options(&tableau, &[], fred_opts);
     result.check_diagnostics(&tableau, fred_opts.diagnostics)?;
-    Ok(result.format_output_with_algorithm(
+    Ok(result.format_output_with_options(
         &tableau,
         filename,
-        "Biased Constraint Demotion",
-        fred_opts.diagnostics,
+        &output::ClassicalReportOptions {
+            algorithm_name: "Biased Constraint Demotion",
+            apriori: &[],
+            diagnostics: fred_opts.diagnostics,
+            layout: fred_opts.layout(),
+        },
     ))
 }
 
@@ -407,8 +410,8 @@ pub fn format_lfcd_output(
             algorithm_name: "Low Faithfulness Constraint Demotion",
             apriori: &apriori,
             diagnostics: fred_opts.diagnostics,
+            layout: fred_opts.layout(),
         },
-        true,
     ))
 }
 
@@ -429,7 +432,7 @@ pub fn format_sorted_input_file(
     fred_opts: &FredOptions,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(
+    let rankings = parse_apriori_text(
         &tableau,
         apriori_text,
         if algorithm == "lfcd" {
@@ -438,8 +441,11 @@ pub fn format_sorted_input_file(
             AprioriLabels::Abbreviations
         },
         &AprioriFileNames::default(),
-    )?
-    .table;
+    )?;
+    let apriori = match algorithm {
+        "rcd" => rankings.for_rcd()?,
+        _ => rankings.table,
+    };
     let mut result = match algorithm {
         "rcd" => {
             if apriori.is_empty() {
@@ -473,6 +479,7 @@ pub fn format_sorted_input_file(
         sort_candidates,
         frequencies: output::sorted_input::FrequencyPlacement::Vb6Literal,
         mini_tableaux_overwrite: true,
+        diagnostics: fred_opts.diagnostics,
     };
     Ok(output::sorted_input::format_sorted_input(
         &tableau, &result, options,
@@ -490,6 +497,7 @@ pub fn format_sorted_tableau_for_display(text: &str) -> Result<String, OtError> 
         sort_candidates: true,
         frequencies: output::sorted_input::FrequencyPlacement::FollowCandidate,
         mini_tableaux_overwrite: false,
+        diagnostics: false,
     };
     Ok(output::sorted_input::format_sorted_input(
         &tableau, &result, options,
@@ -556,9 +564,8 @@ pub fn format_factorial_typology_output(
         apriori_text,
         AprioriLabels::Abbreviations,
         &AprioriFileNames::for_input(filename),
-    )?
-    .table;
-    let (_, result) = tableau.run_factorial_typology_with(&apriori, opts.duplicates);
+    )?;
+    let (_, result) = tableau.run_factorial_typology_with(&apriori.table, opts.duplicates);
     Ok(result.format_report(&tableau, filename, &apriori, opts))
 }
 

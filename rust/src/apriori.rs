@@ -54,6 +54,8 @@ pub struct AprioriRankings {
     pub table: Vec<Vec<bool>>,
     /// VB6 MsgBox texts shown while reading the file (at most one).
     pub warnings: Vec<String>,
+    /// An a priori file was supplied, whether or not it could be used.
+    pub requested: bool,
 }
 
 impl AprioriRankings {
@@ -62,7 +64,19 @@ impl AprioriRankings {
         AprioriRankings {
             table: Vec::new(),
             warnings: vec![warning],
+            requested: true,
         }
+    }
+
+    /// The table for RCD. Where other algorithms go on without a rejected file, RCD stops with
+    /// "Program error ... 72078" (`RecursiveConstraintDemotion.bas:77` refers to a menu that does
+    /// not exist in that module).
+    pub(crate) fn for_rcd(self) -> Result<Vec<Vec<bool>>, OtError> {
+        if self.requested && self.table.is_empty() {
+            let reason = self.warnings.into_iter().next().unwrap_or_default();
+            return Err(OtError::AprioriRejected { reason });
+        }
+        Ok(self.table)
     }
 }
 
@@ -135,7 +149,10 @@ pub fn parse_apriori(
 
     let lines = vb6_lines(text);
     if lines.len() < nc + 1 {
-        return Ok(AprioriRankings::default());
+        return Ok(AprioriRankings {
+            requested: true,
+            ..AprioriRankings::default()
+        });
     }
 
     // ── Header row: nothing in the corner, then one name per constraint ──────
@@ -212,6 +229,7 @@ pub fn parse_apriori(
     Ok(AprioriRankings {
         table,
         warnings: Vec::new(),
+        requested: true,
     })
 }
 
@@ -352,7 +370,10 @@ mod tests {
     fn too_few_lines_is_silent() {
         assert_eq!(
             parse("\tA\tB\nA\t\t1\n", &["A", "B"]),
-            AprioriRankings::default()
+            AprioriRankings {
+                requested: true,
+                ..AprioriRankings::default()
+            }
         );
     }
 
@@ -370,12 +391,19 @@ mod tests {
     }
 
     #[test]
-    fn entry_points_surface_the_warning() {
+    fn rcd_stops_where_others_warn() {
         let tiny = std::fs::read_to_string("../examples/TinyIllustrativeFile.txt").unwrap();
         let bad = "\tX\n\n\n\n\n";
-        let rcd = crate::run_rcd(&tiny, "Tiny.txt", bad).unwrap().warnings();
-        assert!(rcd[0].contains("file, TinyAPriori.txt, column"));
-        assert!(rcd[0].contains("in the input file Tiny.txt, the constraint"));
+        let lfcd = crate::run_lfcd(&tiny, "Tiny.txt", bad).unwrap().warnings();
+        assert!(lfcd[0].contains("file, TinyAPriori.txt, column"));
+        assert!(lfcd[0].contains("in the input file Tiny.txt, the constraint"));
+        let rcd_error = |apriori| crate::run_rcd(&tiny, "Tiny.txt", apriori).err().unwrap();
+        assert_eq!(rcd_error(bad).code(), "apriori_rejected");
+        assert!(
+            rcd_error(bad)
+                .to_string()
+                .contains("file, TinyAPriori.txt, column")
+        );
         assert_eq!(
             crate::run_factorial_typology(
                 &tiny,
@@ -388,9 +416,11 @@ mod tests {
             .len(),
             1
         );
-        // Too few lines is silent.
+        // Too few lines: no warning, but RCD still stops.
+        let short = "\t*NoOns\n";
+        assert_eq!(rcd_error(short).code(), "apriori_rejected");
         assert!(
-            crate::run_rcd(&tiny, "Tiny.txt", "\t*NoOns\n")
+            crate::run_lfcd(&tiny, "Tiny.txt", short)
                 .unwrap()
                 .warnings()
                 .is_empty()

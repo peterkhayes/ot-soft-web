@@ -39,7 +39,7 @@ struct Interval {
 }
 
 /// Shown when exact proportions are requested but some frequency is fractional.
-pub(crate) const EXACT_FALLBACK_WARNING: &str = "Exact proportions requires whole-number frequencies; using inexact frequency matching instead.";
+pub(crate) const EXACT_FALLBACK_WARNING: &str = "Caution:  you've requested exact frequency matching, but OTSoft can do this only if frequencies are all whole numbers.  Please fix your input file first if you want to use this method.  When you click ok, OTSoft will proceed with inexact frequency matching.";
 
 /// True when every candidate frequency is a whole number (exact-proportions precondition).
 pub(crate) fn has_only_whole_frequencies(tableau: &Tableau) -> bool {

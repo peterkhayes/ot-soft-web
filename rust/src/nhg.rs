@@ -802,6 +802,7 @@ impl NhgRunner {
         let crate::apriori::AprioriRankings {
             table: apriori,
             warnings: apriori_warnings,
+            ..
         } = crate::options::parse_nhg_apriori(&tableau, opts)?;
         warnings.extend(apriori_warnings);
         let mut weights = initial_weights.clone();

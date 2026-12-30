@@ -10,7 +10,7 @@ use super::text_print::{
     three_dec_places,
 };
 use super::vb6_tableaux::{
-    ApproximateCandidate, TableauStyle, TableauxForm, TableauxInput, TableauxOptions,
+    ApproximateCandidate, AxisPicker, TableauStyle, TableauxForm, TableauxInput, TableauxOptions,
     approximate_form, print_tableaux, pseudostrata,
 };
 use crate::nhg::{NhgResult, input_proportions};
@@ -183,6 +183,7 @@ impl NhgResult {
                 exclamation_points: false,
             },
             &mut SectionCounter::default(),
+            &mut AxisPicker::default(),
         )
     }
 

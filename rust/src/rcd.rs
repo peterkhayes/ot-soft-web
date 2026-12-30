@@ -388,6 +388,7 @@ mod tests {
             algorithm_name: "RCD",
             apriori: &[],
             diagnostics,
+            layout: crate::options::TableauLayout::default(),
         }
     }
 
@@ -540,7 +541,7 @@ mod tests {
         assert!(!result.success, "RCD should fail on contradictory data");
 
         // Text diagnostics should contain "Contradiction Located"
-        let text = result.format_output_with_options(&tableau, "test.txt", &opts(true), false);
+        let text = result.format_output_with_options(&tableau, "test.txt", &opts(true));
         assert!(
             text.contains("Contradiction Located"),
             "Text output should contain contradiction header"
@@ -555,12 +556,7 @@ mod tests {
         );
 
         // HTML diagnostics should also contain contradiction info
-        let html = result.format_html_output_full(
-            &tableau,
-            "test.txt",
-            &opts(true),
-            crate::AxisMode::default(),
-        );
+        let html = result.format_html_output_full(&tableau, "test.txt", &opts(true));
         assert!(
             html.contains("Contradiction Located"),
             "HTML output should contain contradiction header"
@@ -595,7 +591,7 @@ mod tests {
     fn test_failure_report_with_diagnostics() {
         let tableau = cycle_tableau();
         let result = tableau.run_rcd();
-        let text = result.format_output_with_options(&tableau, "t.txt", &opts(true), false);
+        let text = result.format_output_with_options(&tableau, "t.txt", &opts(true));
         assert!(text.contains("There is no ranking of the proposed constraints"));
         assert!(!text.contains("Stratum #"), "failure lists no strata");
         assert!(!text.contains("To obtain diagnostic tableaux"));
@@ -616,12 +612,7 @@ mod tests {
             !diag.contains('!'),
             "diagnostic tableaux print no exclamation points"
         );
-        let html = result.format_html_output_full(
-            &tableau,
-            "t.txt",
-            &opts(true),
-            crate::AxisMode::default(),
-        );
+        let html = result.format_html_output_full(&tableau, "t.txt", &opts(true));
         assert!(html.contains("Diagnostic Tableaux"));
         assert!(!html.contains("No ranking was found"));
     }
@@ -630,7 +621,7 @@ mod tests {
     fn test_failure_report_without_diagnostics() {
         let tableau = cycle_tableau();
         let result = tableau.run_rcd();
-        let text = result.format_output_with_options(&tableau, "t.txt", &opts(false), false);
+        let text = result.format_output_with_options(&tableau, "t.txt", &opts(false));
         assert!(text.contains("To obtain diagnostic tableaux"));
         assert!(text.contains("You can also diagnose by selecting Show How Ranking Was Done"));
         assert!(
@@ -650,7 +641,7 @@ mod tests {
         assert_eq!(result.num_strata, 2);
         assert_eq!(result.constraint_strata, vec![1, 0, 0, 0]);
         assert!(result.compute_diagnostic_filter(&tableau).is_empty());
-        let text = result.format_output_with_options(&tableau, "t.txt", &opts(true), false);
+        let text = result.format_output_with_options(&tableau, "t.txt", &opts(true));
         assert!(text.contains("Diagnostic Tableaux"));
         assert!(!text.contains("/a/"));
     }
@@ -671,7 +662,7 @@ mod tests {
         result
             .check_diagnostics(&tableau, true)
             .expect("two pairs cannot overflow");
-        let text = result.format_output_with_options(&tableau, "test.txt", &opts(true), false);
+        let text = result.format_output_with_options(&tableau, "test.txt", &opts(true));
         // Derivation, then the mini-tableau (PrintMiniTableaux.Main) with `!` on the fatal mark.
         assert!(
             text.contains(
@@ -690,7 +681,7 @@ mod tests {
         result
             .check_diagnostics(&tableau, true)
             .expect("five pairs fit the array");
-        let text = result.format_output_with_options(&tableau, "test.txt", &opts(true), false);
+        let text = result.format_output_with_options(&tableau, "test.txt", &opts(true));
         assert!(
             text.contains("//  -->  [], not *[]\n\n  \n> \n* \n"),
             "{text}"
@@ -711,13 +702,7 @@ mod tests {
         // Four real pairs and the unfilled slot each get a mini-tableau, as in the text report.
         let tableau = lopsided_contradiction(5);
         let result = tableau.run_rcd();
-        let html = result.format_html_output_with_options(
-            &tableau,
-            "test.txt",
-            "RCD",
-            crate::options::AxisMode::default(),
-            true,
-        );
+        let html = result.format_html_output_full(&tableau, "test.txt", &opts(true));
         assert!(html.contains("<td>&#x261E;&nbsp;</td>"), "{html}");
         assert_eq!(
             html.matches("&#x261E;&nbsp;").count() - html.matches("&#x261E;&nbsp;w").count(),
@@ -731,7 +716,7 @@ mod tests {
         let result = tableau.run_rcd();
         assert!(!result.success);
 
-        let text = result.format_output_with_options(&tableau, "test.txt", &opts(false), false);
+        let text = result.format_output_with_options(&tableau, "test.txt", &opts(false));
         assert!(
             !text.contains("Contradiction Located"),
             "Diagnostics should not appear when disabled"

@@ -1,6 +1,8 @@
 //! Report formatting. Each submodule renders one kind of output and names the
 //! VB6 module it mirrors. Computation lives in the algorithm modules.
 
+use crate::options::TableauLayout;
+
 pub mod classical_html;
 pub mod classical_notes;
 pub mod classical_text;
@@ -32,4 +34,6 @@ pub struct ClassicalReportOptions<'a> {
     pub apriori: &'a [Vec<bool>],
     /// Whether to include diagnostic output when ranking fails.
     pub diagnostics: bool,
+    /// Axis switching and candidate order of the tableaux.
+    pub layout: TableauLayout,
 }

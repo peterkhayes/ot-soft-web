@@ -4,12 +4,12 @@
 
 use super::duplicate_violations::duplicate_violations_section;
 use super::text_print::{SectionCounter, nice_date_time_now, para, text_table};
-use super::vb6_tableaux::{
-    TableauStyle, TableauxForm, TableauxInput, TableauxOptions, TableauxRival, print_tableaux,
-};
+use super::vb6_tableaux::AxisPicker;
+use crate::apriori::AprioriRankings;
 use crate::classical::RCDResult;
 use crate::factorial_typology::{FactorialTypologyResult, factorial};
-use crate::options::FtOptions;
+use crate::fred::SendOnNovelty;
+use crate::options::{FtOptions, TableauLayout};
 use crate::tableau::Tableau;
 use crate::vb6::num::str_single;
 
@@ -42,8 +42,15 @@ struct ReportContext<'a> {
     /// The tableau after any merging of duplicates: everything else describes it.
     effective: &'a Tableau,
     filename: &'a str,
-    apriori: &'a [Vec<bool>],
+    apriori_requested: bool,
     opts: &'a FtOptions,
+}
+
+/// VB6 module-level state that carries over from one grammar of the complete listing to the next.
+struct ListingSession<'a> {
+    sections: &'a mut SectionCounter,
+    axes: AxisPicker,
+    novelty: SendOnNovelty,
 }
 
 /// Rows of the t-order tables (undecorated input and candidate names).
@@ -64,12 +71,14 @@ impl FactorialTypologyResult {
     /// `tableau` is the tableau as parsed. The result must come from
     /// [`Tableau::run_factorial_typology_with`] with the same `opts.duplicates`, so that its
     /// indices refer to the tableau after any merging of duplicates.
-    /// `apriori` is the parsed a priori rankings table (empty slice = none).
+    /// `apriori` is the outcome of reading the a priori rankings file. VB6 prints the header, with
+    /// its a priori section, before it reads that file, so the table there is always blank and
+    /// appears even if the file is then rejected.
     pub fn format_report(
         &self,
         tableau: &Tableau,
         filename: &str,
-        apriori: &[Vec<bool>],
+        apriori: &AprioriRankings,
         opts: &FtOptions,
     ) -> String {
         let effective = tableau.with_duplicates_handled(opts.duplicates);
@@ -78,12 +87,17 @@ impl FactorialTypologyResult {
             parsed: tableau,
             effective: &effective,
             filename,
-            apriori,
+            apriori_requested: apriori.requested,
             opts,
         };
         let mut out = self.format_output(&context, &mut sections);
         if opts.include_full_listing {
-            out.push_str(&self.format_full_listing(&effective, apriori, opts, &mut sections));
+            out.push_str(&self.format_full_listing(
+                &effective,
+                &apriori.table,
+                opts,
+                &mut sections,
+            ));
         }
         out
     }
@@ -94,7 +108,7 @@ impl FactorialTypologyResult {
             parsed,
             effective: tableau,
             filename,
-            apriori,
+            apriori_requested,
             opts,
         } = *context;
         let include_full_listing = opts.include_full_listing;
@@ -109,7 +123,7 @@ impl FactorialTypologyResult {
         out.push_str(&sections.next_header("Constraints"));
         out.push_str(&constraints_table(tableau));
 
-        if apriori.is_empty() {
+        if !apriori_requested {
             out.push_str(&para("All rankings were considered."));
         } else {
             out.push_str(&sections.next_header("A Priori Rankings"));
@@ -402,6 +416,11 @@ impl FactorialTypologyResult {
         sections: &mut SectionCounter,
     ) -> String {
         let mut out = sections.next_header("Complete Listing of Output Patterns");
+        let mut session = ListingSession {
+            sections,
+            axes: AxisPicker::default(),
+            novelty: SendOnNovelty::default(),
+        };
         let first_width = tableau
             .forms
             .iter()
@@ -455,7 +474,12 @@ impl FactorialTypologyResult {
             }
             if opts.include_tableaux {
                 out.push_str(&self.pattern_tableaux_and_arguments(
-                    tableau, pattern, &rcd, apriori, opts, sections,
+                    tableau,
+                    pattern,
+                    &rcd,
+                    apriori,
+                    opts,
+                    &mut session,
                 ));
             }
         }
@@ -471,69 +495,49 @@ impl FactorialTypologyResult {
         rcd: &RCDResult,
         apriori: &[Vec<bool>],
         opts: &FtOptions,
-        sections: &mut SectionCounter,
+        session: &mut ListingSession,
     ) -> String {
         let pattern_tableau = self.pattern_tableau(tableau, pattern);
         let mut out = String::from("\n");
         out.push_str(&para("Tableaux:"));
 
-        let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-        let strata: Vec<usize> = (0..abbrevs.len())
-            .map(|c| rcd.get_stratum(c).unwrap_or(0))
-            .collect();
-        let forms: Vec<TableauxForm> = pattern_tableau
-            .forms
-            .iter()
-            .map(|form| {
-                let winner = &form.candidates[form.winner_index()];
-                TableauxForm {
-                    input: form.input.clone(),
-                    winner: winner.form.clone(),
-                    winner_violations: winner.violations.clone(),
-                    rivals: form
-                        .rival_indices()
-                        .into_iter()
-                        .map(|r| TableauxRival {
-                            form: form.candidates[r].form.clone(),
-                            violations: form.candidates[r].violations.clone(),
-                        })
-                        .collect(),
-                }
-            })
-            .collect();
-        out.push_str(&print_tableaux(
-            TableauxInput {
-                abbrevs: &abbrevs,
-                strata: &strata,
-                forms: &forms,
-            },
-            TableauxOptions {
-                style: TableauStyle::Other,
-                axis_mode: opts.axis_mode,
-                sort_candidates_by_harmony: opts.sort_candidates_by_harmony,
-                exclamation_points: true,
-            },
-            sections,
-        ));
+        let layout = TableauLayout {
+            axis_mode: opts.axis_mode,
+            sort_candidates_by_harmony: opts.sort_candidates_by_harmony,
+        };
+        out.push_str(&rcd.tableaux_text(&pattern_tableau, layout, true, &mut session.axes));
 
         if opts.include_fred {
             let fred = crate::log::suppressed(|| {
-                pattern_tableau.run_fred_with_apriori_verbose(
-                    opts.use_mib,
-                    apriori,
-                    opts.show_details,
-                )
+                let run = |novelty: &mut SendOnNovelty| {
+                    pattern_tableau.run_fred_in_session(
+                        opts.use_mib,
+                        apriori,
+                        opts.show_details,
+                        novelty,
+                    )
+                };
+                let fred = run(&mut session.novelty);
+                // Skipping every set checked for earlier grammars can leave no arguments at all.
+                // Unless details are on, VB6 then crashes (`Fred.bas:938`, unallocated table).
+                // There is no VB6 output to match, so give this grammar a search of its own.
+                if fred.abort.is_none() && fred.valhalla.is_empty() && !opts.show_details {
+                    run(&mut SendOnNovelty::default())
+                } else {
+                    fred
+                }
             });
-            // Each PrintLevel1Header starts with a blank line.
-            out.push('\n');
-            let mut section = sections.current();
-            out.push_str(&fred.format_section_fred(&mut section));
+            out.push_str(&fred.format_section_fred(session.sections));
             if opts.include_mini_tableaux && fred.abort.is_none() {
                 let minis = rcd.generate_mini_tableaux(&pattern_tableau);
-                out.push('\n');
-                rcd.fmt_text_mini_tableaux(&mut out, &mut section, &pattern_tableau, &minis);
+                out.push_str(&rcd.mini_tableaux_text(
+                    &pattern_tableau,
+                    &minis,
+                    layout,
+                    session.sections,
+                    &mut session.axes,
+                ));
             }
-            *sections = SectionCounter::starting_after(section);
         }
         out
     }

@@ -1,10 +1,9 @@
 //! Literal port of the text-file half of VB6 `PrintTableaux.Main` (`PrintTableaux.bas`).
 //!
 //! Used by algorithms whose VB6 code hands this routine already-assembled arrays (GLA and NHG
-//! "approximate tableaux"). The caller supplies the data ([`TableauxInput`]) and the choices
+//! "approximate tableaux", RCD/BCD/LFCD, FRed mini-tableaux, factorial typology). The caller supplies the data ([`TableauxInput`]) and the choices
 //! ([`TableauxOptions`]); the module sorts the constraints by stratum, optionally sorts the
-//! candidates by harmony, picks normal or reversed axes per form, and prints. The classical
-//! algorithms keep their own tableau printers (`classical_text.rs`).
+//! candidates by harmony, picks normal or reversed axes per form, and prints.
 //!
 //! Only the draft (`mTmpFile`) output is produced; the Word and HTML outputs are not ported.
 //!
@@ -15,14 +14,18 @@
 //! - `GLA`-style tableaux omit the pointing finger, the `*` spacing columns and the stratum
 //!   divider rows of the reversed layout.
 //!
-//! Not reproduced: `mTotalConstraintNameLength` is module-level and never reset, so a second call
-//! in one VB6 session accumulates onto the first; and with "where needed" and short constraint
-//! labels VB6 indexes an unallocated array (probably a crash). Here the label total is computed
-//! per call and the short-label case simply prints normal tableaux.
+//! - `mTotalConstraintNameLength` is module-level and never reset, so every call adds to the
+//!   total that "where needed" tests: later tableaux of a report are reversed sooner
+//!   ([`AxisPicker`]).
+//!
+//! Not reproduced: that total also carries over from earlier runs of the same VB6 session; and
+//! with "where needed" and short constraint labels VB6 crashes (error 9, unallocated flag
+//! array), where normal tableaux are printed here.
 
 use super::BROKEN_BAR;
 use super::text_print::{SectionCounter, para, three_dec_places};
 use crate::options::AxisMode;
+use crate::tableau::InputForm;
 use crate::vb6::sort::{exchange_sort_by, lexicographically_before};
 
 /// `PickAxes` considers reversing axes only when the abbreviations total more than this
@@ -172,6 +175,65 @@ pub(crate) struct TableauxInput<'a> {
     pub forms: &'a [TableauxForm],
 }
 
+impl From<&InputForm> for TableauxForm {
+    /// The winner and rivals of an input form, in file order.
+    fn from(form: &InputForm) -> Self {
+        let winner = &form.candidates[form.winner_index()];
+        TableauxForm {
+            input: form.input.clone(),
+            winner: winner.form.clone(),
+            winner_violations: winner.violations.clone(),
+            rivals: form
+                .rival_indices()
+                .into_iter()
+                .map(|r| TableauxRival {
+                    form: form.candidates[r].form.clone(),
+                    violations: form.candidates[r].violations.clone(),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// The module-level state of `PickAxes`: the label total that grows with every call. Use one
+/// picker for all the tableaux of a report.
+#[derive(Debug, Default)]
+pub(crate) struct AxisPicker {
+    constraint_length: usize,
+}
+
+impl AxisPicker {
+    /// `PickAxes`: per-form flags for "switch axes where needed". `candidate_names` holds each
+    /// form's candidate names, winner included.
+    pub(crate) fn pick<'a>(
+        &mut self,
+        abbrevs: impl IntoIterator<Item = &'a str>,
+        candidate_names: &[Vec<&str>],
+        axis_mode: AxisMode,
+    ) -> Vec<bool> {
+        self.constraint_length += abbrevs.into_iter().map(|a| len(a) + 1).sum::<usize>();
+        // VB6 stops at the first form that qualifies.
+        let first_short = (self.constraint_length > AXIS_REVERSAL_CONSTRAINT_LENGTH_THRESHOLD)
+            .then(|| {
+                candidate_names.iter().position(|names| {
+                    let total: usize = names
+                        .iter()
+                        .map(|n| len(n) + CANDIDATE_LENGTH_PADDING)
+                        .sum();
+                    total < self.constraint_length + AXIS_REVERSAL_CANDIDATE_MARGIN
+                })
+            })
+            .flatten();
+        (0..candidate_names.len())
+            .map(|form| match axis_mode {
+                AxisMode::SwitchAll => true,
+                AxisMode::NeverSwitch => false,
+                AxisMode::SwitchWhereNeeded => first_short == Some(form),
+            })
+            .collect()
+    }
+}
+
 /// The choices VB6 reads from the main form or receives as arguments.
 #[derive(Clone, Copy)]
 pub(crate) struct TableauxOptions {
@@ -197,6 +259,7 @@ pub(crate) fn print_tableaux(
     input: TableauxInput,
     options: TableauxOptions,
     sections: &mut SectionCounter,
+    axes: &mut AxisPicker,
 ) -> String {
     let sorted = sort_constraints(input);
     let sorted = if options.sort_candidates_by_harmony {
@@ -204,17 +267,25 @@ pub(crate) fn print_tableaux(
     } else {
         sorted
     };
-    let reversal = reversal_flags(&sorted, options.axis_mode);
+    let candidate_names: Vec<Vec<&str>> = sorted
+        .forms
+        .iter()
+        .map(|form| {
+            std::iter::once(form.winner.as_str())
+                .chain(form.rivals.iter().map(|r| r.form.as_str()))
+                .collect()
+        })
+        .collect();
+    let reversal = axes.pick(
+        sorted.abbrevs.iter().map(String::as_str),
+        &candidate_names,
+        options.axis_mode,
+    );
     let mut out = String::new();
     if options.style == TableauStyle::Gla {
         out.push_str(&gla_header(sections));
     }
-    for (form_index, form) in sorted.forms.iter().enumerate() {
-        let reversed = match options.axis_mode {
-            AxisMode::SwitchAll => true,
-            AxisMode::SwitchWhereNeeded => reversal[form_index],
-            AxisMode::NeverSwitch => false,
-        };
+    for (form, reversed) in sorted.forms.iter().zip(reversal) {
         let printer = FormPrinter {
             sorted: &sorted,
             form,
@@ -282,29 +353,6 @@ fn sort_candidates(mut sorted: SortedTableaux) -> SortedTableaux {
         });
     }
     sorted
-}
-
-/// `PickAxes`: per-form flags for "switch axes where needed".
-fn reversal_flags(sorted: &SortedTableaux, axis_mode: AxisMode) -> Vec<bool> {
-    let mut flags = vec![false; sorted.forms.len()];
-    let constraint_length: usize = sorted.abbrevs.iter().map(|a| len(a) + 1).sum();
-    if constraint_length > AXIS_REVERSAL_CONSTRAINT_LENGTH_THRESHOLD {
-        for (index, form) in sorted.forms.iter().enumerate() {
-            let candidate_length: usize = len(&form.winner)
-                + CANDIDATE_LENGTH_PADDING
-                + form
-                    .rivals
-                    .iter()
-                    .map(|r| len(&r.form) + CANDIDATE_LENGTH_PADDING)
-                    .sum::<usize>();
-            if candidate_length < constraint_length + AXIS_REVERSAL_CANDIDATE_MARGIN {
-                flags[index] = axis_mode == AxisMode::SwitchWhereNeeded;
-                // VB6 exits as soon as one form qualifies.
-                break;
-            }
-        }
-    }
-    flags
 }
 
 /// VB6 `Len` of a string.
@@ -568,6 +616,7 @@ mod tests {
             },
             options,
             &mut SectionCounter::default(),
+            &mut AxisPicker::default(),
         )
     }
 

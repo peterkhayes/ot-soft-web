@@ -303,10 +303,6 @@ pub struct GlaResult {
     pub(crate) actual_frequency_share: Vec<Vec<usize>>,
     /// Learning time in seconds
     pub(crate) learning_time_secs: f64,
-    /// A priori ranking table used during learning (empty if none).
-    pub(crate) apriori: Vec<Vec<bool>>,
-    /// Minimum gap enforced between a priori ranked constraints.
-    pub(crate) apriori_gap: f64,
     /// Optional history of ranking values/weights recorded during learning.
     pub(crate) history: Option<String>,
     /// Optional full (annotated) history: trial, input, generated, heard, values.
@@ -347,8 +343,6 @@ impl GlaResult {
             warnings: Vec::new(),
             actual_frequency_share: Vec::new(),
             learning_time_secs: 0.0,
-            apriori: Vec::new(),
-            apriori_gap: 20.0,
             history: None,
             full_history: None,
             candidate_prob_history: None,
@@ -919,7 +913,6 @@ pub struct GlaRunner {
     schedule: LearningSchedule,
     /// MsgBox texts from reading the a priori file (see `GlaResult::warnings`).
     apriori_warnings: Vec<String>,
-    apriori: Vec<Vec<bool>>,
     maxent_mode: bool,
     test_trials: usize,
     negative_weights_ok: bool,
@@ -927,7 +920,6 @@ pub struct GlaRunner {
     prior_mu: Vec<f64>,
     prior_sigma: Vec<f64>,
     magri_update_rule: bool,
-    apriori_gap: f64,
     is_faith: Vec<bool>,
     total_learning_trials: usize,
     /// What the report needs to say about the run's setup (see [`GlaResult`]).
@@ -1112,7 +1104,6 @@ impl GlaRunner {
         Ok(GlaRunner {
             schedule,
             duplicate_warnings,
-            apriori,
             apriori_warnings: crate::options::parse_gla_apriori(&tableau, opts)?.warnings,
             maxent_mode,
             test_trials: if maxent_mode { 0 } else { opts.test_trials },
@@ -1121,7 +1112,6 @@ impl GlaRunner {
             prior_mu,
             prior_sigma,
             magri_update_rule: opts.magri_update_rule,
-            apriori_gap: opts.apriori_gap,
             is_faith,
             total_learning_trials,
             report_setup: ReportSetup {
@@ -1386,8 +1376,6 @@ impl GlaRunner {
                 .collect(),
             actual_frequency_share: self.actual_frequency_share.clone(),
             learning_time_secs,
-            apriori: self.apriori.clone(),
-            apriori_gap: self.apriori_gap,
             history: self.bufs.history.take(),
             full_history: self.bufs.full_history.take(),
             candidate_prob_history: self.bufs.cand_prob.take(),

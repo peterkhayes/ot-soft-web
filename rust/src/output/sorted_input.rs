@@ -23,8 +23,10 @@
 //! frequency before `Fred.Main`, so that file prints a blank winner frequency; rival
 //! frequencies are untouched. See [`SortedInputOptions::mini_tableaux_overwrite`].
 //!
-//! Not reproduced: after a failed ranking, "diagnostic tableaux" (`Main.frm:7091`, gated by
-//! `chkDiagnosticTableaux`) call `PrintTableaux.Main` and would overwrite the file too.
+//! After a failed ranking the only call is that for the diagnostic tableaux (`Main.frm:7091`,
+//! gated by `chkDiagnosticTableaux`), so the file holds the filtered data, in one stratum
+//! ([`SortedInputOptions::diagnostics`]). Without them VB6 writes no file; the full file is
+//! returned here.
 
 use crate::classical::{MiniTableau, RCDResult};
 use crate::tableau::{InputForm, Tableau};
@@ -54,6 +56,8 @@ pub struct SortedInputOptions {
     /// mini-tableau of `result` overwrites the full file (see the module docs). Has no effect
     /// when `result` has no mini-tableaux to print (FRed off, FRed aborted, none useful).
     pub mini_tableaux_overwrite: bool,
+    /// "Diagnostics if ranking fails" was on.
+    pub diagnostics: bool,
 }
 
 impl Default for SortedInputOptions {
@@ -63,6 +67,7 @@ impl Default for SortedInputOptions {
             sort_candidates: true,
             frequencies: FrequencyPlacement::Vb6Literal,
             mini_tableaux_overwrite: false,
+            diagnostics: false,
         }
     }
 }
@@ -105,6 +110,9 @@ pub fn format_sorted_input(
         .filter(|_| options.mini_tableaux_overwrite);
     let call = match last_mini {
         Some(mini) => mini_tableau_call(tableau, result, mini),
+        None if options.diagnostics && result.prints_diagnostic_tableaux(tableau) => {
+            diagnostic_call(tableau, result)
+        }
         None => main_tableaux_call(tableau, result),
     };
     format_print_call(&call, options)
@@ -179,6 +187,32 @@ fn mini_tableau_call(tableau: &Tableau, result: &RCDResult, mini: &MiniTableau) 
                 rival_frequency,
             )],
         }],
+    }
+}
+
+/// The call of `Main.frm:7091`: the forms, rivals and constraints that survive the diagnostic
+/// filter, with their input-file frequencies.
+fn diagnostic_call(tableau: &Tableau, result: &RCDResult) -> PrintCall {
+    let entries = result.compute_diagnostic_filter(tableau);
+    let kept = entries
+        .first()
+        .map(|e| e.constraint_indices.clone())
+        .unwrap_or_default();
+    let forms = entries
+        .iter()
+        .map(|entry| {
+            let form = &tableau.forms[entry.form_idx];
+            let data = |c: usize| candidate_data(form, c, &kept, form.candidates[c].frequency);
+            FormData {
+                input: form.input.clone(),
+                winner: data(entry.winner_idx),
+                rivals: entry.rival_indices.iter().map(|&r| data(r)).collect(),
+            }
+        })
+        .collect();
+    PrintCall {
+        constraints: constraint_data(tableau, result, &kept),
+        forms,
     }
 }
 

@@ -804,7 +804,6 @@ fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
 fn run_case_typed(case: &TestCase, root: &Path) -> Result<Result<String, OtError>, String> {
     let (input_text, apriori_text) = read_inputs(case, root)?;
     let schedule = read_schedule(case, root)?;
-    let axis_mode = param_axis_mode(&case.params);
 
     let filename = Path::new(&case.input_file)
         .file_name()
@@ -819,13 +818,7 @@ fn run_case_typed(case: &TestCase, root: &Path) -> Result<Result<String, OtError
         }
         ("rcd", OutputFormat::Html) => {
             let fred_opts = build_fred_options(&case.params);
-            ot_soft::format_rcd_html_output(
-                &input_text,
-                filename,
-                &apriori_text,
-                &fred_opts,
-                axis_mode,
-            )
+            ot_soft::format_rcd_html_output(&input_text, filename, &apriori_text, &fred_opts)
         }
         ("bcd", OutputFormat::Text) => {
             let specific = case.params["specific"].as_bool().unwrap_or(false);
@@ -835,7 +828,7 @@ fn run_case_typed(case: &TestCase, root: &Path) -> Result<Result<String, OtError
         ("bcd", OutputFormat::Html) => {
             let specific = case.params["specific"].as_bool().unwrap_or(false);
             let fred_opts = build_fred_options(&case.params);
-            ot_soft::format_bcd_html_output(&input_text, filename, specific, &fred_opts, axis_mode)
+            ot_soft::format_bcd_html_output(&input_text, filename, specific, &fred_opts)
         }
         ("lfcd", OutputFormat::Text) => {
             let fred_opts = build_fred_options(&case.params);
@@ -843,13 +836,7 @@ fn run_case_typed(case: &TestCase, root: &Path) -> Result<Result<String, OtError
         }
         ("lfcd", OutputFormat::Html) => {
             let fred_opts = build_fred_options(&case.params);
-            ot_soft::format_lfcd_html_output(
-                &input_text,
-                filename,
-                &apriori_text,
-                &fred_opts,
-                axis_mode,
-            )
+            ot_soft::format_lfcd_html_output(&input_text, filename, &apriori_text, &fred_opts)
         }
         ("maxent", OutputFormat::Text) => {
             let opts = build_maxent_options(&case.params);
@@ -977,6 +964,10 @@ fn build_fred_options(params: &serde_json::Value) -> FredOptions {
     }
     if let Some(v) = params.get("diagnostics").and_then(|v| v.as_bool()) {
         opts.diagnostics = v;
+    }
+    opts.axis_mode = param_axis_mode(params);
+    if let Some(v) = params.get("sort_candidates").and_then(|v| v.as_bool()) {
+        opts.sort_candidates_by_harmony = v;
     }
     opts
 }

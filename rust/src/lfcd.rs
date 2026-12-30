@@ -335,7 +335,10 @@ fn apply_favor_autonomy(ctx: FaithfulnessContext, demotable: &mut [bool]) {
 
     if lowest_helpers < usize::MAX {
         crate::ot_log!("");
-        crate::ot_log!("  Lowest number of helpers:  {}", lowest_helpers);
+        crate::ot_log!(
+            "  Lowest number of helpers:  {}",
+            crate::vb6::num::print_long(lowest_helpers as i64)
+        );
     } else {
         crate::ot_log!("");
         crate::ot_log!("  (none found; no non-superset Faithfulness constraint favors a winner)");

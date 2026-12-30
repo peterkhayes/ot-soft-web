@@ -422,7 +422,8 @@ impl FtOptions {
     }
 }
 
-/// Options controlling the FRed (ranking argumentation) section of output.
+/// Options of the classical reports: the FRed (ranking argumentation) section, diagnostics and
+/// tableau layout.
 /// Used by RCD, BCD, and LFCD format functions.
 #[wasm_bindgen]
 pub struct FredOptions {
@@ -431,6 +432,32 @@ pub struct FredOptions {
     pub show_details: bool,
     pub include_mini_tableaux: bool,
     pub diagnostics: bool,
+    /// Tableau axis layout (VB6 "switch axes" options).
+    pub axis_mode: AxisMode,
+    /// VB6 `mnuSortCandidatesByHarmony`.
+    pub sort_candidates_by_harmony: bool,
+}
+
+/// How VB6 `PrintTableaux` lays tableaux out, from the main form's menus.
+#[derive(Clone, Copy, Debug)]
+pub struct TableauLayout {
+    pub axis_mode: AxisMode,
+    pub sort_candidates_by_harmony: bool,
+}
+
+impl Default for TableauLayout {
+    fn default() -> Self {
+        FredOptions::new().layout()
+    }
+}
+
+impl FredOptions {
+    pub(crate) fn layout(&self) -> TableauLayout {
+        TableauLayout {
+            axis_mode: self.axis_mode,
+            sort_candidates_by_harmony: self.sort_candidates_by_harmony,
+        }
+    }
 }
 
 impl Default for FredOptions {
@@ -449,6 +476,8 @@ impl FredOptions {
             show_details: false, // Default off for shorter output; VB6 defaulted to on
             include_mini_tableaux: true,
             diagnostics: false,
+            axis_mode: AxisMode::default(),
+            sort_candidates_by_harmony: true,
         }
     }
 }

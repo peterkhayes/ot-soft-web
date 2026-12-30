@@ -91,25 +91,31 @@ fn parser() -> Vec<Fixture> {
             "LongAbbreviationRow",
             "More abbreviations than names: the file is refused",
             "\t\t\t*A\tMax\n\t\t\t*A\tMax\tDep\nx\ty\t1\t\t1\n\tz\t\t1\t\n",
-            vec![rcd().fails("dialog", "constraint_name_mismatch")],
+            vec![rcd().fails("runtime_error", "constraint_name_mismatch")],
         ),
         text(
             "NoAbbreviationRow",
             "Second row is data: names double as abbreviations",
-            "\t\t\t*A\tMax\nx\ty\t1\t\t1\n\tz\t\t1\t\n",
+            "\t\t\t*A\tMax\nx\ty\t1\t\t1\n\tz\t\t1\t\nw\tu\t1\t\t1\n\tv\t\t1\t\n",
             vec![rcd_sorted()],
         ),
         text(
             "OneCellAbbreviationRow",
-            "Second row has a single cell: VB6 program error",
+            "Second row has a single cell: refused",
             "\t\t\t*A\tMax\nx\nx\ty\t1\t\t1\n\tz\t\t1\t\n",
-            vec![rcd().fails("dialog", "input_file_program_error")],
+            vec![rcd().fails("runtime_error", "input_file_program_error")],
+        ),
+        text(
+            "NoAbbreviationRowOneInput",
+            "Second row is data and holds the only input: VB6 counts none and refuses the file",
+            "\t\t\t*A\tMax\nx\ty\t1\t\t1\n\tz\t\t1\t\n",
+            vec![rcd().fails("dialog", "no_input_forms")],
         ),
         text(
             "InputOnlyRow",
-            "An input alone on its row, then its candidates",
-            "\t\t\t*A\tMax\n\t\t\t*A\tMax\nx\n\ty\t1\t\t1\n\tz\t\t1\t\n",
-            vec![rcd_sorted()],
+            "An input alone on its row: refused",
+            "\t\t\t*A\tMax\n\t\t\t*A\tMax\nx\ty\t1\t\t1\n\tz\t\t1\t\nw\n\tu\t1\t\t1\n",
+            vec![rcd().fails("runtime_error", "input_file_program_error")],
         ),
         text(
             "EmptyCandidate",
@@ -128,7 +134,10 @@ fn parser() -> Vec<Fixture> {
             "Frequencies read by Val: 0.5, 1.0, -1, 2abc and blank",
             "\t\t\t*A\tMax\n\t\t\t*A\tMax\nx\ta\t0.5\t1\t\n\tb\t1.0\t\t1\n\
              w\tc\t-1\t1\t\n\td\t2abc\t\t1\n\te\t\t1\t1\n",
-            vec![rcd_sorted(), max_ent()],
+            vec![
+                rcd_sorted(),
+                max_ent().fails("runtime_error", "maxent_log_of_negative"),
+            ],
         ),
         text(
             "OddViolations",
@@ -145,9 +154,9 @@ fn parser() -> Vec<Fixture> {
         ),
         text(
             "LineOfSpaces",
-            "A line of spaces is a data row, not a blank line",
+            "A line of spaces is a one-cell data row, not a blank line: refused",
             "\t\t\t*A\tMax\n\t\t\t*A\tMax\nx\ty\t1\t\t1\n   \n\tz\t\t1\t\n",
-            vec![rcd_sorted()],
+            vec![rcd().fails("runtime_error", "input_file_program_error")],
         ),
         text(
             "BlankLines",
@@ -591,9 +600,9 @@ fn classical() -> Vec<Fixture> {
         .apriori(&apriori_table("*A Max", &[("Max", "*A", "1")])),
         Fixture::new(
             "AprioriHeaderMismatch",
-            "An a priori table for other constraints is ignored after a warning",
+            "An a priori table for other constraints: RCD stops, the others go on without it",
             &content("*A Max", &[("x", &[("y", "1", "0 1"), ("z", "0", "1 0")])]),
-            vec![rcd(), ft()],
+            vec![rcd().fails("dialog", "apriori_rejected"), lfcd(), ft()],
         )
         .apriori(&apriori_table("*A Dep", &[("*A", "Dep", "1")])),
     ]
@@ -833,11 +842,11 @@ fn maxent() -> Vec<Fixture> {
                     &[
                         ("a", "3", "-1 0 1"),
                         ("b", "1", "0 2 0"),
-                        ("c", "0", "1 0 -1"),
+                        ("c", "0", "2 0 -1"),
                     ],
                 )],
             ),
-            vec![max_ent()],
+            vec![max_ent().fails("runtime_error", "maxent_log_of_negative")],
         ),
         Fixture::new(
             "MaxEntNoWinnerViolations",
@@ -868,7 +877,7 @@ fn maxent() -> Vec<Fixture> {
                 "C1 C2 C3",
                 &[("x", &[("a", "1", "0 1 0"), ("b", "0", "1 0 0")])],
             ),
-            vec![max_ent().fails("exited", "maxent_zero_expected_violations")],
+            vec![max_ent().fails("dialog", "maxent_zero_expected_violations")],
         ),
         Fixture::new(
             "MaxEntNoData",
@@ -880,6 +889,10 @@ fn maxent() -> Vec<Fixture> {
 }
 
 // ── GLA and Noisy Harmonic Grammar ───────────────────────────────────────────
+
+/// GLA schedule with next to no noise: once learned, a ranking never varies between runs.
+const NOISELESS_SCHEDULE: &str =
+    "Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n1000\t1\t1\t.001\t.001\n";
 
 fn learners() -> Vec<Fixture> {
     let sot = || Run::new(Algorithm::Gla).with("sot", json!({"framework": "stochastic_ot"}));
@@ -907,12 +920,34 @@ fn learners() -> Vec<Fixture> {
             ("y", &[("c", "1", "0 1"), ("d", "0", "2 0")]),
         ],
     );
+    // One constraint does all the work, so the ranking is the same whatever the random draws.
+    let wide = content(
+        "*ComplexOnsetCluster *VoicedObstruentCoda *NasalVoicelessStop Dep(vowel) Max(consonant)",
+        &[
+            (
+                "banda",
+                &[
+                    ("bada", "1", "0 0 0 0 1"),
+                    ("banda", "0", "20 0 0 0 0"),
+                    ("bandad", "0", "10 0 0 0 0"),
+                ],
+            ),
+            (
+                "stra",
+                &[
+                    ("sta", "1", "0 0 0 0 1"),
+                    ("satara", "0", "30 0 0 0 0"),
+                    ("stra", "0", "20 0 0 0 0"),
+                ],
+            ),
+        ],
+    );
     let merged = |run: Run, name: &str| run.with(name, json!({"merge_duplicates": true}));
     vec![
         Fixture::new(
             "LearnerZeroPrediction",
             "An attested candidate that no ranking generates gets probability 0",
-            &content("*A Max", &[("x", &[("a", "9", "0 1"), ("b", "1", "1 1"), ("c", "0", "2 0")])]),
+            &content("*A Max", &[("x", &[("a", "9", "0 1"), ("b", "1", "1 1")])]),
             vec![sot(), nhg()],
         ),
         Fixture::new(
@@ -958,7 +993,7 @@ fn learners() -> Vec<Fixture> {
             &pair,
             vec![sot(), online_maxent()],
         )
-        .schedule("Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n500\t2\t1\t5\t5\n1000\t.2\t.1\t1\t1\n"),
+        .schedule("Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n500\t2\t1\t5\t5\n1000\t.2\t.1\t.01\t.01\n"),
         Fixture::new(
             "NhgSchedule",
             "A custom learning schedule with NHG's three columns",
@@ -967,19 +1002,25 @@ fn learners() -> Vec<Fixture> {
         )
         .schedule("Trials\tPlastMark\tPlastFaith\n500\t2\t1\n1000\t.2\t.1\n"),
         Fixture::new(
-            "LearnerWideTableaux",
-            "Tableaux in learner reports, short and long labels, axes switched where needed",
-            &content(
-                "*ComplexOnsetCluster *VoicedObstruentCoda *NasalVoicelessStop Max(consonant) Dep(vowel)",
-                &[
-                    ("banda", &[("bada", "1", "0 0 0 1 0"), ("banda", "0", "0 0 2 0 0"), ("bandad", "0", "0 2 1 0 0")]),
-                    ("stra", &[("sta", "1", "0 0 0 1 0"), ("stra", "0", "2 0 0 0 0"), ("satara", "0", "0 0 0 0 3")]),
-                ],
-            ),
+            "NhgWideTableaux",
+            "NHG tableaux with long and short labels, normal and switched axes",
+            &wide,
             vec![
-                sot().with("sot", json!({"include_tableaux": true, "axis_mode": "where_needed"})),
-                nhg().with("", json!({"include_tableaux": true, "axis_mode": "where_needed"})),
+                nhg().with("tableaux", json!({"include_tableaux": true})),
+                nhg().with("tableaux_where_needed", json!({"include_tableaux": true, "axis_mode": "where_needed"})),
+                nhg().with("tableaux_all", json!({"include_tableaux": true, "axis_mode": "all", "sort_candidates": false})),
             ],
         ),
+        Fixture::new(
+            "GlaWideTableaux",
+            "GLA tableaux with long and short labels, normal and switched axes",
+            &wide,
+            vec![
+                sot().with("sot_tableaux", json!({"include_tableaux": true})),
+                sot().with("sot_tableaux_where_needed", json!({"include_tableaux": true, "axis_mode": "where_needed"})),
+                sot().with("sot_tableaux_all", json!({"include_tableaux": true, "axis_mode": "all", "sort_candidates": false})),
+            ],
+        )
+        .schedule(NOISELESS_SCHEDULE),
     ]
 }

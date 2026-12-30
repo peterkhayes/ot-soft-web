@@ -4,8 +4,10 @@
 //! Computes a basis of Elementary Ranking Conditions (ERCs) that encapsulates
 //! all ranking arguments supported by an OT dataset.
 //!
-//! VB6 keeps `Static CheckSet` (novelty of send-on sets) and `mFailureFlag` across runs within a
-//! session; this port starts every run fresh, so goldens must come from fresh VB6 sessions.
+//! VB6 keeps `Static CheckSet` ([`SendOnNovelty`]) and `mFailureFlag` across runs within a session.
+//! Within one factorial typology report this is reproduced: a send-on set already checked for one
+//! grammar is skipped for the next, whose arguments may then be incomplete. Separate runs start
+//! fresh here, so goldens must come from fresh VB6 sessions.
 
 use crate::tableau::Tableau;
 use std::collections::HashSet;
@@ -259,13 +261,16 @@ pub(crate) struct OriginalErc {
 // Recursive state
 // ─────────────────────────────────────────────────────────────────────────────
 
-struct FRedState {
+/// VB6 `Static CheckSet`: the send-on ERC sets (concatenated ERC strings) checked so far.
+#[derive(Debug, Default)]
+pub(crate) struct SendOnNovelty(HashSet<String>);
+
+struct FRedState<'a> {
     num_constraints: usize,
     valhalla: Vec<String>,
     failure_kind: Option<FredFailure>,
     use_skeletal_basis: bool,
-    /// De-duplication set for send-on ERC sets (concatenated ERC strings).
-    visited: HashSet<String>,
+    visited: &'a mut SendOnNovelty,
     /// Record the verbose trace.
     verbose: bool,
     trace: Vec<FredEvent>,
@@ -273,7 +278,7 @@ struct FRedState {
     abbrevs: Vec<String>,
 }
 
-impl FRedState {
+impl FRedState<'_> {
     /// Fred.bas `RecursiveRoutine`.
     fn recursive_routine(&mut self, ercs: &[&str], path: &str, from_constraint: usize) {
         let fus = fusion(ercs, self.num_constraints);
@@ -364,7 +369,7 @@ impl FRedState {
                     .collect();
                 let send_path = format!("{}, {}", path, col + 1);
                 // Novelty check on the concatenated send-on ERCs (Fred.bas:508, `NovelSendOnERCs`).
-                if self.visited.insert(send_on.concat()) {
+                if self.visited.0.insert(send_on.concat()) {
                     self.recursive_routine(&send_on, &send_path, col + 1);
                 } else if self.verbose {
                     self.trace.push(FredEvent::NotNovel { path: send_path });
@@ -535,17 +540,17 @@ impl Tableau {
     /// `use_mib = false` → Skeletal Basis (default in VB6)
     /// `use_mib = true`  → Most Informative Basis
     pub fn run_fred(&self, use_mib: bool) -> FRedResult {
-        self.run_fred_internal(use_mib, &[], false)
+        self.run_fred_with_apriori_verbose(use_mib, &[], false)
     }
 
     /// Run FRed with a priori rankings enforced as additional ERCs.
     pub fn run_fred_with_apriori(&self, use_mib: bool, apriori: &[Vec<bool>]) -> FRedResult {
-        self.run_fred_internal(use_mib, apriori, false)
+        self.run_fred_with_apriori_verbose(use_mib, apriori, false)
     }
 
     /// Run FRed with verbose detail output.
     pub fn run_fred_verbose(&self, use_mib: bool, verbose: bool) -> FRedResult {
-        self.run_fred_internal(use_mib, &[], verbose)
+        self.run_fred_with_apriori_verbose(use_mib, &[], verbose)
     }
 
     /// Run FRed with a priori rankings and verbose output.
@@ -555,7 +560,7 @@ impl Tableau {
         apriori: &[Vec<bool>],
         verbose: bool,
     ) -> FRedResult {
-        self.run_fred_internal(use_mib, apriori, verbose)
+        self.run_fred_in_session(use_mib, apriori, verbose, &mut SendOnNovelty::default())
     }
 
     /// The ERC (W/L/e per constraint) that a winner and a rival give rise to (Fred.bas:131-142).
@@ -587,8 +592,15 @@ impl Tableau {
             .collect()
     }
 
-    /// Fred.bas `Main` / `FormTheOriginalERCs`.
-    fn run_fred_internal(&self, use_mib: bool, apriori: &[Vec<bool>], verbose: bool) -> FRedResult {
+    /// Fred.bas `Main` / `FormTheOriginalERCs`. `visited` carries over between the runs of one
+    /// VB6 session.
+    pub(crate) fn run_fred_in_session(
+        &self,
+        use_mib: bool,
+        apriori: &[Vec<bool>],
+        verbose: bool,
+        visited: &mut SendOnNovelty,
+    ) -> FRedResult {
         let n = self.constraints.len();
         let abbrevs: Vec<String> = self.constraints.iter().map(|c| c.abbrev()).collect();
         let use_skeletal_basis = !use_mib;
@@ -670,7 +682,7 @@ impl Tableau {
             valhalla: Vec::new(),
             failure_kind: None,
             use_skeletal_basis,
-            visited: HashSet::new(),
+            visited,
             verbose,
             trace: Vec::new(),
             abbrevs: abbrevs.clone(),
@@ -708,6 +720,7 @@ impl Tableau {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::output::text_print::SectionCounter;
     use crate::tableau::Tableau;
 
     fn load_tiny() -> String {
@@ -785,16 +798,15 @@ mod tests {
     /// FRed section text for a tableau, with a priori rankings off.
     fn fred_text(text: &str, use_mib: bool, verbose: bool) -> String {
         let tableau = Tableau::parse(text).expect("parse failed");
-        let mut section = 3;
         tableau
             .run_fred_verbose(use_mib, verbose)
-            .format_section_fred(&mut section)
+            .format_section_fred(&mut SectionCounter::starting_after(3))
     }
 
     #[test]
     fn test_no_loser_preferrer_message() {
         // The only rival is harmonically bounded by the winner: no ERC is informative.
-        let text = fred_text("\t\t\tC1\nin\tw\t1\t0\n\tr\t0\t1\n", false, false);
+        let text = fred_text("\t\t\tC1\n\t\t\tC1\nin\tw\t1\t0\n\tr\t0\t1\n", false, false);
         assert!(text.contains(
             "None of the constraints prefers a loser, so no ranking is possible or necessary.\n\n"
         ));
@@ -803,7 +815,7 @@ mod tests {
 
     #[test]
     fn test_unsatisfiable_and_duplicate_warnings() {
-        let bounded = fred_text("\t\t\tC1\nin\tw\t1\t1\n\tr\t0\t0\n", false, false);
+        let bounded = fred_text("\t\t\tC1\n\t\t\tC1\nin\tw\t1\t1\n\tr\t0\t0\n", false, false);
         assert!(
             bounded.contains(
                 "Warning:  the constraints cannot be ranked because for input \n\
@@ -812,21 +824,21 @@ mod tests {
             "{bounded}"
         );
         // VB6 forgets the input form in this message; reproduced.
-        let same = fred_text("\t\t\tC1\nin\tw\t1\t1\n\tr\t0\t1\n", false, false);
+        let same = fred_text("\t\t\tC1\n\t\t\tC1\nin\tw\t1\t1\n\tr\t0\t1\n", false, false);
         assert!(same.contains("for input \n/, the rival candidate [r] has the exact same violations as the winning \ncandidate w.\n"), "{same}");
     }
 
     #[test]
     fn test_verbose_report_numbers_the_final_result_heading() {
         let text = load_tiny();
-        let mut section = 3;
+        let mut sections = SectionCounter::starting_after(3);
         let tableau = Tableau::parse(&text).unwrap();
         let out = tableau
             .run_fred_verbose(false, true)
-            .format_section_fred(&mut section);
-        assert_eq!(section, 5);
+            .format_section_fred(&mut sections);
+        assert_eq!(sections.current(), 5);
         assert!(
-            out.starts_with("4. Ranking Arguments, based on the Fusional Reduction Algorithm\n")
+            out.starts_with("\n4. Ranking Arguments, based on the Fusional Reduction Algorithm\n")
         );
         assert!(
             out.contains("\n5. Ranking argumentation:  Final result\n"),

@@ -128,7 +128,7 @@ fn expected_failure(run: Run, shown: &BTreeSet<Feature>) -> Run {
     match error {
         None => run,
         Some("maxent_zero_expected_violations") => {
-            run.fails("exited", "maxent_zero_expected_violations")
+            run.fails("dialog", "maxent_zero_expected_violations")
         }
         Some("minimal_pairs_overflow") => run.fails("runtime_error", "minimal_pairs_overflow"),
         Some(other) => panic!("random tableaux are not expected to give {other}"),

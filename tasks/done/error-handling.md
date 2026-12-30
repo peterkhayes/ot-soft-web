@@ -44,8 +44,9 @@ The rule is **"can user input reach it?"**
 
 | Code | Meaning |
 |------|---------|
-| `tableau_too_short`, `no_constraints`, `constraint_name_mismatch`, `too_many_violation_columns` (`Main.frm:266`), `input_file_program_error` (`Main.frm:4384`, `:4174`), `form_without_candidates`, `no_input_forms` | Tableau file parse errors |
+| `tableau_too_short`, `no_constraints`, `constraint_name_mismatch`, `too_many_violation_columns` (`Main.frm:266`), `input_file_program_error` (`Main.frm:4384`, `:4174`), `no_input_forms` | Tableau file parse errors |
 | `apriori_circular` | A priori rankings: circular chain (`APrioriRankings.bas` MsgBox then `End`). Other a priori problems are warnings (`apriori::parse_apriori`) |
+| `apriori_rejected` | RCD only: the a priori file can't be used. VB6 stops with program error 72078 (`RecursiveConstraintDemotion.bas:77`); other algorithms go on without it |
 | `schedule_bad_column_count`, `schedule_invalid_value`, `schedule_empty` | Custom learning schedule errors |
 | `invalid_argument` | Malformed call (unknown algorithm name, wrong vector length) |
 | `gla_exact_proportions` | VB6 crash: GLA exact proportions |
@@ -53,7 +54,7 @@ The rule is **"can user input reach it?"**
 | `gla_maxent_zero_normalizer`, `gla_maxent_sampling_fell_through` | VB6 `Stop`: online MaxEnt sampling (`Z = 0`; fell through the loop) |
 | `gla_maxent_exp_overflow`, `gla_no_test_trials` | VB6 runtime errors: `Exp` overflow of a Single (error 6); zero SOT test trials (0/0, error 11) |
 | `maxent_zero_expected_violations` | VB6 `Stop`: MaxEnt constraint never violated |
-| `maxent_no_data`, `maxent_log_of_zero`, `maxent_division_by_zero`, `maxent_overflow`, `maxent_newton_did_not_converge` | VB6 crashes in MaxEnt: no data (`End`), `Log(0)`, zero denominator, `Exp` overflow, Newton `Stop` |
+| `maxent_no_data`, `maxent_log_of_zero`, `maxent_log_of_negative` (`MyMaxEnt.frm:889`), `maxent_division_by_zero`, `maxent_overflow`, `maxent_newton_did_not_converge` | VB6 crashes in MaxEnt: no data (`End`), `Log(0)`, zero denominator, `Exp` overflow, Newton `Stop` |
 
 ### VB6 crash-site audit
 

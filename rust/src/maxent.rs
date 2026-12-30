@@ -498,7 +498,8 @@ impl Tableau {
             return Ok(());
         }
         for (c_idx, constraint) in self.constraints.iter().enumerate() {
-            let violated = attested().any(|f| f.candidates.iter().any(|c| c.violations[c_idx] > 0));
+            let violated =
+                attested().any(|f| f.candidates.iter().any(|c| c.violations[c_idx] != 0));
             if !violated {
                 return Err(OtError::MaxEntZeroExpectedViolations {
                     constraint: constraint.abbrev(),
@@ -618,8 +619,13 @@ impl MaxEntRunner {
             if self.observed[c_idx] == 0.0 {
                 self.observed[c_idx] = UNVIOLATED_OBSERVED_VIOLATIONS as f32;
             }
-            let delta = (f64::from(self.observed[c_idx]) / f64::from(expected)).ln()
-                / f64::from(self.slowing_factor);
+            let ratio = f64::from(self.observed[c_idx]) / f64::from(expected);
+            if ratio < 0.0 {
+                return Err(OtError::MaxEntLogOfNegative {
+                    constraint: self.tableau.constraints[c_idx].abbrev(),
+                });
+            }
+            let delta = ratio.ln() / f64::from(self.slowing_factor);
             (f64::from(weight) - f64::from(delta as f32)) as f32
         };
         // Sequential `If`s, so a minimum above the maximum ends at the maximum.

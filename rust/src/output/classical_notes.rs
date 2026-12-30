@@ -83,8 +83,7 @@ pub fn subset_problems_text(tableau: &Tableau, problems: &[SubsetProblem]) -> St
         let winner = &form.candidates[form.winner_index()];
         let rival = &form.candidates[p.rival_index];
         if i == 0 {
-            // The header already ends with the blank lines VB6 prints before the title.
-            out.push_str(&format!("{PROBLEM_TITLE}\n\nF"));
+            out.push_str(&format!("\n{PROBLEM_TITLE}\n\nF"));
         } else {
             out.push('\n');
             out.push_str("Moreover, f");
@@ -292,7 +291,21 @@ pub fn diagnostic_tableaux_intro_html() -> String {
     para_html(DIAGNOSTIC_TABLEAUX_INTRO)
 }
 
+/// `PrepareMiniTableaux`: the paragraph under the "Mini-Tableaux" heading.
+pub(crate) const MINI_TABLEAUX_INTRO: &str = "The following small tableaux may be useful in presenting ranking arguments. \
+     PARAThey include all winner-rival comparisons in which there is just one \
+     PARAwinner-preferring constraint and at least one loser-preferring constraint.  \
+     PARAConstraints not violated by either candidate are omitted.";
+
 /// `PrepareMiniTableaux` (Fred.bas:604) when no winner-rival pair qualifies; `PARA` marks line
 /// breaks for `text_print::para`.
 pub(crate) const NO_MINI_TABLEAUX_MESSAGE: &str = "No such tableaux could be created.  You may wish to remedy this \
      PARAby adding more candidates to your input file.";
+
+/// `FindUnnecessaryConstraints` (Main.frm:6150-6156), for `para`. In the HTML file `PARA` just
+/// vanishes, which runs two pairs of words together ("theremoval"); reproduced.
+pub(crate) const MASS_DELETION_POSSIBLE: &str = "A check has determined that the grammar will still work even if the \
+     PARAconstraints marked above as unnecessary are removed en masse.";
+pub(crate) const MASS_DELETION_IMPOSSIBLE: &str = "A check has determined that, although the grammar will still work with the\
+     PARAremoval of ANY ONE of the constraints marked above as unnecessary, the\
+     PARAgrammar will NOT work if they are removed en masse.";

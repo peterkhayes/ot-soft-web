@@ -113,6 +113,19 @@ enum RowKind {
     Data,
 }
 
+/// Whether the first pass over the file (`Main.frm:RedimensionTheArrays`) counts any input; if
+/// not, VB6 refuses the file. It always takes the first two lines for headers, and counts a line
+/// only if a tab follows its input.
+fn has_countable_input(lines: &[&str]) -> bool {
+    lines
+        .iter()
+        .map(|line| vb6::text::trim(line))
+        .filter(|line| !line.is_empty())
+        .skip(2)
+        .filter_map(|line| line.split_once('\t'))
+        .any(|(input, _)| !vb6::text::trim(input).is_empty())
+}
+
 /// Split the second physical line into trimmed cells the way `DigestTabDelimitedTextFile`
 /// does before deciding whether it is an abbreviation row (`Main.frm:4009`): chomp until the
 /// remainder is blank (spaces only), so trailing blank cells are dropped.
@@ -183,6 +196,9 @@ impl Tableau {
         if lines.len() < 2 {
             return Err(OtError::TableauTooShort);
         }
+        if !has_countable_input(&lines) {
+            return Err(OtError::NoInputForms);
+        }
         let abbreviation_row_is_used = !second_row_is_violations(&second_row_cells(lines[1]))?;
 
         let mut full_names: Vec<String> = Vec::new();
@@ -221,6 +237,10 @@ impl Tableau {
                     }
                 }
                 RowKind::Data => {
+                    // As above: filling in the rest of a one-cell row starts at a negative index.
+                    if cells.len() < 2 {
+                        return Err(OtError::InputFileProgramError { row: line_number });
+                    }
                     Self::read_data_row(&cells, line_number, full_names.len(), &mut forms)?
                 }
             }
@@ -234,17 +254,11 @@ impl Tableau {
         }
         let forms = forms
             .into_iter()
-            .map(|form| {
-                if form.candidates.is_empty() {
-                    Err(OtError::FormWithoutCandidates { input: form.input })
-                } else {
-                    Ok(InputForm {
-                        input: form.input,
-                        candidates: form.candidates,
-                    })
-                }
+            .map(|form| InputForm {
+                input: form.input,
+                candidates: form.candidates,
             })
-            .collect::<Result<Vec<_>, _>>()?;
+            .collect();
         let constraints = full_names
             .into_iter()
             .zip(abbrevs)
@@ -525,18 +539,17 @@ mod tests {
     #[test]
     fn test_parse_header_trailing_tabs() {
         // Residue drops exactly one trailing tab; the second makes an empty constraint.
-        let one = Tableau::parse("\t\t\tA\tB\t\nx\ty\t1\t0\t1").unwrap();
+        let one = Tableau::parse("\t\t\tA\tB\t\n\t\t\tA\tB\t\nx\ty\t1\t0\t1").unwrap();
         assert_eq!(one.constraint_count(), 2);
-        let two = Tableau::parse("\t\t\tA\tB\t\t\nx\ty\t1\t0\t1").unwrap();
+        let two = Tableau::parse("\t\t\tA\tB\t\t\n\t\t\tA\tB\t\t\nx\ty\t1\t0\t1").unwrap();
         assert_eq!(two.constraint_count(), 3);
         assert_eq!(two.get_constraint(2).unwrap().full_name(), "");
     }
 
     #[test]
-    fn test_parse_short_rows_add_candidates_and_input_only_rows_start_forms() {
-        // "b" has no frequency or violations; "in2" has no candidate cells at all, so the
-        // following rows belong to it (not to "in1").
-        let input = "\t\t\tA\n\t\t\tA\nin1\tb\t1\t1\n\tc\nin2\n\td\t1\t1\n";
+    fn test_parse_short_rows_add_candidates() {
+        // "c" has no frequency or violations.
+        let input = "\t\t\tA\n\t\t\tA\nin1\tb\t1\t1\n\tc\nin2\td\t1\t1\n";
         let t = Tableau::parse(input).unwrap();
         assert_eq!(t.form_count(), 2);
         let in1 = t.get_form(0).unwrap();
@@ -555,9 +568,9 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_form_without_candidates_is_an_error() {
+    fn test_parse_one_cell_row_is_an_error() {
         let err = Tableau::parse("\t\t\tA\n\t\t\tA\nin\tb\t1\t1\nlonely\n").unwrap_err();
-        assert_eq!(err.code(), "form_without_candidates");
+        assert_eq!(err.code(), "input_file_program_error");
     }
 
     #[test]
@@ -568,11 +581,12 @@ mod tests {
 
     #[test]
     fn test_parse_whitespace_lines() {
-        // A line of spaces is data (it has no input, so it is inert); a line of tabs and
-        // control characters is blank.
-        let input = "\t\t\tA\n\t\t\tA\n   \n\t\t\r\x0B\nin\tb\t1\t1\n";
-        let t = Tableau::parse(input).unwrap();
-        assert_eq!(t.form_count(), 1);
+        // A line of tabs and control characters is blank; a line of spaces is a one-cell data row.
+        let blank = "\t\t\tA\n\t\t\tA\n\t\t\r\x0B\nin\tb\t1\t1\n";
+        assert_eq!(Tableau::parse(blank).unwrap().form_count(), 1);
+        let spaces = "\t\t\tA\n\t\t\tA\n   \nin\tb\t1\t1\n";
+        let err = Tableau::parse(spaces).unwrap_err();
+        assert_eq!(err.code(), "input_file_program_error");
     }
 
     #[test]
@@ -594,10 +608,10 @@ mod tests {
     fn test_parse_second_row_detection_checks_every_cell() {
         // The extra non-integer cell beyond the constraints makes row 2 an abbreviation row
         // in VB6, which then errors out as too many abbreviations.
-        let err = Tableau::parse("\t\t\tA\na\tb\t1\t0\tx\n").unwrap_err();
+        let err = Tableau::parse("\t\t\tA\na\tb\t1\t0\tx\nc\td\t1\t0\n").unwrap_err();
         assert_eq!(err.code(), "constraint_name_mismatch");
         // A one-cell second row with an input crashes VB6 (`SecondRow(2)` out of range).
-        let err = Tableau::parse("\t\t\tA\nlonely\n").unwrap_err();
+        let err = Tableau::parse("\t\t\tA\nlonely\nc\td\t1\t0\n").unwrap_err();
         assert_eq!(err.code(), "input_file_program_error");
     }
 
@@ -639,20 +653,23 @@ mod tests {
     #[test]
     fn test_parse_no_abbreviation_row() {
         // No abbreviation row: row 2 has non-empty input/candidate and integer violations
-        let input = "\t\t\tCon1\tCon2\na\tb\t1\t0\t1\n\tc\t0\t1\t0";
+        let input = "\t\t\tCon1\tCon2\na\tb\t1\t0\t1\n\tc\t0\t1\t0\nd\te\t1\t0\t1";
         let tableau = Tableau::parse(input).expect("Should parse without abbreviation row");
         assert_eq!(tableau.constraint_count(), 2);
         // Abbreviations should be same as full names
         assert_eq!(tableau.get_constraint(0).unwrap().abbrev(), "Con1");
         assert_eq!(tableau.get_constraint(1).unwrap().abbrev(), "Con2");
-        // Should have parsed 1 form with 2 candidates
-        assert_eq!(tableau.form_count(), 1);
+        // The second row is data, not a header
+        assert_eq!(tableau.form_count(), 2);
         let form = tableau.get_form(0).unwrap();
         assert_eq!(form.input(), "a");
         assert_eq!(form.candidate_count(), 2);
         assert_eq!(form.get_candidate(0).unwrap().form(), "b");
         assert_eq!(form.get_candidate(0).unwrap().get_violation(0), Some(0));
         assert_eq!(form.get_candidate(0).unwrap().get_violation(1), Some(1));
+        // VB6 takes the first two lines for headers when it counts the inputs.
+        let err = Tableau::parse("\t\t\tCon1\na\tb\t1\t0\n\tc\t0\t1").unwrap_err();
+        assert_eq!(err, OtError::NoInputForms);
     }
 
     #[test]

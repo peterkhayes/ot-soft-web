@@ -160,7 +160,7 @@ mod tests {
 
     /// Build a two-constraint tableau from `(input, [(candidate, freq, [viols])])`.
     fn tableau(rows: &[(&str, &[(&str, f64, [i32; 2])])]) -> Tableau {
-        let mut text = String::from("\t\t\tC1\tC2\n");
+        let mut text = String::from("\t\t\tC1\tC2\n\t\t\tC1\tC2\n");
         for (input, cands) in rows {
             for (i, (name, freq, v)) in cands.iter().enumerate() {
                 text.push_str(&format!(

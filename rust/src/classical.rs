@@ -387,28 +387,32 @@ impl RCDResult {
     }
 
     /// Returns candidate indices sorted for tableau display: winner first (index 0),
-    /// followed by rivals in harmony order (fewer violations through sorted constraints).
+    /// followed by rivals, with `sort_by_harmony` in harmony order (fewer violations through
+    /// sorted constraints), else in file order.
     ///
     /// Matches VB6's `PrintTableaux.bas:SortTheCandidates` behaviour.
     pub(crate) fn sorted_candidate_indices(
         &self,
         form: &crate::tableau::InputForm,
         sorted_constraints: &[usize],
+        sort_by_harmony: bool,
     ) -> Vec<usize> {
         let winner_idx = form.winner_index();
 
         let mut rival_indices: Vec<usize> = form.rival_indices();
 
-        crate::vb6::sort::exchange_sort_by(&mut rival_indices, |&a, &b| {
-            crate::vb6::sort::lexicographically_before(
-                sorted_constraints
-                    .iter()
-                    .map(|&c| form.candidates[a].violations[c]),
-                sorted_constraints
-                    .iter()
-                    .map(|&c| form.candidates[b].violations[c]),
-            )
-        });
+        if sort_by_harmony {
+            crate::vb6::sort::exchange_sort_by(&mut rival_indices, |&a, &b| {
+                crate::vb6::sort::lexicographically_before(
+                    sorted_constraints
+                        .iter()
+                        .map(|&c| form.candidates[a].violations[c]),
+                    sorted_constraints
+                        .iter()
+                        .map(|&c| form.candidates[b].violations[c]),
+                )
+            });
+        }
 
         let mut result = Vec::with_capacity(form.candidates.len());
         result.push(winner_idx);
@@ -559,6 +563,16 @@ impl RCDResult {
         entries
     }
 
+    /// Whether a report with diagnostics on ends in diagnostic tableaux: the ranking failed for a
+    /// reason minimal pairs don't show.
+    pub(crate) fn prints_diagnostic_tableaux(&self, tableau: &Tableau) -> bool {
+        !self.success
+            && crate::winners::find_subset_problems(tableau).is_empty()
+            && Self::find_minimal_pair_evidence(tableau)
+                .contradictions()
+                .is_empty()
+    }
+
     /// Build the tableau VB6 `PrepareDiagnosticTableaux` hands to `PrintTableaux`
     /// (Main.frm:7022-7086): only the surviving forms, winner plus surviving rivals, and the
     /// surviving constraints, all in a single stratum (`SentStratum = 1`). Returns the
@@ -577,26 +591,67 @@ impl RCDResult {
         let forms = entries
             .iter()
             .map(|entry| {
-                let form = &tableau.forms[entry.form_idx];
-                let pick = |cand_idx: usize, frequency: f64| Candidate {
-                    form: form.candidates[cand_idx].form.clone(),
-                    frequency,
-                    violations: constraint_indices
-                        .iter()
-                        .map(|&c| form.candidates[cand_idx].violations[c])
-                        .collect(),
-                };
-                let candidates = std::iter::once(pick(entry.winner_idx, 1.0))
-                    .chain(entry.rival_indices.iter().map(|&r| pick(r, 0.0)))
-                    .collect();
-                InputForm {
-                    input: form.input.clone(),
-                    candidates,
-                }
+                restricted_form(
+                    &tableau.forms[entry.form_idx],
+                    entry.winner_idx,
+                    &entry.rival_indices,
+                    &constraint_indices,
+                )
             })
             .collect();
         let result = RCDResult::new(vec![1; constraint_indices.len()], 1, true);
         (Tableau { constraints, forms }, result)
+    }
+
+    /// Build the one-form tableau `Fred.bas:PrepareMiniTableaux` hands to `PrintTableaux`: the
+    /// winner, one rival and the constraints either violates, with their strata.
+    pub(crate) fn mini_subtableau(
+        &self,
+        tableau: &Tableau,
+        mini: &MiniTableau,
+    ) -> (Tableau, RCDResult) {
+        let included = &mini.included_constraints;
+        let sub_tableau = Tableau {
+            constraints: included
+                .iter()
+                .map(|&c| tableau.constraints[c].clone())
+                .collect(),
+            forms: vec![restricted_form(
+                &tableau.forms[mini.form_index],
+                mini.winner_index,
+                &[mini.loser_index],
+                included,
+            )],
+        };
+        let strata = included
+            .iter()
+            .map(|&c| self.constraint_strata[c])
+            .collect();
+        (sub_tableau, RCDResult::new(strata, self.num_strata, true))
+    }
+}
+
+/// A copy of `form` with only the given winner, rivals and constraints. The winner comes first
+/// and carries the only positive frequency.
+fn restricted_form(
+    form: &InputForm,
+    winner: usize,
+    rivals: &[usize],
+    constraints: &[usize],
+) -> InputForm {
+    let pick = |index: usize, frequency: f64| Candidate {
+        form: form.candidates[index].form.clone(),
+        frequency,
+        violations: constraints
+            .iter()
+            .map(|&c| form.candidates[index].violations[c])
+            .collect(),
+    };
+    InputForm {
+        input: form.input.clone(),
+        candidates: std::iter::once(pick(winner, 1.0))
+            .chain(rivals.iter().map(|&r| pick(r, 0.0)))
+            .collect(),
     }
 }
 
@@ -727,7 +782,7 @@ mod tests {
         let t = tableau("|||C1|C2\n|||C1|C2\nin|w|1|0|0\n|X||1|0\n|Y||1|0\n|Z||0|1\n");
         let result = t.run_rcd();
         let constraints = result.sorted_constraint_indices(2);
-        let order = result.sorted_candidate_indices(&t.forms[0], &constraints);
+        let order = result.sorted_candidate_indices(&t.forms[0], &constraints, true);
         let names: Vec<&str> = order
             .iter()
             .map(|&i| t.forms[0].candidates[i].form.as_str())

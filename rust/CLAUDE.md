@@ -34,7 +34,7 @@ src/
   output/       All report formatting (each file's doc names the VB6 module it mirrors)
     mod.rs          BROKEN_BAR, ClassicalReportOptions
     text_print.rs   VB6 PrintPara / PrintLevel1Header / PrintTextTable ports (shared text-report primitives)
-    vb6_tableaux.rs  Literal PrintTableaux.Main draft-file printer (GLA style, "other" style for NHG) + PrepareApproximateTableaux helpers
+    vb6_tableaux.rs  Literal PrintTableaux.Main draft-file printer, shared by every report with tableaux; AxisPicker = PickAxes
     classical_text.rs / classical_html.rs   RCD/BCD/LFCD reports (PrintTableaux/PrintMiniTableaux)
     classical_notes.rs   Cautionary note, constraint-set problem, stringency report
     fred.rs, maxent.rs, nhg.rs, gla.rs, factorial_typology.rs   Per-algorithm reports
@@ -43,6 +43,7 @@ src/
     sorted_input.rs Sorted input file
   vb6/          VB6-emulation helpers (rnd.rs: `Rnd`/`Randomize` 24-bit LCG; num.rs: Val, IsNumeric, CLng, Single formatting incl. str_single (VB6 Str); sort.rs: forward and backward exchange sorts, descending_slot_order, lexicographically_before; text.rs: input byte decoding (UTF-8/Windows-1252, reports `InputEncoding`) and `encode_output`/`encode_html_output` (downloads mirror the input encoding; UTF-8 gets a BOM only if non-ASCII; unencodable chars in 1252 are `OtError::UnencodableCharacter`), Line Input splitting, Trim, Chomp/Residue cells, VacuousLine, char_len for column widths)
 examples/
+  gen_corpus/  `make corpus`, `make corpus-sweep`: synthetic conformance inputs (see `conformance/CLAUDE.md`)
   gla_seed_recovery.rs  `make gla-seed-recovery`: find a VB6 GLA-SOT run's Rnd state from its FullHistory, replay, report first divergence
 ```
 
