@@ -1,0 +1,341 @@
+Result of Applying Maximum Entropy to AnttilaFinnishGenitivePlurals.txt
+
+
+OTSoft 2.7, release date 2/1/2026
+
+12-30-2026, 5:17 a.m.
+
+
+For more detailed examination of results, please use a spreadsheet program to open the file 
+TabbedOutput.txt, located in the folder FilesForAnttilaFinnishGenitivePlurals.
+
+
+1. Constraints and weights
+
+
+   0.000	StressToWeight
+   0.009	WeightToStress
+   0.091	*StressHigh
+   0.000	*StressMid
+   0.000	*StressLow
+   0.000	*UnstressHigh
+   0.014	*UnstressMid
+   0.053	*UnstressLow
+   0.038	*HH
+   0.002	*LL
+   0.000	*Lapse
+
+
+2. Inputs, candidates, input frequencies, input proportions, predicted probabilities
+
+Inputs   Candidates   Input frequencies  Input proportions  Predicted probabilities
+kala                          0                  0.000               0.000         
+        k\a'.loi.den          0                  0.000               0.489         
+        k\a'.lo.jen          500                 1.000               0.511         
+
+
+Inputs    Candidates    Input frequencies  Input proportions  Predicted probabilities
+lasi                            0                  0.000               0.000         
+        (l\a'.sei.den)          0                  0.000               0.489         
+          l\a'.si.en           500                 1.000               0.511         
+
+
+Inputs     Candidates      Input frequencies  Input proportions  Predicted probabilities
+kamera                             0                  0.000               0.000         
+        k\a'.me.r\o`i.den         720                 0.994               0.504         
+         k\a'.me.ro.jen            4                  0.006               0.496         
+
+
+Inputs     Candidates      Input frequencies  Input proportions  Predicted probabilities
+hetero                             0                  0.000               0.000         
+        h\e'.te.r\o`i.den         389                 0.995               0.494         
+         h\e'.te.ro.jen            2                  0.005               0.506         
+
+
+Inputs       Candidates      Input frequencies  Input proportions  Predicted probabilities
+naapuri                              0                  0.000               0.000         
+         n\a'a.pu.r\e`i.den         215                 0.369               0.468         
+           n\a'a.pu.ri.en           368                 0.631               0.532         
+
+
+Inputs       Candidates      Input frequencies  Input proportions  Predicted probabilities
+maailma                              0                  0.000               0.000         
+         m\a'a.il.m\o`i.den         46                  0.505               0.494         
+          m\a'a.il.mo.jen           45                  0.495               0.506         
+
+
+Inputs        Candidates       Input frequencies  Input proportions  Predicted probabilities
+korjaamo                               0                  0.000               0.000         
+          k\o'r.jaa.m\o`i.den         76                  0.178               0.484         
+           k\o'r.jaa.mo.jen           350                 0.822               0.516         
+
+
+Inputs       Candidates      Input frequencies  Input proportions  Predicted probabilities
+poliisi                              0                  0.000               0.000         
+         p\o'.lii.s\e`i.den         13                  0.016               0.458         
+           p\o'.lii.si.en           806                 0.984               0.542         
+
+
+Inputs            Candidates        Input frequencies  Input proportions  Predicted probabilities
+taiteilija                                  0                  0.000               0.000         
+            t\a'i.tei.li.j\o`i.den         276                 1.000               0.504         
+             t\a'i.tei.li.jo.jen            0                  0.000               0.496         
+
+
+Inputs         Candidates       Input frequencies  Input proportions  Predicted probabilities
+luettelo                                0                  0.000               0.000         
+          l\u'.et.te.l\o`i.den         25                  1.000               0.494         
+           l\u'.et.te.lo.jen            0                  0.000               0.506         
+
+
+Inputs          Candidates        Input frequencies  Input proportions  Predicted probabilities
+ministeri                                 0                  0.000               0.000         
+           m\i'.nis.te.r\e`i.den         39                  0.143               0.468         
+             m\i'.nis.te.ri.en           234                 0.857               0.532         
+
+
+Inputs               Candidates         Input frequencies  Input proportions  Predicted probabilities
+luonnehdinta                                    0                  0.000               0.000         
+              l\u'on.neh.d\i`n.toi.den          0                  0.000               0.479         
+              l\u'on.neh.d\i`n.to.jen           1                  1.000               0.521         
+
+
+Inputs          Candidates        Input frequencies  Input proportions  Predicted probabilities
+edustusto                                 0                  0.000               0.000         
+           \e'.dus.t\u`s.toi.den          0                  0.000               0.479         
+           \e'.dus.t\u`s.to.jen          84                  1.000               0.521         
+
+
+Inputs            Candidates        Input frequencies  Input proportions  Predicted probabilities
+margariini                                  0                  0.000               0.000         
+            m\a'r.ga.r\i`i.nei.den          0                  0.000               0.479         
+             m\a'r.ga.r\i`i.ni.en          736                 1.000               0.521         
+
+
+Inputs            Candidates         Input frequencies  Input proportions  Predicted probabilities
+ajattelija                                   0                  0.000               0.000         
+            \a'.jat.te.li.j\o`i.den         101                 1.000               0.504         
+             \a'.jat.te.li.jo.jen            0                  0.000               0.496         
+
+
+Inputs           Candidates        Input frequencies  Input proportions  Predicted probabilities
+televisio                                  0                  0.000               0.000         
+           t\e'.le.vi.si.\o`i.den         41                  1.000               0.494         
+            t\e'.le.vi.si.o.jen            0                  0.000               0.506         
+
+
+Inputs               Candidates          Input frequencies  Input proportions  Predicted probabilities
+Aleksanteri                                      0                  0.000               0.000         
+             \A'.lek.s\a`n.te.r\e`i.den          2                  0.118               0.468         
+               \A'.lek.s\a`n.te.ri.en           15                  0.882               0.532         
+
+
+Inputs              Candidates         Input frequencies  Input proportions  Predicted probabilities
+evankelista                                    0                  0.000               0.000         
+             \e'.van.ke.l\i`s.to.jen           2                  1.000               0.347         
+             \e'.van.ke.l\i`s.toi.den          0                  0.000               0.318         
+             \e'.van.ke.lis.t\o`i.den          0                  0.000               0.335         
+
+
+Inputs           Candidates        Input frequencies  Input proportions  Predicted probabilities
+italiaano                                  0                  0.000               0.000         
+           \i'.ta.li.\a`a.no.jen           1                  1.000               0.351         
+           \i'.ta.li.\a`a.noi.den          0                  0.000               0.322         
+           \i'.ta.li.aa.n\o`i.den          0                  0.000               0.327         
+
+
+Inputs            Candidates         Input frequencies  Input proportions  Predicted probabilities
+sosialisti                                   0                  0.000               0.000         
+             s\o'.si.a.l\i`s.ti.en          99                  1.000               0.363         
+            s\o'.si.a.l\i`s.tei.den          0                  0.000               0.333         
+            s\o'.si.a.lis.t\e`i.den          0                  0.000               0.304         
+
+
+Inputs                   Candidates            Input frequencies  Input proportions  Predicted probabilities
+koordinaatisto                                         0                  0.000               0.000         
+                 k\o'or.di.n\a`a.tis.to.jen            8                  0.800               0.516         
+                k\o'or.di.n\a`a.tis.t\o`i.den          2                  0.200               0.484         
+
+
+Inputs                  Candidates           Input frequencies  Input proportions  Predicted probabilities
+avantgardisti                                        0                  0.000               0.000         
+                 \a'.vant.g\a`r.dis.ti.en            2                  1.000               0.266         
+                 \a'.vant.gar.d\i`s.ti.en            0                  0.000               0.266         
+               \a'.vant.g\a`r.dis.t\e`i.den          0                  0.000               0.225         
+                \a'.vant.gar.d\i`s.tei.den           0                  0.000               0.244         
+
+
+Inputs                    Candidates            Input frequencies  Input proportions  Predicted probabilities
+intellektuelli                                          0                  0.000               0.000         
+                 \i'n.tel.l\e`k.tu.\e`l.li.en           0                  0.000               0.363         
+                \i'n.tel.l\e`k.tu.\e`l.lei.den          0                  0.000               0.333         
+                \i'n.tel.l\e`k.tu.el.l\e`i.den          0                  0.000               0.304         
+
+
+Inputs                       Candidates              Input frequencies  Input proportions  Predicted probabilities
+eksistentialisti                                             0                  0.000               0.000         
+                   \e'k.sis.t\e`n.ti.a.l\i`s.ti.en           0                  0.000               0.363         
+                  \e'k.sis.t\e`n.ti.a.l\i`s.tei.den          0                  0.000               0.333         
+                  \e'k.sis.t\e`n.ti.a.lis.t\e`i.den          0                  0.000               0.304         
+
+
+Inputs              Candidates          Input frequencies  Input proportions  Predicted probabilities
+meteorologi                                     0                  0.000               0.000         
+               m\e'.te.o.ro.lo.gi.en            0                  0.000               0.532         
+             m\e'.te.o.ro.lo.g\e`i.den          0                  0.000               0.468         
+
+
+Probability of data = -3832.014
+
+
+3. Weights Found
+
+0.000     0.000   StressToWeight
+0.009     0.009   WeightToStress
+0.091     0.091   *StressHigh
+0.000     0.000   *StressMid
+0.000     0.000   *StressLow
+0.000     0.000   *UnstressHigh
+0.014     0.014   *UnstressMid
+0.053     0.053   *UnstressLow
+0.038     0.038   *HH
+0.002     0.002   *LL
+0.000     0.000   *Lapse
+
+4. Tableaux
+
+Input   Candidate    Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       k\a'.loi.den   0.109    0.896     0.489     0.000          *               **                                                                               *          *             *   
+       k\a'.lo.jen    0.064    0.938     0.511     1.000          *               *                                                                                *                 *      *   
+
+Input    Candidate     Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                  0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       (l\a'.sei.den)   0.057    0.945     0.489     0.000          *               **                                                   *                                      *             *   
+         l\a'.si.en     0.011    0.989     0.511     1.000          *               *                                                    *                                             *      *   
+
+Input      Candidate      Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                     0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       k\a'.me.r\o`i.den   0.050    0.952     0.504     0.994          *               *                                      *                                                    *      *          
+        k\a'.me.ro.jen     0.066    0.936     0.496     0.006          *               *                                                                                *                **          
+
+Input      Candidate      Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                     0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       h\e'.te.r\o`i.den   0.050    0.952     0.494     0.995          *               *                          *                                                                *      *          
+        h\e'.te.ro.jen     0.027    0.973     0.506     0.005          *               *                                                                  *                              **      **  
+
+Input      Candidate       Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                      0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       n\a'a.pu.r\e`i.den   0.139    0.871     0.468     0.369                          *              *                                                                            *                 
+         n\a'a.pu.ri.en     0.011    0.989     0.532     0.631                          *                                                    *                                             *      **  
+
+Input      Candidate       Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                      0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       m\a'a.il.m\o`i.den   0.133    0.875     0.494     0.505                          **                                     *                                                   ***                
+        m\a'a.il.mo.jen     0.109    0.896     0.506     0.495                          **                                                                               *          *             **  
+
+Input       Candidate       Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                       0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       k\o'r.jaa.m\o`i.den   0.133    0.875     0.484     0.178                          **                         *                                                               ***                
+        k\o'r.jaa.mo.jen     0.070    0.932     0.516     0.822                          **                                                                 *                        *             **  
+
+Input      Candidate       Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                      0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       p\o'.lii.s\e`i.den   0.186    0.830     0.458     0.016          *               **             *                                                                           **                 
+         p\o'.lii.si.en     0.018    0.982     0.542     0.984          *               **                                                   *                                                    **  
+
+Input        Candidate         Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                          0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       t\a'i.tei.li.j\o`i.den   0.095    0.909     0.504     1.000                          **                                     *                                                   **             *   
+        t\a'i.tei.li.jo.jen     0.112    0.894     0.496     0.000                          **                                                                               *          *      *     ***  
+
+Input       Candidate        Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                        0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       l\u'.et.te.l\o`i.den   0.057    0.945     0.494     1.000          *               **                         *                                                                *             *   
+        l\u'.et.te.lo.jen     0.034    0.967     0.506     0.000          *               **                                                                 *                               *     ***  
+
+Input        Candidate        Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                         0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       m\i'.nis.te.r\e`i.den   0.148    0.863     0.468     0.143          *               **             *                                                                            *             *   
+         m\i'.nis.te.ri.en     0.020    0.980     0.532     0.857          *               **                                                   *                                             *     ***  
+
+Input         Candidate          Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                            0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       l\u'on.neh.d\i`n.toi.den   0.234    0.792     0.479     0.000                         ***                                                                               *        ****            *   
+       l\u'on.neh.d\i`n.to.jen    0.148    0.863     0.521     1.000                          **                                                                               *         **             *   
+
+Input        Candidate        Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                         0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       \e'.dus.t\u`s.toi.den   0.156    0.856     0.479     0.000          *              ***                                                                 *                       ***            *   
+       \e'.dus.t\u`s.to.jen    0.070    0.932     0.521     1.000          *               **                                                                 *                        *             *   
+
+Input        Candidate         Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                          0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       m\a'r.ga.r\i`i.nei.den   0.095    0.909     0.479     0.000                          **                                                   *                                     **             *   
+        m\a'r.ga.r\i`i.ni.en    0.009    0.991     0.521     1.000                          *                                                    *                                                    *   
+
+Input         Candidate         Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                           0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       \a'.jat.te.li.j\o`i.den   0.059    0.943     0.504     1.000          *               **                                     *                                                    *      *      **  
+        \a'.jat.te.li.jo.jen     0.075    0.927     0.496     0.000          *               **                                                                               *                **     **** 
+
+Input        Candidate         Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                          0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       t\e'.le.vi.si.\o`i.den   0.054    0.947     0.494     1.000          *               *                          *                                                                *     ***     **  
+        t\e'.le.vi.si.o.jen     0.032    0.969     0.506     0.000          *               *                                                                  *                             ****    **** 
+
+Input          Candidate           Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                              0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       \A'.lek.s\a`n.te.r\e`i.den   0.186    0.830     0.468     0.118          *               **             *                                                                           **                 
+         \A'.lek.s\a`n.te.ri.en     0.059    0.943     0.532     0.882          *               **                                                   *                                      *      *      **  
+
+Input         Candidate          Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                            0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       \e'.van.ke.l\i`s.to.jen    0.071    0.931     0.347     1.000          *               **                                                                               *                        **  
+       \e'.van.ke.l\i`s.toi.den   0.157    0.855     0.318     0.000          *              ***                                                                               *         **             **  
+       \e'.van.ke.lis.t\o`i.den   0.104    0.901     0.335     0.000          *              ***                                     *                                                   **             **  
+
+Input        Candidate         Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                          0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+       \i'.ta.li.\a`a.no.jen    0.027    0.973     0.351     1.000          *               *                                                                  *                              **      **  
+       \i'.ta.li.\a`a.noi.den   0.113    0.893     0.322     0.000          *               **                                                                 *                       **     **      **  
+       \i'.ta.li.aa.n\o`i.den   0.099    0.905     0.327     0.000          *               **                         *                                                               **     **      **  
+
+Input         Candidate         Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                           0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+        s\o'.si.a.l\i`s.ti.en    0.013    0.987     0.363     1.000          *               *                                                    *                                            **      **  
+       s\o'.si.a.l\i`s.tei.den   0.099    0.905     0.333     0.000          *               **                                                   *                                     **     **      **  
+       s\o'.si.a.lis.t\e`i.den   0.191    0.827     0.304     0.000          *               **             *                                                                           **     **      **  
+
+Input            Candidate            Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                                 0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+        k\o'or.di.n\a`a.tis.to.jen     0.070    0.932     0.516     0.800                          **                                                                 *                        *             **  
+       k\o'or.di.n\a`a.tis.t\o`i.den   0.133    0.875     0.484     0.200                          **                         *                                                               ***                
+
+Input           Candidate            Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                                0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+         \a'.vant.g\a`r.dis.ti.en     0.104    0.901     0.266     1.000          *              ***                                                   *                                     **             **  
+         \a'.vant.gar.d\i`s.ti.en     0.104    0.901     0.266     0.000          *              ***                                                   *                                     **             **  
+       \a'.vant.g\a`r.dis.t\e`i.den   0.272    0.762     0.225     0.000          *              ***             *                                                                          ****                
+        \a'.vant.gar.d\i`s.tei.den    0.190    0.827     0.244     0.000          *              ****                                                  *                                    ****            **  
+
+Input            Candidate             Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                                  0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+        \i'n.tel.l\e`k.tu.\e`l.li.en    0.095    0.909     0.363     0.000                          **                                                   *                                     **             *   
+       \i'n.tel.l\e`k.tu.\e`l.lei.den   0.181    0.835     0.333     0.000                         ***                                                   *                                    ****            *   
+       \i'n.tel.l\e`k.tu.el.l\e`i.den   0.272    0.762     0.304     0.000                         ***             *                                                                          ****            *   
+
+Input              Candidate              Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                                     0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+        \e'k.sis.t\e`n.ti.a.l\i`s.ti.en    0.097    0.907     0.363     0.000                          **                                                   *                                     **      *      **  
+       \e'k.sis.t\e`n.ti.a.l\i`s.tei.den   0.183    0.833     0.333     0.000                         ***                                                   *                                    ****     *      **  
+       \e'k.sis.t\e`n.ti.a.lis.t\e`i.den   0.274    0.760     0.304     0.000                         ***             *                                                                          ****     *      **  
+
+Input          Candidate          Harmony  exp(-H)  Predicted  Observed  StressToWeight  WeightToStress  *StressHigh  *StressMid  *StressLow  *UnstressHigh  *UnstressMid  *UnstressLow   *HH    *LL   *Lapse
+                                                                             0.000           0.009          0.091       0.000       0.000         0.000         0.014         0.053      0.038  0.002  0.000 
+         m\e'.te.o.ro.lo.gi.en     0.020    0.980     0.532     0.000          *               *                                                    *                                           *****  ***** 
+       m\e'.te.o.ro.lo.g\e`i.den   0.147    0.863     0.468     0.000          *               *              *                                                                            *    ****    ***  
+
+Learning time:  0.005 minutes
+
+
