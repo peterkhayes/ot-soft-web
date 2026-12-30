@@ -56,8 +56,8 @@ pub use maxent::MaxEntResult;
 pub use nhg::NhgResult;
 use options::{build_nhg_schedule, parse_apriori_text};
 pub use options::{
-    AxisMode, FredOptions, FtOptions, GlaOptions, InitialRankings, InitialWeightsMode,
-    MaxEntOptions, NhgOptions,
+    AxisMode, DuplicateHandling, FredOptions, FtOptions, GlaOptions, InitialRankings,
+    InitialWeightsMode, MaxEntOptions, NhgOptions,
 };
 pub use tableau::{Candidate, Constraint, InputForm, Tableau};
 
@@ -472,10 +472,13 @@ pub fn validate_learning_schedule(text: &str) -> Result<String, OtError> {
 pub fn run_factorial_typology(
     text: &str,
     apriori_text: &str,
+    opts: &FtOptions,
 ) -> Result<FactorialTypologyResult, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
-    Ok(tableau.run_factorial_typology(&apriori))
+    Ok(tableau
+        .run_factorial_typology_with(&apriori, opts.duplicates)
+        .1)
 }
 
 /// Format factorial typology results as text for download.
@@ -489,8 +492,8 @@ pub fn format_factorial_typology_output(
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
-    let result = tableau.run_factorial_typology(&apriori);
-    Ok(result.format_report(&tableau, filename, &apriori, opts.include_full_listing))
+    let (_, result) = tableau.run_factorial_typology_with(&apriori, opts.duplicates);
+    Ok(result.format_report(&tableau, filename, &apriori, opts))
 }
 
 /// Format factorial typology results as a tab-delimited FTSum file.
@@ -499,10 +502,10 @@ pub fn format_factorial_typology_output(
 /// then one row per derivable output pattern.
 /// `apriori_text`: contents of an a priori rankings file, or empty string for none.
 #[wasm_bindgen]
-pub fn format_ft_sum(text: &str, apriori_text: &str) -> Result<String, OtError> {
+pub fn format_ft_sum(text: &str, apriori_text: &str, opts: &FtOptions) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
-    let result = tableau.run_factorial_typology(&apriori);
+    let (tableau, result) = tableau.run_factorial_typology_with(&apriori, opts.duplicates);
     Ok(result.format_ftsum(&tableau))
 }
 
@@ -510,10 +513,14 @@ pub fn format_ft_sum(text: &str, apriori_text: &str) -> Result<String, OtError> 
 /// (single winners, t-order implications, non-implicators).
 /// `apriori_text`: contents of an a priori rankings file, or empty string for none.
 #[wasm_bindgen]
-pub fn format_torder_file(text: &str, apriori_text: &str) -> Result<String, OtError> {
+pub fn format_torder_file(
+    text: &str,
+    apriori_text: &str,
+    opts: &FtOptions,
+) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
-    let result = tableau.run_factorial_typology(&apriori);
+    let (tableau, result) = tableau.run_factorial_typology_with(&apriori, opts.duplicates);
     Ok(result.format_torder_file(&tableau))
 }
 
@@ -524,10 +531,14 @@ pub fn format_torder_file(text: &str, apriori_text: &str) -> Result<String, OtEr
 /// Each row: `count\tout1\tout2\t...`.
 /// `apriori_text`: contents of an a priori rankings file, or empty string for none.
 #[wasm_bindgen]
-pub fn format_compact_sum_output(text: &str, apriori_text: &str) -> Result<String, OtError> {
+pub fn format_compact_sum_output(
+    text: &str,
+    apriori_text: &str,
+    opts: &FtOptions,
+) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
-    let result = tableau.run_factorial_typology(&apriori);
+    let (tableau, result) = tableau.run_factorial_typology_with(&apriori, opts.duplicates);
     Ok(result.format_compact_sum(&tableau))
 }
 
