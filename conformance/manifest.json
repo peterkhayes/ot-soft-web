@@ -90,7 +90,9 @@
     {
       "id": "TinyIllustrativeFile_lfcd_apriori",
       "description": "LFCD with a priori rankings (*NoOns >> Max)",
-      "normalize": ["dialogs"],
+      "normalize": [
+        "dialogs"
+      ],
       "normalize_reason": "VB6 passes full constraint names to LFCD as Abbrev (Main.frm:5298 swaps the arguments), so its a priori header check fails and it warns and runs without a priori; Rust neither warns nor drops the file (tasks/classical-apriori-fixes.md)",
       "input_file": "examples/TinyIllustrativeFile.txt",
       "apriori_file": "examples/TinyIllustrativeFile_apriori.txt",
@@ -338,6 +340,45 @@
         "include_mini_tableaux": true
       },
       "golden_file": "conformance/golden/TinyIllustrativeFile/lfcd_defaults.htm"
+    },
+    {
+      "id": "TinyIllustrativeFile_rcd_side_files",
+      "description": "RCD with Sorted.txt and HowIRanked",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "rcd",
+      "params": {
+        "include_fred": true,
+        "use_mib": false,
+        "show_details": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true
+      },
+      "side_files": [
+        "HowIRanked*.txt",
+        "*Sorted.txt",
+        "StringencyRelations*.txt"
+      ],
+      "golden_file": "conformance/golden/TinyIllustrativeFile/rcd_side_files.txt"
+    },
+    {
+      "id": "TinyIllustrativeFile_ft_side_files",
+      "description": "FT with summary and compact files",
+      "input_file": "examples/TinyIllustrativeFile.txt",
+      "apriori_file": null,
+      "algorithm": "factorial_typology",
+      "params": {
+        "include_full_listing": true,
+        "ft_summary": true,
+        "ft_compact": true,
+        "save_sorted": true
+      },
+      "side_files": [
+        "*FTSum.txt",
+        "*CompactSum.txt",
+        "*TOrder.txt"
+      ],
+      "golden_file": "conformance/golden/TinyIllustrativeFile/ft_side_files.txt"
     },
     {
       "id": "ilokano_rcd_defaults_html",
