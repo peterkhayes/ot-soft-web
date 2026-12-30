@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 
-import { decodeInputFile } from '../inputFile.ts'
+import { decode_input_bytes } from '../wasm.ts'
 
 interface TextFileEditorProps {
   value: string
@@ -36,8 +36,9 @@ function TextFileEditor({
     if (!file) return
     file
       .arrayBuffer()
-      .then((buffer) => {
-        onChange(decodeInputFile(buffer).text)
+      .then((buffer) => decode_input_bytes(new Uint8Array(buffer)))
+      .then(({ text }) => {
+        onChange(text)
         setFilename(file.name)
       })
       .catch((err) => console.error('Error reading file:', err))

@@ -1,20 +1,14 @@
-import type { Candidate, Constraint, InputForm, Tableau } from '../../pkg/ot_soft.js'
-import { AxisMode } from '../wasm.ts'
+import { AxisMode, type ConstraintData, type FormData, type TableauData } from '../wasm.ts'
 
 interface TableauPanelProps {
-  tableau: Tableau
+  tableau: TableauData
   axisMode?: AxisMode
 }
 
 /** VB6 heuristic: should this form use transposed layout in "switch where needed" mode? */
-function shouldTranspose(form: InputForm, totalConstraintLength: number): boolean {
+function shouldTranspose(form: FormData, totalConstraintLength: number): boolean {
   if (totalConstraintLength <= 75) return false
-  const candidateCount = form.candidate_count()
-  let totalCandidateLength = 0
-  for (let j = 0; j < candidateCount; j++) {
-    const candidate = form.get_candidate(j)!
-    totalCandidateLength += candidate.form.length + 2
-  }
+  const totalCandidateLength = form.candidates.reduce((sum, c) => sum + c.form.length + 2, 0)
   return totalCandidateLength < totalConstraintLength + 5
 }
 
@@ -27,18 +21,7 @@ function shouldTranspose(form: InputForm, totalConstraintLength: number): boolea
  * candidates as rows).
  */
 function TableauPanel({ tableau, axisMode = AxisMode.SwitchAll }: TableauPanelProps) {
-  const constraintCount = tableau.constraint_count()
-  const formCount = tableau.form_count()
-
-  const constraints: Constraint[] = []
-  for (let i = 0; i < constraintCount; i++) {
-    constraints.push(tableau.get_constraint(i)!)
-  }
-
-  const forms: InputForm[] = []
-  for (let i = 0; i < formCount; i++) {
-    forms.push(tableau.get_form(i)!)
-  }
+  const { constraints, forms } = tableau
 
   // Precompute total constraint abbreviation length for "switch where needed" heuristic
   const totalConstraintLength = constraints.reduce((sum, c) => sum + c.abbrev.length + 1, 0)
@@ -59,26 +42,16 @@ function TableauPanel({ tableau, axisMode = AxisMode.SwitchAll }: TableauPanelPr
   )
 }
 
-/** Collect candidates from a form into an array. */
-function getCandidates(form: InputForm): Candidate[] {
-  const candidates: Candidate[] = []
-  const count = form.candidate_count()
-  for (let j = 0; j < count; j++) {
-    candidates.push(form.get_candidate(j)!)
-  }
-  return candidates
-}
-
 /** Format a violation value for display. */
-function formatViolation(violation: number | undefined): string {
-  return violation === 0 || violation === undefined ? '' : String(violation)
+function formatViolation(violation: number): string {
+  return violation === 0 ? '' : String(violation)
 }
 
 // ── Normal (non-transposed) per-form table ───────────────────────────────
 
 /** A single form: constraints as columns, candidates as rows. */
-function NormalFormTable({ form, constraints }: { form: InputForm; constraints: Constraint[] }) {
-  const candidates = getCandidates(form)
+function NormalFormTable({ form, constraints }: { form: FormData; constraints: ConstraintData[] }) {
+  const { candidates } = form
   return (
     <table className="tableau-table tableau-table--per-form">
       <thead>
@@ -98,7 +71,7 @@ function NormalFormTable({ form, constraints }: { form: InputForm; constraints: 
             </td>
             {constraints.map((_, k) => (
               <td className="violation-cell" key={k}>
-                {formatViolation(candidate.get_violation(k))}
+                {formatViolation(candidate.violations[k])}
               </td>
             ))}
           </tr>
@@ -115,10 +88,10 @@ function TransposedFormTable({
   form,
   constraints,
 }: {
-  form: InputForm
-  constraints: Constraint[]
+  form: FormData
+  constraints: ConstraintData[]
 }) {
-  const candidates = getCandidates(form)
+  const { candidates } = form
 
   return (
     <table className="tableau-table tableau-table--transposed">
@@ -139,7 +112,7 @@ function TransposedFormTable({
             <td className="constraint-label-cell">{constraint.abbrev}</td>
             {candidates.map((candidate, j) => (
               <td className="violation-cell" key={j}>
-                {formatViolation(candidate.get_violation(k))}
+                {formatViolation(candidate.violations[k])}
               </td>
             ))}
           </tr>

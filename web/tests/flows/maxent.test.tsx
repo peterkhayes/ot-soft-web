@@ -18,7 +18,7 @@ test('MaxEnt: load example, run, see results, download', async () => {
   // Download menu appears and works
   await clickDownload('Download Results')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileMaxEntOutput.txt')
   expect(normalizeOutput(downloads[0].content)).toMatchInlineSnapshot(`
     "Result of Applying Maximum Entropy to TinyIllustrativeFile.txt
@@ -114,7 +114,7 @@ test('MaxEnt: generate history of weights and download', async () => {
 
   await clickDownload('Download History')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileHistoryOfWeights.txt')
 
   // MaxEnt history is deterministic — snapshot the content
@@ -144,7 +144,7 @@ test('MaxEnt: generate history of output probabilities and download', async () =
 
   await clickDownload('Download Output Probability History')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileHistoryOfOutputProbabilities.txt')
 
   // MaxEnt output prob history is deterministic — check structure
@@ -175,6 +175,7 @@ test('MaxEnt: decimal places input controls the report formatting', async () => 
   await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
 
   await clickDownload('Download Results')
+  await expect.poll(() => downloads).toHaveLength(1)
   const weightLines = downloads[0].content
     .split('\n')
     .filter((line: string) => line.includes('*Coda') && /^\s*\d/.test(line))

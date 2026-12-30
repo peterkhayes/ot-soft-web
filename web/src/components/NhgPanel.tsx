@@ -1,11 +1,18 @@
 import { useCallback, useState } from 'react'
 
-import type { Tableau } from '../../pkg/ot_soft.js'
+import { DEFAULT_INPUT_FILENAME } from '../constants.ts'
 import { useDownload } from '../contexts/downloadContext.ts'
-import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
+import { useEngineJob } from '../hooks/useEngineJob.ts'
+import { useEngineValue } from '../hooks/useEngineValue.ts'
 import { useLocalStorage } from '../hooks/useLocalStorage.ts'
 import { isAtDefaults, makeOutputFilename } from '../utils.ts'
-import { AxisMode, InitialRankings, NhgOptions, NhgRunner } from '../wasm.ts'
+import {
+  AxisMode,
+  InitialRankings,
+  nhg_initial_weights_template,
+  type NhgOptionsInit,
+  startJob,
+} from '../wasm.ts'
 import { nhgDefaults } from '../wasmDefaults.ts'
 import AprioriOptions from './AprioriOptions.tsx'
 import DownloadMenu from './DownloadMenu.tsx'
@@ -19,18 +26,19 @@ import RunButton from './RunButton.tsx'
 import RunnerProgressBar from './RunnerProgressBar.tsx'
 
 interface NhgPanelProps {
-  tableau: Tableau
   tableauText: string
   inputFilename: string | null
   axisMode: AxisMode
   sortByHarmony: boolean
 }
 
-function NhgPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony }: NhgPanelProps) {
+function NhgPanel({ tableauText, inputFilename, axisMode, sortByHarmony }: NhgPanelProps) {
   const [params, setParams] = useLocalStorage<NhgParams>('otsoft:params:nhg', nhgDefaults())
 
   const [scheduleError, setScheduleError] = useState<string | null>(null)
   const download = useDownload()
+  const loadTemplate = useCallback(() => nhg_initial_weights_template(tableauText), [tableauText])
+  const initialWeightsTemplate = useEngineValue(loadTemplate) ?? ''
 
   // Weights of the last run, offered as initial weights for the next one (VB6 `MostRecentWeights`).
   const [previousWeights, setPreviousWeights] = useState<{
@@ -40,103 +48,55 @@ function NhgPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
   const previousWeightsText =
     previousWeights?.tableauText === tableauText ? previousWeights.weights : null
 
-  // useCallback rather than useMemo: NhgOptions is a WASM heap object with no cleanup
-  // phase available in useMemo, so we build it lazily on demand to avoid leaking abandoned instances.
-  const buildOpts = useCallback((): NhgOptions => {
-    const opts = new NhgOptions()
-    opts.cycles = params.cycles
-    opts.initial_plasticity = params.initialPlasticity
-    opts.final_plasticity = params.finalPlasticity
-    opts.test_trials = params.testTrials
-    opts.noise_by_cell = params.noiseByCell
-    opts.post_mult_noise = params.postMultNoise
-    opts.noise_for_zero_cells = params.noiseForZeroCells
-    opts.late_noise = params.lateNoise
-    opts.exponential_nhg = params.exponentialNhg
-    opts.demi_gaussians = params.demiGaussians
-    opts.negative_weights_ok = params.negativeWeightsOk
-    opts.resolve_ties_by_skipping = params.resolveTiesBySkipping
-    opts.exact_proportions = params.exactProportions
-    opts.generate_history = params.generateHistory
-    opts.generate_full_history = params.generateFullHistory
-    opts.include_tableaux = params.includeTableaux
-    opts.axis_mode = axisMode
-    opts.sort_candidates_by_harmony = sortByHarmony
-    opts.initial_weights_mode = params.initialWeightsMode
-    opts.initial_weight_mark = params.initialWeightMark
-    opts.initial_weight_faith = params.initialWeightFaith
-    opts.initial_weights_text =
-      params.initialWeightsMode === InitialRankings.ValuesFromPreviousRun
-        ? (previousWeightsText ?? '')
-        : params.initialWeightsText
-    if (params.aprioriText.trim()) {
-      opts.apriori_text = params.aprioriText
-      opts.apriori_gap = params.aprioriGap
-    }
-    opts.input_file_name = inputFilename || 'tableau.txt'
-    if (params.useCustomSchedule) {
-      opts.learning_schedule = params.customSchedule
-    }
-    return opts
-  }, [params, previousWeightsText, axisMode, sortByHarmony, inputFilename])
-
-  const createRunner = useCallback(() => {
-    setScheduleError(null)
-    return new NhgRunner(tableauText, buildOpts())
-  }, [tableauText, buildOpts])
-
-  const extractResult = useCallback(
-    (runner: NhgRunner): NhgState => {
-      const r = runner.take_result()
-      const constraintCount = tableau.constraint_count()
-      const formCount = tableau.form_count()
-
-      const weights = Array.from({ length: constraintCount }, (_, i) => {
-        const c = tableau.get_constraint(i)!
-        return { fullName: c.full_name, abbrev: c.abbrev, weight: r.get_weight(i) }
-      })
-
-      const forms = Array.from({ length: formCount }, (_, formIdx) => {
-        const form = tableau.get_form(formIdx)!
-        const totalFreq = Array.from(
-          { length: form.candidate_count() },
-          (_, ci) => form.get_candidate(ci)!.frequency,
-        ).reduce((a, b) => a + b, 0)
-
-        const candidates = Array.from({ length: form.candidate_count() }, (_, candIdx) => {
-          const cand = form.get_candidate(candIdx)!
-          return {
-            form: cand.form,
-            frequency: cand.frequency,
-            obsPct: totalFreq > 0 ? (cand.frequency / totalFreq) * 100 : 0,
-            genCount: r.get_test_count(formIdx, candIdx),
-            genPct: r.get_test_prob(formIdx, candIdx) * 100,
-          }
-        })
-
-        return { input: form.input, totalFreq, candidates }
-      })
-
-      const state: NhgResultState = {
-        weights,
-        forms,
-        logLikelihood: r.log_likelihood(),
-        zeroPredictionWarning: r.zero_prediction_warning(),
-        warnings: r.warnings(),
-        history: r.history() ?? undefined,
-        fullHistory: r.full_history() ?? undefined,
-        formattedOutput: r.format_output(tableau, inputFilename || 'tableau.txt'),
-        tabbedOutput: r.tabbed_output(tableau),
-        mostRecentWeights: r.most_recent_weights(tableau),
+  const start = useCallback(
+    (onProgress: (completed: number, total: number) => void) => {
+      setScheduleError(null)
+      const opts: NhgOptionsInit = {
+        cycles: params.cycles,
+        initial_plasticity: params.initialPlasticity,
+        final_plasticity: params.finalPlasticity,
+        test_trials: params.testTrials,
+        noise_by_cell: params.noiseByCell,
+        post_mult_noise: params.postMultNoise,
+        noise_for_zero_cells: params.noiseForZeroCells,
+        late_noise: params.lateNoise,
+        exponential_nhg: params.exponentialNhg,
+        demi_gaussians: params.demiGaussians,
+        negative_weights_ok: params.negativeWeightsOk,
+        resolve_ties_by_skipping: params.resolveTiesBySkipping,
+        exact_proportions: params.exactProportions,
+        generate_history: params.generateHistory,
+        generate_full_history: params.generateFullHistory,
+        include_tableaux: params.includeTableaux,
+        axis_mode: axisMode,
+        sort_candidates_by_harmony: sortByHarmony,
+        initial_weights_mode: params.initialWeightsMode,
+        initial_weight_mark: params.initialWeightMark,
+        initial_weight_faith: params.initialWeightFaith,
+        initial_weights_text:
+          params.initialWeightsMode === InitialRankings.ValuesFromPreviousRun
+            ? (previousWeightsText ?? '')
+            : params.initialWeightsText,
+        ...(params.aprioriText.trim()
+          ? { apriori_text: params.aprioriText, apriori_gap: params.aprioriGap }
+          : {}),
+        input_file_name: inputFilename || DEFAULT_INPUT_FILENAME,
+        ...(params.useCustomSchedule ? { learning_schedule: params.customSchedule } : {}),
       }
-      setPreviousWeights({ tableauText, weights: state.mostRecentWeights })
-      r.free()
-      return state
+      return startJob('nhg', [tableauText, opts], onProgress)
     },
-    [tableau, tableauText, inputFilename],
+    [tableauText, params, previousWeightsText, axisMode, sortByHarmony, inputFilename],
   )
 
-  const { state: runnerState, run: handleRun } = useChunkedRunner(createRunner, extractResult)
+  const onResult = useCallback(
+    (state: NhgResultState): NhgState => {
+      setPreviousWeights({ tableauText, weights: state.mostRecentWeights })
+      return state
+    },
+    [tableauText],
+  )
+
+  const { state: runnerState, run: handleRun } = useEngineJob(start, onResult)
 
   const result: NhgState | null =
     runnerState.status === 'done'
@@ -153,7 +113,7 @@ function NhgPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
 
   function handleDownload() {
     if (successResult) {
-      download(successResult.formattedOutput, makeOutputFilename(inputFilename, 'NHGOutput'))
+      void download(successResult.formattedOutput, makeOutputFilename(inputFilename, 'NHGOutput'))
     }
   }
 
@@ -163,25 +123,25 @@ function NhgPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
 
   function handleDownloadHistory() {
     if (successResult?.history) {
-      download(successResult.history, makeOutputFilename(inputFilename, 'History'))
+      void download(successResult.history, makeOutputFilename(inputFilename, 'History'))
     }
   }
 
   function handleDownloadFullHistory() {
     if (successResult?.fullHistory) {
-      download(successResult.fullHistory, makeOutputFilename(inputFilename, 'FullHistory'))
+      void download(successResult.fullHistory, makeOutputFilename(inputFilename, 'FullHistory'))
     }
   }
 
   function handleDownloadTabbedOutput() {
     if (successResult) {
-      download(successResult.tabbedOutput, makeOutputFilename(inputFilename, 'TabbedOutput'))
+      void download(successResult.tabbedOutput, makeOutputFilename(inputFilename, 'TabbedOutput'))
     }
   }
 
   function handleDownloadMostRecentWeights() {
     if (successResult) {
-      download(
+      void download(
         successResult.mostRecentWeights,
         makeOutputFilename(inputFilename, 'MostRecentWeights'),
       )
@@ -206,7 +166,7 @@ function NhgPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
       <NhgInitialWeightsOptions
         params={params}
         setParams={setParams}
-        template={tableau.nhg_initial_weights_template()}
+        template={initialWeightsTemplate}
         previousWeightsAvailable={previousWeightsText !== null}
       />
 

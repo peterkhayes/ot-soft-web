@@ -23,3 +23,6 @@ export const DEFAULT_SCHEDULE_TEMPLATE =
 export const NOT_IN_VB6_SUFFIX = '(not in OTSoft 2.7)'
 export const NOT_IN_VB6_NOTE =
   'This option is an addition; it is not available in OTSoft 2.7 (the VB6 original).'
+
+/** Input file name used in reports when the tableau did not come from a named file. */
+export const DEFAULT_INPUT_FILENAME = 'tableau.txt'

@@ -5,7 +5,6 @@ import { render } from 'vitest-browser-react'
 import App from '../src/App'
 import { BlobDownloadProvider } from '../src/contexts/blobDownloadContext'
 import { DownloadProvider } from '../src/contexts/downloadContext'
-import { decode_input_bytes } from '../src/wasm'
 
 export interface CapturedDownload {
   /** The downloaded bytes, decoded back to text (UTF-8 BOM stripped, else Windows-1252). */
@@ -25,6 +24,17 @@ export interface AppDownloads {
   blobDownloads: CapturedBlobDownload[]
 }
 
+const UTF8_BOM = [0xef, 0xbb, 0xbf]
+
+/**
+ * Decode downloaded bytes back to text, synchronously (the engine's decoder is async). Downloads
+ * are UTF-8 with a BOM or ASCII-only (UTF-8 input), else Windows-1252 (see Rust `encode_output`).
+ */
+function decodeDownload(bytes: Uint8Array): string {
+  const isUtf8 = UTF8_BOM.every((b, i) => bytes[i] === b)
+  return new TextDecoder(isUtf8 ? 'utf-8' : 'windows-1252').decode(bytes)
+}
+
 export function renderApp(): AppDownloads {
   localStorage.clear()
   const downloads: CapturedDownload[] = []
@@ -32,7 +42,7 @@ export function renderApp(): AppDownloads {
   render(
     <DownloadProvider
       value={(bytes, filename) =>
-        downloads.push({ content: decode_input_bytes(bytes).text, bytes, filename })
+        downloads.push({ content: decodeDownload(bytes), bytes, filename })
       }
     >
       <BlobDownloadProvider value={(blob, filename) => blobDownloads.push({ blob, filename })}>

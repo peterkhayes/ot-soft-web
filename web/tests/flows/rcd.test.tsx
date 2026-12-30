@@ -26,7 +26,7 @@ test('RCD: load example, run, see results, download', async () => {
   // Download menu appears and works
   await clickDownload('Download Results')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileOutput.txt')
   expect(normalizeOutput(downloads[0].content)).toMatchInlineSnapshot(`
     "Results of Applying Recursive Constraint Demotion to TinyIllustrativeFile.txt
@@ -146,7 +146,7 @@ test('RCD: download HTML tableaux', async () => {
 
   await clickDownload('Download HTML')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileOutput.html')
   const html = normalizeOutput(downloads[0].content)
   // Verify it's a complete HTML document with styled tableaux
@@ -185,7 +185,7 @@ test('RCD: download sorted input file', async () => {
 
   await clickDownload('Download Sorted Input')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileSorted.txt')
   // VB6 quirk: with mini-tableaux on (the default), each mini-tableau rewrites Sorted.txt,
   // so the file holds the last one (winner frequency blanked). Matches the VB6 golden.
@@ -210,7 +210,7 @@ test('RCD: download log file', async () => {
 
   await clickDownload('Download Log')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileHowIRanked.txt')
   expect(downloads[0].content).toContain('Application of Constraint Demotion')
   expect(downloads[0].content).toContain('Ranking is complete and yields successful grammar.')
@@ -266,7 +266,7 @@ test('RCD: a Windows-1252 input file downloads Windows-1252 bytes', async () => 
   await expect.element(page.getByText('Stratum 1')).toBeVisible()
   await clickDownload('Download Results')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   const { bytes } = downloads[0]
   // `é` is the single byte 0xE9 and the tableau's `¦` the single byte 0xA6; there is no BOM.
   expect(Array.from(bytes)).toContain(0xe9)

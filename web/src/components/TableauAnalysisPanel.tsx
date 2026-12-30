@@ -1,11 +1,11 @@
-import { useMemo } from 'react'
+import { useCallback } from 'react'
 
-import type { Tableau } from '../../pkg/ot_soft.js'
-import { AxisMode, format_sorted_tableau_for_display, parse_tableau } from '../wasm.ts'
+import { useEngineValue } from '../hooks/useEngineValue.ts'
+import { AxisMode, sorted_tableau_for_display, type TableauData } from '../wasm.ts'
 import TableauPanel from './TableauPanel.tsx'
 
 interface TableauAnalysisPanelProps {
-  tableau: Tableau | null
+  tableau: TableauData | null
   tableauText: string | null
   parseError: string | null
   axisMode: AxisMode
@@ -26,15 +26,9 @@ export default function TableauAnalysisPanel({
 }: TableauAnalysisPanelProps) {
   // Compute sorted tableau when sort-by-harmony is enabled.
   // Uses RCD to determine constraint ranking order, matching VB6 default behavior.
-  const sortedTableau = useMemo(() => {
-    if (!sortByHarmony || !tableauText) return null
-    try {
-      const sortedText = format_sorted_tableau_for_display(tableauText)
-      return parse_tableau(sortedText)
-    } catch {
-      return null
-    }
-  }, [sortByHarmony, tableauText])
+  // Until it arrives (or if it fails), show the tableau as loaded.
+  const loadSorted = useCallback(() => sorted_tableau_for_display(tableauText!), [tableauText])
+  const sortedTableau = useEngineValue(sortByHarmony && tableauText ? loadSorted : null)
 
   return (
     <section className="output-panel">

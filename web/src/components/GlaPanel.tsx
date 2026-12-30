@@ -1,18 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import type { GlaResult, Tableau } from '../../pkg/ot_soft.js'
+import { DEFAULT_INPUT_FILENAME } from '../constants.ts'
 import { useDownload } from '../contexts/downloadContext.ts'
-import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
+import { useEngineJob } from '../hooks/useEngineJob.ts'
 import { useLocalStorage, useLocalStorageValue } from '../hooks/useLocalStorage.ts'
 import { isAtDefaults, makeOutputFilename } from '../utils.ts'
 import {
   AxisMode,
-  gla_hasse_dot,
-  gla_pairwise_probabilities_json,
-  GlaMultipleRunsRunner,
-  GlaOptions,
-  GlaRunner,
+  type GlaOptionsInit,
   InitialRankings,
+  type JobResult,
+  startJob,
 } from '../wasm.ts'
 import { glaDefaults } from '../wasmDefaults.ts'
 import AprioriOptions from './AprioriOptions.tsx'
@@ -27,7 +25,6 @@ import RunButton from './RunButton.tsx'
 import RunnerProgressBar from './RunnerProgressBar.tsx'
 
 interface GlaPanelProps {
-  tableau: Tableau
   tableauText: string
   inputFilename: string | null
   axisMode: AxisMode
@@ -63,9 +60,12 @@ function initialRankingsText(params: GlaParams, previousRunValuesText: string): 
   }
 }
 
-function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony }: GlaPanelProps) {
+/** The multiple-runs job's result is the `CollateRuns.txt` text, kept as is. */
+const keepCollatedRuns = (collated: string) => collated
+
+function GlaPanel({ tableauText, inputFilename, axisMode, sortByHarmony }: GlaPanelProps) {
   const [params, setParams] = useLocalStorage<GlaParams>('otsoft:params:gla', glaDefaults())
-  const { maxentMode, multipleRunsCount } = params
+  const { multipleRunsCount } = params
 
   // VB6 keys MostRecentRankingValues.txt by input file name; we key by tableau text so a run
   // of another tableau is never used as initial values.
@@ -77,141 +77,70 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
   const [scheduleError, setScheduleError] = useState<string | null>(null)
   const download = useDownload()
 
-  // useCallback rather than useMemo: GlaOptions is a WASM heap object with no cleanup
-  // phase available in useMemo, so we build it lazily on demand to avoid leaking abandoned instances.
-  const buildOpts = useCallback((): GlaOptions => {
-    const opts = new GlaOptions()
-    opts.maxent_mode = params.maxentMode
-    opts.cycles = params.cycles
-    opts.initial_plasticity = params.initialPlasticity
-    opts.final_plasticity = params.finalPlasticity
-    opts.test_trials = params.maxentMode ? 0 : params.testTrials
-    opts.negative_weights_ok = params.negativeWeightsOk
-    opts.gaussian_prior = params.maxentMode && params.gaussianPrior
-    opts.initial_rankings = params.initialRankings
-    opts.custom_rank_mark = params.customRankMark
-    opts.custom_rank_faith = params.customRankFaith
-    opts.initial_rankings_text = initialRankingsText(params, previousRunValuesText)
-    opts.magri_update_rule = !params.maxentMode && params.magriUpdateRule
-    opts.exact_proportions = params.exactProportions
-    opts.include_tableaux = !params.maxentMode && params.includeTableaux
-    opts.axis_mode = axisMode
-    opts.sort_candidates_by_harmony = sortByHarmony
-    if (params.aprioriText.trim()) {
-      opts.apriori_text = params.aprioriText
-      opts.apriori_gap = params.aprioriGap
-    }
-    opts.input_file_name = inputFilename || 'tableau.txt'
-    opts.generate_history = params.generateHistory
-    opts.generate_full_history = params.generateFullHistory
-    opts.generate_candidate_prob_history = params.maxentMode && params.generateCandidateProbHistory
-    if (params.useCustomSchedule) {
-      opts.learning_schedule = params.customSchedule
-    }
-    return opts
-  }, [params, previousRunValuesText, axisMode, sortByHarmony, inputFilename])
+  const buildOpts = useCallback(
+    (): GlaOptionsInit => ({
+      maxent_mode: params.maxentMode,
+      cycles: params.cycles,
+      initial_plasticity: params.initialPlasticity,
+      final_plasticity: params.finalPlasticity,
+      test_trials: params.maxentMode ? 0 : params.testTrials,
+      negative_weights_ok: params.negativeWeightsOk,
+      gaussian_prior: params.maxentMode && params.gaussianPrior,
+      initial_rankings: params.initialRankings,
+      custom_rank_mark: params.customRankMark,
+      custom_rank_faith: params.customRankFaith,
+      initial_rankings_text: initialRankingsText(params, previousRunValuesText),
+      magri_update_rule: !params.maxentMode && params.magriUpdateRule,
+      exact_proportions: params.exactProportions,
+      include_tableaux: !params.maxentMode && params.includeTableaux,
+      axis_mode: axisMode,
+      sort_candidates_by_harmony: sortByHarmony,
+      ...(params.aprioriText.trim()
+        ? { apriori_text: params.aprioriText, apriori_gap: params.aprioriGap }
+        : {}),
+      input_file_name: inputFilename || DEFAULT_INPUT_FILENAME,
+      generate_history: params.generateHistory,
+      generate_full_history: params.generateFullHistory,
+      generate_candidate_prob_history: params.maxentMode && params.generateCandidateProbHistory,
+      ...(params.useCustomSchedule ? { learning_schedule: params.customSchedule } : {}),
+    }),
+    [params, previousRunValuesText, axisMode, sortByHarmony, inputFilename],
+  )
 
-  const createRunner = useCallback(() => {
-    setScheduleError(null)
-    return new GlaRunner(tableauText, buildOpts())
-  }, [tableauText, buildOpts])
-
-  const extractResult = useCallback(
-    (runner: GlaRunner): GlaState => {
-      const r: GlaResult = runner.take_result()
-
-      const constraintCount = tableau.constraint_count()
-      const formCount = tableau.form_count()
-
-      const values = Array.from({ length: constraintCount }, (_, i) => {
-        const c = tableau.get_constraint(i)!
-        return {
-          fullName: c.full_name,
-          abbrev: c.abbrev,
-          value: r.get_ranking_value(i),
-          active: r.get_active_constraint(i),
-        }
-      })
-
-      const forms = Array.from({ length: formCount }, (_, formIdx) => {
-        const form = tableau.get_form(formIdx)!
-        const totalFreq = Array.from(
-          { length: form.candidate_count() },
-          (_, ci) => form.get_candidate(ci)!.frequency,
-        ).reduce((a, b) => a + b, 0)
-
-        const candidates = Array.from({ length: form.candidate_count() }, (_, candIdx) => {
-          const cand = form.get_candidate(candIdx)!
-          return {
-            form: cand.form,
-            obsPct: totalFreq > 0 ? (cand.frequency / totalFreq) * 100 : 0,
-            genPct: r.get_test_prob(formIdx, candIdx) * 100,
-          }
-        })
-
-        return { input: form.input, candidates }
-      })
-
-      let hasseDot: string | undefined
-      let pairwiseData: { headers: string[]; matrix: string[][] } | undefined
-      if (!maxentMode) {
-        const rankingValues = new Float64Array(values.map((v) => v.value))
-        try {
-          hasseDot = gla_hasse_dot(tableauText, rankingValues)
-        } catch (e) {
-          console.warn('GLA Hasse diagram generation failed:', e)
-        }
-        try {
-          pairwiseData = JSON.parse(
-            gla_pairwise_probabilities_json(tableauText, rankingValues),
-          ) as { headers: string[]; matrix: string[][] }
-        } catch (e) {
-          console.warn('GLA pairwise probabilities data generation failed:', e)
-        }
-      }
-
-      const extracted: GlaResultState = {
-        values,
-        forms,
-        logLikelihood: r.log_likelihood(),
-        maxentMode: r.is_maxent_mode(),
-        warnings: r.warnings(),
-        likelihoodCaution: r.likelihood_caution() ?? undefined,
-        hasseDot,
-        pairwiseData,
-        history: r.history() ?? undefined,
-        fullHistory: r.full_history() ?? undefined,
-        candidateProbHistory: r.candidate_prob_history() ?? undefined,
-        formattedOutput: r.format_output(tableau, inputFilename || 'tableau.txt'),
-      }
-      // VB6 saves MostRecentRankingValues.txt after every run (`boersma.frm:3623`).
-      setPreviousRun({ tableauText, values: r.most_recent_ranking_values(tableau) })
-      r.free()
-      return extracted
+  const start = useCallback(
+    (onProgress: (completed: number, total: number) => void) => {
+      setScheduleError(null)
+      return startJob('gla', [tableauText, buildOpts()], onProgress)
     },
-    [tableau, tableauText, maxentMode, inputFilename, setPreviousRun],
+    [tableauText, buildOpts],
   )
 
-  const { state: runnerState, run: handleRun } = useChunkedRunner(createRunner, extractResult)
+  const onResult = useCallback(
+    ({ mostRecentRankingValues, ...result }: JobResult<'gla'>): GlaState => {
+      // VB6 saves MostRecentRankingValues.txt after every run (`boersma.frm:3623`).
+      setPreviousRun({ tableauText, values: mostRecentRankingValues })
+      return result
+    },
+    [tableauText, setPreviousRun],
+  )
 
-  const createMultipleRunsRunner = useCallback(
-    () => new GlaMultipleRunsRunner(tableauText, multipleRunsCount, buildOpts()),
+  const { state: runnerState, run: handleRun } = useEngineJob(start, onResult)
+
+  const startMultipleRuns = useCallback(
+    (onProgress: (completed: number, total: number) => void) =>
+      startJob('glaMultipleRuns', [tableauText, multipleRunsCount, buildOpts()], onProgress),
     [tableauText, multipleRunsCount, buildOpts],
-  )
-  const extractMultipleRunsResult = useCallback(
-    (runner: GlaMultipleRunsRunner) => runner.take_result(),
-    [],
   )
   const {
     state: multipleRunsState,
     run: handleMultipleRuns,
     reset: resetMultipleRuns,
-  } = useChunkedRunner(createMultipleRunsRunner, extractMultipleRunsResult, 1)
+  } = useEngineJob(startMultipleRuns, keepCollatedRuns)
 
   // Download and reset when multiple runs completes
   useEffect(() => {
     if (multipleRunsState.status === 'done') {
-      download(multipleRunsState.result, makeOutputFilename(inputFilename, 'CollateRuns'))
+      void download(multipleRunsState.result, makeOutputFilename(inputFilename, 'CollateRuns'))
       resetMultipleRuns()
     }
   }, [multipleRunsState, download, inputFilename, resetMultipleRuns])
@@ -228,7 +157,7 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
   function handleDownload() {
     if (successResult) {
       const suffix = successResult.maxentMode ? 'GLA-MaxEntOutput' : 'GLA-StochasticOTOutput'
-      download(successResult.formattedOutput, makeOutputFilename(inputFilename, suffix))
+      void download(successResult.formattedOutput, makeOutputFilename(inputFilename, suffix))
     }
   }
 
@@ -238,19 +167,19 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
 
   function handleDownloadHistory() {
     if (successResult?.history) {
-      download(successResult.history, makeOutputFilename(inputFilename, 'History'))
+      void download(successResult.history, makeOutputFilename(inputFilename, 'History'))
     }
   }
 
   function handleDownloadFullHistory() {
     if (successResult?.fullHistory) {
-      download(successResult.fullHistory, makeOutputFilename(inputFilename, 'FullHistory'))
+      void download(successResult.fullHistory, makeOutputFilename(inputFilename, 'FullHistory'))
     }
   }
 
   function handleDownloadCandidateProbHistory() {
     if (successResult?.candidateProbHistory) {
-      download(
+      void download(
         successResult.candidateProbHistory,
         makeOutputFilename(inputFilename, 'HistoryOfCandidateProbabilities'),
       )

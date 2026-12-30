@@ -1,8 +1,7 @@
 import '../style.css'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import type { Tableau } from '../pkg/ot_soft.js'
 import ExpandableSection from './components/ExpandableSection.tsx'
 import FactorialTypologyPanel from './components/FactorialTypologyPanel.tsx'
 import Footer from './components/Footer.tsx'
@@ -22,9 +21,8 @@ import {
   AxisMode,
   dismissInternalError,
   initWasm,
-  parse_tableau,
+  type TableauData,
   useInternalError,
-  useWasmGeneration,
 } from './wasm.ts'
 
 const NOT_IMPLEMENTED: Record<string, string> = {}
@@ -32,7 +30,7 @@ const NOT_IMPLEMENTED: Record<string, string> = {}
 function App() {
   const [wasmReady, setWasmReady] = useState(false)
   const [wasmError, setWasmError] = useState<string | null>(null)
-  const [loadedTableau, setCurrentTableau] = useState<Tableau | null>(null)
+  const [currentTableau, setCurrentTableau] = useState<TableauData | null>(null)
   const [currentTableauText, setCurrentTableauText] = useState<string | null>(null)
   const [currentInputFilename, setCurrentInputFilename] = useState<string | null>(null)
   const [currentInputEncoding, setCurrentInputEncoding] =
@@ -63,17 +61,7 @@ function App() {
   // (resetting their internal state) whenever a new tableau is loaded.
   const loadCountRef = useRef(0)
 
-  // After a Rust panic the WASM module is re-created (generation bumps). Objects from the dead
-  // instance are unusable, so re-parse the tableau and remount the panels.
-  const generation = useWasmGeneration()
   const internalError = useInternalError()
-  const currentTableau = useMemo(
-    () =>
-      generation > 0 && loadedTableau && currentTableauText !== null
-        ? parse_tableau(currentTableauText)
-        : loadedTableau,
-    [generation, loadedTableau, currentTableauText],
-  )
 
   useEffect(() => {
     async function loadWasm() {
@@ -90,7 +78,7 @@ function App() {
   }, [])
 
   function handleTableauLoaded(
-    tableau: Tableau,
+    tableau: TableauData,
     text: string,
     filename: string,
     encoding: InputEncoding,
@@ -209,8 +197,7 @@ function App() {
               {currentTableau && !parseError && framework === 'classical-ot' && (
                 <ExpandableSection>
                   <RcdPanel
-                    key={`${loadCountRef.current}-${generation}`}
-                    tableau={currentTableau}
+                    key={loadCountRef.current}
                     tableauText={currentTableauText!}
                     inputFilename={currentInputFilename}
                     axisMode={axisMode}
@@ -222,8 +209,7 @@ function App() {
               {currentTableau && !parseError && framework === 'classical-ot' && (
                 <ExpandableSection>
                   <FactorialTypologyPanel
-                    key={`${loadCountRef.current}-${generation}`}
-                    tableau={currentTableau}
+                    key={loadCountRef.current}
                     tableauText={currentTableauText!}
                     inputFilename={currentInputFilename}
                     axisMode={axisMode}
@@ -235,7 +221,7 @@ function App() {
               {currentTableau && !parseError && framework === 'maxent' && (
                 <ExpandableSection>
                   <MaxEntPanel
-                    key={`${loadCountRef.current}-${generation}`}
+                    key={loadCountRef.current}
                     tableau={currentTableau}
                     tableauText={currentTableauText!}
                     inputFilename={currentInputFilename}
@@ -246,8 +232,7 @@ function App() {
               {currentTableau && !parseError && framework === 'nhg' && (
                 <ExpandableSection>
                   <NhgPanel
-                    key={`${loadCountRef.current}-${generation}`}
-                    tableau={currentTableau}
+                    key={loadCountRef.current}
                     tableauText={currentTableauText!}
                     inputFilename={currentInputFilename}
                     axisMode={axisMode}
@@ -259,8 +244,7 @@ function App() {
               {currentTableau && !parseError && framework === 'stochastic-ot' && (
                 <ExpandableSection>
                   <GlaPanel
-                    key={`${loadCountRef.current}-${generation}`}
-                    tableau={currentTableau}
+                    key={loadCountRef.current}
                     tableauText={currentTableauText!}
                     inputFilename={currentInputFilename}
                     axisMode={axisMode}

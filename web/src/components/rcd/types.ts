@@ -1,21 +1,12 @@
-import type { ResultState } from '../../types.ts'
+import type { ClassicalAlgorithm, ResultState } from '../../types.ts'
+import type { ClassicalRunResult } from '../../wasm.ts'
 import type { RcdDefaults } from '../../wasmDefaults.ts'
 
-export interface StratumData {
-  constraints: { abbrev: string; fullName: string }[]
-}
-
-export interface RcdResultState {
-  success: boolean
-  strata: StratumData[]
-  warnings: string[]
-  hasseDot?: string
-  log?: string
-}
+export type RcdResultState = ClassicalRunResult
 
 export type RcdState = ResultState<RcdResultState>
 
-export type Algorithm = 'rcd' | 'bcd' | 'bcd-specific' | 'lfcd'
+export type Algorithm = ClassicalAlgorithm
 
 export type RcdParams = RcdDefaults
 

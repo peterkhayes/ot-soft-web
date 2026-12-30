@@ -25,7 +25,7 @@ test('GLA (Stochastic OT): load example, run, see results, download', async () =
   // Download menu appears
   await clickDownload('Download Results')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileGLA-StochasticOTOutput.txt')
   expect(downloads[0].content).toBeTruthy()
 })
@@ -188,7 +188,7 @@ test('GLA: generate full history and download', async () => {
 
   await clickDownload('Download Full History')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileFullHistory.txt')
 
   // Content should have Trial # header and data rows
@@ -253,7 +253,7 @@ test('GLA: generate history and download', async () => {
 
   await clickDownload('Download History')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileHistory.txt')
 
   // Content should be tab-separated with Trial header
@@ -279,7 +279,7 @@ test('GLA (Online MaxEnt): candidate probability history download', async () => 
 
   await clickDownload('Download Candidate Probability History')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileHistoryOfCandidateProbabilities.txt')
 
   // Content structure

@@ -1,24 +1,19 @@
 /**
- * Lazy-cached defaults read from Rust/WASM option constructors.
+ * Panel defaults built from the Rust option defaults (`wasmOptionDefaults`), so the web
+ * frontend always stays in sync with Rust — no duplicated values.
  *
- * Each getter constructs a WASM options object once, reads its default field
- * values, frees the WASM object, and caches the result. This ensures the web
- * frontend always stays in sync with the Rust defaults — no duplicated values.
- *
- * IMPORTANT: These getters must only be called after WASM is initialized
+ * IMPORTANT: These getters must only be called after `initWasm()` has resolved
  * (i.e. inside component bodies that render after WASM loads).
  */
 
 import { DEFAULT_SCHEDULE_TEMPLATE } from './constants.ts'
-import {
-  DuplicateHandling,
-  FredOptions,
-  FtOptions,
-  GlaOptions,
-  InitialRankings,
-  MaxEntOptions,
-  NhgOptions,
-} from './wasm.ts'
+import type { ClassicalAlgorithm } from './types.ts'
+import { DuplicateHandling, InitialRankings, wasmOptionDefaults } from './wasm.ts'
+
+/** The defaults read from Rust include every readable field. */
+function required<T>(defaults: T): Required<T> {
+  return defaults as Required<T>
+}
 
 // ─── MaxEnt ──────────────────────────────────────────────────────────────────
 
@@ -38,7 +33,7 @@ export interface MaxEntDefaults {
 let _maxent: MaxEntDefaults | null = null
 export function maxentDefaults(): MaxEntDefaults {
   if (!_maxent) {
-    const d = new MaxEntOptions()
+    const d = required(wasmOptionDefaults().maxent)
     _maxent = {
       iterations: d.iterations,
       weightMin: d.weight_min,
@@ -50,7 +45,6 @@ export function maxentDefaults(): MaxEntDefaults {
       sortByWeight: d.sort_by_weight,
       decimalPlaces: String(d.decimal_places),
     }
-    d.free()
   }
   return _maxent
 }
@@ -88,7 +82,7 @@ export interface GlaDefaults {
 let _gla: GlaDefaults | null = null
 export function glaDefaults(): GlaDefaults {
   if (!_gla) {
-    const d = new GlaOptions()
+    const d = required(wasmOptionDefaults().gla)
     _gla = {
       maxentMode: d.maxent_mode,
       cycles: d.cycles,
@@ -114,7 +108,6 @@ export function glaDefaults(): GlaDefaults {
       customSchedule: DEFAULT_SCHEDULE_TEMPLATE,
       multipleRunsCount: 10,
     }
-    d.free()
   }
   return _gla
 }
@@ -153,7 +146,7 @@ export interface NhgDefaults {
 let _nhg: NhgDefaults | null = null
 export function nhgDefaults(): NhgDefaults {
   if (!_nhg) {
-    const d = new NhgOptions()
+    const d = required(wasmOptionDefaults().nhg)
     _nhg = {
       cycles: d.cycles,
       initialPlasticity: d.initial_plasticity,
@@ -181,7 +174,6 @@ export function nhgDefaults(): NhgDefaults {
       useCustomSchedule: false,
       customSchedule: DEFAULT_SCHEDULE_TEMPLATE,
     }
-    d.free()
   }
   return _nhg
 }
@@ -190,7 +182,7 @@ export function nhgDefaults(): NhgDefaults {
 
 export interface RcdDefaults {
   // UI-only (no Rust equivalent)
-  algorithm: 'rcd' | 'bcd' | 'bcd-specific' | 'lfcd'
+  algorithm: ClassicalAlgorithm
   // From Rust FredOptions
   includeFred: boolean
   useMib: boolean
@@ -202,7 +194,7 @@ export interface RcdDefaults {
 let _rcd: RcdDefaults | null = null
 export function rcdDefaults(): RcdDefaults {
   if (!_rcd) {
-    const d = new FredOptions()
+    const d = required(wasmOptionDefaults().fred)
     _rcd = {
       algorithm: 'rcd',
       includeFred: d.include_fred,
@@ -211,7 +203,6 @@ export function rcdDefaults(): RcdDefaults {
       includeMiniTableaux: d.include_mini_tableaux,
       diagnostics: d.diagnostics,
     }
-    d.free()
   }
   return _rcd
 }
@@ -234,7 +225,7 @@ export interface FtDefaults {
 let _ft: FtDefaults | null = null
 export function ftDefaults(): FtDefaults {
   if (!_ft) {
-    const d = new FtOptions()
+    const d = required(wasmOptionDefaults().ft)
     _ft = {
       includeFullListing: d.include_full_listing,
       includeTableaux: d.include_tableaux,
@@ -246,7 +237,6 @@ export function ftDefaults(): FtDefaults {
       includeFtsum: false,
       includeCompactSum: false,
     }
-    d.free()
   }
   return _ft
 }

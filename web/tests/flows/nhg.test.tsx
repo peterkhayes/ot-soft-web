@@ -23,7 +23,7 @@ test('NHG: load example, run, see results, download', async () => {
   // Download menu appears
   await clickDownload('Download Results')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileNHGOutput.txt')
   expect(downloads[0].content).toBeTruthy()
 })
@@ -87,7 +87,7 @@ test('NHG: generate full history and download', async () => {
 
   await clickDownload('Download Full History')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileFullHistory.txt')
 
   // Content should have Trial header and data rows
@@ -113,7 +113,7 @@ test('NHG: generate history and download', async () => {
 
   await clickDownload('Download History')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileHistory.txt')
 
   // Content should be tab-separated without Trial column (NHG format)
@@ -133,6 +133,7 @@ test('NHG: tabbed output and most recent weights download', async () => {
   await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
 
   await clickDownload('Download Most Recent Weights')
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileMostRecentWeights.txt')
   // VB6 layout: abbreviation, tab, Print # number (sign slot and trailing space)
   const weightLines = downloads[0].content.split('\n').filter((l: string) => l.length > 0)
@@ -140,6 +141,7 @@ test('NHG: tabbed output and most recent weights download', async () => {
   expect(weightLines[0]).toMatch(/^\*NoOns\t -?[\d.]+ $/)
 
   await clickDownload('Download Tabbed Output')
+  await expect.poll(() => downloads).toHaveLength(2)
   expect(downloads[1].filename).toBe('TinyIllustrativeFileTabbedOutput.txt')
   expect(downloads[1].content).toContain('\t\t\t*NoOns\t')
 })

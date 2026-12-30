@@ -12,20 +12,34 @@ export interface DownloadOptions {
   html?: boolean
 }
 
-/** Downloads text, encoded (in Rust) like the loaded input file. */
-export type DownloadFn = (content: string, filename: string, options?: DownloadOptions) => void
+/**
+ * Downloads text, encoded (in Rust) like the loaded input file. The content may still be
+ * computing (e.g. a formatter call to the engine).
+ *
+ * Never rejects: a failure (from the content, or a character the input file's encoding cannot
+ * hold) is logged and shown in an alert.
+ */
+export type DownloadFn = (
+  content: string | Promise<string>,
+  filename: string,
+  options?: DownloadOptions,
+) => Promise<void>
 
 export const DownloadContext = createContext<DownloadBytesFn>(downloadBytesFile)
 export const DownloadProvider = DownloadContext.Provider
 
-/** Throws a `WasmError` if the content has a character the input file's encoding cannot hold. */
 export function useDownload(): DownloadFn {
   const downloadBytes = useContext(DownloadContext)
   const encoding = useInputEncoding()
   return useCallback(
-    (content, filename, options) => {
-      const bytes = encode_output(content, encoding, options?.html ?? false)
-      downloadBytes(new Uint8Array(bytes), filename)
+    async (content, filename, options) => {
+      try {
+        const bytes = await encode_output(await content, encoding, options?.html ?? false)
+        downloadBytes(new Uint8Array(bytes), filename)
+      } catch (err) {
+        console.error(`Error generating ${filename}:`, err)
+        alert(`Error generating ${filename}: ${String(err)}`)
+      }
     },
     [downloadBytes, encoding],
   )

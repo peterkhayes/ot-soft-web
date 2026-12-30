@@ -1,4 +1,4 @@
-import type { RunnerState } from '../hooks/useChunkedRunner.ts'
+import type { RunnerState } from '../hooks/useEngineJob.ts'
 
 interface RunnerProgressBarProps {
   state: RunnerState<unknown>

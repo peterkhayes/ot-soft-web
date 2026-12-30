@@ -1,3 +1,6 @@
+import { useCallback } from 'react'
+
+import { useEngineValue } from '../../hooks/useEngineValue.ts'
 import { gla_model_parameters_template, InitialRankings } from '../../wasm.ts'
 import InitialValuesChoice from '../InitialValuesChoice.tsx'
 import TextFileEditor from '../TextFileEditor.tsx'
@@ -32,6 +35,11 @@ function GlaInitialRankingsOptions({
   // The Gaussian prior forces the customized file (VB6 RunGLA).
   const choice = gaussianPrior ? InitialRankings.FullyCustomized : initialRankings
   const noPreviousRun = previousRunValuesText === ''
+  const loadTemplate = useCallback(
+    () => gla_model_parameters_template(tableauText, maxentMode),
+    [tableauText, maxentMode],
+  )
+  const template = useEngineValue(choice === InitialRankings.FullyCustomized ? loadTemplate : null)
 
   return (
     <div className="nhg-options" data-testid="gla-initial-rankings">
@@ -76,7 +84,7 @@ function GlaInitialRankingsOptions({
         <TextFileEditor
           value={initialRankingsText}
           onChange={(text) => setParams({ initialRankingsText: text })}
-          defaultValue={gla_model_parameters_template(tableauText, maxentMode)}
+          defaultValue={template}
           hint="Tab-delimited: Constraint, Initial value, and (for the Gaussian prior) Mu and Sigma. Use “Reset to default” to start from a template."
           placeholder="Load from file or paste content here…"
           testId="gla-initial-rankings-file-input"

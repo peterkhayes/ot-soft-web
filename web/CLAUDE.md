@@ -9,7 +9,7 @@ web/
 ├── index.html
 ├── style.css               # All styling
 ├── public/favicon.svg      # "OT / SOFT" favicon (burgundy + cream from style.css)
-├── vite.config.ts          # Vite 8 (base /ot-soft-web/, es2022 target; no wasm/top-level-await plugins)
+├── vite.config.ts          # Vite 8 (base /ot-soft-web/, es2022 target, ES-module worker; no wasm/top-level-await plugins)
 ├── vitest.config.ts        # Vitest 4 browser mode (provider: playwright() from @vitest/browser-playwright)
 ├── src/
 │   ├── main.tsx            # Entry point
@@ -18,13 +18,20 @@ web/
 │   ├── types.ts            # Shared types (ResultState<T> generic)
 │   ├── utils.ts            # Shared helpers (makeOutputFilename, isAtDefaults)
 │   ├── sound.ts            # Completion chime; `?mute` query param silences it
-│   ├── wasmDefaults.ts     # Lazy-cached defaults read from Rust/WASM option constructors
-│   ├── wasm.ts             # Only gateway to pkg/ot_soft.js: error mapping + panic recovery (see Key Patterns)
+│   ├── wasmDefaults.ts     # Panel defaults built from the Rust option defaults (loaded by initWasm)
+│   ├── wasm.ts             # Main-thread client of the engine worker: async calls/jobs, errors, panic recovery
+│   ├── engine/             # Runs in the Web Worker; the only code that loads pkg/ot_soft.js
+│   │   ├── worker.ts       # Message loop: calls, time-sliced jobs, cancellation, panic reporting
+│   │   ├── calls.ts        # One-shot calls (parse, format_*, encode/decode, run_classical)
+│   │   ├── jobs.ts         # ChunkedRunner jobs (GLA, NHG, MaxEnt, FT) + result extraction to plain data
+│   │   ├── wasmData.ts     # Options from plain fields, tableau → plain data, parsed-tableau cache
+│   │   └── types.ts        # Plain data + message types shared with the main thread
 │   ├── contexts/
 │   │   ├── downloadContext.ts     # Injectable text download (DownloadProvider, useDownload)
 │   │   └── blobDownloadContext.ts # Injectable blob download (BlobDownloadProvider, useBlobDownload)
 │   ├── hooks/
-│   │   ├── useChunkedRunner.ts  # Chunked WASM computation with progress (chimes via sound.ts)
+│   │   ├── useEngineJob.ts      # Runs an engine job with progress/cancel (chimes via sound.ts)
+│   │   ├── useEngineValue.ts    # Value of a quick async engine call (templates, sorted tableau)
 │   │   └── useLocalStorage.ts   # Persistent settings state
 │   └── components/
 │       ├── Header.tsx / Footer.tsx  # Page masthead and footer
@@ -75,8 +82,9 @@ web/
 │   ├── setup.ts            # Suite-wide beforeEach (localStorage.clear, AudioContext stub)
 │   ├── helpers.tsx         # Shared renderApp / loadExample / loadFile utilities
 │   ├── utils.test.ts       # Pure unit tests for makeOutputFilename
+│   ├── engine.test.ts      # Job cancellation; worker stays responsive during a job
 │   └── flows/
-│       ├── internal-error.test.tsx  # OtError passthrough + panic recovery
+│       ├── internal-error.test.tsx  # OtError passthrough + panic recovery (worker respawn)
 │       ├── axis-mode.test.tsx  # Tableau axis toggle (switch all / transposed)
 │       ├── rcd.test.tsx    # Classical OT full flow + file upload
 │       ├── maxent.test.tsx
@@ -102,12 +110,13 @@ Section sub-headers (`.nhg-options-label`) must:
 
 ## Key Patterns
 
-- Import WASM functions and classes from `src/wasm.ts`, never from `pkg/ot_soft.js` (type-only imports are fine). Wrapped calls throw `WasmError` (`kind` `'ot'` with the Rust `OtError` `code`, or `'internal'`); `String(err)` is the user-facing message, so panels' existing error displays work unchanged. Code calling runner methods directly (`useChunkedRunner`) must pass caught errors through `handleWasmError`. A Rust panic (`WebAssembly.RuntimeError`) is shown as "Internal error — please report: <panic message>", the module is re-created, and `App` re-parses the tableau and remounts panels (`useWasmGeneration`, `useInternalError`). WASM objects held across a re-creation are dead, so keep long-lived state as plain data. Test recovery with `debug_panic()` (`tests/flows/internal-error.test.tsx`).
-- WASM is initialized in `App.tsx` via `initWasm()` (from `wasm.ts`) in a `useEffect`
-- WASM types from `pkg/ot_soft.d.ts` are used directly (fully type-safe)
+- All WASM runs in a Web Worker (`src/engine/`). Components import engine functions from `src/wasm.ts` only; they are async and exchange **plain data only** (no WASM objects on the main thread): options are plain `XOptionsInit` objects, the tableau is `TableauData`, results are plain state. Enums (`AxisMode`, …) are re-exported from `wasm.ts`. New engine functionality: add a call to `engine/calls.ts` or a job to `engine/jobs.ts`, then export it from `wasm.ts`; WASM objects created in the worker are freed before the call returns.
+- Errors: engine calls reject with `WasmError` (`kind` `'ot'` with the Rust `OtError` `code`, or `'internal'`); `String(err)` is the user-facing message. A Rust panic is shown as "Internal error — please report: <panic message>" (`useInternalError`); the worker is terminated and respawned, and its pending requests reject. Test recovery with `debug_panic()` (`tests/flows/internal-error.test.tsx`).
+- Long runs use `useEngineJob(start, onResult)` with `startJob(name, args, onProgress)`; a new run, `reset`, or unmount cancels the job in flight.
+- The engine is started in `App.tsx` via `initWasm()` (from `wasm.ts`) in a `useEffect`; it also loads the option defaults that `wasmDefaults.ts` reads synchronously
 - Each algorithm panel manages its own result state and is self-contained
 - Algorithm params are persisted to localStorage via the `useLocalStorage` hook
-- Downloads: panels call `useDownload()` with text; it encodes in Rust (`encode_output`) using the loaded file's encoding (`InputEncodingContext`, set by `App` from `decodeInputFile` in `inputFile.ts`; UTF-8 for the example) and hands bytes to the injectable `DownloadContext` (tests capture `bytes` and decoded `content`). Pass `{ html: true }` for HTML
+- Downloads: panels call `useDownload()` with text or a promise of text (e.g. a `format_*` call); it encodes in Rust (`encode_output`) using the loaded file's encoding (`InputEncodingContext`, set by `App` from `decode_input_bytes`; UTF-8 for the example) and hands bytes to the injectable `DownloadContext` (tests capture `bytes` and decoded `content`). It never rejects: failures are alerted. Pass `{ html: true }` for HTML
 
 ## Testing
 
@@ -128,7 +137,7 @@ Every new algorithm panel must have a corresponding `web/tests/flows/<name>.test
 
 ### Download testing
 
-`renderApp()` in `helpers.tsx` wraps `<App>` with a `<DownloadProvider>` spy. It returns a `CapturedDownload[]` array that accumulates `{ content, filename }` for every download triggered during the test.
+`renderApp()` in `helpers.tsx` wraps `<App>` with a `<DownloadProvider>` spy. It returns a `CapturedDownload[]` array that accumulates `{ content, filename }` for every download triggered during the test. Downloads are async: `await expect.poll(() => downloads).toHaveLength(n)` before reading them.
 
 ### Updating snapshots
 

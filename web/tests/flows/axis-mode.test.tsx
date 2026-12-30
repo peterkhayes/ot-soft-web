@@ -44,7 +44,7 @@ test('Axis mode: HTML download uses selected axis mode', async () => {
 
   await clickDownload('Download HTML')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   const html = normalizeOutput(downloads[0].content)
   // Transposed layout: winner marker and constraint abbreviations as rows
   expect(html).toContain('&#x261E;')

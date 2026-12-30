@@ -16,7 +16,7 @@ test('Factorial Typology: FTSum download', async () => {
 
   await clickDownload('Download FTSum')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileFTSum.txt')
   expect(downloads[0].content).toMatchInlineSnapshot(`
     "/a/	/tat/	/at/
@@ -38,7 +38,7 @@ test('Factorial Typology: TOrder download', async () => {
 
   await clickDownload('Download TOrder')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileTOrder.txt')
   expect(downloads[0].content).toMatchInlineSnapshot(`
     "If this input	yields this output	then this input	yields this output
@@ -74,7 +74,7 @@ test('Factorial Typology: CompactSum download', async () => {
 
   await clickDownload('Download CompactSum')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileCompactSum.txt')
   expect(downloads[0].content).toMatchInlineSnapshot(`
     "2	?a	ta	
@@ -101,7 +101,7 @@ test('Factorial Typology: load example, run, see results, download', async () =>
   // Download menu appears and works
   await clickDownload('Download Results')
 
-  expect(downloads).toHaveLength(1)
+  await expect.poll(() => downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileFactorialTypology.txt')
   expect(normalizeOutput(downloads[0].content)).toMatchInlineSnapshot(`
     "Results of Factorial Typology Search
@@ -196,6 +196,7 @@ test('Factorial Typology: tableaux and ranking arguments in the complete listing
 
   await clickDownload('Download Results')
 
+  await expect.poll(() => downloads).toHaveLength(1)
   const content = downloads[0].content
   expect(content).toContain('Complete Listing of Output Patterns')
   expect(content.match(/Tableaux:/g)).toHaveLength(4)
