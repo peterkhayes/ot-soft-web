@@ -101,6 +101,7 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
       opts.apriori_text = params.aprioriText
       opts.apriori_gap = params.aprioriGap
     }
+    opts.input_file_name = inputFilename || 'tableau.txt'
     opts.generate_history = params.generateHistory
     opts.generate_full_history = params.generateFullHistory
     opts.generate_candidate_prob_history = params.maxentMode && params.generateCandidateProbHistory
@@ -108,7 +109,7 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
       opts.learning_schedule = params.customSchedule
     }
     return opts
-  }, [params, previousRunValuesText, axisMode, sortByHarmony])
+  }, [params, previousRunValuesText, axisMode, sortByHarmony, inputFilename])
 
   const createRunner = useCallback(() => {
     setScheduleError(null)

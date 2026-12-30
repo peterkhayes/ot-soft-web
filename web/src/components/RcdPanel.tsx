@@ -62,9 +62,9 @@ function RcdPanel({
         clear_log()
         const result =
           algorithm === 'rcd'
-            ? run_rcd(tableauText, apriori)
+            ? run_rcd(tableauText, inputFilename || 'tableau.txt', apriori)
             : algorithm === 'lfcd'
-              ? run_lfcd(tableauText, apriori)
+              ? run_lfcd(tableauText, inputFilename || 'tableau.txt', apriori)
               : run_bcd(tableauText, algorithm === 'bcd-specific')
         const log = get_log()
 

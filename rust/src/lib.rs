@@ -48,7 +48,7 @@ pub mod vb6;
 mod winners;
 
 // Re-export public types
-pub use apriori::{AprioriRankings, APRIORI_FILE_PLACEHOLDER, INPUT_FILE_PLACEHOLDER};
+pub use apriori::{AprioriFileNames, AprioriRankings};
 pub use classical::RCDResult;
 pub use factorial_typology::FactorialTypologyResult;
 pub use fred::FRedResult;
@@ -85,9 +85,14 @@ pub fn parse_tableau(text: &str) -> Result<Tableau, OtError> {
 /// Run RCD on a parsed tableau.
 /// `apriori_text`: contents of an a priori rankings file, or empty string for none.
 #[wasm_bindgen]
-pub fn run_rcd(text: &str, apriori_text: &str) -> Result<RCDResult, OtError> {
+pub fn run_rcd(text: &str, filename: &str, apriori_text: &str) -> Result<RCDResult, OtError> {
     let tableau = Tableau::parse(text)?;
-    let rankings = parse_apriori_text(&tableau, apriori_text, AprioriLabels::Abbreviations)?;
+    let rankings = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::for_input(filename),
+    )?;
     let result = if rankings.table.is_empty() {
         tableau.run_rcd()
     } else {
@@ -108,7 +113,13 @@ pub fn format_rcd_output(
     fred_opts: &FredOptions,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(&tableau, apriori_text, AprioriLabels::Abbreviations)?.table;
+    let apriori = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::for_input(filename),
+    )?
+    .table;
     let mut result = if apriori.is_empty() {
         tableau.run_rcd()
     } else {
@@ -135,7 +146,13 @@ pub fn format_rcd_output(
 #[wasm_bindgen]
 pub fn run_fred(text: &str, apriori_text: &str, use_mib: bool) -> Result<FRedResult, OtError> {
     let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(&tableau, apriori_text, AprioriLabels::Abbreviations)?.table;
+    let apriori = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::default(),
+    )?
+    .table;
     if apriori.is_empty() {
         Ok(tableau.run_fred(use_mib))
     } else {
@@ -201,7 +218,13 @@ pub fn format_rcd_html_output(
     axis_mode: AxisMode,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(&tableau, apriori_text, AprioriLabels::Abbreviations)?.table;
+    let apriori = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::for_input(filename),
+    )?
+    .table;
     let mut result = if apriori.is_empty() {
         tableau.run_rcd()
     } else {
@@ -254,7 +277,13 @@ pub fn format_lfcd_html_output(
     axis_mode: AxisMode,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(&tableau, apriori_text, AprioriLabels::FullNames)?.table;
+    let apriori = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::FullNames,
+        &AprioriFileNames::for_input(filename),
+    )?
+    .table;
     let mut result = if apriori.is_empty() {
         tableau.run_lfcd()
     } else {
@@ -307,9 +336,14 @@ pub fn format_stringency_relations_output(text: &str) -> Result<String, OtError>
 /// Run Low Faithfulness Constraint Demotion on a parsed tableau.
 /// `apriori_text`: contents of an a priori rankings file, or empty string for none.
 #[wasm_bindgen]
-pub fn run_lfcd(text: &str, apriori_text: &str) -> Result<RCDResult, OtError> {
+pub fn run_lfcd(text: &str, filename: &str, apriori_text: &str) -> Result<RCDResult, OtError> {
     let tableau = Tableau::parse(text)?;
-    let rankings = parse_apriori_text(&tableau, apriori_text, AprioriLabels::FullNames)?;
+    let rankings = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::FullNames,
+        &AprioriFileNames::for_input(filename),
+    )?;
     let result = if rankings.table.is_empty() {
         tableau.run_lfcd()
     } else {
@@ -330,7 +364,13 @@ pub fn format_lfcd_output(
     fred_opts: &FredOptions,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(&tableau, apriori_text, AprioriLabels::FullNames)?.table;
+    let apriori = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::FullNames,
+        &AprioriFileNames::for_input(filename),
+    )?
+    .table;
     let mut result = if apriori.is_empty() {
         tableau.run_lfcd()
     } else {
@@ -375,6 +415,7 @@ pub fn format_sorted_input_file(
         } else {
             AprioriLabels::Abbreviations
         },
+        &AprioriFileNames::default(),
     )?
     .table;
     let mut result = match algorithm {
@@ -496,11 +537,17 @@ pub fn validate_learning_schedule(text: &str) -> Result<String, OtError> {
 #[wasm_bindgen]
 pub fn run_factorial_typology(
     text: &str,
+    filename: &str,
     apriori_text: &str,
     opts: &FtOptions,
 ) -> Result<FactorialTypologyResult, OtError> {
     let tableau = Tableau::parse(text)?;
-    let rankings = parse_apriori_text(&tableau, apriori_text, AprioriLabels::Abbreviations)?;
+    let rankings = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::for_input(filename),
+    )?;
     Ok(tableau
         .run_factorial_typology_with(&rankings.table, opts.duplicates)
         .1
@@ -517,7 +564,13 @@ pub fn format_factorial_typology_output(
     opts: &FtOptions,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(&tableau, apriori_text, AprioriLabels::Abbreviations)?.table;
+    let apriori = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::for_input(filename),
+    )?
+    .table;
     let (_, result) = tableau.run_factorial_typology_with(&apriori, opts.duplicates);
     Ok(result.format_report(&tableau, filename, &apriori, opts))
 }
@@ -530,7 +583,13 @@ pub fn format_factorial_typology_output(
 #[wasm_bindgen]
 pub fn format_ft_sum(text: &str, apriori_text: &str, opts: &FtOptions) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(&tableau, apriori_text, AprioriLabels::Abbreviations)?.table;
+    let apriori = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::default(),
+    )?
+    .table;
     let (tableau, result) = tableau.run_factorial_typology_with(&apriori, opts.duplicates);
     Ok(result.format_ftsum(&tableau))
 }
@@ -545,7 +604,13 @@ pub fn format_torder_file(
     opts: &FtOptions,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(&tableau, apriori_text, AprioriLabels::Abbreviations)?.table;
+    let apriori = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::default(),
+    )?
+    .table;
     let (tableau, result) = tableau.run_factorial_typology_with(&apriori, opts.duplicates);
     Ok(result.format_torder_file(&tableau))
 }
@@ -563,7 +628,13 @@ pub fn format_compact_sum_output(
     opts: &FtOptions,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(&tableau, apriori_text, AprioriLabels::Abbreviations)?.table;
+    let apriori = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::default(),
+    )?
+    .table;
     let (tableau, result) = tableau.run_factorial_typology_with(&apriori, opts.duplicates);
     Ok(result.format_compact_sum(&tableau))
 }
@@ -653,7 +724,13 @@ pub fn gla_model_parameters_template(text: &str, maxent_mode: bool) -> Result<St
 #[wasm_bindgen]
 pub fn fred_hasse_dot(text: &str, apriori_text: &str, use_mib: bool) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
-    let apriori = parse_apriori_text(&tableau, apriori_text, AprioriLabels::Abbreviations)?.table;
+    let apriori = parse_apriori_text(
+        &tableau,
+        apriori_text,
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::default(),
+    )?
+    .table;
     let fred_result = if apriori.is_empty() {
         tableau.run_fred(use_mib)
     } else {

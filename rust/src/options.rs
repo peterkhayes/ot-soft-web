@@ -2,7 +2,7 @@
 //! helpers that turn option text (learning schedule, a priori rankings) into
 //! parsed values.
 
-use crate::apriori::AprioriRankings;
+use crate::apriori::{AprioriFileNames, AprioriRankings};
 use crate::error::OtError;
 use crate::learning::schedule::LearningSchedule;
 use crate::tableau::Tableau;
@@ -173,6 +173,8 @@ pub struct GlaOptions {
     /// A priori rankings file text (tab-delimited constraint × constraint matrix).
     /// Empty string = no a priori rankings.
     pub(crate) apriori_text: String,
+    /// Name of the input file (with extension), quoted in a priori warnings.
+    pub(crate) input_file_name: String,
     /// Contents of the initial-values file: `ModelParameters.txt` for FullyCustomized (and the
     /// Gaussian prior), `MostRecentRankingValues.txt` for ValuesFromPreviousRun. Empty = no file.
     pub(crate) initial_rankings_text: String,
@@ -210,6 +212,7 @@ impl GlaOptions {
             sort_candidates_by_harmony: true,
             learning_schedule: String::new(),
             apriori_text: String::new(),
+            input_file_name: String::new(),
             initial_rankings_text: String::new(),
         }
     }
@@ -232,6 +235,16 @@ impl GlaOptions {
     #[wasm_bindgen(setter)]
     pub fn set_apriori_text(&mut self, v: String) {
         self.apriori_text = v;
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn input_file_name(&self) -> String {
+        self.input_file_name.clone()
+    }
+
+    #[wasm_bindgen(setter)]
+    pub fn set_input_file_name(&mut self, v: String) {
+        self.input_file_name = v;
     }
 
     #[wasm_bindgen(getter)]
@@ -447,6 +460,7 @@ pub(crate) fn parse_apriori_text(
     tableau: &Tableau,
     apriori_text: &str,
     labels: AprioriLabels,
+    files: &AprioriFileNames,
 ) -> Result<AprioriRankings, OtError> {
     let names: Vec<String> = tableau
         .constraints
@@ -456,14 +470,19 @@ pub(crate) fn parse_apriori_text(
             AprioriLabels::FullNames => c.full_name(),
         })
         .collect();
-    crate::apriori::parse_apriori(apriori_text, &names)
+    crate::apriori::parse_apriori(apriori_text, &names, files)
 }
 
 pub(crate) fn parse_gla_apriori(
     tableau: &Tableau,
     opts: &GlaOptions,
 ) -> Result<AprioriRankings, OtError> {
-    parse_apriori_text(tableau, &opts.apriori_text(), AprioriLabels::Abbreviations)
+    parse_apriori_text(
+        tableau,
+        &opts.apriori_text(),
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::for_input(&opts.input_file_name),
+    )
 }
 
 pub(crate) fn build_gla_schedule(opts: &GlaOptions) -> Result<LearningSchedule, OtError> {

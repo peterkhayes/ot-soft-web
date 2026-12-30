@@ -613,8 +613,8 @@ mod apriori_tests {
 
     #[test]
     fn full_name_apriori_file_constrains_ranking() {
-        let plain = crate::run_lfcd(&tiny(), "").unwrap();
-        let with = crate::run_lfcd(&tiny(), &apriori_file(FULL_NAMES)).unwrap();
+        let plain = crate::run_lfcd(&tiny(), "t.txt", "").unwrap();
+        let with = crate::run_lfcd(&tiny(), "t.txt", &apriori_file(FULL_NAMES)).unwrap();
         assert!(with.warnings().is_empty());
         // *No Onset (0) and *Coda (1) share a stratum without a priori; with it, *Coda drops.
         assert_eq!(plain.get_stratum(0), plain.get_stratum(1));
@@ -623,8 +623,8 @@ mod apriori_tests {
 
     #[test]
     fn abbreviation_headers_warn_and_match_no_apriori() {
-        let plain = crate::run_lfcd(&tiny(), "").unwrap();
-        let with = crate::run_lfcd(&tiny(), &apriori_file(ABBREVS)).unwrap();
+        let plain = crate::run_lfcd(&tiny(), "t.txt", "").unwrap();
+        let with = crate::run_lfcd(&tiny(), "t.txt", &apriori_file(ABBREVS)).unwrap();
         let warnings = with.warnings();
         assert_eq!(warnings.len(), 1);
         assert!(warnings[0].contains("column  2, you have the constraint name *NoOns"));
@@ -642,7 +642,7 @@ mod apriori_tests {
             format!("\t\t\tM\tMax(t)\n\t\t\tM\t{abbrev}\ninp\tw\t1\t\t\n\tl\t\t1\t1\n")
         };
         let strata = |abbrev: &str| {
-            let r = crate::run_lfcd(&table(abbrev), "").unwrap();
+            let r = crate::run_lfcd(&table(abbrev), "t.txt", "").unwrap();
             (0..2)
                 .map(|c| r.get_stratum(c).unwrap())
                 .collect::<Vec<_>>()
