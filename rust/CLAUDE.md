@@ -39,7 +39,7 @@ src/
     fred.rs, maxent.rs, nhg.rs, gla.rs, factorial_typology.rs   Per-algorithm reports
     hasse.rs        Hasse diagram DOT generation
     sorted_input.rs Sorted input file
-  vb6/          VB6-emulation helpers (num.rs: Val, IsNumeric, CLng, Single formatting incl. str_single (VB6 Str); sort.rs: forward and backward exchange sorts, descending_slot_order, lexicographically_before; text.rs: input byte decoding (UTF-8/Windows-1252), Line Input splitting, Trim, Chomp/Residue cells, VacuousLine, char_len for column widths)
+  vb6/          VB6-emulation helpers (num.rs: Val, IsNumeric, CLng, Single formatting incl. str_single (VB6 Str); sort.rs: forward and backward exchange sorts, descending_slot_order, lexicographically_before; text.rs: input byte decoding (UTF-8/Windows-1252, reports `InputEncoding`) and `encode_output`/`encode_html_output` (downloads mirror the input encoding; UTF-8 gets a BOM only if non-ASCII; unencodable chars in 1252 are `OtError::UnencodableCharacter`), Line Input splitting, Trim, Chomp/Residue cells, VacuousLine, char_len for column widths)
 ```
 
 ## Testing

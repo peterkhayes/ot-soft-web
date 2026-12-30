@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: bug
 priority: medium
 depends_on: []
@@ -29,6 +29,11 @@ Downloads are UTF-8 without a BOM (`web/src/utils.ts`). VB6 writes ANSI (Windows
 
 ## Acceptance Criteria
 
-- [ ] Rust unit tests: 1252 round trip (input bytes → output bytes, non-ASCII preserved); UTF-8 ASCII-only output has no BOM; UTF-8 non-ASCII output has a BOM; unencodable char fails.
-- [ ] Conformance: Windows-1252 cases compare encoded bytes (CRLF→LF only), not just decoded text.
-- [ ] Web test: uploading a 1252 file and downloading a report yields 1252 bytes.
+- [x] Rust unit tests: 1252 round trip (input bytes → output bytes, non-ASCII preserved); UTF-8 ASCII-only output has no BOM; UTF-8 non-ASCII output has a BOM; unencodable char fails.
+- [x] Conformance: Windows-1252 cases compare encoded bytes (CRLF→LF only), not just decoded text.
+- [x] Web test: uploading a 1252 file and downloading a report yields 1252 bytes.
+
+## Notes
+
+- Conformance inputs are ASCII (detected as UTF-8), so the byte check encodes Rust output as Windows-1252 and compares to the VB6 golden bytes (strict cases only).
+- VB6 HTML declares no charset; Rust HTML declares one via `HTML_META_CHARSET_UTF8`, rewritten by `encode_html_output`.

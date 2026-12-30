@@ -9,7 +9,6 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 ## Fidelity bugs
 
 ### Cross-cutting
-- [Download encoding mirrors the input file's encoding](tasks/output-encoding.md)
 
 ### Classical OT
 - [A priori rankings: VB6 rejects Tiny a priori file for LFCD only](tasks/classical-apriori-fixes.md)
