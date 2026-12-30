@@ -12,14 +12,12 @@ pub fn to_single(value: f64) -> f64 {
 const SINGLE_SIGNIFICANT_DIGITS: usize = 7;
 /// Significant digits VB6 shows for a `Double`.
 const DOUBLE_SIGNIFICANT_DIGITS: usize = 15;
-/// Smallest decimal exponent VB6 prints a `Single` or `Double` without E-notation
-/// (`.001` is fixed, `1E-04` is not).
-const MIN_FIXED_EXPONENT: i32 = -3;
-
 /// VB6 `Str()` of a `Single`: seven significant digits, a leading space for
 /// non-negative values (the sign slot), no leading zero below 1 (`" .5"`), and
-/// E-notation with a signed two-digit exponent outside the fixed range
-/// (`" 3.99168E+07"`, `" 1E-04"`). Callers typically `Trim` the result.
+/// E-notation with a signed two-digit exponent when the fixed form would need more
+/// than seven integer digits or more than seven digits after the point
+/// (`" 3.99168E+07"`, `" 9.828874E-02"`, but `" .0844279"` and `" .0009529"`; MaxEnt
+/// history goldens). Callers typically `Trim` the result.
 pub fn str_single(value: f32) -> String {
     str_with_digits(f64::from(value), SINGLE_SIGNIFICANT_DIGITS)
 }
@@ -49,7 +47,13 @@ fn str_with_digits(value: f64, significant_digits: usize) -> String {
     let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
     let digits = digits.trim_end_matches('0');
 
-    let body = if (MIN_FIXED_EXPONENT..=max_fixed_exponent).contains(&exponent) {
+    // Below 1, the fixed form's digits after the point are the leading zeros plus `digits`.
+    let fixed = if exponent < 0 {
+        (-exponent - 1) as usize + digits.len() <= significant_digits
+    } else {
+        exponent <= max_fixed_exponent
+    };
+    let body = if fixed {
         if exponent < 0 {
             format!(".{}{}", "0".repeat((-exponent - 1) as usize), digits)
         } else {
@@ -86,14 +90,23 @@ pub fn cstr_single(value: f32) -> String {
     }
 }
 
-/// What VB6 `Print #file, <Single>;` writes: the `Str` text plus a trailing space.
+/// What VB6 `Print #file, <Single>;` writes: the `Str` text, but with the leading zero
+/// below 1 (`" 0.2801093 "`, as `CStr`), plus a trailing space.
 pub fn print_single(value: f32) -> String {
-    format!("{} ", str_single(value))
+    print_number(&str_single(value))
 }
 
-/// What VB6 `Print #file, <Double>;` writes: the `Str` text plus a trailing space.
+/// What VB6 `Print #file, <Double>;` writes: as [`print_single`] (leading zero assumed
+/// by analogy; no `Double` golden yet).
 pub fn print_double(value: f64) -> String {
-    format!("{} ", str_double(value))
+    print_number(&str_double(value))
+}
+
+/// `Print #` text from `Str` text: keep the sign slot, add the leading zero, add a space.
+fn print_number(str_text: &str) -> String {
+    let (sign, body) = str_text.split_at(1);
+    let zero = if body.starts_with('.') { "0" } else { "" };
+    format!("{sign}{zero}{body} ")
 }
 
 /// VB6 `Str()` of a `Long`: a sign slot, then the digits (` 5`, `-5`).
@@ -430,7 +443,11 @@ mod tests {
         assert_eq!(str_single(39916800.0), " 3.99168E+07");
         assert_eq!(str_single(6227020800.0), " 6.227021E+09");
         assert_eq!(str_single(0.00123), " .00123");
-        assert_eq!(str_single(0.0001), " 1E-04");
+        assert_eq!(str_single(0.0009529), " .0009529");
+        assert_eq!(str_single(0.0844279), " .0844279");
+        assert_eq!(str_single(0.09828874), " 9.828874E-02");
+        assert_eq!(str_single(0.001429231), " 1.429231E-03");
+        assert_eq!(str_single(1e-9), " 1E-09");
         assert_eq!(str_single(1.0e10), " 1E+10");
     }
 
@@ -438,7 +455,7 @@ mod tests {
     fn print_double_and_long_match_vb6() {
         assert_eq!(print_double(1.0), " 1 ");
         assert_eq!(print_double(std::f64::consts::E), " 2.71828182845905 ");
-        assert_eq!(print_double(0.25), " .25 ");
+        assert_eq!(print_double(0.25), " 0.25 ");
         assert_eq!(print_long(3031), " 3031 ");
         assert_eq!(print_long(-2), "-2 ");
         assert_eq!(print_long(0), " 0 ");
@@ -456,9 +473,12 @@ mod tests {
         assert_eq!(cstr_single(0.5), "0.5");
         assert_eq!(cstr_single(-0.25), "-0.25");
         assert_eq!(cstr_single(3.0), "3");
-        assert_eq!(cstr_single(0.0001), "1E-04");
+        assert_eq!(cstr_single(0.0001), "0.0001");
         assert_eq!(print_single(0.0), " 0 ");
         assert_eq!(print_single(-1.5), "-1.5 ");
+        assert_eq!(print_single(0.2801093), " 0.2801093 ");
+        assert_eq!(print_single(-0.5), "-0.5 ");
+        assert_eq!(print_single(0.05476769), " 5.476769E-02 ");
     }
 
     #[test]

@@ -10,7 +10,7 @@
 //! - VB6 swaps rival names and violations but not rival frequencies (source comment
 //!   "xxx fix me"), so each rival slot keeps the frequency of the original rival in that slot.
 //! - Numbers are written with `Print #file, <number>;`, so each carries VB6's sign slot and a
-//!   trailing space (`" 1 "`, `" .5 "`); zero violations and frequencies are blank cells.
+//!   trailing space (`" 1 "`, `" 0.5 "`); zero violations and frequencies are blank cells.
 //!
 //! # Which `PrintTableaux.Main` call wins
 //!
@@ -301,8 +301,8 @@ mod tests {
                 "\t\t\tA\tB",
                 "tá\tw\t 2.5 \t\t 1 ",
                 // Names sorted r1, r2, r3; frequencies stay in slot order .5, .25, blank.
-                "\tr1\t .5 \t 1 \t",
-                "\tr2\t .25 \t 1 \t 1 ",
+                "\tr1\t 0.5 \t 1 \t",
+                "\tr2\t 0.25 \t 1 \t 1 ",
                 "\tr3\t\t 2 \t",
                 // Winner y first; rival x keeps its own (blank) frequency.
                 "ba\ty\t 3 \t\t 1 ",
@@ -321,9 +321,9 @@ mod tests {
         assert_eq!(
             &rows[3..6],
             [
-                "\tr1\t .25 \t 1 \t",
+                "\tr1\t 0.25 \t 1 \t",
                 "\tr2\t\t 1 \t 1 ",
-                "\tr3\t .5 \t 2 \t"
+                "\tr3\t 0.5 \t 2 \t"
             ]
         );
     }
@@ -354,8 +354,8 @@ mod tests {
         assert_eq!(
             &rows[3..6],
             [
-                "\tr3\t .5 \t 2 \t",
-                "\tr1\t .25 \t 1 \t",
+                "\tr3\t 0.5 \t 2 \t",
+                "\tr1\t 0.25 \t 1 \t",
                 "\tr2\t\t 1 \t 1 "
             ]
         );
