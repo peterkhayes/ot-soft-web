@@ -12,6 +12,7 @@
 import { DEFAULT_SCHEDULE_TEMPLATE } from './constants.ts'
 import type { InitialRankings } from './wasm.ts'
 import {
+  DuplicateHandling,
   FredOptions,
   FtOptions,
   GlaOptions,
@@ -214,6 +215,12 @@ export function rcdDefaults(): RcdDefaults {
 
 export interface FtDefaults {
   includeFullListing: boolean
+  includeTableaux: boolean
+  mergeDuplicates: boolean
+  includeFred: boolean
+  useMib: boolean
+  showDetails: boolean
+  includeMiniTableaux: boolean
   // UI-only (no Rust equivalent)
   includeFtsum: boolean
   includeCompactSum: boolean
@@ -225,6 +232,12 @@ export function ftDefaults(): FtDefaults {
     const d = new FtOptions()
     _ft = {
       includeFullListing: d.include_full_listing,
+      includeTableaux: d.include_tableaux,
+      mergeDuplicates: d.duplicates === DuplicateHandling.Merge,
+      includeFred: d.include_fred,
+      useMib: d.use_mib,
+      showDetails: d.show_details,
+      includeMiniTableaux: d.include_mini_tableaux,
       includeFtsum: false,
       includeCompactSum: false,
     }

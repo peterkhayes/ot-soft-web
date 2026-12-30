@@ -6,6 +6,8 @@ import { useChunkedRunner } from '../hooks/useChunkedRunner.ts'
 import { useLocalStorage } from '../hooks/useLocalStorage.ts'
 import { makeOutputFilename } from '../utils.ts'
 import {
+  AxisMode,
+  DuplicateHandling,
   format_compact_sum_output,
   format_factorial_typology_output,
   format_ft_sum,
@@ -25,33 +27,61 @@ interface FactorialTypologyPanelProps {
   tableau: Tableau
   tableauText: string
   inputFilename: string | null
+  axisMode: AxisMode
+  sortByHarmony: boolean
 }
 
 function FactorialTypologyPanel({
   tableau,
   tableauText,
   inputFilename,
+  axisMode,
+  sortByHarmony,
 }: FactorialTypologyPanelProps) {
   const [params, setParams] = useLocalStorage<FtParams>('otsoft:params:ft', ftDefaults())
   const download = useDownload()
-  const { includeFullListing, includeFtsum, includeCompactSum } = params
+  const { mergeDuplicates, includeFtsum, includeCompactSum } = params
   const [aprioriText, setAprioriText] = useState('')
   const [showApriori, setShowApriori] = useState(false)
 
+  // Built on demand and freed by the caller: WASM heap objects have no cleanup phase in useMemo.
+  const buildOpts = useCallback((): FtOptions => {
+    const opts = new FtOptions()
+    opts.include_full_listing = params.includeFullListing
+    opts.include_tableaux = params.includeTableaux
+    opts.duplicates = mergeDuplicates ? DuplicateHandling.Merge : DuplicateHandling.Ignore
+    opts.include_fred = params.includeFred
+    opts.use_mib = params.useMib
+    opts.show_details = params.showDetails
+    opts.include_mini_tableaux = params.includeMiniTableaux
+    opts.axis_mode = axisMode
+    opts.sort_candidates_by_harmony = sortByHarmony
+    return opts
+  }, [params, mergeDuplicates, axisMode, sortByHarmony])
+
   const createRunner = useCallback(() => {
-    return new FtRunner(tableauText, aprioriText)
-  }, [tableauText, aprioriText])
+    const opts = buildOpts()
+    try {
+      return new FtRunner(tableauText, aprioriText, opts)
+    } finally {
+      opts.free()
+    }
+  }, [tableauText, aprioriText, buildOpts])
 
   const extractResult = useCallback(
     (runner: FtRunner): FtState => {
       const ftResult = runner.take_result()
+      // With merged duplicates the result's candidate indices refer to the merged tableau.
+      const source = mergeDuplicates
+        ? tableau.with_duplicates_handled(DuplicateHandling.Merge)
+        : tableau
       const patternCount = ftResult.pattern_count()
-      const formCount = tableau.form_count()
-      const constraintCount = tableau.constraint_count()
+      const formCount = source.form_count()
+      const constraintCount = source.constraint_count()
 
       const formInputs: string[] = []
       for (let fi = 0; fi < formCount; fi++) {
-        formInputs.push(tableau.get_form(fi)!.input)
+        formInputs.push(source.get_form(fi)!.input)
       }
 
       const patterns: { candidates: string[]; isWinner: boolean[] }[] = []
@@ -60,7 +90,7 @@ function FactorialTypologyPanel({
         const isWinner: boolean[] = []
         for (let fi = 0; fi < formCount; fi++) {
           const ci = ftResult.get_pattern_candidate(pi, fi) ?? 0
-          const form = tableau.get_form(fi)!
+          const form = source.get_form(fi)!
           const cand = form.get_candidate(ci)!
           candidates.push(cand.form)
           isWinner.push(cand.frequency > 0)
@@ -70,7 +100,7 @@ function FactorialTypologyPanel({
 
       const winners: FtWinnersRow[] = []
       for (let fi = 0; fi < formCount; fi++) {
-        const form = tableau.get_form(fi)!
+        const form = source.get_form(fi)!
         const row: FtWinnersRow = { formInput: form.input, candidates: [] }
         for (let ci = 0; ci < form.candidate_count(); ci++) {
           const cand = form.get_candidate(ci)!
@@ -90,10 +120,10 @@ function FactorialTypologyPanel({
         const tedFi = ftResult.get_torder_implicated_form(i)
         const tedCi = ftResult.get_torder_implicated_candidate(i)
         torder.push({
-          implicatorInput: tableau.get_form(impFi)!.input,
-          implicatorCandidate: tableau.get_form(impFi)!.get_candidate(impCi)!.form,
-          implicatedInput: tableau.get_form(tedFi)!.input,
-          implicatedCandidate: tableau.get_form(tedFi)!.get_candidate(tedCi)!.form,
+          implicatorInput: source.get_form(impFi)!.input,
+          implicatorCandidate: source.get_form(impFi)!.get_candidate(impCi)!.form,
+          implicatedInput: source.get_form(tedFi)!.input,
+          implicatedCandidate: source.get_form(tedFi)!.get_candidate(tedCi)!.form,
         })
       }
 
@@ -113,7 +143,7 @@ function FactorialTypologyPanel({
       }
       const nonImplicators: { input: string; candidate: string }[] = []
       for (let fi = 0; fi < formCount; fi++) {
-        const form = tableau.get_form(fi)!
+        const form = source.get_form(fi)!
         for (let ci = 0; ci < form.candidate_count(); ci++) {
           if (!implicatorKeys.has(`${fi}:${ci}`)) {
             nonImplicators.push({ input: form.input, candidate: form.get_candidate(ci)!.form })
@@ -123,6 +153,7 @@ function FactorialTypologyPanel({
 
       const warnings = ftResult.warnings()
       ftResult.free()
+      if (source !== tableau) source.free()
       return {
         data: {
           patternCount,
@@ -137,7 +168,7 @@ function FactorialTypologyPanel({
         },
       }
     },
-    [tableau],
+    [tableau, mergeDuplicates],
   )
 
   const { state: runnerState, run: handleRun } = useChunkedRunner(createRunner, extractResult)
@@ -155,9 +186,13 @@ function FactorialTypologyPanel({
   function handleDownload() {
     try {
       const filename = inputFilename || 'tableau.txt'
-      const opts = new FtOptions()
-      opts.include_full_listing = includeFullListing
-      const output = format_factorial_typology_output(tableauText, filename, aprioriText, opts)
+      const opts = buildOpts()
+      let output: string
+      try {
+        output = format_factorial_typology_output(tableauText, filename, aprioriText, opts)
+      } finally {
+        opts.free()
+      }
       download(output, makeOutputFilename(inputFilename, 'FactorialTypology'))
     } catch (err) {
       console.error('Download error:', err)
@@ -166,12 +201,18 @@ function FactorialTypologyPanel({
   }
 
   /** Download one of the tab-delimited side files VB6 writes next to the FT results. */
-  function downloadSideFile(suffix: string, format: (text: string, apriori: string) => string) {
+  function downloadSideFile(
+    suffix: string,
+    format: (text: string, apriori: string, opts: FtOptions) => string,
+  ) {
+    const opts = buildOpts()
     try {
-      download(format(tableauText, aprioriText), makeOutputFilename(inputFilename, suffix))
+      download(format(tableauText, aprioriText, opts), makeOutputFilename(inputFilename, suffix))
     } catch (err) {
       console.error(`${suffix} download error:`, err)
       alert(`Error generating ${suffix} download: ` + err)
+    } finally {
+      opts.free()
     }
   }
 
