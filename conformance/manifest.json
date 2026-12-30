@@ -577,7 +577,7 @@
     },
     {
       "id": "TinyIllustrativeFile_lfcd_apriori_contradiction",
-      "description": "LFCD with an a priori ranking the data contradicts (Max(t) >> *Coda), full constraint names",
+      "description": "LFCD with an a priori ranking the data contradicts (Max(t) >> *Coda), full constraint names; diagnostics on (the VB6 baseline setting)",
       "input_file": "examples/TinyIllustrativeFile.txt",
       "apriori_file": "examples/TinyIllustrativeFile_apriori_contradiction.txt",
       "algorithm": "lfcd",
@@ -585,7 +585,8 @@
         "include_fred": true,
         "use_mib": false,
         "show_details": false,
-        "include_mini_tableaux": true
+        "include_mini_tableaux": true,
+        "diagnostics": true
       },
       "golden_file": "conformance/golden/TinyIllustrativeFile/lfcd_apriori_contradiction.txt"
     },
