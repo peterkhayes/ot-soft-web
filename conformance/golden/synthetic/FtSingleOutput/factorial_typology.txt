@@ -1,0 +1,105 @@
+Results of Factorial Typology Search
+
+12-30-2026, 8:52 p.m.
+
+OTSoft version 2.7, release date 2/1/2026
+
+Source file:  FtSingleOutput.txt
+
+
+1. Constraints
+
+    Full Name  Abbr.
+1.  *A         *A   
+2.  Max        Max  
+
+All rankings were considered.
+
+
+Summary results appear at end of file.  
+Immediately below are reports on individual patterns generated.
+
+
+
+2. Summary Information
+
+With 2 constraints, the number of logically possible grammars is 2.
+
+There were 2 different output patterns.
+
+Forms marked as winners in the input file are marked with >.
+
+       Output #1   Output #2
+/x/   >a          >a 
+/y/   >c           d 
+
+
+3. List of Winners
+
+The following specifies for each candidate whether there is at least one ranking that derives it:
+
+/x/:  
+   [a]:            yes
+   [b]:            no
+/y/:  
+   [c]:            yes
+   [d]:            yes
+
+4. T-orders
+
+The t-order is the set of implications in a factorical typology.
+
+For the following input-output pairs, no other candidate ever wins, so they are not reported separately in the t-order:
+
+x --> a
+
+Input  Output
+x      a     
+
+If this input  has this output  then this input  has this output
+
+Nothing is implicated by these input-output pairs:
+
+Input  Candidate
+x      a        
+x      b        
+y      c        
+y      d        
+
+For a tabbed listing of the t-order found here, see the file 
+D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FilesForFtSingleOutput\FtSingleOutput.
+
+
+5. Complete Listing of Output Patterns
+
+OUTPUT SET #1:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /x/   -->  >a 
+   /y/   -->  >c 
+
+Grammar:
+
+   Stratum #1
+      *A                                  [= *A]
+   Stratum #2
+      Max                                 [= Max]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #2:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /x/   -->  >a 
+   /y/   -->  >d  (actual)
+
+Grammar:
+
+   Stratum #1
+      Max                                 [= Max]
+   Stratum #2
+      *A                                  [= *A]

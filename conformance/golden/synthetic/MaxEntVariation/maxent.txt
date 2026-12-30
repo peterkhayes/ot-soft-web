@@ -1,0 +1,92 @@
+Result of Applying Maximum Entropy to MaxEntVariation.txt
+
+
+OTSoft 2.7, release date 2/1/2026
+
+12-30-2026, 8:53 p.m.
+
+
+For more detailed examination of results, please use a spreadsheet program to open the file 
+TabbedOutput.txt, located in the folder FilesForMaxEntVariation.
+
+
+1. Constraints and weights
+
+
+  21.434	C1
+   0.534	C2
+   0.000	C3
+   0.212	C4
+   0.195	C5
+   0.000	C6
+   0.211	C7
+   0.163	C8
+
+
+2. Inputs, candidates, input frequencies, input proportions, predicted probabilities
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+p                           0                  0.000               0.000         
+            a               1                  1.000               1.000         
+            b               0                  0.000               0.000         
+
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+q                           0                  0.000               0.000         
+            c              70                  0.700               0.700         
+            d              30                  0.300               0.300         
+            e               0                  0.000               0.000         
+
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+r                           0                  0.000               0.000         
+            f             0.25                 0.250               0.250         
+            g             0.75                 0.750               0.750         
+
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+s                           0                  0.000               0.000         
+            h               0                  0.000               0.000         
+            i               0                  0.000               1.000         
+
+
+Probability of data = -61.64877
+
+
+3. Weights Found
+
+21.434    21.434   C1
+0.534     0.534   C2
+0.000     0.000   C3
+0.212     0.212   C4
+0.195     0.195   C5
+0.000     0.000   C6
+0.211     0.211   C7
+0.163     0.163   C8
+
+4. Tableaux
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed    C1     C2     C3     C4     C5     C6     C7     C8  
+                                                         21.434  0.534  0.000  0.212  0.195  0.000  0.211  0.163
+           a       0.923    0.397     1.000     1.000              *                   **                       
+           b      21.646    0.000     0.000     0.000      *                     *                              
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed    C1     C2     C3     C4     C5     C6     C7     C8  
+                                                         21.434  0.534  0.000  0.212  0.195  0.000  0.211  0.163
+           c       0.000    1.000     0.700     0.700                     *                    *                
+           d       0.847    0.429     0.300     0.300                           ***                   *         
+           e      43.031    0.000     0.000     0.000      **                                                *  
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed    C1     C2     C3     C4     C5     C6     C7     C8  
+                                                         21.434  0.534  0.000  0.212  0.195  0.000  0.211  0.163
+           f       1.262    0.283     0.250     0.250             **                    *                       
+           g       0.163    0.849     0.750     0.750                                         **             *  
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed    C1     C2     C3     C4     C5     C6     C7     C8  
+                                                         21.434  0.534  0.000  0.212  0.195  0.000  0.211  0.163
+           h      21.434    0.000     0.000     0.000      *                                                    
+           i       0.534    0.586     1.000     0.000              *                                            
+
+Learning time:  0.005 minutes
+
+

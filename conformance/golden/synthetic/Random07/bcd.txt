@@ -1,0 +1,19 @@
+Results of Applying Biased Constraint Demotion to Random07.txt
+
+
+12-30-2026, 8:55 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+There's a problem with the constraint set.
+
+For input #1, /in1/, losing candidate [out1b]
+harmonically bounds winning candidate [out1c].
+
+Moreover, for input #4, /in4/, losing candidate [out4d]
+has exactly the same violations as winning candidate [out4b].
+
+
+Therefore, a grammar with just these constraints won't work.
+

@@ -1,0 +1,3 @@
+# OTSoft
+Sorry, I can't do a priori rankings.  In your a priori rankings file, AprioriHeaderMismatchAPriori.txt, column  3, you have the constraint name Dep, but in the input file AprioriHeaderMismatch.txt, the constraint that appears in this order is Max. Please fix the file AprioriHeaderMismatchAPriori.txt before proceeding further.  [Additional note 1/25/13:  trying running your file from a tabbed text format input file; this seems to be a hard (to me) problem caused by changes in Windows.]
+> OK

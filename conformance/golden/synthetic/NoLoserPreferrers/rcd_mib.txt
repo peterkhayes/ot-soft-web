@@ -1,0 +1,38 @@
+Results of Applying Recursive Constraint Demotion to NoLoserPreferrers.txt
+
+
+12-30-2026, 8:52 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+A ranking was found that generates the correct outputs.
+
+   Stratum #1
+      *A                                        *A
+      Max                                       Max
+
+2. Tableaux
+
+
+/x/: 
+   *A¦Max
+>y   ¦   
+ w   ¦2! 
+ z 1!¦   
+
+
+3. Status of Proposed Constraints:  Necessary or Unnecessary
+
+   *A   Necessary
+   Max  Necessary
+
+
+4. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Most Informative Basis, intended to minimize the set of final ranking arguments.
+
+None of the constraints prefers a loser, so no ranking is possible or necessary.
+

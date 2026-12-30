@@ -122,7 +122,7 @@
       "description": "More abbreviations than names: the file is refused",
       "expected_error": {
         "rust_code": "constraint_name_mismatch",
-        "vb6_status": "dialog"
+        "vb6_status": "runtime_error"
       },
       "golden_file": "conformance/golden/synthetic/LongAbbreviationRow/rcd.txt",
       "id": "synthetic_LongAbbreviationRow_rcd",
@@ -167,10 +167,10 @@
     {
       "algorithm": "rcd",
       "apriori_file": null,
-      "description": "Second row has a single cell: VB6 program error",
+      "description": "Second row has a single cell: refused",
       "expected_error": {
         "rust_code": "input_file_program_error",
-        "vb6_status": "dialog"
+        "vb6_status": "runtime_error"
       },
       "golden_file": "conformance/golden/synthetic/OneCellAbbreviationRow/rcd.txt",
       "id": "synthetic_OneCellAbbreviationRow_rcd",
@@ -186,17 +186,30 @@
     {
       "algorithm": "rcd",
       "apriori_file": null,
-      "description": "An input alone on its row, then its candidates",
-      "dialogs": [
-        {
-          "button": "Yes",
-          "match": "can't deal with multiple winners"
-        },
-        {
-          "button": "OK",
-          "match": "a priori rankings (file|table)"
-        }
-      ],
+      "description": "Second row is data and holds the only input: VB6 counts none and refuses the file",
+      "expected_error": {
+        "rust_code": "no_input_forms",
+        "vb6_status": "dialog"
+      },
+      "golden_file": "conformance/golden/synthetic/NoAbbreviationRowOneInput/rcd.txt",
+      "id": "synthetic_NoAbbreviationRowOneInput_rcd",
+      "input_file": "examples/synthetic/NoAbbreviationRowOneInput.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "An input alone on its row: refused",
+      "expected_error": {
+        "rust_code": "input_file_program_error",
+        "vb6_status": "runtime_error"
+      },
       "golden_file": "conformance/golden/synthetic/InputOnlyRow/rcd.txt",
       "id": "synthetic_InputOnlyRow_rcd",
       "input_file": "examples/synthetic/InputOnlyRow.txt",
@@ -204,13 +217,9 @@
         "diagnostics": true,
         "include_fred": true,
         "include_mini_tableaux": true,
-        "save_sorted": true,
         "show_details": false,
         "use_mib": false
-      },
-      "side_files": [
-        "*Sorted.txt"
-      ]
+      }
     },
     {
       "algorithm": "rcd",
@@ -303,6 +312,10 @@
       "algorithm": "maxent",
       "apriori_file": null,
       "description": "Frequencies read by Val: 0.5, 1.0, -1, 2abc and blank",
+      "expected_error": {
+        "rust_code": "maxent_log_of_negative",
+        "vb6_status": "runtime_error"
+      },
       "golden_file": "conformance/golden/synthetic/OddFrequencies/maxent.txt",
       "id": "synthetic_OddFrequencies_maxent",
       "input_file": "examples/synthetic/OddFrequencies.txt",
@@ -312,11 +325,7 @@
         "use_prior": false,
         "weight_max": 50.0,
         "weight_min": 0.0
-      },
-      "side_files": [
-        "*HistoryOfWeights.txt",
-        "*HistoryOfOutputProbabilities.txt"
-      ]
+      }
     },
     {
       "algorithm": "rcd",
@@ -369,17 +378,11 @@
     {
       "algorithm": "rcd",
       "apriori_file": null,
-      "description": "A line of spaces is a data row, not a blank line",
-      "dialogs": [
-        {
-          "button": "Yes",
-          "match": "can't deal with multiple winners"
-        },
-        {
-          "button": "OK",
-          "match": "a priori rankings (file|table)"
-        }
-      ],
+      "description": "A line of spaces is a one-cell data row, not a blank line: refused",
+      "expected_error": {
+        "rust_code": "input_file_program_error",
+        "vb6_status": "runtime_error"
+      },
       "golden_file": "conformance/golden/synthetic/LineOfSpaces/rcd.txt",
       "id": "synthetic_LineOfSpaces_rcd",
       "input_file": "examples/synthetic/LineOfSpaces.txt",
@@ -387,13 +390,9 @@
         "diagnostics": true,
         "include_fred": true,
         "include_mini_tableaux": true,
-        "save_sorted": true,
         "show_details": false,
         "use_mib": false
-      },
-      "side_files": [
-        "*Sorted.txt"
-      ]
+      }
     },
     {
       "algorithm": "rcd",
@@ -611,7 +610,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2048,7 +2050,10 @@
         "axis_mode": "where_needed",
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": true
+        "include_mini_tableaux": true,
+        "include_tableaux": true,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2205,17 +2210,11 @@
     {
       "algorithm": "rcd",
       "apriori_file": "examples/synthetic/AprioriHeaderMismatch_apriori.txt",
-      "description": "An a priori table for other constraints is ignored after a warning",
-      "dialogs": [
-        {
-          "button": "Yes",
-          "match": "can't deal with multiple winners"
-        },
-        {
-          "button": "OK",
-          "match": "a priori rankings (file|table)"
-        }
-      ],
+      "description": "An a priori table for other constraints: RCD stops, the others go on without it",
+      "expected_error": {
+        "rust_code": "apriori_rejected",
+        "vb6_status": "dialog"
+      },
       "golden_file": "conformance/golden/synthetic/AprioriHeaderMismatch/rcd.txt",
       "id": "synthetic_AprioriHeaderMismatch_rcd",
       "input_file": "examples/synthetic/AprioriHeaderMismatch.txt",
@@ -2228,9 +2227,34 @@
       }
     },
     {
+      "algorithm": "lfcd",
+      "apriori_file": "examples/synthetic/AprioriHeaderMismatch_apriori.txt",
+      "description": "An a priori table for other constraints: RCD stops, the others go on without it",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/AprioriHeaderMismatch/lfcd.txt",
+      "id": "synthetic_AprioriHeaderMismatch_lfcd",
+      "input_file": "examples/synthetic/AprioriHeaderMismatch.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
       "algorithm": "factorial_typology",
       "apriori_file": "examples/synthetic/AprioriHeaderMismatch_apriori.txt",
-      "description": "An a priori table for other constraints is ignored after a warning",
+      "description": "An a priori table for other constraints: RCD stops, the others go on without it",
       "dialogs": [
         {
           "button": "No",
@@ -2247,7 +2271,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2270,7 +2297,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2295,7 +2325,10 @@
         "ft_summary": true,
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       },
       "side_files": [
         "*FTSum.txt",
@@ -2323,7 +2356,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2346,7 +2382,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2369,7 +2408,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2392,7 +2434,10 @@
       "params": {
         "include_fred": true,
         "include_full_listing": true,
-        "include_tableaux": true
+        "include_mini_tableaux": true,
+        "include_tableaux": true,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2415,8 +2460,11 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
+        "include_mini_tableaux": true,
         "include_tableaux": false,
-        "merge_duplicates": true
+        "merge_duplicates": true,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2439,8 +2487,11 @@
       "params": {
         "include_fred": true,
         "include_full_listing": true,
+        "include_mini_tableaux": true,
         "include_tableaux": true,
-        "merge_duplicates": true
+        "merge_duplicates": true,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2463,7 +2514,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2480,7 +2534,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2522,7 +2579,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": false,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2545,7 +2605,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": false,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2568,7 +2631,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": false,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -2690,6 +2756,10 @@
       "algorithm": "maxent",
       "apriori_file": null,
       "description": "Some violations are negative (rewards)",
+      "expected_error": {
+        "rust_code": "maxent_log_of_negative",
+        "vb6_status": "runtime_error"
+      },
       "golden_file": "conformance/golden/synthetic/MaxEntNegativeViolations/maxent.txt",
       "id": "synthetic_MaxEntNegativeViolations_maxent",
       "input_file": "examples/synthetic/MaxEntNegativeViolations.txt",
@@ -2699,11 +2769,7 @@
         "use_prior": false,
         "weight_max": 50.0,
         "weight_min": 0.0
-      },
-      "side_files": [
-        "*HistoryOfWeights.txt",
-        "*HistoryOfOutputProbabilities.txt"
-      ]
+      }
     },
     {
       "algorithm": "maxent",
@@ -2749,7 +2815,7 @@
       "description": "A constraint that no candidate violates stops VB6",
       "expected_error": {
         "rust_code": "maxent_zero_expected_violations",
-        "vb6_status": "exited"
+        "vb6_status": "dialog"
       },
       "golden_file": "conformance/golden/synthetic/MaxEntUnviolatedConstraint/maxent.txt",
       "id": "synthetic_MaxEntUnviolatedConstraint_maxent",
@@ -3227,9 +3293,87 @@
       "schedule_file": "examples/synthetic/NhgSchedule_schedule.txt"
     },
     {
+      "algorithm": "nhg",
+      "apriori_file": null,
+      "description": "NHG tableaux with long and short labels, normal and switched axes",
+      "dialogs": [
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NhgWideTableaux/nhg_tableaux.txt",
+      "id": "synthetic_NhgWideTableaux_nhg_tableaux",
+      "input_file": "examples/synthetic/NhgWideTableaux.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.002,
+        "include_tableaux": true,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "nhg",
+      "apriori_file": null,
+      "description": "NHG tableaux with long and short labels, normal and switched axes",
+      "dialogs": [
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NhgWideTableaux/nhg_tableaux_where_needed.txt",
+      "id": "synthetic_NhgWideTableaux_nhg_tableaux_where_needed",
+      "input_file": "examples/synthetic/NhgWideTableaux.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "axis_mode": "where_needed",
+        "final_plasticity": 0.002,
+        "include_tableaux": true,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "nhg",
+      "apriori_file": null,
+      "description": "NHG tableaux with long and short labels, normal and switched axes",
+      "dialogs": [
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NhgWideTableaux/nhg_tableaux_all.txt",
+      "id": "synthetic_NhgWideTableaux_nhg_tableaux_all",
+      "input_file": "examples/synthetic/NhgWideTableaux.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "axis_mode": "all",
+        "final_plasticity": 0.002,
+        "include_tableaux": true,
+        "initial_plasticity": 2,
+        "sort_candidates": false,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
       "algorithm": "gla",
       "apriori_file": null,
-      "description": "Tableaux in learner reports, short and long labels, axes switched where needed",
+      "description": "GLA tableaux with long and short labels, normal and switched axes",
       "dialogs": [
         {
           "button": "No",
@@ -3244,9 +3388,44 @@
           "match": "exact frequency matching"
         }
       ],
-      "golden_file": "conformance/golden/synthetic/LearnerWideTableaux/gla_sot.txt",
-      "id": "synthetic_LearnerWideTableaux_gla_sot",
-      "input_file": "examples/synthetic/LearnerWideTableaux.txt",
+      "golden_file": "conformance/golden/synthetic/GlaWideTableaux/gla_sot_tableaux.txt",
+      "id": "synthetic_GlaWideTableaux_gla_sot_tableaux",
+      "input_file": "examples/synthetic/GlaWideTableaux.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.002,
+        "framework": "stochastic_ot",
+        "include_tableaux": true,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      },
+      "schedule_file": "examples/synthetic/GlaWideTableaux_schedule.txt"
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "GLA tableaux with long and short labels, normal and switched axes",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/GlaWideTableaux/gla_sot_tableaux_where_needed.txt",
+      "id": "synthetic_GlaWideTableaux_gla_sot_tableaux_where_needed",
+      "input_file": "examples/synthetic/GlaWideTableaux.txt",
       "normalize": [
         "numbers"
       ],
@@ -3259,33 +3438,45 @@
         "initial_plasticity": 2,
         "test_trials": 2000,
         "trials": 2000
-      }
+      },
+      "schedule_file": "examples/synthetic/GlaWideTableaux_schedule.txt"
     },
     {
-      "algorithm": "nhg",
+      "algorithm": "gla",
       "apriori_file": null,
-      "description": "Tableaux in learner reports, short and long labels, axes switched where needed",
+      "description": "GLA tableaux with long and short labels, normal and switched axes",
       "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
         {
           "button": "OK",
           "match": "exact frequency matching"
         }
       ],
-      "golden_file": "conformance/golden/synthetic/LearnerWideTableaux/nhg.txt",
-      "id": "synthetic_LearnerWideTableaux_nhg",
-      "input_file": "examples/synthetic/LearnerWideTableaux.txt",
+      "golden_file": "conformance/golden/synthetic/GlaWideTableaux/gla_sot_tableaux_all.txt",
+      "id": "synthetic_GlaWideTableaux_gla_sot_tableaux_all",
+      "input_file": "examples/synthetic/GlaWideTableaux.txt",
       "normalize": [
         "numbers"
       ],
       "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
       "params": {
-        "axis_mode": "where_needed",
+        "axis_mode": "all",
         "final_plasticity": 0.002,
+        "framework": "stochastic_ot",
         "include_tableaux": true,
         "initial_plasticity": 2,
+        "sort_candidates": false,
         "test_trials": 2000,
         "trials": 2000
-      }
+      },
+      "schedule_file": "examples/synthetic/GlaWideTableaux_schedule.txt"
     },
     {
       "algorithm": "rcd",
@@ -3401,7 +3592,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -3499,7 +3693,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -3583,7 +3780,7 @@
       "description": "Random tableau; rcd: 1 ranking arguments; rcd: mass deletion works; rcd: ranks with 2 strata; bcd: mass deletion works; bcd: ranks with 4 strata; bcd: tie between Faithfulness subsets; lfcd: mass deletion works; lfcd: ranks with 4 strata; maxent: error maxent_zero_expected_violations",
       "expected_error": {
         "rust_code": "maxent_zero_expected_violations",
-        "vb6_status": "exited"
+        "vb6_status": "dialog"
       },
       "golden_file": "conformance/golden/synthetic/Random03/maxent.txt",
       "id": "synthetic_Random03_maxent",
@@ -3691,7 +3888,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -3789,7 +3989,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -3887,7 +4090,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {
@@ -3985,7 +4191,10 @@
       "params": {
         "include_fred": false,
         "include_full_listing": true,
-        "include_tableaux": false
+        "include_mini_tableaux": true,
+        "include_tableaux": false,
+        "show_details": false,
+        "use_mib": false
       }
     },
     {

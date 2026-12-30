@@ -1,0 +1,1770 @@
+Results of Factorial Typology Search
+
+12-30-2026, 8:48 p.m.
+
+OTSoft version 2.7, release date 2/1/2026
+
+Source file:  IlokanoHiatusResolution.txt
+
+
+1. Constraints
+
+     Full Name        Abbr.         
+1.   Dep              Dep           
+2.   Dep(h)           Dep(h)        
+3.   Dep(+cons)       Dep(+cons)    
+4.   Max              Max           
+5.   Max-stem         Max-stem      
+6.   *VV              *VV           
+7.   Ident(syllabic)  Id(syl)       
+8.   Ident(high)      Id(hi)        
+9.   Ident(low)       Id(lo)        
+10.  *Nonhigh glide   *Nonhigh glide
+
+All rankings were considered.
+
+
+Summary results appear at end of file.  
+Immediately below are reports on individual patterns generated.
+
+
+
+2. Summary Information
+
+With 10 constraints, the number of logically possible grammars is 3628800.
+
+There were 12 different output patterns.
+
+Forms marked as winners in the input file are marked with >.
+
+               Output #1   Output #2   Output #3   Output #4
+/babawi-en/   >i.e         je          je          je 
+/masahe-an/   >e.a        >e.a         Ea          ja 
+/basa-en/     >a.e        >a.e         Ae         >a.e 
+
+               Output #5   Output #6   Output #7   Output #8
+/babawi-en/    je          je          je          je 
+/masahe-an/    ja          ja          ja          ja 
+/basa-en/      Ae          wa          a.?e        a 
+
+               Output #9   Output #10   Output #11   Output #12
+/babawi-en/    je          je           i.?e         i 
+/masahe-an/    e.?a        e            e.?a         e 
+/basa-en/      a.?e        a            a.?e         a 
+
+
+3. List of Winners
+
+The following specifies for each candidate whether there is at least one ranking that derives it:
+
+/babawi-en/:  
+   [i.e]:          yes
+   [je]:           yes
+   [i.?e]:         yes
+   [i]:            yes
+   [i.te]:         no
+   [i.he]:         no
+   [e]:            no
+/masahe-an/:  
+   [e.a]:          yes
+   [Ea]:           yes
+   [ja]:           yes
+   [e.?a]:         yes
+   [e]:            yes
+   [e.ta]:         no
+   [e.ha]:         no
+   [a]:            no
+/basa-en/:  
+   [a.e]:          yes
+   [Ae]:           yes
+   [wa]:           yes
+   [a.?e]:         yes
+   [a]:            yes
+   [ate]:          no
+   [ahe]:          no
+   [e]:            no
+
+4. T-orders
+
+The t-order is the set of implications in a factorical typology.
+
+If this input  has this output  then this input  has this output
+/babawi-en/    [i.e]            /masahe-an/      [e.a]          
+/babawi-en/    [i.e]            /basa-en/        [a.e]          
+/babawi-en/    [i.?e]           /masahe-an/      [e.?a]         
+/babawi-en/    [i.?e]           /basa-en/        [a.?e]         
+/babawi-en/    [i]              /masahe-an/      [e]            
+/babawi-en/    [i]              /basa-en/        [a]            
+/masahe-an/    [e.a]            /basa-en/        [a.e]          
+/masahe-an/    [Ea]             /babawi-en/      [je]           
+/masahe-an/    [Ea]             /basa-en/        [Ae]           
+/masahe-an/    [ja]             /babawi-en/      [je]           
+/masahe-an/    [e.?a]           /basa-en/        [a.?e]         
+/masahe-an/    [e]              /basa-en/        [a]            
+/basa-en/      [Ae]             /babawi-en/      [je]           
+/basa-en/      [wa]             /babawi-en/      [je]           
+/basa-en/      [wa]             /masahe-an/      [ja]           
+
+Nothing is implicated by these input-output pairs:
+
+Input      Candidate
+babawi-en  je       
+babawi-en  i.te     
+babawi-en  i.he     
+babawi-en  e        
+masahe-an  e.ta     
+masahe-an  e.ha     
+masahe-an  a        
+basa-en    a.e      
+basa-en    a.?e     
+basa-en    a        
+basa-en    ate      
+basa-en    ahe      
+basa-en    e        
+
+For a tabbed listing of the t-order found here, see the file 
+D:\a\ot-soft-web\ot-soft-web\examples\FilesForIlokanoHiatusResolution\IlokanoHiatusResolution.
+
+
+5. Complete Listing of Output Patterns
+
+OUTPUT SET #1:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >i.e 
+   /masahe-an/   -->  >e.a 
+   /basa-en/     -->  >a.e 
+
+Grammar:
+
+   Stratum #1
+      Dep                                 [= Dep]
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max                                 [= Max]
+      Max-stem                            [= Max-stem]
+      Ident(syllabic)                     [= Id(syl)]
+      Ident(high)                         [= Id(hi)]
+      Ident(low)                          [= Id(lo)]
+      *Nonhigh glide                      [= *Nonhigh glide]
+   Stratum #2
+      *VV                                 [= *VV]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦Id(syl)¦Id(hi)¦Id(lo)¦*Nonhigh glide|*VV
+>i.e     ¦      ¦          ¦   ¦        ¦       ¦      ¦      ¦              |1  
+ je      ¦      ¦          ¦   ¦        ¦  1!   ¦      ¦      ¦              |   
+ i       ¦      ¦          ¦1! ¦        ¦       ¦      ¦      ¦              |   
+ e       ¦      ¦          ¦1! ¦   1    ¦       ¦      ¦      ¦              |   
+ i.?e 1! ¦      ¦          ¦   ¦        ¦       ¦      ¦      ¦              |   
+ i.te 1! ¦      ¦    1     ¦   ¦        ¦       ¦      ¦      ¦              |   
+ i.he 1! ¦  1   ¦          ¦   ¦        ¦       ¦      ¦      ¦              |   
+
+
+/masahe-an/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦Id(syl)¦Id(hi)¦Id(lo)¦*Nonhigh glide|*VV
+>e.a     ¦      ¦          ¦   ¦        ¦       ¦      ¦      ¦              |1  
+ Ea      ¦      ¦          ¦   ¦        ¦  1!   ¦      ¦      ¦      1       |   
+ ja      ¦      ¦          ¦   ¦        ¦  1!   ¦  1   ¦      ¦              |   
+ e       ¦      ¦          ¦1! ¦        ¦       ¦      ¦      ¦              |   
+ a       ¦      ¦          ¦1! ¦   1    ¦       ¦      ¦      ¦              |   
+ e.?a 1! ¦      ¦          ¦   ¦        ¦       ¦      ¦      ¦              |   
+ e.ta 1! ¦      ¦    1     ¦   ¦        ¦       ¦      ¦      ¦              |   
+ e.ha 1! ¦  1   ¦          ¦   ¦        ¦       ¦      ¦      ¦              |   
+
+
+/basa-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦Id(syl)¦Id(hi)¦Id(lo)¦*Nonhigh glide|*VV
+>a.e     ¦      ¦          ¦   ¦        ¦       ¦      ¦      ¦              |1  
+ Ae      ¦      ¦          ¦   ¦        ¦  1!   ¦      ¦      ¦      1       |   
+ wa      ¦      ¦          ¦   ¦        ¦  1!   ¦  1   ¦  1   ¦              |   
+ a       ¦      ¦          ¦1! ¦        ¦       ¦      ¦      ¦              |   
+ e       ¦      ¦          ¦1! ¦   1    ¦       ¦      ¦      ¦              |   
+ a.?e 1! ¦      ¦          ¦   ¦        ¦       ¦      ¦      ¦              |   
+ ate  1! ¦      ¦    1     ¦   ¦        ¦       ¦      ¦      ¦              |   
+ ahe  1! ¦  1   ¦          ¦   ¦        ¦       ¦      ¦      ¦              |   
+
+
+6. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      Id(syl) >> *VV
+      Max >> *VV
+      Dep >> *VV
+
+
+7. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     Id(syl)|*VV
+>i.e        |1  
+ je    1    |   
+
+
+/babawi-en/: 
+      Dep|*VV
+>i.e     |1  
+ i.?e 1  |   
+
+
+/babawi-en/: 
+     Max|*VV
+>i.e    |1  
+ i   1  |   
+
+
+/masahe-an/: 
+      Dep|*VV
+>e.a     |1  
+ e.?a 1  |   
+
+
+/masahe-an/: 
+     Max|*VV
+>e.a    |1  
+ e   1  |   
+
+
+/basa-en/: 
+      Dep|*VV
+>a.e     |1  
+ a.?e 1  |   
+
+
+/basa-en/: 
+     Max|*VV
+>a.e    |1  
+ a   1  |   
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #2:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >je 
+   /masahe-an/   -->  >e.a 
+   /basa-en/     -->  >a.e 
+
+Grammar:
+
+   Stratum #1
+      Dep                                 [= Dep]
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max                                 [= Max]
+      Max-stem                            [= Max-stem]
+      Ident(high)                         [= Id(hi)]
+      Ident(low)                          [= Id(lo)]
+      *Nonhigh glide                      [= *Nonhigh glide]
+   Stratum #2
+      *VV                                 [= *VV]
+   Stratum #3
+      Ident(syllabic)                     [= Id(syl)]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦Id(hi)¦Id(lo)¦*Nonhigh glide|*VV|Id(syl)
+>je      ¦      ¦          ¦   ¦        ¦      ¦      ¦              |   |  1    
+ i.e     ¦      ¦          ¦   ¦        ¦      ¦      ¦              |1! |       
+ i       ¦      ¦          ¦1! ¦        ¦      ¦      ¦              |   |       
+ e       ¦      ¦          ¦1! ¦   1    ¦      ¦      ¦              |   |       
+ i.?e 1! ¦      ¦          ¦   ¦        ¦      ¦      ¦              |   |       
+ i.te 1! ¦      ¦    1     ¦   ¦        ¦      ¦      ¦              |   |       
+ i.he 1! ¦  1   ¦          ¦   ¦        ¦      ¦      ¦              |   |       
+
+
+/masahe-an/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦Id(hi)¦Id(lo)¦*Nonhigh glide|*VV|Id(syl)
+>e.a     ¦      ¦          ¦   ¦        ¦      ¦      ¦              |1  |       
+ Ea      ¦      ¦          ¦   ¦        ¦      ¦      ¦      1!      |   |  1    
+ ja      ¦      ¦          ¦   ¦        ¦  1!  ¦      ¦              |   |  1    
+ e       ¦      ¦          ¦1! ¦        ¦      ¦      ¦              |   |       
+ a       ¦      ¦          ¦1! ¦   1    ¦      ¦      ¦              |   |       
+ e.?a 1! ¦      ¦          ¦   ¦        ¦      ¦      ¦              |   |       
+ e.ta 1! ¦      ¦    1     ¦   ¦        ¦      ¦      ¦              |   |       
+ e.ha 1! ¦  1   ¦          ¦   ¦        ¦      ¦      ¦              |   |       
+
+
+/basa-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦Id(hi)¦Id(lo)¦*Nonhigh glide|*VV|Id(syl)
+>a.e     ¦      ¦          ¦   ¦        ¦      ¦      ¦              |1  |       
+ Ae      ¦      ¦          ¦   ¦        ¦      ¦      ¦      1!      |   |  1    
+ wa      ¦      ¦          ¦   ¦        ¦  1!  ¦  1   ¦              |   |  1    
+ a       ¦      ¦          ¦1! ¦        ¦      ¦      ¦              |   |       
+ e       ¦      ¦          ¦1! ¦   1    ¦      ¦      ¦              |   |       
+ a.?e 1! ¦      ¦          ¦   ¦        ¦      ¦      ¦              |   |       
+ ate  1! ¦      ¦    1     ¦   ¦        ¦      ¦      ¦              |   |       
+ ahe  1! ¦  1   ¦          ¦   ¦        ¦      ¦      ¦              |   |       
+
+
+8. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      *Nonhigh glide >> *VV
+      *VV >> Id(syl)
+      Id(hi) >> *VV
+      Max >> *VV
+      Dep >> *VV
+
+
+9. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     *VV|Id(syl)
+>je     |  1    
+ i.e 1  |       
+
+
+/babawi-en/: 
+      Dep|Id(syl)
+>je      |  1    
+ i.?e 1  |       
+
+
+/babawi-en/: 
+    Max|Id(syl)
+>je    |  1    
+ i  1  |       
+
+
+/masahe-an/: 
+      Dep|*VV
+>e.a     |1  
+ e.?a 1  |   
+
+
+/masahe-an/: 
+     Max|*VV
+>e.a    |1  
+ e   1  |   
+
+
+/basa-en/: 
+      Dep|*VV
+>a.e     |1  
+ a.?e 1  |   
+
+
+/basa-en/: 
+     Max|*VV
+>a.e    |1  
+ a   1  |   
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #3:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >je 
+   /masahe-an/   -->  >Ea 
+   /basa-en/     -->  >Ae 
+
+Grammar:
+
+   Stratum #1
+      Dep                                 [= Dep]
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max                                 [= Max]
+      Max-stem                            [= Max-stem]
+      *VV                                 [= *VV]
+      Ident(high)                         [= Id(hi)]
+      Ident(low)                          [= Id(lo)]
+   Stratum #2
+      Ident(syllabic)                     [= Id(syl)]
+      *Nonhigh glide                      [= *Nonhigh glide]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(hi)¦Id(lo)|Id(syl)¦*Nonhigh glide
+>je      ¦      ¦          ¦   ¦        ¦   ¦      ¦      |  1    ¦              
+ i.e     ¦      ¦          ¦   ¦        ¦1! ¦      ¦      |       ¦              
+ i       ¦      ¦          ¦1! ¦        ¦   ¦      ¦      |       ¦              
+ e       ¦      ¦          ¦1! ¦   1    ¦   ¦      ¦      |       ¦              
+ i.?e 1! ¦      ¦          ¦   ¦        ¦   ¦      ¦      |       ¦              
+ i.te 1! ¦      ¦    1     ¦   ¦        ¦   ¦      ¦      |       ¦              
+ i.he 1! ¦  1   ¦          ¦   ¦        ¦   ¦      ¦      |       ¦              
+
+
+/masahe-an/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(hi)¦Id(lo)|Id(syl)¦*Nonhigh glide
+>Ea      ¦      ¦          ¦   ¦        ¦   ¦      ¦      |  1    ¦      1       
+ ja      ¦      ¦          ¦   ¦        ¦   ¦  1!  ¦      |  1    ¦              
+ e.a     ¦      ¦          ¦   ¦        ¦1! ¦      ¦      |       ¦              
+ e       ¦      ¦          ¦1! ¦        ¦   ¦      ¦      |       ¦              
+ a       ¦      ¦          ¦1! ¦   1    ¦   ¦      ¦      |       ¦              
+ e.?a 1! ¦      ¦          ¦   ¦        ¦   ¦      ¦      |       ¦              
+ e.ta 1! ¦      ¦    1     ¦   ¦        ¦   ¦      ¦      |       ¦              
+ e.ha 1! ¦  1   ¦          ¦   ¦        ¦   ¦      ¦      |       ¦              
+
+
+/basa-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(hi)¦Id(lo)|Id(syl)¦*Nonhigh glide
+>Ae      ¦      ¦          ¦   ¦        ¦   ¦      ¦      |  1    ¦      1       
+ wa      ¦      ¦          ¦   ¦        ¦   ¦  1!  ¦  1   |  1    ¦              
+ a.e     ¦      ¦          ¦   ¦        ¦1! ¦      ¦      |       ¦              
+ a       ¦      ¦          ¦1! ¦        ¦   ¦      ¦      |       ¦              
+ e       ¦      ¦          ¦1! ¦   1    ¦   ¦      ¦      |       ¦              
+ a.?e 1! ¦      ¦          ¦   ¦        ¦   ¦      ¦      |       ¦              
+ ate  1! ¦      ¦    1     ¦   ¦        ¦   ¦      ¦      |       ¦              
+ ahe  1! ¦  1   ¦          ¦   ¦        ¦   ¦      ¦      |       ¦              
+
+
+10. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      Id(hi) >> *Nonhigh glide
+      *VV >> { Id(syl), *Nonhigh glide }
+      Max >> { Id(syl), *Nonhigh glide }
+      Dep >> { Id(syl), *Nonhigh glide }
+
+
+11. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     *VV|Id(syl)
+>je     |  1    
+ i.e 1  |       
+
+
+/babawi-en/: 
+      Dep|Id(syl)
+>je      |  1    
+ i.?e 1  |       
+
+
+/babawi-en/: 
+    Max|Id(syl)
+>je    |  1    
+ i  1  |       
+
+
+/masahe-an/: 
+     *VV|Id(syl)¦*Nonhigh glide
+>Ea     |  1    ¦      1       
+ e.a 1  |       ¦              
+
+
+/masahe-an/: 
+    Id(hi)|Id(syl)¦*Nonhigh glide
+>Ea       |  1    ¦      1       
+ ja   1   |  1    ¦              
+
+
+/masahe-an/: 
+      Dep|Id(syl)¦*Nonhigh glide
+>Ea      |  1    ¦      1       
+ e.?a 1  |       ¦              
+
+
+/masahe-an/: 
+    Max|Id(syl)¦*Nonhigh glide
+>Ea    |  1    ¦      1       
+ e  1  |       ¦              
+
+
+/basa-en/: 
+     *VV|Id(syl)¦*Nonhigh glide
+>Ae     |  1    ¦      1       
+ a.e 1  |       ¦              
+
+
+/basa-en/: 
+      Dep|Id(syl)¦*Nonhigh glide
+>Ae      |  1    ¦      1       
+ a.?e 1  |       ¦              
+
+
+/basa-en/: 
+    Max|Id(syl)¦*Nonhigh glide
+>Ae    |  1    ¦      1       
+ a  1  |       ¦              
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #4:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >je 
+   /masahe-an/   -->  >ja 
+   /basa-en/     -->  >a.e 
+
+Grammar:
+
+   Stratum #1
+      Dep                                 [= Dep]
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max                                 [= Max]
+      Max-stem                            [= Max-stem]
+      Ident(low)                          [= Id(lo)]
+      *Nonhigh glide                      [= *Nonhigh glide]
+   Stratum #2
+      *VV                                 [= *VV]
+   Stratum #3
+      Ident(syllabic)                     [= Id(syl)]
+      Ident(high)                         [= Id(hi)]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦Id(lo)¦*Nonhigh glide|*VV|Id(syl)¦Id(hi)
+>je      ¦      ¦          ¦   ¦        ¦      ¦              |   |  1    ¦      
+ i.e     ¦      ¦          ¦   ¦        ¦      ¦              |1! |       ¦      
+ i       ¦      ¦          ¦1! ¦        ¦      ¦              |   |       ¦      
+ e       ¦      ¦          ¦1! ¦   1    ¦      ¦              |   |       ¦      
+ i.?e 1! ¦      ¦          ¦   ¦        ¦      ¦              |   |       ¦      
+ i.te 1! ¦      ¦    1     ¦   ¦        ¦      ¦              |   |       ¦      
+ i.he 1! ¦  1   ¦          ¦   ¦        ¦      ¦              |   |       ¦      
+
+
+/masahe-an/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦Id(lo)¦*Nonhigh glide|*VV|Id(syl)¦Id(hi)
+>ja      ¦      ¦          ¦   ¦        ¦      ¦              |   |  1    ¦  1   
+ e.a     ¦      ¦          ¦   ¦        ¦      ¦              |1! |       ¦      
+ Ea      ¦      ¦          ¦   ¦        ¦      ¦      1!      |   |  1    ¦      
+ e       ¦      ¦          ¦1! ¦        ¦      ¦              |   |       ¦      
+ a       ¦      ¦          ¦1! ¦   1    ¦      ¦              |   |       ¦      
+ e.?a 1! ¦      ¦          ¦   ¦        ¦      ¦              |   |       ¦      
+ e.ta 1! ¦      ¦    1     ¦   ¦        ¦      ¦              |   |       ¦      
+ e.ha 1! ¦  1   ¦          ¦   ¦        ¦      ¦              |   |       ¦      
+
+
+/basa-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦Id(lo)¦*Nonhigh glide|*VV|Id(syl)¦Id(hi)
+>a.e     ¦      ¦          ¦   ¦        ¦      ¦              |1  |       ¦      
+ Ae      ¦      ¦          ¦   ¦        ¦      ¦      1!      |   |  1    ¦      
+ wa      ¦      ¦          ¦   ¦        ¦  1!  ¦              |   |  1    ¦  1   
+ a       ¦      ¦          ¦1! ¦        ¦      ¦              |   |       ¦      
+ e       ¦      ¦          ¦1! ¦   1    ¦      ¦              |   |       ¦      
+ a.?e 1! ¦      ¦          ¦   ¦        ¦      ¦              |   |       ¦      
+ ate  1! ¦      ¦    1     ¦   ¦        ¦      ¦              |   |       ¦      
+ ahe  1! ¦  1   ¦          ¦   ¦        ¦      ¦              |   |       ¦      
+
+
+12. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      *Nonhigh glide >> *VV
+      *VV >> { Id(syl), Id(hi) }
+      Id(lo) >> *VV
+      Max >> *VV
+      Dep >> *VV
+
+
+13. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     *VV|Id(syl)
+>je     |  1    
+ i.e 1  |       
+
+
+/babawi-en/: 
+      Dep|Id(syl)
+>je      |  1    
+ i.?e 1  |       
+
+
+/babawi-en/: 
+    Max|Id(syl)
+>je    |  1    
+ i  1  |       
+
+
+/masahe-an/: 
+     *VV|Id(syl)¦Id(hi)
+>ja     |  1    ¦  1   
+ e.a 1  |       ¦      
+
+
+/masahe-an/: 
+    *Nonhigh glide|Id(hi)¦Id(syl)
+>ja               |  1   ¦  1    
+ Ea       1       |      ¦  1    
+
+
+/masahe-an/: 
+      Dep|Id(syl)¦Id(hi)
+>ja      |  1    ¦  1   
+ e.?a 1  |       ¦      
+
+
+/masahe-an/: 
+    Max|Id(syl)¦Id(hi)
+>ja    |  1    ¦  1   
+ e  1  |       ¦      
+
+
+/basa-en/: 
+      Dep|*VV
+>a.e     |1  
+ a.?e 1  |   
+
+
+/basa-en/: 
+     Max|*VV
+>a.e    |1  
+ a   1  |   
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #5:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >je 
+   /masahe-an/   -->  >ja 
+   /basa-en/     -->  >Ae 
+
+Grammar:
+
+   Stratum #1
+      Dep                                 [= Dep]
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max                                 [= Max]
+      Max-stem                            [= Max-stem]
+      *VV                                 [= *VV]
+      Ident(low)                          [= Id(lo)]
+   Stratum #2
+      Ident(syllabic)                     [= Id(syl)]
+      *Nonhigh glide                      [= *Nonhigh glide]
+   Stratum #3
+      Ident(high)                         [= Id(hi)]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(lo)|Id(syl)¦*Nonhigh glide|Id(hi)
+>je      ¦      ¦          ¦   ¦        ¦   ¦      |  1    ¦              |      
+ i.e     ¦      ¦          ¦   ¦        ¦1! ¦      |       ¦              |      
+ i       ¦      ¦          ¦1! ¦        ¦   ¦      |       ¦              |      
+ e       ¦      ¦          ¦1! ¦   1    ¦   ¦      |       ¦              |      
+ i.?e 1! ¦      ¦          ¦   ¦        ¦   ¦      |       ¦              |      
+ i.te 1! ¦      ¦    1     ¦   ¦        ¦   ¦      |       ¦              |      
+ i.he 1! ¦  1   ¦          ¦   ¦        ¦   ¦      |       ¦              |      
+
+
+/masahe-an/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(lo)|Id(syl)¦*Nonhigh glide|Id(hi)
+>ja      ¦      ¦          ¦   ¦        ¦   ¦      |  1    ¦              |  1   
+ Ea      ¦      ¦          ¦   ¦        ¦   ¦      |  1    ¦      1!      |      
+ e.a     ¦      ¦          ¦   ¦        ¦1! ¦      |       ¦              |      
+ e       ¦      ¦          ¦1! ¦        ¦   ¦      |       ¦              |      
+ a       ¦      ¦          ¦1! ¦   1    ¦   ¦      |       ¦              |      
+ e.?a 1! ¦      ¦          ¦   ¦        ¦   ¦      |       ¦              |      
+ e.ta 1! ¦      ¦    1     ¦   ¦        ¦   ¦      |       ¦              |      
+ e.ha 1! ¦  1   ¦          ¦   ¦        ¦   ¦      |       ¦              |      
+
+
+/basa-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(lo)|Id(syl)¦*Nonhigh glide|Id(hi)
+>Ae      ¦      ¦          ¦   ¦        ¦   ¦      |  1    ¦      1       |      
+ wa      ¦      ¦          ¦   ¦        ¦   ¦  1!  |  1    ¦              |  1   
+ a.e     ¦      ¦          ¦   ¦        ¦1! ¦      |       ¦              |      
+ a       ¦      ¦          ¦1! ¦        ¦   ¦      |       ¦              |      
+ e       ¦      ¦          ¦1! ¦   1    ¦   ¦      |       ¦              |      
+ a.?e 1! ¦      ¦          ¦   ¦        ¦   ¦      |       ¦              |      
+ ate  1! ¦      ¦    1     ¦   ¦        ¦   ¦      |       ¦              |      
+ ahe  1! ¦  1   ¦          ¦   ¦        ¦   ¦      |       ¦              |      
+
+
+14. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      Id(lo) >> *Nonhigh glide
+      *Nonhigh glide >> Id(hi)
+      *VV >> { Id(syl), *Nonhigh glide }
+      Max >> { Id(syl), *Nonhigh glide }
+      Dep >> { Id(syl), *Nonhigh glide }
+
+
+15. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     *VV|Id(syl)
+>je     |  1    
+ i.e 1  |       
+
+
+/babawi-en/: 
+      Dep|Id(syl)
+>je      |  1    
+ i.?e 1  |       
+
+
+/babawi-en/: 
+    Max|Id(syl)
+>je    |  1    
+ i  1  |       
+
+
+/masahe-an/: 
+     *VV|Id(syl)|Id(hi)
+>ja     |  1    |  1   
+ e.a 1  |       |      
+
+
+/masahe-an/: 
+    Id(syl)¦*Nonhigh glide|Id(hi)
+>ja   1    ¦              |  1   
+ Ea   1    ¦      1       |      
+
+
+/masahe-an/: 
+      Dep|Id(syl)|Id(hi)
+>ja      |  1    |  1   
+ e.?a 1  |       |      
+
+
+/masahe-an/: 
+    Max|Id(syl)|Id(hi)
+>ja    |  1    |  1   
+ e  1  |       |      
+
+
+/basa-en/: 
+     *VV|Id(syl)¦*Nonhigh glide
+>Ae     |  1    ¦      1       
+ a.e 1  |       ¦              
+
+
+/basa-en/: 
+      Dep|Id(syl)¦*Nonhigh glide
+>Ae      |  1    ¦      1       
+ a.?e 1  |       ¦              
+
+
+/basa-en/: 
+    Max|Id(syl)¦*Nonhigh glide
+>Ae    |  1    ¦      1       
+ a  1  |       ¦              
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #6:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >je 
+   /masahe-an/   -->  >ja 
+   /basa-en/     -->  >wa 
+
+Grammar:
+
+   Stratum #1
+      Dep                                 [= Dep]
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max                                 [= Max]
+      Max-stem                            [= Max-stem]
+      *VV                                 [= *VV]
+      *Nonhigh glide                      [= *Nonhigh glide]
+   Stratum #2
+      Ident(syllabic)                     [= Id(syl)]
+      Ident(high)                         [= Id(hi)]
+      Ident(low)                          [= Id(lo)]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦*Nonhigh glide|Id(hi)¦Id(lo)¦Id(syl)
+>je      ¦      ¦          ¦   ¦        ¦   ¦              |      ¦      ¦  1    
+ i.e     ¦      ¦          ¦   ¦        ¦1! ¦              |      ¦      ¦       
+ i       ¦      ¦          ¦1! ¦        ¦   ¦              |      ¦      ¦       
+ e       ¦      ¦          ¦1! ¦   1    ¦   ¦              |      ¦      ¦       
+ i.?e 1! ¦      ¦          ¦   ¦        ¦   ¦              |      ¦      ¦       
+ i.te 1! ¦      ¦    1     ¦   ¦        ¦   ¦              |      ¦      ¦       
+ i.he 1! ¦  1   ¦          ¦   ¦        ¦   ¦              |      ¦      ¦       
+
+
+/masahe-an/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦*Nonhigh glide|Id(hi)¦Id(lo)¦Id(syl)
+>ja      ¦      ¦          ¦   ¦        ¦   ¦              |  1   ¦      ¦  1    
+ Ea      ¦      ¦          ¦   ¦        ¦   ¦      1!      |      ¦      ¦  1    
+ e.a     ¦      ¦          ¦   ¦        ¦1! ¦              |      ¦      ¦       
+ e       ¦      ¦          ¦1! ¦        ¦   ¦              |      ¦      ¦       
+ a       ¦      ¦          ¦1! ¦   1    ¦   ¦              |      ¦      ¦       
+ e.?a 1! ¦      ¦          ¦   ¦        ¦   ¦              |      ¦      ¦       
+ e.ta 1! ¦      ¦    1     ¦   ¦        ¦   ¦              |      ¦      ¦       
+ e.ha 1! ¦  1   ¦          ¦   ¦        ¦   ¦              |      ¦      ¦       
+
+
+/basa-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦*Nonhigh glide|Id(hi)¦Id(lo)¦Id(syl)
+>wa      ¦      ¦          ¦   ¦        ¦   ¦              |  1   ¦  1   ¦  1    
+ Ae      ¦      ¦          ¦   ¦        ¦   ¦      1!      |      ¦      ¦  1    
+ a.e     ¦      ¦          ¦   ¦        ¦1! ¦              |      ¦      ¦       
+ a       ¦      ¦          ¦1! ¦        ¦   ¦              |      ¦      ¦       
+ e       ¦      ¦          ¦1! ¦   1    ¦   ¦              |      ¦      ¦       
+ a.?e 1! ¦      ¦          ¦   ¦        ¦   ¦              |      ¦      ¦       
+ ate  1! ¦      ¦    1     ¦   ¦        ¦   ¦              |      ¦      ¦       
+ ahe  1! ¦  1   ¦          ¦   ¦        ¦   ¦              |      ¦      ¦       
+
+
+16. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      *Nonhigh glide >> { Id(hi), Id(lo) }
+      *VV >> { Id(syl), Id(hi), Id(lo) }
+      Max >> { Id(syl), Id(hi), Id(lo) }
+      Dep >> { Id(syl), Id(hi), Id(lo) }
+
+
+17. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     *VV|Id(syl)
+>je     |  1    
+ i.e 1  |       
+
+
+/babawi-en/: 
+      Dep|Id(syl)
+>je      |  1    
+ i.?e 1  |       
+
+
+/babawi-en/: 
+    Max|Id(syl)
+>je    |  1    
+ i  1  |       
+
+
+/masahe-an/: 
+     *VV|Id(syl)¦Id(hi)
+>ja     |  1    ¦  1   
+ e.a 1  |       ¦      
+
+
+/masahe-an/: 
+    *Nonhigh glide|Id(hi)¦Id(syl)
+>ja               |  1   ¦  1    
+ Ea       1       |      ¦  1    
+
+
+/masahe-an/: 
+      Dep|Id(syl)¦Id(hi)
+>ja      |  1    ¦  1   
+ e.?a 1  |       ¦      
+
+
+/masahe-an/: 
+    Max|Id(syl)¦Id(hi)
+>ja    |  1    ¦  1   
+ e  1  |       ¦      
+
+
+/basa-en/: 
+     *VV|Id(syl)¦Id(hi)¦Id(lo)
+>wa     |  1    ¦  1   ¦  1   
+ a.e 1  |       ¦      ¦      
+
+
+/basa-en/: 
+    *Nonhigh glide|Id(hi)¦Id(lo)¦Id(syl)
+>wa               |  1   ¦  1   ¦  1    
+ Ae       1       |      ¦      ¦  1    
+
+
+/basa-en/: 
+      Dep|Id(syl)¦Id(hi)¦Id(lo)
+>wa      |  1    ¦  1   ¦  1   
+ a.?e 1  |       ¦      ¦      
+
+
+/basa-en/: 
+    Max|Id(syl)¦Id(hi)¦Id(lo)
+>wa    |  1    ¦  1   ¦  1   
+ a  1  |       ¦      ¦      
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #7:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >je 
+   /masahe-an/   -->  >ja 
+   /basa-en/     -->  >a.?e 
+
+Grammar:
+
+   Stratum #1
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max                                 [= Max]
+      Max-stem                            [= Max-stem]
+      *VV                                 [= *VV]
+      Ident(low)                          [= Id(lo)]
+      *Nonhigh glide                      [= *Nonhigh glide]
+   Stratum #2
+      Dep                                 [= Dep]
+   Stratum #3
+      Ident(syllabic)                     [= Id(syl)]
+      Ident(high)                         [= Id(hi)]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(lo)¦*Nonhigh glide|Dep|Id(syl)¦Id(hi)
+>je         ¦          ¦   ¦        ¦   ¦      ¦              |   |  1    ¦      
+ i.?e       ¦          ¦   ¦        ¦   ¦      ¦              |1! |       ¦      
+ i.e        ¦          ¦   ¦        ¦1! ¦      ¦              |   |       ¦      
+ i          ¦          ¦1! ¦        ¦   ¦      ¦              |   |       ¦      
+ e          ¦          ¦1! ¦   1    ¦   ¦      ¦              |   |       ¦      
+ i.te       ¦    1!    ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+ i.he   1!  ¦          ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+
+
+/masahe-an/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(lo)¦*Nonhigh glide|Dep|Id(syl)¦Id(hi)
+>ja         ¦          ¦   ¦        ¦   ¦      ¦              |   |  1    ¦  1   
+ e.?a       ¦          ¦   ¦        ¦   ¦      ¦              |1! |       ¦      
+ Ea         ¦          ¦   ¦        ¦   ¦      ¦      1!      |   |  1    ¦      
+ e.a        ¦          ¦   ¦        ¦1! ¦      ¦              |   |       ¦      
+ e          ¦          ¦1! ¦        ¦   ¦      ¦              |   |       ¦      
+ a          ¦          ¦1! ¦   1    ¦   ¦      ¦              |   |       ¦      
+ e.ta       ¦    1!    ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+ e.ha   1!  ¦          ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+
+
+/basa-en/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(lo)¦*Nonhigh glide|Dep|Id(syl)¦Id(hi)
+>a.?e       ¦          ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+ Ae         ¦          ¦   ¦        ¦   ¦      ¦      1!      |   |  1    ¦      
+ wa         ¦          ¦   ¦        ¦   ¦  1!  ¦              |   |  1    ¦  1   
+ a.e        ¦          ¦   ¦        ¦1! ¦      ¦              |   |       ¦      
+ a          ¦          ¦1! ¦        ¦   ¦      ¦              |   |       ¦      
+ e          ¦          ¦1! ¦   1    ¦   ¦      ¦              |   |       ¦      
+ ate        ¦    1!    ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+ ahe    1!  ¦          ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+
+
+18. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      *Nonhigh glide >> Dep
+      Dep >> { Id(syl), Id(hi) }
+      Id(lo) >> Dep
+      *VV >> Dep
+      Max >> Dep
+
+
+19. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     *VV|Id(syl)
+>je     |  1    
+ i.e 1  |       
+
+
+/babawi-en/: 
+      Dep|Id(syl)
+>je      |  1    
+ i.?e 1  |       
+
+
+/babawi-en/: 
+    Max|Id(syl)
+>je    |  1    
+ i  1  |       
+
+
+/masahe-an/: 
+     *VV|Id(syl)¦Id(hi)
+>ja     |  1    ¦  1   
+ e.a 1  |       ¦      
+
+
+/masahe-an/: 
+    *Nonhigh glide|Id(hi)¦Id(syl)
+>ja               |  1   ¦  1    
+ Ea       1       |      ¦  1    
+
+
+/masahe-an/: 
+      Dep|Id(syl)¦Id(hi)
+>ja      |  1    ¦  1   
+ e.?a 1  |       ¦      
+
+
+/masahe-an/: 
+    Max|Id(syl)¦Id(hi)
+>ja    |  1    ¦  1   
+ e  1  |       ¦      
+
+
+/basa-en/: 
+      *VV|Dep
+>a.?e    |1  
+ a.e  1  |   
+
+
+/basa-en/: 
+      Max|Dep
+>a.?e    |1  
+ a    1  |   
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #8:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >je 
+   /masahe-an/   -->  >ja 
+   /basa-en/     -->  >a 
+
+Grammar:
+
+   Stratum #1
+      Dep                                 [= Dep]
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max-stem                            [= Max-stem]
+      *VV                                 [= *VV]
+      Ident(low)                          [= Id(lo)]
+      *Nonhigh glide                      [= *Nonhigh glide]
+   Stratum #2
+      Max                                 [= Max]
+   Stratum #3
+      Ident(syllabic)                     [= Id(syl)]
+      Ident(high)                         [= Id(hi)]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max-stem¦*VV¦Id(lo)¦*Nonhigh glide|Max|Id(syl)¦Id(hi)
+>je      ¦      ¦          ¦        ¦   ¦      ¦              |   |  1    ¦      
+ i       ¦      ¦          ¦        ¦   ¦      ¦              |1! |       ¦      
+ i.e     ¦      ¦          ¦        ¦1! ¦      ¦              |   |       ¦      
+ e       ¦      ¦          ¦   1!   ¦   ¦      ¦              |1  |       ¦      
+ i.?e 1! ¦      ¦          ¦        ¦   ¦      ¦              |   |       ¦      
+ i.te 1! ¦      ¦    1     ¦        ¦   ¦      ¦              |   |       ¦      
+ i.he 1! ¦  1   ¦          ¦        ¦   ¦      ¦              |   |       ¦      
+
+
+/masahe-an/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max-stem¦*VV¦Id(lo)¦*Nonhigh glide|Max|Id(syl)¦Id(hi)
+>ja      ¦      ¦          ¦        ¦   ¦      ¦              |   |  1    ¦  1   
+ e       ¦      ¦          ¦        ¦   ¦      ¦              |1! |       ¦      
+ Ea      ¦      ¦          ¦        ¦   ¦      ¦      1!      |   |  1    ¦      
+ e.a     ¦      ¦          ¦        ¦1! ¦      ¦              |   |       ¦      
+ a       ¦      ¦          ¦   1!   ¦   ¦      ¦              |1  |       ¦      
+ e.?a 1! ¦      ¦          ¦        ¦   ¦      ¦              |   |       ¦      
+ e.ta 1! ¦      ¦    1     ¦        ¦   ¦      ¦              |   |       ¦      
+ e.ha 1! ¦  1   ¦          ¦        ¦   ¦      ¦              |   |       ¦      
+
+
+/basa-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max-stem¦*VV¦Id(lo)¦*Nonhigh glide|Max|Id(syl)¦Id(hi)
+>a       ¦      ¦          ¦        ¦   ¦      ¦              |1  |       ¦      
+ Ae      ¦      ¦          ¦        ¦   ¦      ¦      1!      |   |  1    ¦      
+ wa      ¦      ¦          ¦        ¦   ¦  1!  ¦              |   |  1    ¦  1   
+ a.e     ¦      ¦          ¦        ¦1! ¦      ¦              |   |       ¦      
+ e       ¦      ¦          ¦   1!   ¦   ¦      ¦              |1  |       ¦      
+ a.?e 1! ¦      ¦          ¦        ¦   ¦      ¦              |   |       ¦      
+ ate  1! ¦      ¦    1     ¦        ¦   ¦      ¦              |   |       ¦      
+ ahe  1! ¦  1   ¦          ¦        ¦   ¦      ¦              |   |       ¦      
+
+
+20. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      *Nonhigh glide >> Max
+      Max >> { Id(syl), Id(hi) }
+      Id(lo) >> Max
+      *VV >> Max
+      Dep >> Max
+
+
+21. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     *VV|Id(syl)
+>je     |  1    
+ i.e 1  |       
+
+
+/babawi-en/: 
+      Dep|Id(syl)
+>je      |  1    
+ i.?e 1  |       
+
+
+/babawi-en/: 
+    Max|Id(syl)
+>je    |  1    
+ i  1  |       
+
+
+/masahe-an/: 
+     *VV|Id(syl)¦Id(hi)
+>ja     |  1    ¦  1   
+ e.a 1  |       ¦      
+
+
+/masahe-an/: 
+    *Nonhigh glide|Id(hi)¦Id(syl)
+>ja               |  1   ¦  1    
+ Ea       1       |      ¦  1    
+
+
+/masahe-an/: 
+      Dep|Id(syl)¦Id(hi)
+>ja      |  1    ¦  1   
+ e.?a 1  |       ¦      
+
+
+/masahe-an/: 
+    Max|Id(syl)¦Id(hi)
+>ja    |  1    ¦  1   
+ e  1  |       ¦      
+
+
+/basa-en/: 
+     *VV|Max
+>a      |1  
+ a.e 1  |   
+
+
+/basa-en/: 
+      Dep|Max
+>a       |1  
+ a.?e 1  |   
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #9:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >je 
+   /masahe-an/   -->  >e.?a 
+   /basa-en/     -->  >a.?e 
+
+Grammar:
+
+   Stratum #1
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max                                 [= Max]
+      Max-stem                            [= Max-stem]
+      *VV                                 [= *VV]
+      Ident(high)                         [= Id(hi)]
+      Ident(low)                          [= Id(lo)]
+      *Nonhigh glide                      [= *Nonhigh glide]
+   Stratum #2
+      Dep                                 [= Dep]
+   Stratum #3
+      Ident(syllabic)                     [= Id(syl)]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(hi)¦Id(lo)¦*Nonhigh glide|Dep|Id(syl)
+>je         ¦          ¦   ¦        ¦   ¦      ¦      ¦              |   |  1    
+ i.?e       ¦          ¦   ¦        ¦   ¦      ¦      ¦              |1! |       
+ i.e        ¦          ¦   ¦        ¦1! ¦      ¦      ¦              |   |       
+ i          ¦          ¦1! ¦        ¦   ¦      ¦      ¦              |   |       
+ e          ¦          ¦1! ¦   1    ¦   ¦      ¦      ¦              |   |       
+ i.te       ¦    1!    ¦   ¦        ¦   ¦      ¦      ¦              |1  |       
+ i.he   1!  ¦          ¦   ¦        ¦   ¦      ¦      ¦              |1  |       
+
+
+/masahe-an/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(hi)¦Id(lo)¦*Nonhigh glide|Dep|Id(syl)
+>e.?a       ¦          ¦   ¦        ¦   ¦      ¦      ¦              |1  |       
+ Ea         ¦          ¦   ¦        ¦   ¦      ¦      ¦      1!      |   |  1    
+ ja         ¦          ¦   ¦        ¦   ¦  1!  ¦      ¦              |   |  1    
+ e.a        ¦          ¦   ¦        ¦1! ¦      ¦      ¦              |   |       
+ e          ¦          ¦1! ¦        ¦   ¦      ¦      ¦              |   |       
+ a          ¦          ¦1! ¦   1    ¦   ¦      ¦      ¦              |   |       
+ e.ta       ¦    1!    ¦   ¦        ¦   ¦      ¦      ¦              |1  |       
+ e.ha   1!  ¦          ¦   ¦        ¦   ¦      ¦      ¦              |1  |       
+
+
+/basa-en/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(hi)¦Id(lo)¦*Nonhigh glide|Dep|Id(syl)
+>a.?e       ¦          ¦   ¦        ¦   ¦      ¦      ¦              |1  |       
+ Ae         ¦          ¦   ¦        ¦   ¦      ¦      ¦      1!      |   |  1    
+ wa         ¦          ¦   ¦        ¦   ¦  1!  ¦  1   ¦              |   |  1    
+ a.e        ¦          ¦   ¦        ¦1! ¦      ¦      ¦              |   |       
+ a          ¦          ¦1! ¦        ¦   ¦      ¦      ¦              |   |       
+ e          ¦          ¦1! ¦   1    ¦   ¦      ¦      ¦              |   |       
+ ate        ¦    1!    ¦   ¦        ¦   ¦      ¦      ¦              |1  |       
+ ahe    1!  ¦          ¦   ¦        ¦   ¦      ¦      ¦              |1  |       
+
+
+22. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      *Nonhigh glide >> Dep
+      Dep >> Id(syl)
+      Id(hi) >> Dep
+      *VV >> Dep
+      Max >> Dep
+
+
+23. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     *VV|Id(syl)
+>je     |  1    
+ i.e 1  |       
+
+
+/babawi-en/: 
+      Dep|Id(syl)
+>je      |  1    
+ i.?e 1  |       
+
+
+/babawi-en/: 
+    Max|Id(syl)
+>je    |  1    
+ i  1  |       
+
+
+/masahe-an/: 
+      *VV|Dep
+>e.?a    |1  
+ e.a  1  |   
+
+
+/masahe-an/: 
+      Max|Dep
+>e.?a    |1  
+ e    1  |   
+
+
+/basa-en/: 
+      *VV|Dep
+>a.?e    |1  
+ a.e  1  |   
+
+
+/basa-en/: 
+      Max|Dep
+>a.?e    |1  
+ a    1  |   
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #10:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >je 
+   /masahe-an/   -->  >e 
+   /basa-en/     -->  >a 
+
+Grammar:
+
+   Stratum #1
+      Dep                                 [= Dep]
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max-stem                            [= Max-stem]
+      *VV                                 [= *VV]
+      Ident(high)                         [= Id(hi)]
+      Ident(low)                          [= Id(lo)]
+      *Nonhigh glide                      [= *Nonhigh glide]
+   Stratum #2
+      Max                                 [= Max]
+   Stratum #3
+      Ident(syllabic)                     [= Id(syl)]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max-stem¦*VV¦Id(hi)¦Id(lo)¦*Nonhigh glide|Max|Id(syl)
+>je      ¦      ¦          ¦        ¦   ¦      ¦      ¦              |   |  1    
+ i       ¦      ¦          ¦        ¦   ¦      ¦      ¦              |1! |       
+ i.e     ¦      ¦          ¦        ¦1! ¦      ¦      ¦              |   |       
+ e       ¦      ¦          ¦   1!   ¦   ¦      ¦      ¦              |1  |       
+ i.?e 1! ¦      ¦          ¦        ¦   ¦      ¦      ¦              |   |       
+ i.te 1! ¦      ¦    1     ¦        ¦   ¦      ¦      ¦              |   |       
+ i.he 1! ¦  1   ¦          ¦        ¦   ¦      ¦      ¦              |   |       
+
+
+/masahe-an/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max-stem¦*VV¦Id(hi)¦Id(lo)¦*Nonhigh glide|Max|Id(syl)
+>e       ¦      ¦          ¦        ¦   ¦      ¦      ¦              |1  |       
+ Ea      ¦      ¦          ¦        ¦   ¦      ¦      ¦      1!      |   |  1    
+ ja      ¦      ¦          ¦        ¦   ¦  1!  ¦      ¦              |   |  1    
+ e.a     ¦      ¦          ¦        ¦1! ¦      ¦      ¦              |   |       
+ a       ¦      ¦          ¦   1!   ¦   ¦      ¦      ¦              |1  |       
+ e.?a 1! ¦      ¦          ¦        ¦   ¦      ¦      ¦              |   |       
+ e.ta 1! ¦      ¦    1     ¦        ¦   ¦      ¦      ¦              |   |       
+ e.ha 1! ¦  1   ¦          ¦        ¦   ¦      ¦      ¦              |   |       
+
+
+/basa-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max-stem¦*VV¦Id(hi)¦Id(lo)¦*Nonhigh glide|Max|Id(syl)
+>a       ¦      ¦          ¦        ¦   ¦      ¦      ¦              |1  |       
+ Ae      ¦      ¦          ¦        ¦   ¦      ¦      ¦      1!      |   |  1    
+ wa      ¦      ¦          ¦        ¦   ¦  1!  ¦  1   ¦              |   |  1    
+ a.e     ¦      ¦          ¦        ¦1! ¦      ¦      ¦              |   |       
+ e       ¦      ¦          ¦   1!   ¦   ¦      ¦      ¦              |1  |       
+ a.?e 1! ¦      ¦          ¦        ¦   ¦      ¦      ¦              |   |       
+ ate  1! ¦      ¦    1     ¦        ¦   ¦      ¦      ¦              |   |       
+ ahe  1! ¦  1   ¦          ¦        ¦   ¦      ¦      ¦              |   |       
+
+
+24. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      *Nonhigh glide >> Max
+      Max >> Id(syl)
+      Id(hi) >> Max
+      *VV >> Max
+      Dep >> Max
+
+
+25. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     *VV|Id(syl)
+>je     |  1    
+ i.e 1  |       
+
+
+/babawi-en/: 
+      Dep|Id(syl)
+>je      |  1    
+ i.?e 1  |       
+
+
+/babawi-en/: 
+    Max|Id(syl)
+>je    |  1    
+ i  1  |       
+
+
+/masahe-an/: 
+     *VV|Max
+>e      |1  
+ e.a 1  |   
+
+
+/masahe-an/: 
+      Dep|Max
+>e       |1  
+ e.?a 1  |   
+
+
+/basa-en/: 
+     *VV|Max
+>a      |1  
+ a.e 1  |   
+
+
+/basa-en/: 
+      Dep|Max
+>a       |1  
+ a.?e 1  |   
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #11:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >i.?e 
+   /masahe-an/   -->  >e.?a 
+   /basa-en/     -->  >a.?e 
+
+Grammar:
+
+   Stratum #1
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max                                 [= Max]
+      Max-stem                            [= Max-stem]
+      *VV                                 [= *VV]
+      Ident(syllabic)                     [= Id(syl)]
+      Ident(high)                         [= Id(hi)]
+      Ident(low)                          [= Id(lo)]
+      *Nonhigh glide                      [= *Nonhigh glide]
+   Stratum #2
+      Dep                                 [= Dep]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(syl)¦Id(hi)¦Id(lo)¦*Nonhigh glide|Dep
+>i.?e       ¦          ¦   ¦        ¦   ¦       ¦      ¦      ¦              |1  
+ je         ¦          ¦   ¦        ¦   ¦  1!   ¦      ¦      ¦              |   
+ i.e        ¦          ¦   ¦        ¦1! ¦       ¦      ¦      ¦              |   
+ i          ¦          ¦1! ¦        ¦   ¦       ¦      ¦      ¦              |   
+ e          ¦          ¦1! ¦   1    ¦   ¦       ¦      ¦      ¦              |   
+ i.te       ¦    1!    ¦   ¦        ¦   ¦       ¦      ¦      ¦              |1  
+ i.he   1!  ¦          ¦   ¦        ¦   ¦       ¦      ¦      ¦              |1  
+
+
+/masahe-an/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(syl)¦Id(hi)¦Id(lo)¦*Nonhigh glide|Dep
+>e.?a       ¦          ¦   ¦        ¦   ¦       ¦      ¦      ¦              |1  
+ Ea         ¦          ¦   ¦        ¦   ¦  1!   ¦      ¦      ¦      1       |   
+ ja         ¦          ¦   ¦        ¦   ¦  1!   ¦  1   ¦      ¦              |   
+ e.a        ¦          ¦   ¦        ¦1! ¦       ¦      ¦      ¦              |   
+ e          ¦          ¦1! ¦        ¦   ¦       ¦      ¦      ¦              |   
+ a          ¦          ¦1! ¦   1    ¦   ¦       ¦      ¦      ¦              |   
+ e.ta       ¦    1!    ¦   ¦        ¦   ¦       ¦      ¦      ¦              |1  
+ e.ha   1!  ¦          ¦   ¦        ¦   ¦       ¦      ¦      ¦              |1  
+
+
+/basa-en/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(syl)¦Id(hi)¦Id(lo)¦*Nonhigh glide|Dep
+>a.?e       ¦          ¦   ¦        ¦   ¦       ¦      ¦      ¦              |1  
+ Ae         ¦          ¦   ¦        ¦   ¦  1!   ¦      ¦      ¦      1       |   
+ wa         ¦          ¦   ¦        ¦   ¦  1!   ¦  1   ¦  1   ¦              |   
+ a.e        ¦          ¦   ¦        ¦1! ¦       ¦      ¦      ¦              |   
+ a          ¦          ¦1! ¦        ¦   ¦       ¦      ¦      ¦              |   
+ e          ¦          ¦1! ¦   1    ¦   ¦       ¦      ¦      ¦              |   
+ ate        ¦    1!    ¦   ¦        ¦   ¦       ¦      ¦      ¦              |1  
+ ahe    1!  ¦          ¦   ¦        ¦   ¦       ¦      ¦      ¦              |1  
+
+
+26. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      Id(syl) >> Dep
+      *VV >> Dep
+      Max >> Dep
+
+
+27. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+      *VV|Dep
+>i.?e    |1  
+ i.e  1  |   
+
+
+/babawi-en/: 
+      Id(syl)|Dep
+>i.?e        |1  
+ je     1    |   
+
+
+/babawi-en/: 
+      Max|Dep
+>i.?e    |1  
+ i    1  |   
+
+
+/masahe-an/: 
+      *VV|Dep
+>e.?a    |1  
+ e.a  1  |   
+
+
+/masahe-an/: 
+      Max|Dep
+>e.?a    |1  
+ e    1  |   
+
+
+/basa-en/: 
+      *VV|Dep
+>a.?e    |1  
+ a.e  1  |   
+
+
+/basa-en/: 
+      Max|Dep
+>a.?e    |1  
+ a    1  |   
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #12:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /babawi-en/   -->  >i 
+   /masahe-an/   -->  >e 
+   /basa-en/     -->  >a 
+
+Grammar:
+
+   Stratum #1
+      Dep                                 [= Dep]
+      Dep(h)                              [= Dep(h)]
+      Dep(+cons)                          [= Dep(+cons)]
+      Max-stem                            [= Max-stem]
+      *VV                                 [= *VV]
+      Ident(syllabic)                     [= Id(syl)]
+      Ident(high)                         [= Id(hi)]
+      Ident(low)                          [= Id(lo)]
+      *Nonhigh glide                      [= *Nonhigh glide]
+   Stratum #2
+      Max                                 [= Max]
+
+Tableaux:
+
+
+/babawi-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max-stem¦*VV¦Id(syl)¦Id(hi)¦Id(lo)¦*Nonhigh glide|Max
+>i       ¦      ¦          ¦        ¦   ¦       ¦      ¦      ¦              |1  
+ je      ¦      ¦          ¦        ¦   ¦  1!   ¦      ¦      ¦              |   
+ i.e     ¦      ¦          ¦        ¦1! ¦       ¦      ¦      ¦              |   
+ e       ¦      ¦          ¦   1!   ¦   ¦       ¦      ¦      ¦              |1  
+ i.?e 1! ¦      ¦          ¦        ¦   ¦       ¦      ¦      ¦              |   
+ i.te 1! ¦      ¦    1     ¦        ¦   ¦       ¦      ¦      ¦              |   
+ i.he 1! ¦  1   ¦          ¦        ¦   ¦       ¦      ¦      ¦              |   
+
+
+/masahe-an/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max-stem¦*VV¦Id(syl)¦Id(hi)¦Id(lo)¦*Nonhigh glide|Max
+>e       ¦      ¦          ¦        ¦   ¦       ¦      ¦      ¦              |1  
+ Ea      ¦      ¦          ¦        ¦   ¦  1!   ¦      ¦      ¦      1       |   
+ ja      ¦      ¦          ¦        ¦   ¦  1!   ¦  1   ¦      ¦              |   
+ e.a     ¦      ¦          ¦        ¦1! ¦       ¦      ¦      ¦              |   
+ a       ¦      ¦          ¦   1!   ¦   ¦       ¦      ¦      ¦              |1  
+ e.?a 1! ¦      ¦          ¦        ¦   ¦       ¦      ¦      ¦              |   
+ e.ta 1! ¦      ¦    1     ¦        ¦   ¦       ¦      ¦      ¦              |   
+ e.ha 1! ¦  1   ¦          ¦        ¦   ¦       ¦      ¦      ¦              |   
+
+
+/basa-en/: 
+      Dep¦Dep(h)¦Dep(+cons)¦Max-stem¦*VV¦Id(syl)¦Id(hi)¦Id(lo)¦*Nonhigh glide|Max
+>a       ¦      ¦          ¦        ¦   ¦       ¦      ¦      ¦              |1  
+ Ae      ¦      ¦          ¦        ¦   ¦  1!   ¦      ¦      ¦      1       |   
+ wa      ¦      ¦          ¦        ¦   ¦  1!   ¦  1   ¦  1   ¦              |   
+ a.e     ¦      ¦          ¦        ¦1! ¦       ¦      ¦      ¦              |   
+ e       ¦      ¦          ¦   1!   ¦   ¦       ¦      ¦      ¦              |1  
+ a.?e 1! ¦      ¦          ¦        ¦   ¦       ¦      ¦      ¦              |   
+ ate  1! ¦      ¦    1     ¦        ¦   ¦       ¦      ¦      ¦              |   
+ ahe  1! ¦  1   ¦          ¦        ¦   ¦       ¦      ¦      ¦              |   
+
+
+28. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      Id(syl) >> Max
+      *VV >> Max
+      Dep >> Max
+
+
+29. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     *VV|Max
+>i      |1  
+ i.e 1  |   
+
+
+/babawi-en/: 
+    Id(syl)|Max
+>i         |1  
+ je   1    |   
+
+
+/babawi-en/: 
+      Dep|Max
+>i       |1  
+ i.?e 1  |   
+
+
+/masahe-an/: 
+     *VV|Max
+>e      |1  
+ e.a 1  |   
+
+
+/masahe-an/: 
+      Dep|Max
+>e       |1  
+ e.?a 1  |   
+
+
+/basa-en/: 
+     *VV|Max
+>a      |1  
+ a.e 1  |   
+
+
+/basa-en/: 
+      Dep|Max
+>a       |1  
+ a.?e 1  |   
+

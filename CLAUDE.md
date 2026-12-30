@@ -43,6 +43,9 @@ Always use `make` targets rather than invoking `cargo`, `npm`, or other tools di
 | `make serve` | Start Vite dev server |
 | `make dev` | Build WASM + start dev server |
 | `make conformance-test` | Run conformance tests vs VB6 golden files |
+| `make corpus` | Regenerate the synthetic conformance inputs and manifest (`CHECK=1`: verify) |
+| `make corpus-sweep` | Random tableaux for a VB6 sweep (`SEED`, `COUNT`); see `conformance/CLAUDE.md` |
+| `make conformance-sweep` | Compare Rust with a downloaded VB6 sweep |
 | `make gla-seed-recovery` | Recover a VB6 GLA-SOT run's `Rnd` seed and replay it (args in `make help`) |
 
 Flags can be passed as `VAR=1`:

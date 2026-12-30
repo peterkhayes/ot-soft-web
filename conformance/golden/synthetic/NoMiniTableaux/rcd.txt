@@ -1,0 +1,70 @@
+Results of Applying Recursive Constraint Demotion to NoMiniTableaux.txt
+
+
+12-30-2026, 8:52 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+A ranking was found that generates the correct outputs.
+
+   Stratum #1
+      *A                                        *A
+      *B                                        *B
+   Stratum #2
+      Max                                       Max
+      Dep                                       Dep
+
+2. Tableaux
+
+
+/x/: 
+   *A¦*B|Max¦Dep
+>y   ¦  |1  ¦   
+ z 1!¦1 |   ¦   
+
+
+/v/: 
+   *A¦*B|Max¦Dep
+>t   ¦  |   ¦1  
+ u 1!¦1 |   ¦   
+
+
+3. Status of Proposed Constraints:  Necessary or Unnecessary
+
+   Max  Not necessary (but included to show Faithfulness violations
+           of a winning candidate)
+   Dep  Not necessary (but included to show Faithfulness violations
+           of a winning candidate)
+   *A   Not necessary
+   *B   Not necessary
+
+
+A check has determined that, although the grammar will still work with the
+removal of ANY ONE of the constraints marked above as unnecessary, the
+grammar will NOT work if they are removed en masse.
+
+
+4. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+
+      At least one of { *A, *B } >> { Max, Dep }
+
+5. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+No such tableaux could be created.  You may wish to remedy this 
+by adding more candidates to your input file.
+

@@ -1,0 +1,82 @@
+Results of Applying Low Faithfulness Constraint Demotion to AprioriLaterStratum.txt
+
+
+12-30-2026, 8:52 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+A ranking was found that generates the correct outputs.
+
+   Stratum #1
+      C1                                        C1
+   Stratum #2
+      C2                                        C2
+   Stratum #3
+      C3                                        C3
+
+2. A Priori Rankings
+
+In the following table, "yes" means that the constraint of the indicated row 
+was marked a priori to dominate the constraint in the given column.
+
+    C1  C2  C3 
+C1             
+C2          yes
+C3             
+
+
+3. Tableaux
+
+
+/x/: 
+   C1|C2|C3
+>y   |1 |  
+ z 1!|  |  
+
+
+/v/: 
+   C1|C2|C3
+>t   |  |1 
+ u   |  |2!
+
+
+4. Status of Proposed Constraints:  Necessary or Unnecessary
+
+   C3  Necessary
+   C1  Not necessary
+   C2  Not necessary
+
+
+A check has determined that, although the grammar will still work with the
+removal of ANY ONE of the constraints marked above as unnecessary, the
+grammar will NOT work if they are removed en masse.
+
+
+5. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      C1 >> C2
+      C2 >> C3
+
+
+6. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/x/: 
+   C1|C2
+>y   |1 
+ z 1 |  
+

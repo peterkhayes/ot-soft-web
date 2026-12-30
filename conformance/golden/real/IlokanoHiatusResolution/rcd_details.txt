@@ -1,0 +1,4385 @@
+Results of Applying Recursive Constraint Demotion to IlokanoHiatusResolution.txt
+
+
+12-30-2026, 8:48 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+A ranking was found that generates the correct outputs.
+
+   Stratum #1
+      Dep(h)                                    Dep(h)
+      Dep(+cons)                                Dep(+cons)
+      Max                                       Max
+      Max-stem                                  Max-stem
+      *VV                                       *VV
+      Ident(low)                                Id(lo)
+      *Nonhigh glide                            *Nonhigh glide
+   Stratum #2
+      Dep                                       Dep
+   Stratum #3
+      Ident(syllabic)                           Id(syl)
+      Ident(high)                               Id(hi)
+
+2. Tableaux
+
+
+/babawi-en/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(lo)¦*Nonhigh glide|Dep|Id(syl)¦Id(hi)
+>je         ¦          ¦   ¦        ¦   ¦      ¦              |   |  1    ¦      
+ i.?e       ¦          ¦   ¦        ¦   ¦      ¦              |1! |       ¦      
+ i.e        ¦          ¦   ¦        ¦1! ¦      ¦              |   |       ¦      
+ i          ¦          ¦1! ¦        ¦   ¦      ¦              |   |       ¦      
+ e          ¦          ¦1! ¦   1    ¦   ¦      ¦              |   |       ¦      
+ i.te       ¦    1!    ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+ i.he   1!  ¦          ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+
+
+/masahe-an/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(lo)¦*Nonhigh glide|Dep|Id(syl)¦Id(hi)
+>ja         ¦          ¦   ¦        ¦   ¦      ¦              |   |  1    ¦  1   
+ e.?a       ¦          ¦   ¦        ¦   ¦      ¦              |1! |       ¦      
+ Ea         ¦          ¦   ¦        ¦   ¦      ¦      1!      |   |  1    ¦      
+ e.a        ¦          ¦   ¦        ¦1! ¦      ¦              |   |       ¦      
+ e          ¦          ¦1! ¦        ¦   ¦      ¦              |   |       ¦      
+ a          ¦          ¦1! ¦   1    ¦   ¦      ¦              |   |       ¦      
+ e.ta       ¦    1!    ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+ e.ha   1!  ¦          ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+
+
+/basa-en/: 
+      Dep(h)¦Dep(+cons)¦Max¦Max-stem¦*VV¦Id(lo)¦*Nonhigh glide|Dep|Id(syl)¦Id(hi)
+>a.?e       ¦          ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+ Ae         ¦          ¦   ¦        ¦   ¦      ¦      1!      |   |  1    ¦      
+ wa         ¦          ¦   ¦        ¦   ¦  1!  ¦              |   |  1    ¦  1   
+ a.e        ¦          ¦   ¦        ¦1! ¦      ¦              |   |       ¦      
+ a          ¦          ¦1! ¦        ¦   ¦      ¦              |   |       ¦      
+ e          ¦          ¦1! ¦   1    ¦   ¦      ¦              |   |       ¦      
+ ate        ¦    1!    ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+ ahe    1!  ¦          ¦   ¦        ¦   ¦      ¦              |1  |       ¦      
+
+
+3. Status of Proposed Constraints:  Necessary or Unnecessary
+
+   Dep             Necessary
+   Dep(h)          Necessary
+   Dep(+cons)      Necessary
+   Max             Necessary
+   *VV             Necessary
+   Id(lo)          Necessary
+   *Nonhigh glide  Necessary
+   Id(syl)         Not necessary (but included to show Faithfulness violations
+                      of a winning candidate)
+   Id(hi)          Not necessary (but included to show Faithfulness violations
+                      of a winning candidate)
+   Max-stem        Not necessary
+
+A check has determined that the grammar will still work even if the 
+constraints marked above as unnecessary are removed en masse.
+
+
+4. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+Original set of ERCs
+
+Index  ERC         Reason                     
+1      eeeeeWLeee  for /babawi-en/, je >> i.e 
+2      WeeeeeLeee  for /babawi-en/, je >> i.?e
+3      WeWeeeLeee  for /babawi-en/, je >> i.te
+4      WWeeeeLeee  for /babawi-en/, je >> i.he
+5      eeeWWeLeee  for /babawi-en/, je >> e   
+6      eeeWeeLeee  for /babawi-en/, je >> i   
+7      eeeeeWLLee  for /masahe-an/, ja >> e.a 
+8      eeeeeeeLeW  for /masahe-an/, ja >> Ea  
+9      WeeeeeLLee  for /masahe-an/, ja >> e.?a
+10     WeWeeeLLee  for /masahe-an/, ja >> e.ta
+11     WWeeeeLLee  for /masahe-an/, ja >> e.ha
+12     eeeWWeLLee  for /masahe-an/, ja >> a   
+13     eeeWeeLLee  for /masahe-an/, ja >> e   
+14     LeeeeWeeee  for /basa-en/, a.?e >> a.e 
+15     LeeeeeWeeW  for /basa-en/, a.?e >> Ae  
+16     LeeeeeWWWe  for /basa-en/, a.?e >> wa  
+17     LeeWWeeeee  for /basa-en/, a.?e >> e   
+18     LeeWeeeeee  for /basa-en/, a.?e >> a   
+
+Recursive ranking search
+
+Recursive search has now reached this location in the search tree:  1
+
+
+   Fusion of this ERC set is:  LWWWWWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWWWLLWW
+
+
+   Skeletal basis of the fusion:  eWWWWWeeWW
+
+   eWWWWWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+Recursive search has now reached this location in the search tree:  1, 2
+
+Current set of ERCs is based on constraint #2, Dep(h)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWWWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWWWLLWW
+
+
+   Skeletal basis of the fusion:  eeWWWWeeWW
+
+   eeWWWWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+Recursive search has now reached this location in the search tree:  1, 2, 3
+
+Current set of ERCs is based on constraint #3, Dep(+cons)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWWWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWWWLLWW
+
+
+   Skeletal basis of the fusion:  eeeWWWeeWW
+
+   eeeWWWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 4
+
+Current set of ERCs is based on constraint #4, Max
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LeeeeWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of total residue:  LeeeeWLLWW
+
+
+   Skeletal basis of the fusion:  eeeeeWeeWW
+
+   eeeeeWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 4, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LeeeeeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of total residue:  LeeeeeLLWW
+
+
+   Skeletal basis of the fusion:  eeeeeeeeWW
+
+   eeeeeeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 4, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      LeeeeeWeeW
+
+   Fusion of this ERC set is:  LeeeeeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeeeeeLLee
+
+   Fusion of total residue:  WeeeeeLLee
+
+
+   Skeletal basis of the fusion:  LeeeeeeeeW
+
+   LeeeeeeeeW includes at least one L and thus is not entailed by WeeeeeLLee.
+
+   Thus it may be retained in the Skeletal Basis of ERCs.
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 4, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeeeeeLLee
+
+   Fusion of this ERC set is:  WeeeeeLLee
+
+   The following ERCs form the total information-loss residue:
+
+
+
+   WeeeeeLLee has a null residue 
+and thus may be retained in the Skeletal Basis of ERCs.
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 4, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeeeeeLLee
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LeeeeeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeeeeeLLee
+
+   Fusion of total residue:  WeeeeeLLee
+
+
+   Skeletal basis of the fusion:  LeeeeeeeWe
+
+   LeeeeeeeWe includes at least one L and thus is not entailed by WeeeeeLLee.
+
+   Thus it may be retained in the Skeletal Basis of ERCs.
+
+   ([1, 2, 3, 4, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 4, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+
+   Fusion of this ERC set is:  LeeeeWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+
+   Fusion of total residue:  LeeeeWLLeW
+
+
+   Skeletal basis of the fusion:  eeeeeWeeeW
+
+   eeeeeWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 4, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 4, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      LeeeeWeeee
+
+   Fusion of this ERC set is:  LeeeeWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeeeeeLLee
+
+   Fusion of total residue:  WeeeeeLLee
+
+
+   Skeletal basis of the fusion:  LeeeeWeeee
+
+   LeeeeWeeee includes at least one L and thus is not entailed by WeeeeeLLee.
+
+   Thus it may be retained in the Skeletal Basis of ERCs.
+
+   ([1, 2, 3, 4, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 4, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LeeeeWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+
+   Fusion of total residue:  LeeeeWLLWe
+
+
+   Skeletal basis of the fusion:  eeeeeWeeWe
+
+   eeeeeWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 4, 10, 6] not novel so not checked)
+
+   ([1, 2, 3, 4, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 5
+
+Current set of ERCs is based on constraint #5, Max-stem
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWeWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWeWLLWW
+
+
+   Skeletal basis of the fusion:  eeeWeWeeWW
+
+   eeeWeWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 5, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 5, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWeeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWeeLLWW
+
+
+   Skeletal basis of the fusion:  eeeWeeeeWW
+
+   eeeWeeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 5, 6, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 5, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWeeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWeeLLeW
+
+
+   Skeletal basis of the fusion:  eeeWeeeeeW
+
+   eeeWeeeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 5, 6, 9, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 5, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWeeLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeeeeeLLee
+
+   Fusion of total residue:  WeeeeeLLee
+
+
+   Skeletal basis of the fusion:  LeeWeeeeee
+
+   LeeWeeeeee includes at least one L and thus is not entailed by WeeeeeLLee.
+
+   Thus it may be retained in the Skeletal Basis of ERCs.
+
+   ([1, 2, 3, 5, 6, 9, 10, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 5, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWeeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWeeLLWe
+
+
+   Skeletal basis of the fusion:  eeeWeeeeWe
+
+   eeeWeeeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 5, 6, 10, 4] not novel so not checked)
+
+   ([1, 2, 3, 5, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 5, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWeWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWeWLLeW
+
+
+   Skeletal basis of the fusion:  eeeWeWeeeW
+
+   eeeWeWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 5, 9, 4] not novel so not checked)
+
+   ([1, 2, 3, 5, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 5, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWeWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWeWLLee
+
+
+   Skeletal basis of the fusion:  eeeWeWeeee
+
+   eeeWeWeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 5, 9, 10, 4] not novel so not checked)
+
+   ([1, 2, 3, 5, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 5, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWeWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWeWLLWe
+
+
+   Skeletal basis of the fusion:  eeeWeWeeWe
+
+   eeeWeWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 5, 10, 4] not novel so not checked)
+
+   ([1, 2, 3, 5, 10, 6] not novel so not checked)
+
+   ([1, 2, 3, 5, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWWeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWWeLLWW
+
+
+   Skeletal basis of the fusion:  eeeWWeeeWW
+
+   eeeWWeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 6, 4] not novel so not checked)
+
+   ([1, 2, 3, 6, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWWeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWWeLLeW
+
+
+   Skeletal basis of the fusion:  eeeWWeeeeW
+
+   eeeWWeeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 6, 9, 4] not novel so not checked)
+
+   ([1, 2, 3, 6, 9, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWWeLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      eeeWeeLLee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWeeLLee
+
+
+   Skeletal basis of the fusion:  eeeWWeeeee
+
+   eeeWWeeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 6, 9, 10, 4] not novel so not checked)
+
+   ([1, 2, 3, 6, 9, 10, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWWeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWWeLLWe
+
+
+   Skeletal basis of the fusion:  eeeWWeeeWe
+
+   eeeWWeeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 6, 10, 4] not novel so not checked)
+
+   ([1, 2, 3, 6, 10, 5] not novel so not checked)
+
+   ([1, 2, 3, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWWWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWWWLLeW
+
+
+   Skeletal basis of the fusion:  eeeWWWeeeW
+
+   eeeWWWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 9, 4] not novel so not checked)
+
+   ([1, 2, 3, 9, 5] not novel so not checked)
+
+   ([1, 2, 3, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWWWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWWWLLee
+
+
+   Skeletal basis of the fusion:  eeeWWWeeee
+
+   eeeWWWeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 9, 10, 4] not novel so not checked)
+
+   ([1, 2, 3, 9, 10, 5] not novel so not checked)
+
+   ([1, 2, 3, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 3, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeeWWWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeeWWWLLWe
+
+
+   Skeletal basis of the fusion:  eeeWWWeeWe
+
+   eeeWWWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 3, 10, 4] not novel so not checked)
+
+   ([1, 2, 3, 10, 5] not novel so not checked)
+
+   ([1, 2, 3, 10, 6] not novel so not checked)
+
+   ([1, 2, 3, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 4
+
+Current set of ERCs is based on constraint #4, Max
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LeWeeWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of total residue:  LeWeeWLLWW
+
+
+   Skeletal basis of the fusion:  eeWeeWeeWW
+
+   eeWeeWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 4, 3] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 4, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LeWeeeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of total residue:  LeWeeeLLWW
+
+
+   Skeletal basis of the fusion:  eeWeeeeeWW
+
+   eeWeeeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 4, 6, 3] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 4, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeeWeeW
+
+   Fusion of this ERC set is:  LeWeeeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeeWeeW
+
+   Fusion of total residue:  LeWeeeLLeW
+
+
+   Skeletal basis of the fusion:  eeWeeeeeeW
+
+   eeWeeeeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 4, 6, 9, 3] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 4, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+
+   Fusion of this ERC set is:  WeWeeeLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeeeeeLLee
+
+   Fusion of total residue:  WeeeeeLLee
+
+
+   Skeletal basis of the fusion:  WeWeeeeeee
+
+   WeWeeeeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 4, 6, 9, 10, 3] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 4, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LeWeeeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeeWWWe
+
+   Fusion of total residue:  LeWeeeLLWe
+
+
+   Skeletal basis of the fusion:  eeWeeeeeWe
+
+   eeWeeeeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 4, 6, 10, 3] not novel so not checked)
+
+   ([1, 2, 4, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 4, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+
+   Fusion of this ERC set is:  LeWeeWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+
+   Fusion of total residue:  LeWeeWLLeW
+
+
+   Skeletal basis of the fusion:  eeWeeWeeeW
+
+   eeWeeWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 4, 9, 3] not novel so not checked)
+
+   ([1, 2, 4, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 4, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeWeeee
+
+   Fusion of this ERC set is:  LeWeeWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeWeeee
+
+   Fusion of total residue:  LeWeeWLLee
+
+
+   Skeletal basis of the fusion:  eeWeeWeeee
+
+   eeWeeWeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 4, 9, 10, 3] not novel so not checked)
+
+   ([1, 2, 4, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 4, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LeWeeWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+
+   Fusion of total residue:  LeWeeWLLWe
+
+
+   Skeletal basis of the fusion:  eeWeeWeeWe
+
+   eeWeeWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 4, 10, 3] not novel so not checked)
+
+   ([1, 2, 4, 10, 6] not novel so not checked)
+
+   ([1, 2, 4, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 5
+
+Current set of ERCs is based on constraint #5, Max-stem
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWeWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWeWLLWW
+
+
+   Skeletal basis of the fusion:  eeWWeWeeWW
+
+   eeWWeWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 5, 3] not novel so not checked)
+
+   ([1, 2, 5, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 5, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWeeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWeeLLWW
+
+
+   Skeletal basis of the fusion:  eeWWeeeeWW
+
+   eeWWeeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 5, 6, 3] not novel so not checked)
+
+   ([1, 2, 5, 6, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 5, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWeeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWeeLLeW
+
+
+   Skeletal basis of the fusion:  eeWWeeeeeW
+
+   eeWWeeeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 5, 6, 9, 3] not novel so not checked)
+
+   ([1, 2, 5, 6, 9, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 5, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWeeLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWeeLLee
+
+
+   Skeletal basis of the fusion:  eeWWeeeeee
+
+   eeWWeeeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 5, 6, 9, 10, 3] not novel so not checked)
+
+   ([1, 2, 5, 6, 9, 10, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 5, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWeeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWeeLLWe
+
+
+   Skeletal basis of the fusion:  eeWWeeeeWe
+
+   eeWWeeeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 5, 6, 10, 3] not novel so not checked)
+
+   ([1, 2, 5, 6, 10, 4] not novel so not checked)
+
+   ([1, 2, 5, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 5, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWeWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWeWLLeW
+
+
+   Skeletal basis of the fusion:  eeWWeWeeeW
+
+   eeWWeWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 5, 9, 3] not novel so not checked)
+
+   ([1, 2, 5, 9, 4] not novel so not checked)
+
+   ([1, 2, 5, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 5, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWeWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWeWLLee
+
+
+   Skeletal basis of the fusion:  eeWWeWeeee
+
+   eeWWeWeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 5, 9, 10, 3] not novel so not checked)
+
+   ([1, 2, 5, 9, 10, 4] not novel so not checked)
+
+   ([1, 2, 5, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 5, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWeWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWeWLLWe
+
+
+   Skeletal basis of the fusion:  eeWWeWeeWe
+
+   eeWWeWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 5, 10, 3] not novel so not checked)
+
+   ([1, 2, 5, 10, 4] not novel so not checked)
+
+   ([1, 2, 5, 10, 6] not novel so not checked)
+
+   ([1, 2, 5, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWWeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWWeLLWW
+
+
+   Skeletal basis of the fusion:  eeWWWeeeWW
+
+   eeWWWeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 6, 3] not novel so not checked)
+
+   ([1, 2, 6, 4] not novel so not checked)
+
+   ([1, 2, 6, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWWeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWWeLLeW
+
+
+   Skeletal basis of the fusion:  eeWWWeeeeW
+
+   eeWWWeeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 6, 9, 3] not novel so not checked)
+
+   ([1, 2, 6, 9, 4] not novel so not checked)
+
+   ([1, 2, 6, 9, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWWeLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWWeLLee
+
+
+   Skeletal basis of the fusion:  eeWWWeeeee
+
+   eeWWWeeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 6, 9, 10, 3] not novel so not checked)
+
+   ([1, 2, 6, 9, 10, 4] not novel so not checked)
+
+   ([1, 2, 6, 9, 10, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWWeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWWeLLWe
+
+
+   Skeletal basis of the fusion:  eeWWWeeeWe
+
+   eeWWWeeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 6, 10, 3] not novel so not checked)
+
+   ([1, 2, 6, 10, 4] not novel so not checked)
+
+   ([1, 2, 6, 10, 5] not novel so not checked)
+
+   ([1, 2, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWWWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWWWLLeW
+
+
+   Skeletal basis of the fusion:  eeWWWWeeeW
+
+   eeWWWWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 9, 3] not novel so not checked)
+
+   ([1, 2, 9, 4] not novel so not checked)
+
+   ([1, 2, 9, 5] not novel so not checked)
+
+   ([1, 2, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWWWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWWWLLee
+
+
+   Skeletal basis of the fusion:  eeWWWWeeee
+
+   eeWWWWeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 9, 10, 3] not novel so not checked)
+
+   ([1, 2, 9, 10, 4] not novel so not checked)
+
+   ([1, 2, 9, 10, 5] not novel so not checked)
+
+   ([1, 2, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 2, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LeWWWWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LeWWWWLLWe
+
+
+   Skeletal basis of the fusion:  eeWWWWeeWe
+
+   eeWWWWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 2, 10, 3] not novel so not checked)
+
+   ([1, 2, 10, 4] not novel so not checked)
+
+   ([1, 2, 10, 5] not novel so not checked)
+
+   ([1, 2, 10, 6] not novel so not checked)
+
+   ([1, 2, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3
+
+Current set of ERCs is based on constraint #3, Dep(+cons)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWWWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWWWLLWW
+
+
+   Skeletal basis of the fusion:  eWeWWWeeWW
+
+   eWeWWWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 2] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 4
+
+Current set of ERCs is based on constraint #4, Max
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LWeeeWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of total residue:  LWeeeWLLWW
+
+
+   Skeletal basis of the fusion:  eWeeeWeeWW
+
+   eWeeeWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 4, 2] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 4, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LWeeeeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of total residue:  LWeeeeLLWW
+
+
+   Skeletal basis of the fusion:  eWeeeeeeWW
+
+   eWeeeeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 4, 6, 2] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 4, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeeWeeW
+
+   Fusion of this ERC set is:  LWeeeeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeeWeeW
+
+   Fusion of total residue:  LWeeeeLLeW
+
+
+   Skeletal basis of the fusion:  eWeeeeeeeW
+
+   eWeeeeeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 4, 6, 9, 2] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 4, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      WeeeeeLLee
+      WWeeeeLLee
+
+   Fusion of this ERC set is:  WWeeeeLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeeeeeLLee
+
+   Fusion of total residue:  WeeeeeLLee
+
+
+   Skeletal basis of the fusion:  WWeeeeeeee
+
+   WWeeeeeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 4, 6, 9, 10, 2] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 4, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LWeeeeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeeWWWe
+
+   Fusion of total residue:  LWeeeeLLWe
+
+
+   Skeletal basis of the fusion:  eWeeeeeeWe
+
+   eWeeeeeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 4, 6, 10, 2] not novel so not checked)
+
+   ([1, 3, 4, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 4, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+
+   Fusion of this ERC set is:  LWeeeWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+
+   Fusion of total residue:  LWeeeWLLeW
+
+
+   Skeletal basis of the fusion:  eWeeeWeeeW
+
+   eWeeeWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 4, 9, 2] not novel so not checked)
+
+   ([1, 3, 4, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 4, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+
+   Fusion of this ERC set is:  LWeeeWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+
+   Fusion of total residue:  LWeeeWLLee
+
+
+   Skeletal basis of the fusion:  eWeeeWeeee
+
+   eWeeeWeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 4, 9, 10, 2] not novel so not checked)
+
+   ([1, 3, 4, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 4, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LWeeeWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+
+   Fusion of total residue:  LWeeeWLLWe
+
+
+   Skeletal basis of the fusion:  eWeeeWeeWe
+
+   eWeeeWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 4, 10, 2] not novel so not checked)
+
+   ([1, 3, 4, 10, 6] not novel so not checked)
+
+   ([1, 3, 4, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 5
+
+Current set of ERCs is based on constraint #5, Max-stem
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWeWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWeWLLWW
+
+
+   Skeletal basis of the fusion:  eWeWeWeeWW
+
+   eWeWeWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 5, 2] not novel so not checked)
+
+   ([1, 3, 5, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 5, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWeeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWeeLLWW
+
+
+   Skeletal basis of the fusion:  eWeWeeeeWW
+
+   eWeWeeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 5, 6, 2] not novel so not checked)
+
+   ([1, 3, 5, 6, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 5, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWeeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWeeLLeW
+
+
+   Skeletal basis of the fusion:  eWeWeeeeeW
+
+   eWeWeeeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 5, 6, 9, 2] not novel so not checked)
+
+   ([1, 3, 5, 6, 9, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 5, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWeeLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWeeLLee
+
+
+   Skeletal basis of the fusion:  eWeWeeeeee
+
+   eWeWeeeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 5, 6, 9, 10, 2] not novel so not checked)
+
+   ([1, 3, 5, 6, 9, 10, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 5, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWeeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWeeLLWe
+
+
+   Skeletal basis of the fusion:  eWeWeeeeWe
+
+   eWeWeeeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 5, 6, 10, 2] not novel so not checked)
+
+   ([1, 3, 5, 6, 10, 4] not novel so not checked)
+
+   ([1, 3, 5, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 5, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWeWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWeWLLeW
+
+
+   Skeletal basis of the fusion:  eWeWeWeeeW
+
+   eWeWeWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 5, 9, 2] not novel so not checked)
+
+   ([1, 3, 5, 9, 4] not novel so not checked)
+
+   ([1, 3, 5, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 5, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWeWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWeWLLee
+
+
+   Skeletal basis of the fusion:  eWeWeWeeee
+
+   eWeWeWeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 5, 9, 10, 2] not novel so not checked)
+
+   ([1, 3, 5, 9, 10, 4] not novel so not checked)
+
+   ([1, 3, 5, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 5, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWeWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWeWLLWe
+
+
+   Skeletal basis of the fusion:  eWeWeWeeWe
+
+   eWeWeWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 5, 10, 2] not novel so not checked)
+
+   ([1, 3, 5, 10, 4] not novel so not checked)
+
+   ([1, 3, 5, 10, 6] not novel so not checked)
+
+   ([1, 3, 5, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWWeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWWeLLWW
+
+
+   Skeletal basis of the fusion:  eWeWWeeeWW
+
+   eWeWWeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 6, 2] not novel so not checked)
+
+   ([1, 3, 6, 4] not novel so not checked)
+
+   ([1, 3, 6, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWWeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWWeLLeW
+
+
+   Skeletal basis of the fusion:  eWeWWeeeeW
+
+   eWeWWeeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 6, 9, 2] not novel so not checked)
+
+   ([1, 3, 6, 9, 4] not novel so not checked)
+
+   ([1, 3, 6, 9, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWWeLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWWeLLee
+
+
+   Skeletal basis of the fusion:  eWeWWeeeee
+
+   eWeWWeeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 6, 9, 10, 2] not novel so not checked)
+
+   ([1, 3, 6, 9, 10, 4] not novel so not checked)
+
+   ([1, 3, 6, 9, 10, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWWeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWWeLLWe
+
+
+   Skeletal basis of the fusion:  eWeWWeeeWe
+
+   eWeWWeeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 6, 10, 2] not novel so not checked)
+
+   ([1, 3, 6, 10, 4] not novel so not checked)
+
+   ([1, 3, 6, 10, 5] not novel so not checked)
+
+   ([1, 3, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWWWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWWWLLeW
+
+
+   Skeletal basis of the fusion:  eWeWWWeeeW
+
+   eWeWWWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 9, 2] not novel so not checked)
+
+   ([1, 3, 9, 4] not novel so not checked)
+
+   ([1, 3, 9, 5] not novel so not checked)
+
+   ([1, 3, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWWWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWWWLLee
+
+
+   Skeletal basis of the fusion:  eWeWWWeeee
+
+   eWeWWWeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 9, 10, 2] not novel so not checked)
+
+   ([1, 3, 9, 10, 4] not novel so not checked)
+
+   ([1, 3, 9, 10, 5] not novel so not checked)
+
+   ([1, 3, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 3, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWeWWWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWeWWWLLWe
+
+
+   Skeletal basis of the fusion:  eWeWWWeeWe
+
+   eWeWWWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 3, 10, 2] not novel so not checked)
+
+   ([1, 3, 10, 4] not novel so not checked)
+
+   ([1, 3, 10, 5] not novel so not checked)
+
+   ([1, 3, 10, 6] not novel so not checked)
+
+   ([1, 3, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 4
+
+Current set of ERCs is based on constraint #4, Max
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LWWeeWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of total residue:  LWWeeWLLWW
+
+
+   Skeletal basis of the fusion:  eWWeeWeeWW
+
+   eWWeeWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 4, 2] not novel so not checked)
+
+   ([1, 4, 3] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 4, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LWWeeeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+
+   Fusion of total residue:  LWWeeeLLWW
+
+
+   Skeletal basis of the fusion:  eWWeeeeeWW
+
+   eWWeeeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 4, 6, 2] not novel so not checked)
+
+   ([1, 4, 6, 3] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 4, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeeWeeW
+
+   Fusion of this ERC set is:  LWWeeeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeeWeeW
+
+   Fusion of total residue:  LWWeeeLLeW
+
+
+   Skeletal basis of the fusion:  eWWeeeeeeW
+
+   eWWeeeeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 4, 6, 9, 2] not novel so not checked)
+
+   ([1, 4, 6, 9, 3] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 4, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+
+   Fusion of this ERC set is:  WWWeeeLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+
+   Fusion of total residue:  WWWeeeLLee
+
+
+   Skeletal basis of the fusion:  WWWeeeeeee
+
+   WWWeeeeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 4, 6, 9, 10, 2] not novel so not checked)
+
+   ([1, 4, 6, 9, 10, 3] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 4, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LWWeeeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeeWWWe
+
+   Fusion of total residue:  LWWeeeLLWe
+
+
+   Skeletal basis of the fusion:  eWWeeeeeWe
+
+   eWWeeeeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 4, 6, 10, 2] not novel so not checked)
+
+   ([1, 4, 6, 10, 3] not novel so not checked)
+
+   ([1, 4, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 4, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+
+   Fusion of this ERC set is:  LWWeeWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+
+   Fusion of total residue:  LWWeeWLLeW
+
+
+   Skeletal basis of the fusion:  eWWeeWeeeW
+
+   eWWeeWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 4, 9, 2] not novel so not checked)
+
+   ([1, 4, 9, 3] not novel so not checked)
+
+   ([1, 4, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 4, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+
+   Fusion of this ERC set is:  LWWeeWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+
+   Fusion of total residue:  LWWeeWLLee
+
+
+   Skeletal basis of the fusion:  eWWeeWeeee
+
+   eWWeeWeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 4, 9, 10, 2] not novel so not checked)
+
+   ([1, 4, 9, 10, 3] not novel so not checked)
+
+   ([1, 4, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 4, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+
+   Fusion of this ERC set is:  LWWeeWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+
+   Fusion of total residue:  LWWeeWLLWe
+
+
+   Skeletal basis of the fusion:  eWWeeWeeWe
+
+   eWWeeWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 4, 10, 2] not novel so not checked)
+
+   ([1, 4, 10, 3] not novel so not checked)
+
+   ([1, 4, 10, 6] not novel so not checked)
+
+   ([1, 4, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 5
+
+Current set of ERCs is based on constraint #5, Max-stem
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWeWLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWeWLLWW
+
+
+   Skeletal basis of the fusion:  eWWWeWeeWW
+
+   eWWWeWeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 5, 2] not novel so not checked)
+
+   ([1, 5, 3] not novel so not checked)
+
+   ([1, 5, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 5, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWeeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWeeLLWW
+
+
+   Skeletal basis of the fusion:  eWWWeeeeWW
+
+   eWWWeeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 5, 6, 2] not novel so not checked)
+
+   ([1, 5, 6, 3] not novel so not checked)
+
+   ([1, 5, 6, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 5, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWeeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWeeLLeW
+
+
+   Skeletal basis of the fusion:  eWWWeeeeeW
+
+   eWWWeeeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 5, 6, 9, 2] not novel so not checked)
+
+   ([1, 5, 6, 9, 3] not novel so not checked)
+
+   ([1, 5, 6, 9, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 5, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWeeLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWeeLLee
+
+
+   Skeletal basis of the fusion:  eWWWeeeeee
+
+   eWWWeeeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 5, 6, 9, 10, 2] not novel so not checked)
+
+   ([1, 5, 6, 9, 10, 3] not novel so not checked)
+
+   ([1, 5, 6, 9, 10, 4] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 5, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWeeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWeeLLWe
+
+
+   Skeletal basis of the fusion:  eWWWeeeeWe
+
+   eWWWeeeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 5, 6, 10, 2] not novel so not checked)
+
+   ([1, 5, 6, 10, 3] not novel so not checked)
+
+   ([1, 5, 6, 10, 4] not novel so not checked)
+
+   ([1, 5, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 5, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWeWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWeWLLeW
+
+
+   Skeletal basis of the fusion:  eWWWeWeeeW
+
+   eWWWeWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 5, 9, 2] not novel so not checked)
+
+   ([1, 5, 9, 3] not novel so not checked)
+
+   ([1, 5, 9, 4] not novel so not checked)
+
+   ([1, 5, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 5, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWeWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWeWLLee
+
+
+   Skeletal basis of the fusion:  eWWWeWeeee
+
+   eWWWeWeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 5, 9, 10, 2] not novel so not checked)
+
+   ([1, 5, 9, 10, 3] not novel so not checked)
+
+   ([1, 5, 9, 10, 4] not novel so not checked)
+
+   ([1, 5, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 5, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWeWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWeWLLWe
+
+
+   Skeletal basis of the fusion:  eWWWeWeeWe
+
+   eWWWeWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 5, 10, 2] not novel so not checked)
+
+   ([1, 5, 10, 3] not novel so not checked)
+
+   ([1, 5, 10, 4] not novel so not checked)
+
+   ([1, 5, 10, 6] not novel so not checked)
+
+   ([1, 5, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 6
+
+Current set of ERCs is based on constraint #6, *VV
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWWeLLWW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWWeLLWW
+
+
+   Skeletal basis of the fusion:  eWWWWeeeWW
+
+   eWWWWeeeWW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 6, 2] not novel so not checked)
+
+   ([1, 6, 3] not novel so not checked)
+
+   ([1, 6, 4] not novel so not checked)
+
+   ([1, 6, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 6, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWWeLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWWeLLeW
+
+
+   Skeletal basis of the fusion:  eWWWWeeeeW
+
+   eWWWWeeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 6, 9, 2] not novel so not checked)
+
+   ([1, 6, 9, 3] not novel so not checked)
+
+   ([1, 6, 9, 4] not novel so not checked)
+
+   ([1, 6, 9, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 6, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWWeLLee
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWWeLLee
+
+
+   Skeletal basis of the fusion:  eWWWWeeeee
+
+   eWWWWeeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 6, 9, 10, 2] not novel so not checked)
+
+   ([1, 6, 9, 10, 3] not novel so not checked)
+
+   ([1, 6, 9, 10, 4] not novel so not checked)
+
+   ([1, 6, 9, 10, 5] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 6, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWWeLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWWeLLWe
+
+
+   Skeletal basis of the fusion:  eWWWWeeeWe
+
+   eWWWWeeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 6, 10, 2] not novel so not checked)
+
+   ([1, 6, 10, 3] not novel so not checked)
+
+   ([1, 6, 10, 4] not novel so not checked)
+
+   ([1, 6, 10, 5] not novel so not checked)
+
+   ([1, 6, 10, 9] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 9
+
+Current set of ERCs is based on constraint #9, Id(lo)
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWWWLLeW
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      eeeeeeeLeW
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWeeW
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWWWLLeW
+
+
+   Skeletal basis of the fusion:  eWWWWWeeeW
+
+   eWWWWWeeeW has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 9, 2] not novel so not checked)
+
+   ([1, 9, 3] not novel so not checked)
+
+   ([1, 9, 4] not novel so not checked)
+
+   ([1, 9, 5] not novel so not checked)
+
+   ([1, 9, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 9, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWWWLLee
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWWWLLee
+
+
+   Skeletal basis of the fusion:  eWWWWWeeee
+
+   eWWWWWeeee has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 9, 10, 2] not novel so not checked)
+
+   ([1, 9, 10, 3] not novel so not checked)
+
+   ([1, 9, 10, 4] not novel so not checked)
+
+   ([1, 9, 10, 5] not novel so not checked)
+
+   ([1, 9, 10, 6] not novel so not checked)
+
+Recursive search has now reached this location in the search tree:  1, 10
+
+Current set of ERCs is based on constraint #10, *Nonhigh glide
+
+Working with the following ERC set:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of this ERC set is:  LWWWWWLLWe
+
+   The following ERCs form the total information-loss residue:
+
+      eeeeeWLeee
+      WeeeeeLeee
+      WeWeeeLeee
+      WWeeeeLeee
+      eeeWWeLeee
+      eeeWeeLeee
+      eeeeeWLLee
+      WeeeeeLLee
+      WeWeeeLLee
+      WWeeeeLLee
+      eeeWWeLLee
+      eeeWeeLLee
+      LeeeeWeeee
+      LeeeeeWWWe
+      LeeWWeeeee
+      LeeWeeeeee
+
+   Fusion of total residue:  LWWWWWLLWe
+
+
+   Skeletal basis of the fusion:  eWWWWWeeWe
+
+   eWWWWWeeWe has no L's, so it cannot be retained in the Skeletal Basis.
+
+   ([1, 10, 2] not novel so not checked)
+
+   ([1, 10, 3] not novel so not checked)
+
+   ([1, 10, 4] not novel so not checked)
+
+   ([1, 10, 5] not novel so not checked)
+
+   ([1, 10, 6] not novel so not checked)
+
+   ([1, 10, 9] not novel so not checked)
+
+
+
+5. Ranking argumentation:  Final result
+
+The following set of ERCs forms the Skeletal Basis for the ERC set as a whole, 
+and thus encapsulates the available ranking information.
+
+      LeeeeeeeeW
+      WeeeeeLLee
+      LeeeeeeeWe
+      LeeeeWeeee
+      LeeWeeeeee
+
+The final rankings obtained are as follows:
+
+      *Nonhigh glide >> Dep
+      Dep >> { Id(syl), Id(hi) }
+      Id(lo) >> Dep
+      *VV >> Dep
+      Max >> Dep
+
+
+6. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/babawi-en/: 
+     *VV|Id(syl)
+>je     |  1    
+ i.e 1  |       
+
+
+/babawi-en/: 
+      Dep|Id(syl)
+>je      |  1    
+ i.?e 1  |       
+
+
+/babawi-en/: 
+    Max|Id(syl)
+>je    |  1    
+ i  1  |       
+
+
+/masahe-an/: 
+     *VV|Id(syl)¦Id(hi)
+>ja     |  1    ¦  1   
+ e.a 1  |       ¦      
+
+
+/masahe-an/: 
+    *Nonhigh glide|Id(hi)¦Id(syl)
+>ja               |  1   ¦  1    
+ Ea       1       |      ¦  1    
+
+
+/masahe-an/: 
+      Dep|Id(syl)¦Id(hi)
+>ja      |  1    ¦  1   
+ e.?a 1  |       ¦      
+
+
+/masahe-an/: 
+    Max|Id(syl)¦Id(hi)
+>ja    |  1    ¦  1   
+ e  1  |       ¦      
+
+
+/basa-en/: 
+      *VV|Dep
+>a.?e    |1  
+ a.e  1  |   
+
+
+/basa-en/: 
+      Max|Dep
+>a.?e    |1  
+ a    1  |   
+

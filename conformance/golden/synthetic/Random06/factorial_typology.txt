@@ -1,0 +1,96 @@
+Results of Factorial Typology Search
+
+12-30-2026, 8:55 p.m.
+
+OTSoft version 2.7, release date 2/1/2026
+
+Source file:  Random06.txt
+
+
+1. Constraints
+
+    Full Name     Abbr.       
+1.  *Complex      *Complex    
+2.  *Coda         *Coda       
+3.  Ident(place)  Ident(place)
+
+All rankings were considered.
+
+
+Summary results appear at end of file.  
+Immediately below are reports on individual patterns generated.
+
+
+
+2. Summary Information
+
+With 3 constraints, the number of logically possible grammars is 6.
+
+There were 1 different output patterns.
+
+Forms marked as winners in the input file are marked with >.
+
+         Output #1
+/in1/   >out1a 
+/in2/   >out2d 
+
+
+3. List of Winners
+
+The following specifies for each candidate whether there is at least one ranking that derives it:
+
+/in1/:  
+   [out1a]:        yes
+   [out1b]:        no
+/in2/:  
+   [out2d]:        yes
+   [out2a]:        no
+   [out2b]:        no
+   [out2c]:        no
+
+4. T-orders
+
+The t-order is the set of implications in a factorical typology.
+
+For the following input-output pairs, no other candidate ever wins, so they are not reported separately in the t-order:
+
+in1 --> out1a
+
+in2 --> out2d
+
+Input  Output
+in1    out1a 
+in2    out2d 
+
+If this input  has this output  then this input  has this output
+
+Nothing is implicated by these input-output pairs:
+
+Input  Candidate
+in1    out1a    
+in1    out1b    
+in2    out2d    
+in2    out2a    
+in2    out2b    
+in2    out2c    
+
+For a tabbed listing of the t-order found here, see the file 
+D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FilesForRandom06\Random06.
+
+
+5. Complete Listing of Output Patterns
+
+OUTPUT SET #1:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1a 
+   /in2/   -->  >out2d 
+
+Grammar:
+
+   Stratum #1
+      *Complex                            [= *Complex]
+      *Coda                               [= *Coda]
+      Ident(place)                        [= Ident(place)]

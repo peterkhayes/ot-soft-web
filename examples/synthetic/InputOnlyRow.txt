@@ -1,5 +1,6 @@
 			*A	Max
 			*A	Max
-x
-	y	1		1
+x	y	1		1
 	z		1	
+w
+	u	1		1

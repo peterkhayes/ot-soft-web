@@ -1,0 +1,527 @@
+Results of Factorial Typology Search
+
+12-30-2026, 8:55 p.m.
+
+OTSoft version 2.7, release date 2/1/2026
+
+Source file:  Random07.txt
+
+
+1. Constraints
+
+    Full Name     Abbr.       
+1.  *Voice        *Voice      
+2.  *Complex      *Complex    
+3.  *Coda         *Coda       
+4.  Ident(place)  Ident(place)
+
+All rankings were considered.
+
+
+Summary results appear at end of file.  
+Immediately below are reports on individual patterns generated.
+
+
+2. Candidates with duplicate violations
+
+There's a problem with the input file. For input #4, /in4/, this candidate: 
+   [out4d] 
+violates the same constraints, the same number of times, as this candidate:
+   [out4b]
+
+User elected to ignore this.
+
+
+
+3. Summary Information
+
+With 4 constraints, the number of logically possible grammars is 24.
+
+There were 18 different output patterns.
+
+Forms marked as winners in the input file are marked with >.
+
+         Output #1   Output #2   Output #3   Output #4
+/in1/   >out1a      >out1a      >out1a      >out1a 
+/in2/   >out2a      >out2a      >out2a       out2c 
+/in3/   >out3a       out3b       out3b      >out3a 
+/in4/   >out4a       out4b       out4d      >out4a 
+
+         Output #5   Output #6   Output #7   Output #8
+/in1/    out1b       out1b       out1b       out1b 
+/in2/   >out2a      >out2a      >out2a      >out2a 
+/in3/    out3b       out3b       out3c       out3c 
+/in4/    out4b       out4d      >out4a       out4b 
+
+         Output #9   Output #10   Output #11   Output #12
+/in1/    out1b       out1b        out1b        out1e 
+/in2/   >out2a       out2b        out2b        out2b 
+/in3/    out3c       out3b        out3b        out3b 
+/in4/    out4d       out4b        out4d        out4b 
+
+         Output #13   Output #14   Output #15   Output #16
+/in1/    out1e        out1e        out1e        out1e 
+/in2/    out2b        out2c        out2c        out2c 
+/in3/    out3b        out3b        out3b        out3c 
+/in4/    out4d        out4b        out4d       >out4a 
+
+         Output #17   Output #18
+/in1/    out1e        out1e 
+/in2/    out2c        out2c 
+/in3/    out3c        out3c 
+/in4/    out4b        out4d 
+
+
+4. List of Winners
+
+The following specifies for each candidate whether there is at least one ranking that derives it:
+
+/in1/:  
+   [out1a]:        yes
+   [out1b]:        yes
+   [out1e]:        yes
+   [out1c]:        no
+   [out1d]:        no
+/in2/:  
+   [out2a]:        yes
+   [out2b]:        yes
+   [out2c]:        yes
+/in3/:  
+   [out3a]:        yes
+   [out3b]:        yes
+   [out3c]:        yes
+/in4/:  
+   [out4a]:        yes
+   [out4b]:        yes
+   [out4d]:        yes
+   [out4c]:        no
+   [out4e]:        no
+
+5. T-orders
+
+The t-order is the set of implications in a factorical typology.
+
+If this input  has this output  then this input  has this output
+/in2/          [out2b]          /in3/            [out3b]        
+/in3/          [out3a]          /in1/            [out1a]        
+/in3/          [out3a]          /in4/            [out4a]        
+
+Nothing is implicated by these input-output pairs:
+
+Input  Candidate
+in1    out1a    
+in1    out1b    
+in1    out1e    
+in1    out1c    
+in1    out1d    
+in2    out2a    
+in2    out2c    
+in3    out3b    
+in3    out3c    
+in4    out4a    
+in4    out4b    
+in4    out4d    
+in4    out4c    
+in4    out4e    
+
+For a tabbed listing of the t-order found here, see the file 
+D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FilesForRandom07\Random07.
+
+
+6. Complete Listing of Output Patterns
+
+OUTPUT SET #1:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1a 
+   /in2/   -->  >out2a 
+   /in3/   -->  >out3a 
+   /in4/   -->  >out4a 
+
+Grammar:
+
+   Stratum #1
+      Ident(place)                        [= Ident(place)]
+   Stratum #2
+      *Voice                              [= *Voice]
+      *Coda                               [= *Coda]
+   Stratum #3
+      *Complex                            [= *Complex]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #2:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1a 
+   /in2/   -->  >out2a 
+   /in3/   -->  >out3b 
+   /in4/   -->  >out4b 
+
+Grammar:
+
+   Stratum #1
+      *Voice                              [= *Voice]
+   Stratum #2
+      Ident(place)                        [= Ident(place)]
+   Stratum #3
+      *Complex                            [= *Complex]
+      *Coda                               [= *Coda]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #3:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1a 
+   /in2/   -->  >out2a 
+   /in3/   -->  >out3b 
+   /in4/   -->  >out4d 
+
+Grammar:
+
+   Stratum #1
+      *Voice                              [= *Voice]
+   Stratum #2
+      Ident(place)                        [= Ident(place)]
+   Stratum #3
+      *Complex                            [= *Complex]
+      *Coda                               [= *Coda]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #4:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1a 
+   /in2/   -->  >out2c  (actual)
+   /in3/   -->  >out3a 
+   /in4/   -->  >out4a 
+
+Grammar:
+
+   Stratum #1
+      Ident(place)                        [= Ident(place)]
+   Stratum #2
+      *Complex                            [= *Complex]
+      *Coda                               [= *Coda]
+   Stratum #3
+      *Voice                              [= *Voice]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #5:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1b 
+   /in2/   -->  >out2a 
+   /in3/   -->  >out3b 
+   /in4/   -->  >out4b 
+
+Grammar:
+
+   Stratum #1
+      *Voice                              [= *Voice]
+   Stratum #2
+      *Coda                               [= *Coda]
+   Stratum #3
+      *Complex                            [= *Complex]
+      Ident(place)                        [= Ident(place)]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #6:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1b 
+   /in2/   -->  >out2a 
+   /in3/   -->  >out3b 
+   /in4/   -->  >out4d 
+
+Grammar:
+
+   Stratum #1
+      *Voice                              [= *Voice]
+   Stratum #2
+      *Coda                               [= *Coda]
+   Stratum #3
+      *Complex                            [= *Complex]
+      Ident(place)                        [= Ident(place)]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #7:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1b 
+   /in2/   -->  >out2a 
+   /in3/   -->  >out3c  (actual)
+   /in4/   -->  >out4a 
+
+Grammar:
+
+   Stratum #1
+      *Coda                               [= *Coda]
+   Stratum #2
+      Ident(place)                        [= Ident(place)]
+   Stratum #3
+      *Voice                              [= *Voice]
+   Stratum #4
+      *Complex                            [= *Complex]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #8:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1b 
+   /in2/   -->  >out2a 
+   /in3/   -->  >out3c  (actual)
+   /in4/   -->  >out4b 
+
+Grammar:
+
+   Stratum #1
+      *Coda                               [= *Coda]
+   Stratum #2
+      *Voice                              [= *Voice]
+   Stratum #3
+      *Complex                            [= *Complex]
+      Ident(place)                        [= Ident(place)]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #9:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1b 
+   /in2/   -->  >out2a 
+   /in3/   -->  >out3c  (actual)
+   /in4/   -->  >out4d 
+
+Grammar:
+
+   Stratum #1
+      *Coda                               [= *Coda]
+   Stratum #2
+      *Voice                              [= *Voice]
+   Stratum #3
+      *Complex                            [= *Complex]
+      Ident(place)                        [= Ident(place)]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #10:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1b 
+   /in2/   -->  >out2b 
+   /in3/   -->  >out3b 
+   /in4/   -->  >out4b 
+
+Grammar:
+
+   Stratum #1
+      *Voice                              [= *Voice]
+   Stratum #2
+      *Complex                            [= *Complex]
+   Stratum #3
+      *Coda                               [= *Coda]
+      Ident(place)                        [= Ident(place)]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #11:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1b 
+   /in2/   -->  >out2b 
+   /in3/   -->  >out3b 
+   /in4/   -->  >out4d 
+
+Grammar:
+
+   Stratum #1
+      *Voice                              [= *Voice]
+   Stratum #2
+      *Complex                            [= *Complex]
+   Stratum #3
+      *Coda                               [= *Coda]
+      Ident(place)                        [= Ident(place)]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #12:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1e 
+   /in2/   -->  >out2b 
+   /in3/   -->  >out3b 
+   /in4/   -->  >out4b 
+
+Grammar:
+
+   Stratum #1
+      *Complex                            [= *Complex]
+   Stratum #2
+      *Voice                              [= *Voice]
+   Stratum #3
+      *Coda                               [= *Coda]
+      Ident(place)                        [= Ident(place)]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #13:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1e 
+   /in2/   -->  >out2b 
+   /in3/   -->  >out3b 
+   /in4/   -->  >out4d 
+
+Grammar:
+
+   Stratum #1
+      *Complex                            [= *Complex]
+   Stratum #2
+      *Voice                              [= *Voice]
+   Stratum #3
+      *Coda                               [= *Coda]
+      Ident(place)                        [= Ident(place)]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #14:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1e 
+   /in2/   -->  >out2c  (actual)
+   /in3/   -->  >out3b 
+   /in4/   -->  >out4b 
+
+Grammar:
+
+   Stratum #1
+      *Complex                            [= *Complex]
+   Stratum #2
+      Ident(place)                        [= Ident(place)]
+   Stratum #3
+      *Voice                              [= *Voice]
+   Stratum #4
+      *Coda                               [= *Coda]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #15:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1e 
+   /in2/   -->  >out2c  (actual)
+   /in3/   -->  >out3b 
+   /in4/   -->  >out4d 
+
+Grammar:
+
+   Stratum #1
+      *Complex                            [= *Complex]
+   Stratum #2
+      Ident(place)                        [= Ident(place)]
+   Stratum #3
+      *Voice                              [= *Voice]
+   Stratum #4
+      *Coda                               [= *Coda]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #16:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1e 
+   /in2/   -->  >out2c  (actual)
+   /in3/   -->  >out3c  (actual)
+   /in4/   -->  >out4a 
+
+Grammar:
+
+   Stratum #1
+      *Coda                               [= *Coda]
+   Stratum #2
+      Ident(place)                        [= Ident(place)]
+   Stratum #3
+      *Complex                            [= *Complex]
+   Stratum #4
+      *Voice                              [= *Voice]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #17:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1e 
+   /in2/   -->  >out2c  (actual)
+   /in3/   -->  >out3c  (actual)
+   /in4/   -->  >out4b 
+
+Grammar:
+
+   Stratum #1
+      *Complex                            [= *Complex]
+      *Coda                               [= *Coda]
+   Stratum #2
+      *Voice                              [= *Voice]
+      Ident(place)                        [= Ident(place)]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #18:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1e 
+   /in2/   -->  >out2c  (actual)
+   /in3/   -->  >out3c  (actual)
+   /in4/   -->  >out4d 
+
+Grammar:
+
+   Stratum #1
+      *Complex                            [= *Complex]
+      *Coda                               [= *Coda]
+   Stratum #2
+      *Voice                              [= *Voice]
+      Ident(place)                        [= Ident(place)]

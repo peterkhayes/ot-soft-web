@@ -1,0 +1,35 @@
+Results of Applying Low Faithfulness Constraint Demotion to Random05.txt
+
+
+12-30-2026, 8:55 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+There is no ranking of the proposed constraints which yields the correct outputs.  
+You can learn more about why the constraints fail by selecting Show How Ranking Was Done from the View menu.
+
+
+2. Diagnostic Tableaux
+
+The following tables are provided for diagnosis.  They omit all constraints 
+that were ranked before the algorithm crashed, and all data that are explained 
+by rankable constraints.  They also exclude all constraints that prefer neither winners nor losers in the remaining data.
+
+
+3. Tableaux
+
+
+/in1/: 
+       *Hiatus¦Ident(place)¦Max(V)
+>out1c        ¦     2      ¦  1   
+ out1d   2    ¦     1      ¦      
+
+
+/in2/: 
+       *Hiatus¦Ident(place)¦Max(V)
+>out2c   1    ¦            ¦  1   
+ out2b        ¦     1      ¦      
+

@@ -1,0 +1,56 @@
+Result of Applying Gradual Learning Algorithm -- MaxEnt to LearnerDuplicates.txt
+
+12-30-2026, 8:53 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+The GLA was used to find best-fit MaxEnt weights in gradual fashion, as in Jäger (2004).
+
+
+1. Candidates with duplicate violations
+
+There's a problem with the input file. For input #1, /x/, this candidate: 
+   [b] 
+violates the same constraints, the same number of times, as this candidate:
+   [a]
+
+User elected to address this problem by amalgamating candidates with a single violation profile 
+into a single virtual candidate.
+
+
+2. Weights Found
+
+*A      2.0901
+Max     0.1755
+
+
+3. Matchup to Input Frequencies
+
+   /x/     Input Fr.  P     Input #
+   a & b     0.8333   0.8715    1433   
+   c         0.1667   0.1285    274   
+
+   /y/     Input Fr.  P     Input #
+   d         1.0000   0.9821    293   
+   e         0.0000   0.0179    0   
+
+
+4. Parameter Values Used by the GLA
+
+Initial Weights
+
+All weights started out at the default value of 0.
+
+Schedule for GLA Parameters
+
+Stage  Trials  PlastMark  PlastFaith      
+1       500     0.1000      0.1000        
+2       500     0.0215      0.0215        
+3       500     0.0046      0.0046        
+4       500     0.0010      0.0010        
+
+
+There were a total of 2000 learning trials.
+
+
+Log likelihood of the data:  -2.757648

@@ -171,7 +171,7 @@ class OTSoftDriver:
         raise CaseAborted(Incident(CaseStatus.DRIVER_ERROR, detail))
 
     def _rank_button(self):
-        return self.main_win.child_window(class_name=VB_BUTTON, title_re=r"(?i).*(rank|compute).*")
+        return self.main_win.child_window(class_name=VB_BUTTON, title_re=r"(?i)(rank|compute)\b.*")
 
     def wait_for_completion(
         self,

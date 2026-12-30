@@ -1,0 +1,4 @@
+			*A	Max
+			*A	Max
+x	b			 1 
+	a	 3 	 1 	

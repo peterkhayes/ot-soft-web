@@ -9,7 +9,7 @@ Drives VB6 OTSoft 2.7 on Windows to collect golden output files for conformance 
 The `vb6-goldens` workflow (`.github/workflows/vb6-goldens.yml`) runs on a hosted Windows runner. It downloads `OTSoft2.7.exe` from brucehayes.org and checks its SHA-256.
 
 ```sh
-gh workflow run vb6-goldens.yml [-f filter=REGEX] [-f manifest=PATH]
+gh workflow run vb6-goldens.yml [-f filter=REGEX] [-f manifest=PATH] [-f sweep_seed=N -f sweep_count=M]
 gh run list --workflow vb6-goldens.yml --limit 1   # find the run id
 gh run watch <id>
 gh run download <id> -n vb6-run -D <scratch dir>
@@ -20,6 +20,7 @@ Artifact `vb6-run` contains:
 - `events.jsonl`: progress events
 - `<case id>/`: evidence for each failed case
 - `golden/`: copy of `conformance/golden/` after the run
+- `sweep/`: inputs, manifest and goldens of a random sweep, if one was requested
 - `golden.patch`, `golden-diff-stat.txt`: diff against the committed goldens
 
 Nothing is committed automatically; copy wanted files from `golden/` into `conformance/golden/`.
@@ -104,6 +105,8 @@ These extend the schema in `conformance/CLAUDE.md`; unknown fields are rejected.
 - `side_files`: globs over fresh files in `FilesFor<name>`, copied to `<golden dir>/<case id>/`. A glob matching nothing fails the case.
 - `settings`: raw settings-file key to value, applied last.
 - `timeout`: seconds to wait for the run.
+- `schedule_file`: copied to `<name>CustomLearningSchedule.txt`, and the form's menu item is checked.
+- `expected_error`: `{vb6_status, rust_code}`. The case passes only if VB6 ends with that `CaseStatus`; status and detail become the golden file.
 
 `DEFAULT_DIALOG_RULES` (in `manifest_runner.py`) answers dialogs shown on every normal run without recording them: currently the leftover debugging MsgBox on batch MaxEnt runs.
 

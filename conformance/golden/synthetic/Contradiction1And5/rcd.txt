@@ -1,0 +1,52 @@
+Results of Applying Recursive Constraint Demotion to Contradiction1And5.txt
+
+
+12-30-2026, 8:51 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+There is no ranking of the proposed constraints which yields the correct outputs.  
+You can learn more about why the constraints fail by selecting Show How Ranking Was Done from the View menu.
+
+
+2. Contradiction Located
+
+The problem can be localized in the form of one or more minimal pairs that cannot be consistently ranked.
+
+The following is a contradiction:
+
+
+The ranking C1 >> C2 is needed, because /in1/  -->  [win1], not *[lose1]
+
+       C1|C2
+>win1    |1 
+*lose1 1!|  
+
+The ranking C2 >> C1 is needed, because /in2/  -->  [win2], not *[lose2]
+
+       C2|C1
+>win2    |1 
+*lose2 1!|  
+/in3/  -->  [win3], not *[lose3]
+
+       C2|C1
+>win3    |1 
+*lose3 1!|  
+/in4/  -->  [win4], not *[lose4]
+
+       C2|C1
+>win4    |1 
+*lose4 1!|  
+/in5/  -->  [win5], not *[lose5]
+
+       C2|C1
+>win5    |1 
+*lose5 1!|  
+//  -->  [], not *[]
+
+  
+> 
+* 

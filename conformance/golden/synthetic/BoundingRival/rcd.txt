@@ -1,0 +1,22 @@
+Results of Applying Recursive Constraint Demotion to BoundingRival.txt
+
+
+12-30-2026, 8:50 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+There's a problem with the constraint set.
+
+For input #1, /x/, losing candidate [z]
+harmonically bounds winning candidate [y].
+
+Moreover, for input #2, /v/, losing candidate [u]
+harmonically bounds winning candidate [t].
+
+Moreover, for input #2, /v/, losing candidate [s]
+has exactly the same violations as winning candidate [t].
+
+
+Therefore, a grammar with just these constraints won't work.
+

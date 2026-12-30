@@ -1,0 +1,68 @@
+Results of Applying Recursive Constraint Demotion to OddViolations.txt
+
+
+12-30-2026, 8:49 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+A ranking was found that generates the correct outputs.
+
+   Stratum #1
+      C1                                        C1
+      C2                                        C2
+      C3                                        C3
+      C4                                        C4
+      C6                                        C6
+      C7                                        C7
+   Stratum #2
+      C5                                        C5
+
+2. Tableaux
+
+
+/x/: 
+   C1¦C2¦C3¦C4¦C6¦C7|C5
+>a   ¦  ¦  ¦  ¦  ¦  |  
+ b 1!¦2 ¦2 ¦1 ¦  ¦3 |-2 
+
+
+3. Status of Proposed Constraints:  Necessary or Unnecessary
+
+   C1  Not necessary
+   C2  Not necessary
+   C3  Not necessary
+   C4  Not necessary
+   C5  Not necessary
+   C6  Not necessary
+   C7  Not necessary
+
+
+A check has determined that, although the grammar will still work with the
+removal of ANY ONE of the constraints marked above as unnecessary, the
+grammar will NOT work if they are removed en masse.
+
+
+4. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+
+      At least one of { C1, C2, C3, C4, C7 } >> C5
+
+5. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+No such tableaux could be created.  You may wish to remedy this 
+by adding more candidates to your input file.
+

@@ -1,0 +1,45 @@
+******Application of Biased Constraint Demotion******
+
+Input file:  D:\a\ot-soft-web\ot-soft-web\examples\TinyIllustrativeFile.txt
+
+
+******Now doing Stratum #1******
+
+Faithfulness Delay:
+  Markedness constraint *NoOns prefers no losers, joins stratum #1.
+  Markedness constraint *Coda prefers no losers, joins stratum #1.
+  Faithfulness constraints are excluded from stratum.
+
+Results so far:
+
+  Stratum 1 (newly ranked):    *NoOns
+                               *Coda
+
+  Markedness constraints still unranked:
+    (none)
+  Faithfulness constraints still unranked:
+    Max
+    Dep
+
+******Now doing Stratum #2******
+
+Faithfulness Delay:
+  No rankable markedness constraints are available for this stratum.
+
+  No active Faithfulness constraints are available for this stratum.
+Faithfulness constraint Max joins stratum #2 by default.
+Faithfulness constraint Dep joins stratum #2 by default.
+
+Results so far:
+
+  Stratum 1 (already ranked):  *NoOns
+                               *Coda
+  Stratum 2 (newly ranked):    Max
+                               Dep
+
+  Markedness constraints still unranked:
+    (none)
+  Faithfulness constraints still unranked:
+    (none)
+
+Ranking is complete and yields successful grammar.

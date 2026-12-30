@@ -1,0 +1,32 @@
+Results of Applying Recursive Constraint Demotion to Random04.txt
+
+
+12-30-2026, 8:55 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+There is no ranking of the proposed constraints which yields the correct outputs.  
+You can learn more about why the constraints fail by selecting Show How Ranking Was Done from the View menu.
+
+
+2. Contradiction Located
+
+The problem can be localized in the form of one or more minimal pairs that cannot be consistently ranked.
+
+The following is a contradiction:
+
+
+The ranking *Coda >> Dep(V) is needed, because /in4/  -->  [out4b], not *[out4a]
+
+       *Coda|Dep(V)
+>out4b      |  2   
+*out4a  2!  |      
+
+The ranking Dep(V) >> *Coda is needed, because /in2/  -->  [out2a], not *[out2d]
+
+       Dep(V)|*Coda
+>out2a       | 1   
+*out2d   2!  |     

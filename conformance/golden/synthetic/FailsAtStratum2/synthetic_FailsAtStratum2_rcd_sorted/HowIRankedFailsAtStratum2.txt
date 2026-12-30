@@ -1,0 +1,33 @@
+******Application of Constraint Demotion******
+
+Input file:  D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FilesForFailsAtStratum2\FailsAtStratum2.txt
+
+
+******Now doing Stratum #1******
+
+  C3 is excluded from stratum; prefers loser *[lose1] for /in1/.
+  C4 is excluded from stratum; prefers loser *[lose2] for /in2/.
+  C2 is excluded from stratum; prefers loser *[lose3] for /in3/.
+
+  C1 favors no losers, joins new stratum.
+
+Results so far:
+
+  Stratum 1 (newly ranked):    C1
+
+  Markedness constraints still unranked:
+    C2
+    C3
+    C4
+  Faithfulness constraints still unranked:
+    (none)
+
+******Now doing Stratum #2******
+
+  C3 is excluded from stratum; prefers loser *[lose1] for /in1/.
+  C4 is excluded from stratum; prefers loser *[lose2] for /in2/.
+  C2 is excluded from stratum; prefers loser *[lose3] for /in3/.
+
+
+Ranking has failed.  
+This constraint set cannot derive only winners.

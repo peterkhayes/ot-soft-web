@@ -1,0 +1,75 @@
+******Application of Biased Constraint Demotion******
+
+Input file:  D:\a\ot-soft-web\ot-soft-web\examples\synthetic\BcdFinalTie.txt
+
+
+******Now doing Stratum #1******
+
+Faithfulness Delay:
+  No rankable markedness constraints are available for this stratum.
+
+Avoid The Inactive:
+  Here are the active, as-yet-unranked Faithfulness constraints available for this stratum:
+  Max
+  Dep
+
+Smallest Effective Faithfulness Sets
+  Evaluating subsets of increasing size:
+    Subset size = 1
+    Subset under consideration:  Max
+        Markedness constraint freed up:  *A
+      Number of markedness constraints freed up:  1
+      This subset is an improvement.
+    Subset under consideration:  Dep
+        Markedness constraint freed up:  *A
+      Number of markedness constraints freed up:  1
+      This subset is in a tie with the previous best, which is retained.
+
+  Faithfulness constraint Max joins stratum #1 as member of best subset.
+  Note:  This is an arbitrary choice, arising from the tie noted above.
+
+Results so far:
+
+  Stratum 1 (newly ranked):    Max
+
+  Markedness constraints still unranked:
+    *A
+  Faithfulness constraints still unranked:
+    Dep
+
+******Now doing Stratum #2******
+
+Faithfulness Delay:
+  Markedness constraint *A prefers no losers, joins stratum #2.
+  Faithfulness constraints are excluded from stratum.
+
+Results so far:
+
+  Stratum 1 (already ranked):  Max
+  Stratum 2 (newly ranked):    *A
+
+  Markedness constraints still unranked:
+    (none)
+  Faithfulness constraints still unranked:
+    Dep
+
+******Now doing Stratum #3******
+
+Faithfulness Delay:
+  No rankable markedness constraints are available for this stratum.
+
+  No active Faithfulness constraints are available for this stratum.
+Faithfulness constraint Dep joins stratum #3 by default.
+
+Results so far:
+
+  Stratum 1 (already ranked):  Max
+  Stratum 2 (already ranked):  *A
+  Stratum 3 (newly ranked):    Dep
+
+  Markedness constraints still unranked:
+    (none)
+  Faithfulness constraints still unranked:
+    (none)
+
+Ranking is complete and yields successful grammar.

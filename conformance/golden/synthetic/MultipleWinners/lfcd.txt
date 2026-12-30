@@ -1,0 +1,72 @@
+Results of Applying Low Faithfulness Constraint Demotion to MultipleWinners.txt
+
+
+12-30-2026, 8:50 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Cautionary Note
+
+The Low Faithfulness Constraint Demotion algorithm assumes that for each input, 
+there is only one winning candidate.  However, your input file included 
+multiple winners. 
+For purposes of ranking, OTSoft adopted the highest frequency candidate as 
+the single "winner".
+
+Unless this is actually what you want to have happen, you may find it 
+better to use a stochastic algorithm (GLA, MaxEnt, NHG) instead.
+
+
+2. Result
+
+A ranking was found that generates the correct outputs.
+
+   Stratum #1
+      *A                                        *A
+   Stratum #2
+      Max                                       Max
+      Dep                                       Dep
+
+3. Tableaux
+
+
+/x/: 
+   *A|Max¦Dep
+>b   |1  ¦   
+ c   |1  ¦1! 
+ a 1!|   ¦   
+
+
+4. Status of Proposed Constraints:  Necessary or Unnecessary
+
+   *A   Necessary
+   Dep  Necessary
+   Max  Not necessary (but included to show Faithfulness violations
+           of a winning candidate)
+
+
+5. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      *A >> Max
+
+
+6. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/x/: 
+   *A|Max
+>b   |1  
+ a 1 |   
+

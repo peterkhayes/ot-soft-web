@@ -1,0 +1,92 @@
+Result of Applying Maximum Entropy to MaxEntVariation.txt
+
+
+OTSoft 2.7, release date 2/1/2026
+
+12-30-2026, 8:53 p.m.
+
+
+For more detailed examination of results, please use a spreadsheet program to open the file 
+TabbedOutput.txt, located in the folder FilesForMaxEntVariation.
+
+
+1. Constraints and weights
+
+
+      21	C1
+       1	C2
+       0	C3
+       0	C4
+       0	C5
+       0	C6
+       0	C7
+       0	C8
+
+
+2. Inputs, candidates, input frequencies, input proportions, predicted probabilities
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+p                           0                      0                 0           
+            a               1                      1                 1           
+            b               0                      0                 0           
+
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+q                           0                      0                 0           
+            c              70                      1                 1           
+            d              30                      0                 0           
+            e               0                      0                 0           
+
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+r                           0                      0                 0           
+            f             0.25                     0                 0           
+            g             0.75                     1                 1           
+
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+s                           0                      0                 0           
+            h               0                      0                 0           
+            i               0                      0                 1           
+
+
+Probability of data = -61.64877
+
+
+3. Weights Found
+
+21        21   C1
+1         1   C2
+0         0   C3
+0         0   C4
+0         0   C5
+0         0   C6
+0         0   C7
+0         0   C8
+
+4. Tableaux
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed  C1  C2  C3  C4  C5  C6  C7  C8
+                                                         21  1   0   0   0   0   0   0 
+           a         1        0         1         1          *           **            
+           b        22        0         0         0      *           *                 
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed  C1  C2  C3  C4   C5  C6  C7  C8
+                                                         21  1   0    0   0   0   0   0 
+           c         0        1         1         1              *            *         
+           d         1        0         0         0                  ***          *     
+           e        43        0         0         0      **                           * 
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed  C1  C2  C3  C4  C5  C6  C7  C8
+                                                         21  1   0   0   0   0   0   0 
+           f         1        0         0         0          **          *             
+           g         0        1         1         1                          **      * 
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed  C1  C2  C3  C4  C5  C6  C7  C8
+                                                         21  1   0   0   0   0   0   0 
+           h        21        0         0         0      *                             
+           i         1        1         1         0          *                         
+
+Learning time:  0 minutes
+
+

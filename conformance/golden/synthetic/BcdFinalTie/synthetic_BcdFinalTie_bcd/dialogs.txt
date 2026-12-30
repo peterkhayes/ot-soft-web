@@ -1,0 +1,7 @@
+# OTSoft
+Caution:  The BCD algorithm has selected arbitrarily among tied Faithfulness constraint subsets.
+
+You may wish to try changing the order of the Faithfulness constraints in the input file, to see whether this results in a different ranking.
+
+For diagnosis, click OK, then select Show How Ranking Was Done from the View menu.
+> OK

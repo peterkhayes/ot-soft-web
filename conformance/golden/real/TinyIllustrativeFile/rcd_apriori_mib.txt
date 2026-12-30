@@ -1,0 +1,112 @@
+Results of Applying Recursive Constraint Demotion to TinyIllustrativeFile.txt
+
+
+12-30-2026, 8:48 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+A ranking was found that generates the correct outputs.
+
+   Stratum #1
+      *No Onset                                 *NoOns
+      *Coda                                     *Coda
+   Stratum #2
+      Max(t)                                    Max
+      Dep(?)                                    Dep
+
+2. A Priori Rankings
+
+In the following table, "yes" means that the constraint of the indicated row 
+was marked a priori to dominate the constraint in the given column.
+
+        *NoOns  *Coda  Max  Dep
+*NoOns                 yes     
+*Coda                          
+Max                            
+Dep                            
+
+
+3. Tableaux
+
+
+/a/: 
+    *NoOns¦*Coda|Max¦Dep
+>?a       ¦     |   ¦1  
+ a    1!  ¦     |   ¦   
+
+
+/tat/: 
+     *NoOns¦*Coda|Max¦Dep
+>ta        ¦     |1  ¦   
+ tat       ¦ 1!  |   ¦   
+
+
+/at/: 
+     *NoOns¦*Coda|Max¦Dep
+>?a        ¦     |1  ¦1  
+ ?at       ¦ 1!  |   ¦1  
+ a     1!  ¦     |1  ¦   
+ at    1!  ¦ 1   |   ¦   
+
+
+4. Status of Proposed Constraints:  Necessary or Unnecessary
+
+   Max     Not necessary (but included to show Faithfulness violations
+              of a winning candidate)
+   Dep     Not necessary (but included to show Faithfulness violations
+              of a winning candidate)
+   *NoOns  Not necessary
+   *Coda   Not necessary
+
+
+A check has determined that, although the grammar will still work with the
+removal of ANY ONE of the constraints marked above as unnecessary, the
+grammar will NOT work if they are removed en masse.
+
+
+5. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Most Informative Basis, intended to minimize the set of final ranking arguments.
+
+
+
+The final rankings obtained are as follows:
+
+      *Coda >> Max
+      *NoOns >> { Max, Dep }
+
+
+6. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/a/: 
+    *NoOns|Dep
+>?a       |1  
+ a    1   |   
+
+
+/tat/: 
+     *Coda|Max
+>ta       |1  
+ tat  1   |   
+
+
+/at/: 
+     *Coda|Max¦Dep
+>?a       |1  ¦1  
+ ?at  1   |   ¦1  
+
+
+/at/: 
+    *NoOns|Max¦Dep
+>?a       |1  ¦1  
+ a    1   |1  ¦   
+

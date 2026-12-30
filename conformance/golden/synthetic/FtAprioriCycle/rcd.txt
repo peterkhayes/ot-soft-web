@@ -1,0 +1,2 @@
+status: dialog
+unscripted dialog 'OTSoft': Error:  in your a priori rankings table, FtAprioriCycleAPriori.txt, there is a contradiction, i.e. a chain of domination relations that forms a loop.  To help find this loop, go to the directory D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FilesForFtAprioriCycle\, and open the file called BadLoopInFtAprioriCyclePriori.txt.  Fix the loop, and restart OTSoft.

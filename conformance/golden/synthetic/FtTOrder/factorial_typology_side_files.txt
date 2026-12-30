@@ -1,0 +1,178 @@
+Results of Factorial Typology Search
+
+12-30-2026, 8:52 p.m.
+
+OTSoft version 2.7, release date 2/1/2026
+
+Source file:  FtTOrder.txt
+
+
+1. Constraints
+
+    Full Name  Abbr.
+1.  *A         *A   
+2.  Max        Max  
+3.  Dep        Dep  
+
+All rankings were considered.
+
+
+Summary results appear at end of file.  
+Immediately below are reports on individual patterns generated.
+
+
+
+2. Summary Information
+
+With 3 constraints, the number of logically possible grammars is 6.
+
+There were 5 different output patterns.
+
+Forms marked as winners in the input file are marked with >.
+
+       Output #1   Output #2   Output #3   Output #4
+/x/   >b1         >b1          b2          b2 
+/y/   >c1          c3          c2          c2 
+/z/    d2          d2         >d1          d2 
+
+       Output #5
+/x/    b2 
+/y/    c3 
+/z/   >d1 
+
+
+3. List of Winners
+
+The following specifies for each candidate whether there is at least one ranking that derives it:
+
+/x/:  
+   [b1]:           yes
+   [b2]:           yes
+/y/:  
+   [c1]:           yes
+   [c2]:           yes
+   [c3]:           yes
+/z/:  
+   [d1]:           yes
+   [d2]:           yes
+
+4. T-orders
+
+The t-order is the set of implications in a factorical typology.
+
+If this input  has this output  then this input  has this output
+/x/            [b1]             /z/              [d2]           
+/y/            [c1]             /x/              [b1]           
+/y/            [c1]             /z/              [d2]           
+/y/            [c2]             /x/              [b2]           
+/z/            [d1]             /x/              [b2]           
+
+Nothing is implicated by these input-output pairs:
+
+Input  Candidate
+x      b2       
+y      c3       
+z      d2       
+
+For a tabbed listing of the t-order found here, see the file 
+D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FilesForFtTOrder\FtTOrder.
+
+
+5. Complete Listing of Output Patterns
+
+OUTPUT SET #1:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /x/   -->  >b1 
+   /y/   -->  >c1 
+   /z/   -->  >d2  (actual)
+
+Grammar:
+
+   Stratum #1
+      Max                                 [= Max]
+      Dep                                 [= Dep]
+   Stratum #2
+      *A                                  [= *A]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #2:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /x/   -->  >b1 
+   /y/   -->  >c3  (actual)
+   /z/   -->  >d2  (actual)
+
+Grammar:
+
+   Stratum #1
+      Max                                 [= Max]
+   Stratum #2
+      *A                                  [= *A]
+   Stratum #3
+      Dep                                 [= Dep]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #3:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /x/   -->  >b2  (actual)
+   /y/   -->  >c2 
+   /z/   -->  >d1 
+
+Grammar:
+
+   Stratum #1
+      *A                                  [= *A]
+   Stratum #2
+      Dep                                 [= Dep]
+   Stratum #3
+      Max                                 [= Max]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #4:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /x/   -->  >b2  (actual)
+   /y/   -->  >c2 
+   /z/   -->  >d2  (actual)
+
+Grammar:
+
+   Stratum #1
+      Dep                                 [= Dep]
+   Stratum #2
+      *A                                  [= *A]
+   Stratum #3
+      Max                                 [= Max]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #5:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /x/   -->  >b2  (actual)
+   /y/   -->  >c3  (actual)
+   /z/   -->  >d1 
+
+Grammar:
+
+   Stratum #1
+      *A                                  [= *A]
+   Stratum #2
+      Max                                 [= Max]
+   Stratum #3
+      Dep                                 [= Dep]

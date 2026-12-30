@@ -1,0 +1,167 @@
+Results of Factorial Typology Search
+
+12-30-2026, 8:52 p.m.
+
+OTSoft version 2.7, release date 2/1/2026
+
+Source file:  FtDuplicates.txt
+
+
+1. Constraints
+
+    Full Name  Abbr.
+1.  *A         *A   
+2.  Max        Max  
+3.  Dep        Dep  
+
+All rankings were considered.
+
+
+Summary results appear at end of file.  
+Immediately below are reports on individual patterns generated.
+
+
+2. Candidates with duplicate violations
+
+There's a problem with the input file. For input #1, /x/, this candidate: 
+   [b] 
+violates the same constraints, the same number of times, as this candidate:
+   [a]
+
+Moreover, for input #2, /y/, this candidate: 
+   [g] 
+violates the same constraints, the same number of times, as this candidate:
+   [f]
+
+Moreover, for input #2, /y/, this candidate: 
+   [h] 
+violates the same constraints, the same number of times, as this candidate:
+   [f]
+
+Moreover, for input #2, /y/, this candidate: 
+   [h] 
+violates the same constraints, the same number of times, as this candidate:
+   [g]
+
+User elected to address this problem by amalgamating candidates with a single violation profile 
+into a single virtual candidate.
+
+
+
+3. Summary Information
+
+With 3 constraints, the number of logically possible grammars is 6.
+
+There were 4 different output patterns.
+
+Forms marked as winners in the input file are marked with >.
+
+       Output #1   Output #2   Output #3   Output #4
+/x/   >a & b      >a & b       c           d 
+/y/   >e           f & g & h   f & g & h  >e 
+
+
+4. List of Winners
+
+The following specifies for each candidate whether there is at least one ranking that derives it:
+
+/x/:  
+   [a & b]:        yes
+   [c]:            yes
+   [d]:            yes
+/y/:  
+   [e]:            yes
+   [f & g & h]:    yes
+
+5. T-orders
+
+The t-order is the set of implications in a factorical typology.
+
+If this input  has this output  then this input  has this output
+/x/            [c]              /y/              [f & g & h]    
+/x/            [d]              /y/              [e]            
+
+Nothing is implicated by these input-output pairs:
+
+Input  Candidate
+x      a & b    
+y      e        
+y      f & g & h
+
+For a tabbed listing of the t-order found here, see the file 
+D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FilesForFtDuplicates\FtDuplicates.
+
+
+6. Complete Listing of Output Patterns
+
+OUTPUT SET #1:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /x/   -->  >a & b 
+   /y/   -->  >e 
+
+Grammar:
+
+   Stratum #1
+      *A                                  [= *A]
+   Stratum #2
+      Dep                                 [= Dep]
+   Stratum #3
+      Max                                 [= Max]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #2:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /x/   -->  >a & b 
+   /y/   -->  >f & g & h  (actual)
+
+Grammar:
+
+   Stratum #1
+      Dep                                 [= Dep]
+   Stratum #2
+      *A                                  [= *A]
+   Stratum #3
+      Max                                 [= Max]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #3:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /x/   -->  >c 
+   /y/   -->  >f & g & h  (actual)
+
+Grammar:
+
+   Stratum #1
+      Max                                 [= Max]
+      Dep                                 [= Dep]
+   Stratum #2
+      *A                                  [= *A]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #4:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /x/   -->  >d  (actual)
+   /y/   -->  >e 
+
+Grammar:
+
+   Stratum #1
+      *A                                  [= *A]
+      Max                                 [= Max]
+   Stratum #2
+      Dep                                 [= Dep]

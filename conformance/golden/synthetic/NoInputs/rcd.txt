@@ -1,0 +1,4 @@
+status: dialog
+unscripted dialog 'OTSoft': There's a problem with your input file:  I couldn't detect any input forms in it.  Please edit the file and try again.
+
+Click OK to exit OTSoft.

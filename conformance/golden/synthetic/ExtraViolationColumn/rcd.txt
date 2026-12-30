@@ -1,0 +1,2 @@
+status: dialog
+unscripted dialog 'OTSoft': Caution:  in row #4 of your input file, you have more columns of constraint violations than you have actual constraints.

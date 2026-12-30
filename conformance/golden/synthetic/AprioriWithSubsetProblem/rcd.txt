@@ -1,0 +1,16 @@
+Results of Applying Recursive Constraint Demotion to AprioriWithSubsetProblem.txt
+
+
+12-30-2026, 8:52 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+There's a problem with the constraint set.
+
+For input #1, /x/, losing candidate [z]
+harmonically bounds winning candidate [y].
+
+
+Therefore, a grammar with just these constraints won't work.
+

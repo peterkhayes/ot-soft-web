@@ -1,0 +1,166 @@
+Results of Factorial Typology Search
+
+12-30-2026, 8:54 p.m.
+
+OTSoft version 2.7, release date 2/1/2026
+
+Source file:  Random02.txt
+
+
+1. Constraints
+
+    Full Name  Abbr. 
+1.  *Voice     *Voice
+2.  Max        Max   
+
+All rankings were considered.
+
+
+Summary results appear at end of file.  
+Immediately below are reports on individual patterns generated.
+
+
+2. Candidates with duplicate violations
+
+There's a problem with the input file. For input #2, /in2/, this candidate: 
+   [out2c] 
+violates the same constraints, the same number of times, as this candidate:
+   [out2b]
+
+User elected to ignore this.
+
+
+
+3. Summary Information
+
+With 2 constraints, the number of logically possible grammars is 2.
+
+There were 3 different output patterns.
+
+Forms marked as winners in the input file are marked with >.
+
+         Output #1   Output #2   Output #3
+/in1/   >out1a      >out1a      >out1a 
+/in2/   >out2a       out2b       out2c 
+/in3/   >out3d      >out3d      >out3d 
+/in4/   >out4d      >out4d      >out4d 
+
+
+4. List of Winners
+
+The following specifies for each candidate whether there is at least one ranking that derives it:
+
+/in1/:  
+   [out1a]:        yes
+   [out1b]:        no
+/in2/:  
+   [out2a]:        yes
+   [out2b]:        yes
+   [out2c]:        yes
+/in3/:  
+   [out3d]:        yes
+   [out3a]:        no
+   [out3b]:        no
+   [out3c]:        no
+/in4/:  
+   [out4d]:        yes
+   [out4a]:        no
+   [out4b]:        no
+   [out4c]:        no
+
+5. T-orders
+
+The t-order is the set of implications in a factorical typology.
+
+For the following input-output pairs, no other candidate ever wins, so they are not reported separately in the t-order:
+
+in1 --> out1a
+
+in3 --> out3d
+
+in4 --> out4d
+
+Input  Output
+in1    out1a 
+in3    out3d 
+in4    out4d 
+
+If this input  has this output  then this input  has this output
+
+Nothing is implicated by these input-output pairs:
+
+Input  Candidate
+in1    out1a    
+in1    out1b    
+in2    out2a    
+in2    out2b    
+in2    out2c    
+in3    out3d    
+in3    out3a    
+in3    out3b    
+in3    out3c    
+in4    out4d    
+in4    out4a    
+in4    out4b    
+in4    out4c    
+
+For a tabbed listing of the t-order found here, see the file 
+D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FilesForRandom02\Random02.
+
+
+6. Complete Listing of Output Patterns
+
+OUTPUT SET #1:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1a 
+   /in2/   -->  >out2a 
+   /in3/   -->  >out3d 
+   /in4/   -->  >out4d 
+
+Grammar:
+
+   Stratum #1
+      Max                                 [= Max]
+   Stratum #2
+      *Voice                              [= *Voice]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #2:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1a 
+   /in2/   -->  >out2b 
+   /in3/   -->  >out3d 
+   /in4/   -->  >out4d 
+
+Grammar:
+
+   Stratum #1
+      *Voice                              [= *Voice]
+   Stratum #2
+      Max                                 [= Max]
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #3:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /in1/   -->  >out1a 
+   /in2/   -->  >out2c  (actual)
+   /in3/   -->  >out3d 
+   /in4/   -->  >out4d 
+
+Grammar:
+
+   Stratum #1
+      *Voice                              [= *Voice]
+   Stratum #2
+      Max                                 [= Max]

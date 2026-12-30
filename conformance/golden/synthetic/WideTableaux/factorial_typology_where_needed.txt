@@ -1,0 +1,449 @@
+Results of Factorial Typology Search
+
+12-30-2026, 8:52 p.m.
+
+OTSoft version 2.7, release date 2/1/2026
+
+Source file:  WideTableaux.txt
+
+
+1. Constraints
+
+    Full Name             Abbr.               
+1.  *ComplexOnsetCluster  *ComplexOnsetCluster
+2.  *VoicedObstruentCoda  *VoicedObstruentCoda
+3.  *NasalVoicelessStop   *NasalVoicelessStop 
+4.  Max(consonant)        Max(consonant)      
+5.  Dep(epentheticvowel)  Dep(epentheticvowel)
+6.  Ident(voicing)        Ident(voicing)      
+
+All rankings were considered.
+
+
+Summary results appear at end of file.  
+Immediately below are reports on individual patterns generated.
+
+
+
+2. Summary Information
+
+With 6 constraints, the number of logically possible grammars is 720.
+
+There were 9 different output patterns.
+
+Forms marked as winners in the input file are marked with >.
+
+           Output #1   Output #2   Output #3   Output #4
+/banda/   >banda      >banda      >banda       bada 
+/stra/    >sta         stra        satara     >sta 
+
+           Output #5   Output #6   Output #7   Output #8
+/banda/    bada        bada        bandad      bandad 
+/stra/     stra        satara     >sta         stra 
+
+           Output #9
+/banda/    bandad 
+/stra/     satara 
+
+
+3. List of Winners
+
+The following specifies for each candidate whether there is at least one ranking that derives it:
+
+/banda/:  
+   [banda]:        yes
+   [bada]:         yes
+   [bandad]:       yes
+/stra/:  
+   [sta]:          yes
+   [stra]:         yes
+   [satara]:       yes
+
+4. T-orders
+
+The t-order is the set of implications in a factorical typology.
+
+If this input  has this output  then this input  has this output
+
+Nothing is implicated by these input-output pairs:
+
+Input  Candidate
+banda  banda    
+banda  bada     
+banda  bandad   
+stra   sta      
+stra   stra     
+stra   satara   
+
+For a tabbed listing of the t-order found here, see the file 
+D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FilesForWideTableaux\WideTableaux.
+
+
+5. Complete Listing of Output Patterns
+
+OUTPUT SET #1:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /banda/   -->  >banda 
+   /stra/    -->  >sta 
+
+Grammar:
+
+   Stratum #1
+      *ComplexOnsetCluster                [= *ComplexOnsetCluster]
+      *VoicedObstruentCoda                [= *VoicedObstruentCoda]
+      *NasalVoicelessStop                 [= *NasalVoicelessStop]
+      Dep(epentheticvowel)                [= Dep(epentheticvowel)]
+   Stratum #2
+      Max(consonant)                      [= Max(consonant)]
+      Ident(voicing)                      [= Ident(voicing)]
+
+Tableaux:
+
+
+/banda/: 
+                     |>banda| bada| bandad
+*ComplexOnsetCluster |      |     |       
+*VoicedObstruentCoda |      |     |  1!   
+*NasalVoicelessStop  |      | 1!  |       
+Dep(epentheticvowel) |      |     |       
+---------------------|------|-----|-------
+Max(consonant)       |      |     |       
+Ident(voicing)       |  1   |     |       
+
+/stra/: 
+        *ComplexOnsetCluster¦*VoicedObstruentCoda¦*NasalVoicelessStop¦Dep(epentheticvowel)|Max(consonant)¦Ident(voicing)
+>sta                        ¦                    ¦                   ¦                    |      1       ¦              
+ satara                     ¦                    ¦                   ¦         2!         |              ¦              
+ stra            1!         ¦                    ¦                   ¦                    |              ¦              
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #2:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /banda/   -->  >banda 
+   /stra/    -->  >stra 
+
+Grammar:
+
+   Stratum #1
+      *VoicedObstruentCoda                [= *VoicedObstruentCoda]
+      *NasalVoicelessStop                 [= *NasalVoicelessStop]
+      Max(consonant)                      [= Max(consonant)]
+      Dep(epentheticvowel)                [= Dep(epentheticvowel)]
+   Stratum #2
+      *ComplexOnsetCluster                [= *ComplexOnsetCluster]
+      Ident(voicing)                      [= Ident(voicing)]
+
+Tableaux:
+
+
+/banda/: 
+                     |>banda| bada| bandad
+*VoicedObstruentCoda |      |     |  1!   
+*NasalVoicelessStop  |      | 1!  |       
+Max(consonant)       |      |     |       
+Dep(epentheticvowel) |      |     |       
+---------------------|------|-----|-------
+*ComplexOnsetCluster |      |     |       
+Ident(voicing)       |  1   |     |       
+
+/stra/: 
+        *VoicedObstruentCoda¦*NasalVoicelessStop¦Max(consonant)¦Dep(epentheticvowel)|*ComplexOnsetCluster¦Ident(voicing)
+>stra                       ¦                   ¦              ¦                    |         1          ¦              
+ satara                     ¦                   ¦              ¦         2!         |                    ¦              
+ sta                        ¦                   ¦      1!      ¦                    |                    ¦              
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #3:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /banda/   -->  >banda 
+   /stra/    -->  >satara  (actual)
+
+Grammar:
+
+   Stratum #1
+      *ComplexOnsetCluster                [= *ComplexOnsetCluster]
+      *VoicedObstruentCoda                [= *VoicedObstruentCoda]
+      *NasalVoicelessStop                 [= *NasalVoicelessStop]
+      Max(consonant)                      [= Max(consonant)]
+   Stratum #2
+      Dep(epentheticvowel)                [= Dep(epentheticvowel)]
+      Ident(voicing)                      [= Ident(voicing)]
+
+Tableaux:
+
+
+/banda/: 
+                     |>banda| bada| bandad
+*ComplexOnsetCluster |      |     |       
+*VoicedObstruentCoda |      |     |  1!   
+*NasalVoicelessStop  |      | 1!  |       
+Max(consonant)       |      |     |       
+---------------------|------|-----|-------
+Dep(epentheticvowel) |      |     |       
+Ident(voicing)       |  1   |     |       
+
+/stra/: 
+        *ComplexOnsetCluster¦*VoicedObstruentCoda¦*NasalVoicelessStop¦Max(consonant)|Dep(epentheticvowel)¦Ident(voicing)
+>satara                     ¦                    ¦                   ¦              |         2          ¦              
+ sta                        ¦                    ¦                   ¦      1!      |                    ¦              
+ stra            1!         ¦                    ¦                   ¦              |                    ¦              
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #4:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /banda/   -->  >bada 
+   /stra/    -->  >sta 
+
+Grammar:
+
+   Stratum #1
+      *ComplexOnsetCluster                [= *ComplexOnsetCluster]
+      *VoicedObstruentCoda                [= *VoicedObstruentCoda]
+      Dep(epentheticvowel)                [= Dep(epentheticvowel)]
+      Ident(voicing)                      [= Ident(voicing)]
+   Stratum #2
+      *NasalVoicelessStop                 [= *NasalVoicelessStop]
+      Max(consonant)                      [= Max(consonant)]
+
+Tableaux:
+
+
+/banda/: 
+                     |>bada| banda| bandad
+*ComplexOnsetCluster |     |      |       
+*VoicedObstruentCoda |     |      |  1!   
+Dep(epentheticvowel) |     |      |       
+Ident(voicing)       |     |  1!  |       
+---------------------|-----|------|-------
+*NasalVoicelessStop  | 1   |      |       
+Max(consonant)       |     |      |       
+
+/stra/: 
+        *ComplexOnsetCluster¦*VoicedObstruentCoda¦Dep(epentheticvowel)¦Ident(voicing)|*NasalVoicelessStop¦Max(consonant)
+>sta                        ¦                    ¦                    ¦              |                   ¦      1       
+ satara                     ¦                    ¦         2!         ¦              |                   ¦              
+ stra            1!         ¦                    ¦                    ¦              |                   ¦              
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #5:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /banda/   -->  >bada 
+   /stra/    -->  >stra 
+
+Grammar:
+
+   Stratum #1
+      *VoicedObstruentCoda                [= *VoicedObstruentCoda]
+      Max(consonant)                      [= Max(consonant)]
+      Dep(epentheticvowel)                [= Dep(epentheticvowel)]
+      Ident(voicing)                      [= Ident(voicing)]
+   Stratum #2
+      *ComplexOnsetCluster                [= *ComplexOnsetCluster]
+      *NasalVoicelessStop                 [= *NasalVoicelessStop]
+
+Tableaux:
+
+
+/banda/: 
+                     |>bada| banda| bandad
+*VoicedObstruentCoda |     |      |  1!   
+Max(consonant)       |     |      |       
+Dep(epentheticvowel) |     |      |       
+Ident(voicing)       |     |  1!  |       
+---------------------|-----|------|-------
+*NasalVoicelessStop  | 1   |      |       
+*ComplexOnsetCluster |     |      |       
+
+/stra/: 
+        *VoicedObstruentCoda¦Max(consonant)¦Dep(epentheticvowel)¦Ident(voicing)|*NasalVoicelessStop¦*ComplexOnsetCluster
+>stra                       ¦              ¦                    ¦              |                   ¦         1          
+ satara                     ¦              ¦         2!         ¦              |                   ¦                    
+ sta                        ¦      1!      ¦                    ¦              |                   ¦                    
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #6:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /banda/   -->  >bada 
+   /stra/    -->  >satara  (actual)
+
+Grammar:
+
+   Stratum #1
+      *ComplexOnsetCluster                [= *ComplexOnsetCluster]
+      *VoicedObstruentCoda                [= *VoicedObstruentCoda]
+      Max(consonant)                      [= Max(consonant)]
+      Ident(voicing)                      [= Ident(voicing)]
+   Stratum #2
+      *NasalVoicelessStop                 [= *NasalVoicelessStop]
+      Dep(epentheticvowel)                [= Dep(epentheticvowel)]
+
+Tableaux:
+
+
+/banda/: 
+                     |>bada| banda| bandad
+*ComplexOnsetCluster |     |      |       
+*VoicedObstruentCoda |     |      |  1!   
+Max(consonant)       |     |      |       
+Ident(voicing)       |     |  1!  |       
+---------------------|-----|------|-------
+Dep(epentheticvowel) |     |      |       
+*NasalVoicelessStop  | 1   |      |       
+
+/stra/: 
+        *ComplexOnsetCluster¦*VoicedObstruentCoda¦Max(consonant)¦Ident(voicing)|Dep(epentheticvowel)¦*NasalVoicelessStop
+>satara                     ¦                    ¦              ¦              |         2          ¦                   
+ sta                        ¦                    ¦      1!      ¦              |                    ¦                   
+ stra            1!         ¦                    ¦              ¦              |                    ¦                   
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #7:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /banda/   -->  >bandad  (actual)
+   /stra/    -->  >sta 
+
+Grammar:
+
+   Stratum #1
+      *ComplexOnsetCluster                [= *ComplexOnsetCluster]
+      *NasalVoicelessStop                 [= *NasalVoicelessStop]
+      Dep(epentheticvowel)                [= Dep(epentheticvowel)]
+      Ident(voicing)                      [= Ident(voicing)]
+   Stratum #2
+      *VoicedObstruentCoda                [= *VoicedObstruentCoda]
+      Max(consonant)                      [= Max(consonant)]
+
+Tableaux:
+
+
+/banda/: 
+                     |>bandad| banda| bada
+*ComplexOnsetCluster |       |      |     
+*NasalVoicelessStop  |       |      | 1!  
+Dep(epentheticvowel) |       |      |     
+Ident(voicing)       |       |  1!  |     
+---------------------|-------|------|-----
+*VoicedObstruentCoda |  1    |      |     
+Max(consonant)       |       |      |     
+
+/stra/: 
+        *ComplexOnsetCluster¦*NasalVoicelessStop¦Dep(epentheticvowel)¦Ident(voicing)|*VoicedObstruentCoda¦Max(consonant)
+>sta                        ¦                   ¦                    ¦              |                    ¦      1       
+ satara                     ¦                   ¦         2!         ¦              |                    ¦              
+ stra            1!         ¦                   ¦                    ¦              |                    ¦              
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #8:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /banda/   -->  >bandad  (actual)
+   /stra/    -->  >stra 
+
+Grammar:
+
+   Stratum #1
+      *NasalVoicelessStop                 [= *NasalVoicelessStop]
+      Max(consonant)                      [= Max(consonant)]
+      Dep(epentheticvowel)                [= Dep(epentheticvowel)]
+      Ident(voicing)                      [= Ident(voicing)]
+   Stratum #2
+      *ComplexOnsetCluster                [= *ComplexOnsetCluster]
+      *VoicedObstruentCoda                [= *VoicedObstruentCoda]
+
+Tableaux:
+
+
+/banda/: 
+                     |>bandad| banda| bada
+*NasalVoicelessStop  |       |      | 1!  
+Max(consonant)       |       |      |     
+Dep(epentheticvowel) |       |      |     
+Ident(voicing)       |       |  1!  |     
+---------------------|-------|------|-----
+*ComplexOnsetCluster |       |      |     
+*VoicedObstruentCoda |  1    |      |     
+
+/stra/: 
+        *NasalVoicelessStop¦Max(consonant)¦Dep(epentheticvowel)¦Ident(voicing)|*ComplexOnsetCluster¦*VoicedObstruentCoda
+>stra                      ¦              ¦                    ¦              |         1          ¦                    
+ satara                    ¦              ¦         2!         ¦              |                    ¦                    
+ sta                       ¦      1!      ¦                    ¦              |                    ¦                    
+
+
+
+------------------------------------------------------------------------------
+OUTPUT SET #9:
+
+These are the winning outputs.  
+> specifies outputs marked as winning candidates in the input file.
+
+   /banda/   -->  >bandad  (actual)
+   /stra/    -->  >satara  (actual)
+
+Grammar:
+
+   Stratum #1
+      *ComplexOnsetCluster                [= *ComplexOnsetCluster]
+      *NasalVoicelessStop                 [= *NasalVoicelessStop]
+      Max(consonant)                      [= Max(consonant)]
+      Ident(voicing)                      [= Ident(voicing)]
+   Stratum #2
+      *VoicedObstruentCoda                [= *VoicedObstruentCoda]
+      Dep(epentheticvowel)                [= Dep(epentheticvowel)]
+
+Tableaux:
+
+
+/banda/: 
+                     |>bandad| banda| bada
+*ComplexOnsetCluster |       |      |     
+*NasalVoicelessStop  |       |      | 1!  
+Max(consonant)       |       |      |     
+Ident(voicing)       |       |  1!  |     
+---------------------|-------|------|-----
+Dep(epentheticvowel) |       |      |     
+*VoicedObstruentCoda |  1    |      |     
+
+/stra/: 
+        *ComplexOnsetCluster¦*NasalVoicelessStop¦Max(consonant)¦Ident(voicing)|Dep(epentheticvowel)¦*VoicedObstruentCoda
+>satara                     ¦                   ¦              ¦              |         2          ¦                    
+ sta                        ¦                   ¦      1!      ¦              |                    ¦                    
+ stra            1!         ¦                   ¦              ¦              |                    ¦                    
+

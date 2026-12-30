@@ -1,0 +1,68 @@
+Results of Factorial Typology Search
+
+12-30-2026, 8:53 p.m.
+
+OTSoft version 2.7, release date 2/1/2026
+
+Source file:  Ft13Constraints.txt
+
+
+1. Constraints
+
+     Full Name  Abbr.
+1.   C1         C1   
+2.   C2         C2   
+3.   C3         C3   
+4.   C4         C4   
+5.   C5         C5   
+6.   C6         C6   
+7.   C7         C7   
+8.   C8         C8   
+9.   C9         C9   
+10.  C10        C10  
+11.  C11        C11  
+12.  C12        C12  
+13.  C13        C13  
+
+All rankings were considered.
+
+
+
+
+2. Summary Information
+
+With 13 constraints, the number of logically possible grammars is 6.227021E+09.
+
+There were 3 different output patterns.
+
+Forms marked as winners in the input file are marked with >.
+
+       Output #1  Output #2  Output #3
+/x/   >a   b   c 
+
+
+3. List of Winners
+
+The following specifies for each candidate whether there is at least one ranking that derives it:
+
+/x/:  
+   [a]:            yes
+   [b]:            yes
+   [c]:            yes
+
+4. T-orders
+
+The t-order is the set of implications in a factorical typology.
+
+If this input  has this output  then this input  has this output
+
+Nothing is implicated by these input-output pairs:
+
+Input  Candidate
+x      a        
+x      b        
+x      c        
+
+For a tabbed listing of the t-order found here, see the file 
+D:\a\ot-soft-web\ot-soft-web\examples\synthetic\FilesForFt13Constraints\Ft13Constraints.
+

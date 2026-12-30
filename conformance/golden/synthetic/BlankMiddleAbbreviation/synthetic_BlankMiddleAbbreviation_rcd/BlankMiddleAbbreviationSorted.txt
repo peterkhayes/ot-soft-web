@@ -1,0 +1,4 @@
+			*Alpha	*Beta	Max(t)
+			*A		Max
+x	y	 1 			 1 
+	z		 1 	 1 	

@@ -1,0 +1,22 @@
+Results of Applying Low Faithfulness Constraint Demotion to Random02.txt
+
+
+12-30-2026, 8:54 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+There's a problem with the constraint set.
+
+For input #2, /in2/, losing candidate [out2c]
+has exactly the same violations as winning candidate [out2b].
+
+Moreover, for input #3, /in3/, losing candidate [out3d]
+harmonically bounds winning candidate [out3b].
+
+Moreover, for input #4, /in4/, losing candidate [out4d]
+harmonically bounds winning candidate [out4a].
+
+
+Therefore, a grammar with just these constraints won't work.
+

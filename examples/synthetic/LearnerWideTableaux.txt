@@ -1,8 +1,0 @@
-			*ComplexOnsetCluster	*VoicedObstruentCoda	*NasalVoicelessStop	Max(consonant)	Dep(vowel)
-			*ComplexOnsetCluster	*VoicedObstruentCoda	*NasalVoicelessStop	Max(consonant)	Dep(vowel)
-banda	bada	1				1	
-	banda				2		
-	bandad			2	1		
-stra	sta	1				1	
-	stra		2				
-	satara						3

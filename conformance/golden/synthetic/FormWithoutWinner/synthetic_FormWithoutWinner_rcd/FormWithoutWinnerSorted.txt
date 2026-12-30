@@ -1,0 +1,4 @@
+			Dep	*A
+			Dep	*A
+v	t			 1 
+	u		 1 	

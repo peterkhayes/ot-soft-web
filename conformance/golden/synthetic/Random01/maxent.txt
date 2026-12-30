@@ -1,0 +1,98 @@
+Result of Applying Maximum Entropy to Random01.txt
+
+
+OTSoft 2.7, release date 2/1/2026
+
+12-30-2026, 8:54 p.m.
+
+
+For more detailed examination of results, please use a spreadsheet program to open the file 
+TabbedOutput.txt, located in the folder FilesForRandom01.
+
+
+1. Constraints and weights
+
+
+   0.036	*Hiatus
+   0.714	*Voice
+   0.062	*Coda
+   0.000	Ident(place)
+   0.000	Max
+
+
+2. Inputs, candidates, input frequencies, input proportions, predicted probabilities
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+in1                         0                  0.000               0.000         
+          out1a             1                  0.031               0.030         
+          out1b             3                  0.094               0.149         
+          out1c            10                  0.313               0.304         
+          out1d            10                  0.313               0.250         
+          out1e             8                  0.250               0.266         
+
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+in2                         0                  0.000               0.000         
+          out2a             4                  0.121               0.141         
+          out2b            10                  0.303               0.288         
+          out2c             9                  0.273               0.296         
+          out2d            10                  0.303               0.275         
+
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+in3                         0                  0.000               0.000         
+          out3a             9                  0.265               0.287         
+          out3b            10                  0.294               0.297         
+          out3c             7                  0.206               0.137         
+          out3d             8                  0.235               0.279         
+
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+in4                         0                  0.000               0.000         
+          out4a             1                  0.091               0.475         
+          out4b            10                  0.909               0.525         
+
+
+Probability of data = -144.401
+
+
+3. Weights Found
+
+0.036     0.036   *Hiatus
+0.714     0.714   *Voice
+0.062     0.062   *Coda
+0.000     0.000   Ident(place)
+0.000     0.000   Max
+
+4. Tableaux
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed  *Hiatus  *Voice  *Coda  Ident(place)   Max 
+                                                          0.036   0.714   0.062     0.000      0.000
+         out1a     2.302    0.100     0.030     0.031       *      ***     **                       
+         out1b     0.714    0.490     0.149     0.094               *                 **         *  
+         out1c     0.000    1.000     0.304     0.313                                 *             
+         out1d     0.196    0.822     0.250     0.313      **              **         *             
+         out1e     0.134    0.875     0.266     0.250      **               *         *          *  
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed  *Hiatus  *Voice  *Coda  Ident(place)   Max 
+                                                          0.036   0.714   0.062     0.000      0.000
+         out2a     0.776    0.460     0.141     0.121               *       *                       
+         out2b     0.062    0.939     0.288     0.303                       *         *          *  
+         out2c     0.036    0.965     0.296     0.273       *                                       
+         out2d     0.107    0.898     0.275     0.303      ***                                   *  
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed  *Hiatus  *Voice  *Coda  Ident(place)   Max 
+                                                          0.036   0.714   0.062     0.000      0.000
+         out3a     0.036    0.965     0.287     0.265       *                                       
+         out3b     0.000    1.000     0.297     0.294                                           **  
+         out3c     0.776    0.460     0.137     0.206               *       *                    *  
+         out3d     0.062    0.939     0.279     0.235                       *         *          *  
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed  *Hiatus  *Voice  *Coda  Ident(place)   Max 
+                                                          0.036   0.714   0.062     0.000      0.000
+         out4a     0.098    0.906     0.475     0.091       *               *                       
+         out4b     0.000    1.000     0.525     0.909                                 *          *  
+
+Learning time:  0.005 minutes
+
+

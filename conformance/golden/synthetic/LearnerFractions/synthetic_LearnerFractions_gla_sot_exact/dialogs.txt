@@ -1,0 +1,3 @@
+# OTSoft
+Caution:  you've requested exact frequency matching, but OTSoft can do this only if frequencies are all whole numbers.  Please fix your input file first if you want to use this method.  When you click ok, OTSoft will proceed with inexact frequency matching.
+> OK

@@ -1,0 +1,103 @@
+******Application of Low Faithfulness Constraint Demotion******
+
+Input file:  D:\a\ot-soft-web\ot-soft-web\examples\synthetic\TwinFaithfulness.txt
+
+
+******Now doing Stratum #1******
+
+Avoid Preference For Losers:
+  *B is excluded from stratum; prefers loser *[r] for /p/.
+  *A is excluded from stratum; prefers loser *[u] for /s/.
+
+Favor Markedness:
+  There are no rankable Markedness constraints.
+
+Favor Activeness:
+  Max(x) is shown to be active by ruling out *[r] for /p/.
+  Max(y) is shown to be active by ruling out *[r] for /p/.
+  All unranked Faithfulness constraints are active.
+
+Favor Specificity:
+  Max(x) is excluded from stratum because Max(y) is more specific.
+
+Favor Autonomy:
+  Max(y) is assigned 0 helpers, based on /p/ -/-> *[r].
+
+  Lowest number of helpers:   0 
+  Constraint Max(y) joins the current stratum, having 0 helpers.
+
+Results so far:
+
+  Stratum 1 (newly ranked):    Max(y)
+
+  Markedness constraints still unranked:
+    *A
+    *B
+  Faithfulness constraints still unranked:
+    Max(x)
+
+******Now doing Stratum #2******
+
+Avoid Preference For Losers:
+  *A is excluded from stratum; prefers loser *[u] for /s/.
+
+Favor Markedness:
+  *B is a Markedness constraint that favors no losers, joins new stratum.
+  Faithfulness constraints are excluded from stratum.
+
+Results so far:
+
+  Stratum 1 (already ranked):  Max(y)
+  Stratum 2 (newly ranked):    *B
+
+  Markedness constraints still unranked:
+    *A
+  Faithfulness constraints still unranked:
+    Max(x)
+
+******Now doing Stratum #3******
+
+Avoid Preference For Losers:
+  Search found no unranked constraints that prefer losers.
+
+Favor Markedness:
+  *A is a Markedness constraint that favors no losers, joins new stratum.
+  Faithfulness constraints are excluded from stratum.
+
+Results so far:
+
+  Stratum 1 (already ranked):  Max(y)
+  Stratum 2 (already ranked):  *B
+  Stratum 3 (newly ranked):    *A
+
+  Markedness constraints still unranked:
+    (none)
+  Faithfulness constraints still unranked:
+    Max(x)
+
+******Now doing Stratum #4******
+
+Avoid Preference For Losers:
+  Search found no unranked constraints that prefer losers.
+
+Favor Markedness:
+  There are no rankable Markedness constraints.
+
+Favor Activeness:
+  Only remaining rankable constraints are inactive Faithfulness constraints.  
+  All of them join the current stratum:
+    Max(x)
+
+Results so far:
+
+  Stratum 1 (already ranked):  Max(y)
+  Stratum 2 (already ranked):  *B
+  Stratum 3 (already ranked):  *A
+  Stratum 4 (newly ranked):    Max(x)
+
+  Markedness constraints still unranked:
+    (none)
+  Faithfulness constraints still unranked:
+    (none)
+
+Ranking is complete and yields successful grammar.

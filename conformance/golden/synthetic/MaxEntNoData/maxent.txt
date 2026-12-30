@@ -1,0 +1,2 @@
+status: dialog
+unscripted dialog 'OTSoft': Sorry, but the total frequency of forms in your data is zero, making learning impossible.  Please correct your input file before running the program, which will now exit.

@@ -1,0 +1,16 @@
+Results of Applying Recursive Constraint Demotion to Random09.txt
+
+
+12-30-2026, 8:55 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+There's a problem with the constraint set.
+
+For input #2, /in2/, losing candidate [out2a]
+harmonically bounds winning candidate [out2b].
+
+
+Therefore, a grammar with just these constraints won't work.
+

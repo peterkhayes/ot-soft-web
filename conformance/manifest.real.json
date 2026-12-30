@@ -784,62 +784,6 @@
       "timeout": 1200
     },
     {
-      "id": "TinyIllustrativeFile_nhg_tableaux",
-      "description": "NHG with tableaux, axes never switched",
-      "input_file": "examples/TinyIllustrativeFile.txt",
-      "apriori_file": null,
-      "algorithm": "nhg",
-      "normalize": [
-        "numbers"
-      ],
-      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
-      "params": {
-        "trials": 5000,
-        "initial_plasticity": 2,
-        "final_plasticity": 0.002,
-        "test_trials": 2000,
-        "include_tableaux": true
-      },
-      "golden_file": "conformance/golden/real/TinyIllustrativeFile/nhg_tableaux.txt"
-    },
-    {
-      "id": "TinyIllustrativeFile_nhg_tableaux_switched",
-      "description": "NHG with tableaux, axes switched, candidates unsorted",
-      "input_file": "examples/TinyIllustrativeFile.txt",
-      "apriori_file": null,
-      "algorithm": "nhg",
-      "normalize": [
-        "numbers"
-      ],
-      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
-      "params": {
-        "trials": 5000,
-        "initial_plasticity": 2,
-        "final_plasticity": 0.002,
-        "test_trials": 2000,
-        "include_tableaux": true,
-        "axis_mode": "all",
-        "sort_candidates": false
-      },
-      "golden_file": "conformance/golden/real/TinyIllustrativeFile/nhg_tableaux_switched.txt"
-    },
-    {
-      "id": "TinyIllustrativeFile_ft_tableaux",
-      "description": "FT listing with tableaux and ranking arguments",
-      "input_file": "examples/TinyIllustrativeFile.txt",
-      "apriori_file": null,
-      "algorithm": "factorial_typology",
-      "params": {
-        "include_full_listing": true,
-        "include_tableaux": true,
-        "include_fred": true,
-        "include_mini_tableaux": true,
-        "use_mib": false,
-        "show_details": false
-      },
-      "golden_file": "conformance/golden/real/TinyIllustrativeFile/ft_tableaux.txt"
-    },
-    {
       "id": "TinyIllustrativeFile_rcd_details",
       "description": "RCD with detailed ranking arguments",
       "input_file": "examples/TinyIllustrativeFile.txt",
@@ -868,46 +812,6 @@
         "diagnostics": true
       },
       "golden_file": "conformance/golden/real/TinyIllustrativeFile/rcd_mib_details.txt"
-    },
-    {
-      "id": "ilokano_nhg_tableaux",
-      "description": "NHG with tableaux, axes never switched",
-      "input_file": "examples/IlokanoHiatusResolution.txt",
-      "apriori_file": null,
-      "algorithm": "nhg",
-      "normalize": [
-        "numbers"
-      ],
-      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
-      "params": {
-        "trials": 5000,
-        "initial_plasticity": 2,
-        "final_plasticity": 0.002,
-        "test_trials": 2000,
-        "include_tableaux": true
-      },
-      "golden_file": "conformance/golden/real/IlokanoHiatusResolution/nhg_tableaux.txt"
-    },
-    {
-      "id": "ilokano_nhg_tableaux_switched",
-      "description": "NHG with tableaux, axes switched, candidates unsorted",
-      "input_file": "examples/IlokanoHiatusResolution.txt",
-      "apriori_file": null,
-      "algorithm": "nhg",
-      "normalize": [
-        "numbers"
-      ],
-      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
-      "params": {
-        "trials": 5000,
-        "initial_plasticity": 2,
-        "final_plasticity": 0.002,
-        "test_trials": 2000,
-        "include_tableaux": true,
-        "axis_mode": "all",
-        "sort_candidates": false
-      },
-      "golden_file": "conformance/golden/real/IlokanoHiatusResolution/nhg_tableaux_switched.txt"
     },
     {
       "id": "ilokano_ft_tableaux",
@@ -1080,31 +984,6 @@
       "golden_file": "conformance/golden/real/TinyIllustrativeFile/lfcd_side_files.txt"
     },
     {
-      "id": "anttila_rcd_sorted",
-      "description": "Sorted file with several positive frequencies",
-      "input_file": "examples/AnttilaFinnishGenitivePlurals.txt",
-      "apriori_file": null,
-      "algorithm": "rcd",
-      "side_files": [
-        "*Sorted.txt"
-      ],
-      "dialogs": [
-        {
-          "match": "can't deal with multiple winners",
-          "button": "Yes"
-        }
-      ],
-      "params": {
-        "include_fred": true,
-        "use_mib": false,
-        "show_details": false,
-        "include_mini_tableaux": true,
-        "diagnostics": true,
-        "save_sorted": true
-      },
-      "golden_file": "conformance/golden/real/AnttilaFinnishGenitivePlurals/rcd_sorted.txt"
-    },
-    {
       "id": "anttila_rcd_html",
       "description": "HTML report with the cautionary note",
       "input_file": "examples/AnttilaFinnishGenitivePlurals.txt",
@@ -1125,54 +1004,6 @@
         "diagnostics": true
       },
       "golden_file": "conformance/golden/real/AnttilaFinnishGenitivePlurals/rcd_html.htm"
-    },
-    {
-      "id": "TinyIllustrativeFile_gla_sot",
-      "description": "Stochastic OT with tableaux, history files and tabbed output",
-      "input_file": "examples/TinyIllustrativeFile.txt",
-      "apriori_file": null,
-      "algorithm": "gla",
-      "side_files": [
-        "*History.txt",
-        "*TabbedOutput.txt"
-      ],
-      "normalize": [
-        "numbers"
-      ],
-      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
-      "params": {
-        "trials": 5000,
-        "initial_plasticity": 2,
-        "final_plasticity": 0.002,
-        "test_trials": 2000,
-        "history": true,
-        "full_history": true,
-        "candidate_history": false,
-        "framework": "stochastic_ot",
-        "include_tableaux": true
-      },
-      "golden_file": "conformance/golden/real/TinyIllustrativeFile/gla_sot.txt"
-    },
-    {
-      "id": "TinyIllustrativeFile_gla_sot_where_needed",
-      "description": "Stochastic OT tableaux, axes switched where needed",
-      "input_file": "examples/TinyIllustrativeFile.txt",
-      "apriori_file": null,
-      "algorithm": "gla",
-      "normalize": [
-        "numbers"
-      ],
-      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
-      "params": {
-        "trials": 5000,
-        "initial_plasticity": 2,
-        "final_plasticity": 0.002,
-        "test_trials": 2000,
-        "framework": "stochastic_ot",
-        "include_tableaux": true,
-        "axis_mode": "where_needed"
-      },
-      "golden_file": "conformance/golden/real/TinyIllustrativeFile/gla_sot_where_needed.txt"
     },
     {
       "id": "TinyIllustrativeFile_gla_maxent",

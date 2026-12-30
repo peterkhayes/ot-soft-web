@@ -1,0 +1,57 @@
+Results of Applying Recursive Constraint Demotion to BlankLines.txt
+
+
+12-30-2026, 8:49 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+A ranking was found that generates the correct outputs.
+
+   Stratum #1
+      *A                                        *A
+   Stratum #2
+      Max                                       Max
+
+2. Tableaux
+
+
+/x/: 
+   *A|Max
+>y   |1  
+ z 1!|   
+
+
+3. Status of Proposed Constraints:  Necessary or Unnecessary
+
+   *A   Necessary
+   Max  Not necessary (but included to show Faithfulness violations
+           of a winning candidate)
+
+
+4. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      *A >> Max
+
+
+5. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/x/: 
+   *A|Max
+>y   |1  
+ z 1 |   
+

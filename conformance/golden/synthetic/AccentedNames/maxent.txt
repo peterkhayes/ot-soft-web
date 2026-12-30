@@ -1,0 +1,47 @@
+Result of Applying Maximum Entropy to AccentedNames.txt
+
+
+OTSoft 2.7, release date 2/1/2026
+
+12-30-2026, 8:50 p.m.
+
+
+For more detailed examination of results, please use a spreadsheet program to open the file 
+TabbedOutput.txt, located in the folder FilesForAccentedNames.
+
+
+1. Constraints and weights
+
+
+  10.362	*Voixé
+   0.000	Max(ð)
+  10.362	Dép
+
+
+2. Inputs, candidates, input frequencies, input proportions, predicted probabilities
+
+Inputs  Candidates  Input frequencies  Input proportions  Predicted probabilities
+æt                          0                  0.000               0.000         
+            øt              1                  1.000               1.000         
+            æñ              0                  0.000               0.000         
+
+
+Probability of data =  0
+
+
+3. Weights Found
+
+10.362    10.362   *Voixé
+0.000     0.000   Max(ð)
+10.362    10.362   Dép
+
+4. Tableaux
+
+Input  Candidate  Harmony  exp(-H)  Predicted  Observed   *Vé     Mxð    Dép  
+                                                         10.362  0.000  10.362
+          øt       0.000    1.000     1.000     1.000              *          
+          æñ      20.723    0.000     0.000     0.000      *              *   
+
+Learning time:  0.005 minutes
+
+

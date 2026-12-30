@@ -1,0 +1,131 @@
+Results of Applying Recursive Constraint Demotion to Random01.txt
+
+
+12-30-2026, 8:54 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Cautionary Note
+
+The Recursive Constraint Demotion algorithm assumes that for each input, 
+there is only one winning candidate.  However, your input file included 
+multiple winners. 
+For purposes of ranking, OTSoft adopted the highest frequency candidate as 
+the single "winner".
+
+Moreover, in at least one case, two candidate were tied for the highest 
+frequency. OTSoft selected the first of these as the winner for purposes 
+of computation.
+
+Unless this is actually what you want to have happen, you may find it 
+better to use a stochastic algorithm (GLA, MaxEnt, NHG) instead.
+
+
+2. Result
+
+A ranking was found that generates the correct outputs.
+
+   Stratum #1
+      *Hiatus                                   *Hiatus
+      *Voice                                    *Voice
+   Stratum #2
+      *Coda                                     *Coda
+      Ident(place)                              Ident(place)
+   Stratum #3
+      Max                                       Max
+
+3. Tableaux
+
+
+/in1/: 
+       *Hiatus¦*Voice|*Coda¦Ident(place)|Max
+>out1c        ¦      |     ¦     1      |   
+ out1b        ¦  1!  |     ¦     2      |1  
+ out1a   1!   ¦  3   | 2   ¦            |   
+ out1e   2!   ¦      | 1   ¦     1      |1  
+ out1d   2!   ¦      | 2   ¦     1      |   
+
+
+/in2/: 
+       *Hiatus¦*Voice|*Coda¦Ident(place)|Max
+>out2b        ¦      | 1   ¦     1      |1  
+ out2a        ¦  1!  | 1   ¦            |   
+ out2c   1!   ¦      |     ¦            |   
+ out2d   3!   ¦      |     ¦            |1  
+
+
+/in3/: 
+       *Hiatus¦*Voice|*Coda¦Ident(place)|Max
+>out3b        ¦      |     ¦            |2  
+ out3d        ¦      | 1!  ¦     1      |1  
+ out3c        ¦  1!  | 1   ¦            |1  
+ out3a   1!   ¦      |     ¦            |   
+
+
+/in4/: 
+       *Hiatus¦*Voice|*Coda¦Ident(place)|Max
+>out4b        ¦      |     ¦     1      |1  
+ out4a   1!   ¦      | 1   ¦            |   
+
+
+4. Status of Proposed Constraints:  Necessary or Unnecessary
+
+   *Hiatus       Necessary
+   *Voice        Necessary
+   Ident(place)  Not necessary (but included to show Faithfulness violations
+                    of a winning candidate)
+   Max           Not necessary (but included to show Faithfulness violations
+                    of a winning candidate)
+   *Coda         Not necessary
+
+
+A check has determined that, although the grammar will still work with the
+removal of ANY ONE of the constraints marked above as unnecessary, the
+grammar will NOT work if they are removed en masse.
+
+
+5. Ranking Arguments, based on the Fusional Reduction Algorithm
+
+This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
+
+
+
+The final rankings obtained are as follows:
+
+      *Voice >> { Ident(place), Max }
+      *Hiatus >> { *Coda, Ident(place) }
+
+      At least one of { *Coda, Ident(place) } >> Max
+
+6. Mini-Tableaux
+
+The following small tableaux may be useful in presenting ranking arguments. 
+They include all winner-rival comparisons in which there is just one 
+winner-preferring constraint and at least one loser-preferring constraint.  
+Constraints not violated by either candidate are omitted.
+
+
+/in2/: 
+       *Voice|*Coda¦Ident(place)|Max
+>out2b       | 1   ¦     1      |1  
+ out2a   1   | 1   ¦            |   
+
+
+/in2/: 
+       *Hiatus|*Coda¦Ident(place)|Max
+>out2b        | 1   ¦     1      |1  
+ out2c   1    |     ¦            |   
+
+
+/in2/: 
+       *Hiatus|*Coda¦Ident(place)|Max
+>out2b        | 1   ¦     1      |1  
+ out2d   3    |     ¦            |1  
+
+
+/in3/: 
+       *Hiatus|Max
+>out3b        |2  
+ out3a   1    |   
+

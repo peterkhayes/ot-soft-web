@@ -1,0 +1,19 @@
+Results of Applying Biased Constraint Demotion to FailsAtStratum2.txt
+
+
+12-30-2026, 8:51 p.m.
+
+OTSoft 2.7, release date 2/1/2026
+
+
+1. Result
+
+There is no ranking of the proposed constraints which yields the correct outputs.  
+You can learn more about why the constraints fail by selecting Show How Ranking Was Done from the View menu.
+
+
+To obtain diagnostic tableaux, try running the program again, first checking the 
+Diagnostics if Ranking Fails box.
+
+You can also diagnose by selecting Show How Ranking Was Done from the View menu.
+

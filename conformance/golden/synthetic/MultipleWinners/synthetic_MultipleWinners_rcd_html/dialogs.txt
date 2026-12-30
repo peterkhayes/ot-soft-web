@@ -1,0 +1,9 @@
+# OTSoft
+Caution:  you've selected a ranking algorithm that can't deal with multiple winners, but your input file contains some.  
+
+If you continue, I will choose the highest-frequency candidate for each of your inputs to serve as the sole "winning candidate" for purposes of learning, and ignore the positive input frequencies of all other candidates.
+
+You may find it more effective to chose the Gradual Learning Algorithm or Maxent (on the "Choose Ranking Algorithm" menu), which can deal with multiple winners.
+
+Click Yes to continue with ranking, No to return to the main OTSoft screen.
+> &Yes

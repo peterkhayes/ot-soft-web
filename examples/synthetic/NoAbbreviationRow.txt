@@ -1,3 +1,5 @@
 			*A	Max
 x	y	1		1
 	z		1	
+w	u	1		1
+	v		1	

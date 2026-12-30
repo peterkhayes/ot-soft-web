@@ -1,0 +1,12 @@
+If this input	yields this output	then this input	yields this output
+x	b1	z	d2
+y	c1	x	b1
+y	c1	z	d2
+y	c2	x	b2
+z	d1	x	b2
+
+Nothing is implicated by these input-output pairs:
+Input	Candidate
+x	b2
+y	c3
+z	d2

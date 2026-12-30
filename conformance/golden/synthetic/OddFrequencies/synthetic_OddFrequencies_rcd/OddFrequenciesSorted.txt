@@ -1,0 +1,4 @@
+			*A	Max
+			*A	Max
+w	d			 1 
+	c	-1 	 1 	
