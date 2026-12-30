@@ -21,7 +21,7 @@ no
 Include tableaux in factorial typology printout (yes/no):
 no
 Switch axes for all crowded tableaux (all/where needed/never):
-all
+never
 sort candidates in tableaux by harmony
 yes
 Word processor for examining results (pcwrite/internal/custom):
