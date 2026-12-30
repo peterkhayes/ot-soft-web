@@ -3,14 +3,21 @@
 //! Box-Muller transform matching the VB6 `Gaussian()` function, over VB6's own `Rnd`
 //! generator ([`VbRnd`]), so a run seeded with a VB6 run's state replays it.
 
-use crate::vb6::rnd::{VbRnd, RANDOMIZE_CANDIDATES};
+use crate::vb6::rnd::VbRnd;
+use chrono::Timelike;
 
-/// A VB6 `Randomize` in a fresh process, with the clock hash drawn from `getrandom`
-/// (WASM-compatible via the `js` feature).
+/// VB6 `Randomize` with no argument in a fresh process: seeds from `Timer`.
 fn randomized_vb_rnd() -> VbRnd {
-    let mut bytes = [0u8; 4];
-    getrandom::getrandom(&mut bytes).expect("getrandom failed");
-    VbRnd::randomize_candidate(u32::from_le_bytes(bytes) % RANDOMIZE_CANDIDATES)
+    let mut rnd = VbRnd::fresh_process();
+    rnd.randomize(timer(chrono::Local::now().time()));
+    rnd
+}
+
+/// VB6 `Timer`: seconds since local midnight, as a `Single`.
+fn timer(now: chrono::NaiveTime) -> f64 {
+    let seconds =
+        f64::from(now.num_seconds_from_midnight()) + f64::from(now.nanosecond()) / 1_000_000_000.0;
+    f64::from(seconds as f32)
 }
 
 /// Controls how `gaussian()` maps its output.
@@ -104,6 +111,12 @@ impl Rng {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn timer_is_seconds_since_midnight_as_single() {
+        let time = chrono::NaiveTime::from_hms_milli_opt(13, 45, 30, 250).unwrap();
+        assert_eq!(timer(time), 49_530.25);
+    }
 
     #[test]
     fn uniform_follows_vb_rnd() {
