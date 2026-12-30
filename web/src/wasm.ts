@@ -196,7 +196,7 @@ function wrapClass<K extends ClassName>(name: K): WasmModule[K] {
   }) as WasmModule[K]
 }
 
-export { AxisMode, InitialRankings } from '../pkg/ot_soft.js'
+export { AxisMode, DuplicateHandling, InitialRankings } from '../pkg/ot_soft.js'
 
 export const clear_log = wrapFunction('clear_log')
 export const format_bcd_html_output = wrapFunction('format_bcd_html_output')

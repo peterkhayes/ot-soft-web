@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: bug
 priority: high
 depends_on: [winner-rival-model]
@@ -26,9 +26,10 @@ The seven FT conformance cases (TinyIllustrativeFile, ilokano, Anttila) now pass
 
 ## Remaining
 
-- [ ] Unported option: "Include tableaux" (`mnuIncludeTableaux`) in the complete listing.
-- [ ] Unported option: FRed for FT (`chkArguerOn`).
-- [ ] Duplicate-violation amalgamation (`AmalgamateCandidates`), which needs a UI choice (merge / ignore).
+- [x] "Include tableaux" (`mnuIncludeTableaux`) in the complete listing: `FtOptions::include_tableaux`, per-pattern "Tableaux:" via `output/vb6_tableaux.rs`; needs the complete listing, as in VB6.
+- [x] FRed for FT (`chkArguerOn`): `FtOptions::include_fred/use_mib/show_details/include_mini_tableaux`; printed per pattern after the tableaux (VB6 nests it under Include tableaux).
+- [x] Duplicate-violation amalgamation (`AmalgamateCandidates`): `FtOptions::duplicates` (`DuplicateHandling::Ignore` default / `Merge`).
+Note: no VB6 goldens yet for the three options (see `golden-files.md`); a merged tableau also changes candidate indices, so the web builds the display from `Tableau::with_duplicates_handled`.
 
 ## Acceptance Criteria
 

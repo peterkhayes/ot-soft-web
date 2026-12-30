@@ -3,7 +3,12 @@
 //! (text file only), including its quirks.
 
 use super::text_print::{para, text_table, SectionCounter};
+use super::vb6_tableaux::{
+    print_tableaux, TableauStyle, TableauxForm, TableauxInput, TableauxOptions, TableauxRival,
+};
+use crate::classical::RCDResult;
 use crate::factorial_typology::{factorial, find_duplicate_violations, FactorialTypologyResult};
+use crate::options::{DuplicateHandling, FtOptions};
 use crate::tableau::Tableau;
 use crate::vb6::num::str_single;
 
@@ -28,6 +33,18 @@ fn spaces(n: usize) -> String {
     " ".repeat(n)
 }
 
+/// What the report is formatted from.
+#[derive(Clone, Copy)]
+struct ReportContext<'a> {
+    /// The tableau as parsed: the duplicate-violations section describes it.
+    parsed: &'a Tableau,
+    /// The tableau after any merging of duplicates: everything else describes it.
+    effective: &'a Tableau,
+    filename: &'a str,
+    apriori: &'a [Vec<bool>],
+    opts: &'a FtOptions,
+}
+
 /// Rows of the t-order tables (undecorated input and candidate names).
 struct TOrderTables {
     /// `[input, output]` for inputs with exactly one derivable output.
@@ -43,37 +60,43 @@ impl FactorialTypologyResult {
     /// requested, the complete listing. Section numbers are assigned in one
     /// place so optional sections (a priori, duplicate violations) shift them.
     ///
+    /// `tableau` is the tableau as parsed. The result must come from
+    /// [`Tableau::run_factorial_typology_with`] with the same `opts.duplicates`, so that its
+    /// indices refer to the tableau after any merging of duplicates.
     /// `apriori` is the parsed a priori rankings table (empty slice = none).
     pub fn format_report(
         &self,
         tableau: &Tableau,
         filename: &str,
         apriori: &[Vec<bool>],
-        include_full_listing: bool,
+        opts: &FtOptions,
     ) -> String {
+        let effective = tableau.with_duplicates_handled(opts.duplicates);
         let mut sections = SectionCounter::default();
-        let mut out = self.format_output(
-            tableau,
+        let context = ReportContext {
+            parsed: tableau,
+            effective: &effective,
             filename,
             apriori,
-            include_full_listing,
-            &mut sections,
-        );
-        if include_full_listing {
-            out.push_str(&self.format_full_listing(tableau, apriori, &mut sections));
+            opts,
+        };
+        let mut out = self.format_output(&context, &mut sections);
+        if opts.include_full_listing {
+            out.push_str(&self.format_full_listing(&effective, apriori, opts, &mut sections));
         }
         out
     }
 
     /// Everything before the complete listing (VB6 `Main` header through `TOrder`).
-    fn format_output(
-        &self,
-        tableau: &Tableau,
-        filename: &str,
-        apriori: &[Vec<bool>],
-        include_full_listing: bool,
-        sections: &mut SectionCounter,
-    ) -> String {
+    fn format_output(&self, context: &ReportContext, sections: &mut SectionCounter) -> String {
+        let ReportContext {
+            parsed,
+            effective: tableau,
+            filename,
+            apriori,
+            opts,
+        } = *context;
+        let include_full_listing = opts.include_full_listing;
         let mut out = String::new();
 
         // PrintOutputFileHeaderForFactorialTypology
@@ -106,7 +129,11 @@ impl FactorialTypologyResult {
             ));
         }
 
-        out.push_str(&duplicate_violations_section(tableau, sections));
+        out.push_str(&duplicate_violations_section(
+            parsed,
+            opts.duplicates,
+            sections,
+        ));
         out.push_str(&self.summary_section(tableau, sections));
         out.push_str(&self.winners_section(tableau, sections));
         out.push_str(&self.torder_section(tableau, filename, sections));
@@ -377,6 +404,7 @@ impl FactorialTypologyResult {
         &self,
         tableau: &Tableau,
         apriori: &[Vec<bool>],
+        opts: &FtOptions,
         sections: &mut SectionCounter,
     ) -> String {
         let mut out = sections.next_header("Complete Listing of Output Patterns");
@@ -431,6 +459,87 @@ impl FactorialTypologyResult {
                     }
                 }
             }
+            if opts.include_tableaux {
+                out.push_str(&self.pattern_tableaux_and_arguments(
+                    tableau, pattern, &rcd, apriori, opts, sections,
+                ));
+            }
+        }
+        out
+    }
+
+    /// The end of `PrintAlgorithmResults` when `mnuIncludeTableaux` is checked: the
+    /// pattern's tableaux, then (`chkArguerOn`) FRed and its mini-tableaux.
+    fn pattern_tableaux_and_arguments(
+        &self,
+        tableau: &Tableau,
+        pattern: &[usize],
+        rcd: &RCDResult,
+        apriori: &[Vec<bool>],
+        opts: &FtOptions,
+        sections: &mut SectionCounter,
+    ) -> String {
+        let pattern_tableau = self.pattern_tableau(tableau, pattern);
+        let mut out = String::from("\n");
+        out.push_str(&para("Tableaux:"));
+
+        let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
+        let strata: Vec<usize> = (0..abbrevs.len())
+            .map(|c| rcd.get_stratum(c).unwrap_or(0))
+            .collect();
+        let forms: Vec<TableauxForm> = pattern_tableau
+            .forms
+            .iter()
+            .map(|form| {
+                let winner = &form.candidates[form.winner_index()];
+                TableauxForm {
+                    input: form.input.clone(),
+                    winner: winner.form.clone(),
+                    winner_violations: winner.violations.clone(),
+                    rivals: form
+                        .rival_indices()
+                        .into_iter()
+                        .map(|r| TableauxRival {
+                            form: form.candidates[r].form.clone(),
+                            violations: form.candidates[r].violations.clone(),
+                        })
+                        .collect(),
+                }
+            })
+            .collect();
+        out.push_str(&print_tableaux(
+            TableauxInput {
+                abbrevs: &abbrevs,
+                strata: &strata,
+                forms: &forms,
+            },
+            TableauxOptions {
+                style: TableauStyle::Other,
+                axis_mode: opts.axis_mode,
+                sort_candidates_by_harmony: opts.sort_candidates_by_harmony,
+                exclamation_points: true,
+            },
+            sections,
+        ));
+
+        if opts.include_fred {
+            let fred = crate::log::suppressed(|| {
+                pattern_tableau.run_fred_with_apriori_verbose(
+                    opts.use_mib,
+                    apriori,
+                    opts.show_details,
+                )
+            });
+            // Each PrintLevel1Header starts with a blank line.
+            out.push('\n');
+            let mut section = sections.current();
+            out.push_str(&fred.format_section_fred(&mut section));
+            if opts.include_mini_tableaux && fred.abort.is_none() {
+                let minis = rcd.generate_mini_tableaux(&pattern_tableau);
+                out.push('\n');
+                rcd.fmt_text_mini_tableaux(&mut out, &mut section, &pattern_tableau, &minis);
+            }
+            *sections = SectionCounter::starting_after(section);
         }
         out
     }
@@ -534,9 +643,18 @@ fn apriori_table(tableau: &Tableau) -> String {
     text_table(&rows)
 }
 
-/// `HuntForDuplicateViolations`. VB6 asks the user (merge / ignore / exit);
-/// this port always takes the "ignore" answer and says so, as VB6 does.
-fn duplicate_violations_section(tableau: &Tableau, sections: &mut SectionCounter) -> String {
+/// What VB6 prints after the Yes answer to the duplicate-violations prompt.
+const MERGE_ANSWER_TEXT: &str = "User elected to address this problem by amalgamating candidates with a single violation profile PARAinto a single virtual candidate.";
+/// What VB6 prints after the No answer.
+const IGNORE_ANSWER_TEXT: &str = "User elected to ignore this.";
+
+/// `HuntForDuplicateViolations`. VB6 asks the user (merge / ignore / exit); the port takes
+/// the answer given in `handling` and says so, as VB6 does.
+fn duplicate_violations_section(
+    tableau: &Tableau,
+    handling: DuplicateHandling,
+    sections: &mut SectionCounter,
+) -> String {
     let duplicates = find_duplicate_violations(tableau);
     let mut out = String::new();
     for (n, dup) in duplicates.iter().enumerate() {
@@ -556,7 +674,10 @@ fn duplicate_violations_section(tableau: &Tableau, sections: &mut SectionCounter
         )));
     }
     if !duplicates.is_empty() {
-        out.push_str(&para("User elected to ignore this."));
+        out.push_str(&para(match handling {
+            DuplicateHandling::Merge => MERGE_ANSWER_TEXT,
+            DuplicateHandling::Ignore => IGNORE_ANSWER_TEXT,
+        }));
     }
     out
 }

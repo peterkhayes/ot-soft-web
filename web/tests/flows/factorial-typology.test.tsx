@@ -184,3 +184,22 @@ test('Factorial Typology: load example, run, see results, download', async () =>
     "
   `)
 })
+
+test('Factorial Typology: tableaux and ranking arguments in the complete listing', async () => {
+  const { downloads } = renderApp()
+  await loadExample()
+
+  await page.getByText('Classical OT', { exact: true }).click()
+  await page.getByText('Include tableaux in results').click()
+  await page.getByText('Run Factorial Typology').click()
+  await expect.element(page.getByText(/\d+ output patterns? found/)).toBeVisible()
+
+  await clickDownload('Download Results')
+
+  const content = downloads[0].content
+  expect(content).toContain('Complete Listing of Output Patterns')
+  expect(content.match(/Tableaux:/g)).toHaveLength(4)
+  expect(
+    content.match(/Ranking Arguments, based on the Fusional Reduction Algorithm/g),
+  ).toHaveLength(4)
+})

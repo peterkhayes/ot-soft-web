@@ -312,10 +312,39 @@ impl MaxEntOptions {
     }
 }
 
+/// What to do about candidates of one input that have identical violations
+/// (VB6 `HuntForDuplicateViolations` asks Yes / No).
+#[wasm_bindgen]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum DuplicateHandling {
+    /// No: proceed without merging ("User elected to ignore this.").
+    #[default]
+    Ignore,
+    /// Yes: `AmalgamateCandidates` merges the duplicates into one virtual candidate.
+    Merge,
+}
+
 /// Options controlling factorial typology output.
 #[wasm_bindgen]
 pub struct FtOptions {
+    /// `mnuIncludeRankingInFTResults`: the complete listing of patterns and grammars.
     pub include_full_listing: bool,
+    /// `mnuIncludeTableaux`: tableaux for each pattern inside the complete listing.
+    pub include_tableaux: bool,
+    /// Answer to the duplicate-violations prompt.
+    pub duplicates: DuplicateHandling,
+    /// `chkArguerOn`: FRed for each pattern (printed only with `include_tableaux`, as in VB6).
+    pub include_fred: bool,
+    /// `chkMostInformativeBasis`.
+    pub use_mib: bool,
+    /// `chkDetailedArguments`.
+    pub show_details: bool,
+    /// `chkMiniTableaux`.
+    pub include_mini_tableaux: bool,
+    /// Tableau orientation (`optSwitchAll` etc.), used for the tableaux.
+    pub axis_mode: AxisMode,
+    /// `mnuSortCandidatesByHarmony`, used for the tableaux.
+    pub sort_candidates_by_harmony: bool,
 }
 
 impl Default for FtOptions {
@@ -328,8 +357,17 @@ impl Default for FtOptions {
 impl FtOptions {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Self {
+        let fred = FredOptions::new();
         Self {
             include_full_listing: false,
+            include_tableaux: false, // Main.frm: mnuIncludeTableaux has no Checked property
+            duplicates: DuplicateHandling::Ignore,
+            include_fred: fred.include_fred,
+            use_mib: fred.use_mib,
+            show_details: fred.show_details,
+            include_mini_tableaux: fred.include_mini_tableaux,
+            axis_mode: AxisMode::default(),
+            sort_candidates_by_harmony: true,
         }
     }
 }

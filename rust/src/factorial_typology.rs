@@ -18,6 +18,7 @@
 //! 4. Derive candidate_derivable and T-order from the final pattern set.
 
 use crate::error::OtError;
+use crate::options::{DuplicateHandling, FtOptions};
 use crate::tableau::Tableau;
 use wasm_bindgen::prelude::*;
 
@@ -277,6 +278,51 @@ pub(crate) fn find_duplicate_violations(tableau: &Tableau) -> Vec<DuplicateViola
         .collect()
 }
 
+#[wasm_bindgen]
+impl Tableau {
+    /// The tableau a factorial typology works on once the duplicate-violations prompt is
+    /// answered: unchanged for [`DuplicateHandling::Ignore`], with duplicates merged (VB6
+    /// `AmalgamateCandidates`) for [`DuplicateHandling::Merge`].
+    pub fn with_duplicates_handled(&self, handling: DuplicateHandling) -> Tableau {
+        match handling {
+            DuplicateHandling::Ignore => self.clone(),
+            DuplicateHandling::Merge => self.amalgamated(),
+        }
+    }
+}
+
+/// Separator VB6 `AmalgamateCandidates` puts between the names of merged candidates.
+const AMALGAMATION_SEPARATOR: &str = " & ";
+
+impl Tableau {
+    /// VB6 `AmalgamateCandidates`: for each input, a candidate whose violations equal those of
+    /// an earlier kept candidate is folded into it, extending its name with ` & <name>`.
+    /// Unlike VB6, which runs this only after `HuntForDuplicateViolations` found a duplicate,
+    /// it is a no-op when there are none.
+    fn amalgamated(&self) -> Tableau {
+        let mut merged = self.clone();
+        for form in &mut merged.forms {
+            let mut kept: Vec<crate::tableau::Candidate> = Vec::new();
+            for candidate in std::mem::take(&mut form.candidates) {
+                match kept
+                    .iter_mut()
+                    .find(|k| k.violations == candidate.violations)
+                {
+                    Some(existing) => {
+                        existing.form = format!(
+                            "{}{}{}",
+                            existing.form, AMALGAMATION_SEPARATOR, candidate.form
+                        )
+                    }
+                    None => kept.push(candidate),
+                }
+            }
+            form.candidates = kept;
+        }
+        merged
+    }
+}
+
 impl FactorialTypologyResult {
     /// Candidate indices of a form in VB6's post-`RestoreLosers` order:
     /// derivable candidates in file order, then the permanent losers.
@@ -286,6 +332,27 @@ impl FactorialTypologyResult {
             (0..derivable.len()).partition(|&c| derivable[c]);
         order.extend(losers);
         order
+    }
+
+    /// The data VB6 `PrintOutFullFactorialTypology` hands to the tableau, RCD and FRed
+    /// routines for one pattern: each input's candidates in [`Self::restored_candidate_order`],
+    /// with the pattern's candidate as the only one with a positive frequency, so that it is
+    /// the winner and every other candidate a rival.
+    pub(crate) fn pattern_tableau(&self, tableau: &Tableau, pattern: &[usize]) -> Tableau {
+        let mut out = tableau.clone();
+        for (form_idx, form) in out.forms.iter_mut().enumerate() {
+            let original = std::mem::take(&mut form.candidates);
+            form.candidates = self
+                .restored_candidate_order(form_idx)
+                .into_iter()
+                .map(|c| {
+                    let mut candidate = original[c].clone();
+                    candidate.frequency = if c == pattern[form_idx] { 1.0 } else { 0.0 };
+                    candidate
+                })
+                .collect();
+        }
+        out
     }
 
     /// 1-based position of a candidate in [`Self::restored_candidate_order`]
@@ -381,6 +448,20 @@ fn compute_torder(patterns: &[Vec<usize>], nf: usize) -> Vec<TOrderEntry> {
 // ─── Main Algorithm ───────────────────────────────────────────────────────────
 
 impl Tableau {
+    /// Run the factorial typology after answering the duplicate-violations prompt with
+    /// `duplicates`. Returns the tableau the result's indices refer to (merged candidates
+    /// included) along with the result; warnings are those of the original tableau.
+    pub fn run_factorial_typology_with(
+        &self,
+        apriori: &[Vec<bool>],
+        duplicates: DuplicateHandling,
+    ) -> (Tableau, FactorialTypologyResult) {
+        let effective = self.with_duplicates_handled(duplicates);
+        let mut result = effective.run_factorial_typology(apriori);
+        result.warnings = ft_warnings(self);
+        (effective, result)
+    }
+
     /// Run the factorial typology algorithm.
     ///
     /// Returns the complete set of derivable output patterns and their T-order.
@@ -518,6 +599,8 @@ pub struct FtRunner {
     tableau: Tableau,
     apriori: Vec<Vec<bool>>,
     total_forms: usize,
+    /// Warnings of the tableau as parsed (before any merging of duplicates).
+    warnings: Vec<String>,
 
     // ── Pre-filter state ──────────────────────────────────────────────────────
     possible: Vec<Vec<usize>>,
@@ -537,8 +620,10 @@ pub struct FtRunner {
 #[wasm_bindgen]
 impl FtRunner {
     #[wasm_bindgen(constructor)]
-    pub fn new(text: &str, apriori_text: &str) -> Result<FtRunner, OtError> {
-        let tableau = Tableau::parse(text)?;
+    pub fn new(text: &str, apriori_text: &str, opts: &FtOptions) -> Result<FtRunner, OtError> {
+        let parsed = Tableau::parse(text)?;
+        let warnings = ft_warnings(&parsed);
+        let tableau = parsed.with_duplicates_handled(opts.duplicates);
         let apriori = if apriori_text.trim().is_empty() {
             Vec::new()
         } else {
@@ -549,6 +634,7 @@ impl FtRunner {
         Ok(FtRunner {
             apriori,
             total_forms,
+            warnings,
             possible: Vec::new(),
             pre_filter_form_idx: 0,
             patterns: Vec::new(),
@@ -737,7 +823,7 @@ impl FtRunner {
             patterns: std::mem::take(&mut self.patterns),
             candidate_derivable,
             torder,
-            warnings: ft_warnings(&self.tableau),
+            warnings: std::mem::take(&mut self.warnings),
         });
     }
 }
@@ -928,7 +1014,7 @@ mod tests {
         let text = "\t\t\tC1\tC2\n\t\t\tC1\tC2\nX\tx1\t\t1\t1\n\tx2\t\t\t1\n";
         let tableau = Tableau::parse(text).expect("parse failed");
         let result = tableau.run_factorial_typology(&[]);
-        let report = result.format_report(&tableau, "t.txt", &[], false);
+        let report = result.format_report(&tableau, "t.txt", &[], &FtOptions::new());
         assert!(report.contains("\n/X/   >x2 \n"), "{report}");
         assert!(report.contains("   [x1]:  "), "{report}");
         assert!(
@@ -936,5 +1022,104 @@ mod tests {
             "{report}"
         );
         assert!(report.contains("X --> x2\n\n"), "{report}");
+    }
+
+    // ── Options: tableaux, FRed, duplicate violations ────────────────────────
+
+    const TINY_FILE: &str = include_str!("../../examples/TinyIllustrativeFile.txt");
+    /// x2 and x3 have identical violations.
+    const DUPLICATES_FT: &str =
+        "\t\t\tC1\tC2\n\t\t\tC1\tC2\nX\tx1\t\t1\t0\n\tx2\t\t0\t1\n\tx3\t\t0\t1\n";
+
+    fn listing_options() -> FtOptions {
+        FtOptions {
+            include_full_listing: true,
+            ..FtOptions::new()
+        }
+    }
+
+    fn report_with(text: &str, opts: &FtOptions) -> String {
+        let tableau = parse(text);
+        let (_, result) = tableau.run_factorial_typology_with(&[], opts.duplicates);
+        result.format_report(&tableau, "t.txt", &[], opts)
+    }
+
+    #[test]
+    fn test_include_tableaux_prints_tableaux_per_pattern() {
+        let plain = report_with(TINY_FILE, &listing_options());
+        assert!(!plain.contains("Tableaux:"), "{plain}");
+
+        let opts = FtOptions {
+            include_tableaux: true,
+            include_fred: false,
+            ..listing_options()
+        };
+        let report = report_with(TINY_FILE, &opts);
+        let patterns = parse(TINY_FILE).run_factorial_typology(&[]).pattern_count();
+        assert_eq!(report.matches("Tableaux:").count(), patterns, "{report}");
+        assert!(!report.contains("Ranking Arguments"), "{report}");
+    }
+
+    #[test]
+    fn test_include_fred_adds_ranking_arguments_per_pattern() {
+        let opts = FtOptions {
+            include_tableaux: true,
+            include_fred: true,
+            ..listing_options()
+        };
+        let report = report_with(TINY_FILE, &opts);
+        let patterns = parse(TINY_FILE).run_factorial_typology(&[]).pattern_count();
+        assert_eq!(
+            report
+                .matches("Ranking Arguments, based on the Fusional Reduction Algorithm")
+                .count(),
+            patterns,
+            "{report}"
+        );
+        // Section numbers keep counting across patterns.
+        assert!(report.contains(&format!("\n{}. Ranking Arguments", 6 + patterns)));
+    }
+
+    #[test]
+    fn test_ignore_duplicates_keeps_candidates_and_says_so() {
+        let report = report_with(DUPLICATES_FT, &FtOptions::new());
+        assert!(report.contains("User elected to ignore this."), "{report}");
+        assert!(report.contains("[x3]:"), "{report}");
+    }
+
+    #[test]
+    fn test_merge_duplicates_amalgamates_candidates() {
+        let opts = FtOptions {
+            duplicates: DuplicateHandling::Merge,
+            ..FtOptions::new()
+        };
+        let tableau = parse(DUPLICATES_FT);
+        let (effective, result) = tableau.run_factorial_typology_with(&[], opts.duplicates);
+        assert_eq!(effective.forms[0].candidates.len(), 2);
+        assert_eq!(effective.forms[0].candidates[1].form, "x2 & x3");
+        // The prompt is still shown, as in VB6.
+        assert_eq!(result.warnings().len(), 1);
+
+        let report = result.format_report(&tableau, "t.txt", &[], &opts);
+        assert!(
+            report.contains("User elected to address this problem by amalgamating candidates"),
+            "{report}"
+        );
+        assert!(!report.contains("User elected to ignore"), "{report}");
+        assert!(report.contains("[x2 & x3]:"), "{report}");
+        assert!(!report.contains("[x3]:"), "{report}");
+    }
+
+    #[test]
+    fn test_runner_merges_duplicates_but_warns_about_the_original() {
+        let opts = FtOptions {
+            duplicates: DuplicateHandling::Merge,
+            ..FtOptions::new()
+        };
+        let mut runner = FtRunner::new(DUPLICATES_FT, "", &opts).expect("runner");
+        while !runner.run_chunk(1) {}
+        let result = runner.take_result();
+        assert_eq!(result.candidate_derivable[0].len(), 2);
+        assert_eq!(result.warnings().len(), 1);
     }
 }

@@ -12,13 +12,14 @@ depends_on: [vb6-extra-options, conformance-runner-coverage]
 
 ## Description
 
-As of 2026-12-30, `make conformance-test` runs 32 cases and skips 2 (Anttila FT; see [ft-fidelity](ft-fidelity.md)). Collect with the `vb6-goldens` GitHub Actions workflow (`conformance/automation/README.md`). Rows that check side files (Sorted.txt, HowIRanked, history) need [conformance-runner-coverage](conformance-runner-coverage.md) first. Inputs for the "New:" rows can come from [synthetic-corpus](synthetic-corpus.md).
+As of 2026-12-30, `make conformance-test` runs 32 cases and skips 2 (Anttila FT; see [ft-fidelity](done/ft-fidelity.md)). Collect with the `vb6-goldens` GitHub Actions workflow (`conformance/automation/README.md`). Rows that check side files (Sorted.txt, HowIRanked, history) need [conformance-runner-coverage](conformance-runner-coverage.md) first. Inputs for the "New:" rows can come from [synthetic-corpus](synthetic-corpus.md).
 
 Collect these with the hardened automation, in fresh OTSoft sessions:
 
 | Case | Notes |
 |---|---|
-| `anttila_ft_defaults`, `anttila_ft_full_listing` | Collected but held back until Rust passes ([ft-fidelity](ft-fidelity.md)) |
+| `anttila_ft_defaults`, `anttila_ft_full_listing` | Collected but held back until Rust passes ([ft-fidelity](done/ft-fidelity.md)) |
+| New: FT with "Include tableaux" on and FRed on/off (TinyIllustrativeFile, Ilokano; axes switched and not, candidate sorting on and off; MIB, details, mini-tableaux variants), and FT on a file with duplicate-violation candidates answering Yes (merge) in the prompt (dialog rule `button: Yes`) | Per-pattern "Tableaux:" and FRed layout and blank lines around the level-1 headers (assumed one leading blank per header, as `PrintLevel1Header`), `& `-joined merged candidate names, merge answer text; `Sorted.txt` side effect of `PrintTableaux.Main` in FT not ported ([ft-fidelity](done/ft-fidelity.md)) |
 | New: FRed edge cases for [fred-output-fidelity](done/fred-output-fidelity.md): (a) "Detailed arguments" on with RCD and with MIB (text, Tiny and Ilokano); (b) a failed ranking with diagnostics where a contradiction has 1, 5 and 6 minimal pairs in each direction (checks the mini-tableau text, the empty fifth slot and the crash for 6); (c) no loser-preferring constraint at all (every rival bounded by the winner); (d) Mini-Tableaux with no qualifying pair | Verbose text, `PrintMiniTableaux` spacing, the `minimal_pairs_overflow` crash and "No such tableaux" are transcribed but unverified |
 | `TinyIllustrativeFile_lfcd_apriori` | Recollected: identical. VB6 rejects this a priori file for LFCD (see [classical-apriori-fixes](classical-apriori-fixes.md)) |
 | New: LFCD with an a priori file that changes the ranking (e.g. Max>>*Coda on TinyIllustrativeFile) | Decides whether LFCD should use a priori in FRed/necessity ([classical-apriori-fixes](classical-apriori-fixes.md)) |

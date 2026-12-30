@@ -38,6 +38,11 @@ impl SectionCounter {
 }
 
 impl SectionCounter {
+    /// The number of the last header printed.
+    pub(crate) fn current(&self) -> usize {
+        self.0
+    }
+
     /// Advance the counter and return the heading for the next section.
     pub(crate) fn next_header(&mut self, text: &str) -> String {
         self.0 += 1;

@@ -18,7 +18,7 @@
 //! on `<td>` directly), so the comparison extracts cell grids — each cell as
 //! (text content, CSS shading class) — and compares those.
 
-use ot_soft::{FredOptions, FtOptions, GlaOptions, MaxEntOptions, NhgOptions};
+use ot_soft::{DuplicateHandling, FredOptions, FtOptions, GlaOptions, MaxEntOptions, NhgOptions};
 use regex::Regex;
 use serde::Deserialize;
 use std::fs;
@@ -478,7 +478,8 @@ fn run_warnings(case: &TestCase, root: &Path) -> Result<Vec<String>, String> {
             ot_soft::run_maxent(&input, &build_maxent_options(&case.params)).map(|r| r.warnings())
         }
         "factorial_typology" => {
-            ot_soft::run_factorial_typology(&input, &apriori).map(|r| r.warnings())
+            ot_soft::run_factorial_typology(&input, &apriori, &build_ft_options(&case.params))
+                .map(|r| r.warnings())
         }
         alg => return Err(format!("unsupported algorithm: {alg}")),
     };
@@ -545,11 +546,11 @@ fn side_file_output(case: &TestCase, root: &Path, name: &str) -> Result<String, 
     } else if name == format!("StringencyRelationsAmongContraintsFor{stem}.txt") {
         ot_soft::format_stringency_relations_output(&input)
     } else if name == format!("{stem}FTSum.txt") {
-        ot_soft::format_ft_sum(&input, &apriori)
+        ot_soft::format_ft_sum(&input, &apriori, &build_ft_options(&case.params))
     } else if name == format!("{stem}CompactSum.txt") {
-        ot_soft::format_compact_sum_output(&input, &apriori)
+        ot_soft::format_compact_sum_output(&input, &apriori, &build_ft_options(&case.params))
     } else if name == format!("{stem}TOrder.txt") {
-        ot_soft::format_torder_file(&input, &apriori)
+        ot_soft::format_torder_file(&input, &apriori, &build_ft_options(&case.params))
     } else {
         return Err(format!("no Rust exporter for side file {name}"));
     };
@@ -696,6 +697,15 @@ fn build_ft_options(params: &serde_json::Value) -> FtOptions {
     let mut opts = FtOptions::new();
     if let Some(v) = params.get("include_full_listing").and_then(|v| v.as_bool()) {
         opts.include_full_listing = v;
+    }
+    if let Some(v) = params.get("include_tableaux").and_then(|v| v.as_bool()) {
+        opts.include_tableaux = v;
+    }
+    if let Some(v) = params.get("include_fred").and_then(|v| v.as_bool()) {
+        opts.include_fred = v;
+    }
+    if params.get("merge_duplicates").and_then(|v| v.as_bool()) == Some(true) {
+        opts.duplicates = DuplicateHandling::Merge;
     }
     opts
 }
