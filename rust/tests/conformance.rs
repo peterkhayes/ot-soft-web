@@ -133,6 +133,11 @@ fn normalize(text: &str, case: &TestCase) -> String {
     let tabbed_path_re = Regex::new(r"(?m)^(For a tabbed listing[^\n]*\n)[^\n]*$").unwrap();
     let text = tabbed_path_re.replace_all(&text, "${1}<OUTPUT PATH>");
 
+    // HowIRanked: VB6's "Input file:  <path>" line and the blank line after it. The library
+    // has no path, so the Rust log omits both (see rcd.rs).
+    let input_file_re = Regex::new(r"(?m)^Input file:  [^\n]*\n\n").unwrap();
+    let text = input_file_re.replace_all(&text, "");
+
     let learning_time_re = Regex::new(r"(?m)^Learning time:\s+\S+\s+minutes$").unwrap();
     let mut text = learning_time_re
         .replace_all(&text, "Learning time: <TIME> minutes")
@@ -440,7 +445,7 @@ fn compare_dialogs(case: &TestCase, root: &Path) -> Option<String> {
     if case.lenient(Leniency::Dialogs) {
         return None;
     }
-    let expected = fs::read(side_file_dir(case, root).join("dialogs.txt"))
+    let expected = fs::read(side_file_dir(case, root).join(DIALOGS_FILE))
         .map(|b| parse_dialogs(&decode_golden(&b).replace("\r\n", "\n")))
         .unwrap_or_default();
     let actual = match run_warnings(case, root) {
@@ -461,12 +466,7 @@ fn compare_dialogs(case: &TestCase, root: &Path) -> Option<String> {
 
 /// The warnings (ported VB6 MsgBoxes) of the Rust run for a case.
 fn run_warnings(case: &TestCase, root: &Path) -> Result<Vec<String>, String> {
-    let read = |p: &str| fs::read_to_string(root.join(p)).map_err(|e| format!("read {p}: {e}"));
-    let input = read(&case.input_file)?;
-    let apriori = match &case.apriori_file {
-        Some(p) => read(p)?,
-        None => String::new(),
-    };
+    let (input, apriori) = read_inputs(case, root)?;
     let warnings = match case.algorithm.as_str() {
         "rcd" => ot_soft::run_rcd(&input, &apriori).map(|r| r.warnings()),
         "lfcd" => ot_soft::run_lfcd(&input, &apriori).map(|r| r.warnings()),
@@ -483,6 +483,87 @@ fn run_warnings(case: &TestCase, root: &Path) -> Result<Vec<String>, String> {
         alg => return Err(format!("unsupported algorithm: {alg}")),
     };
     warnings.map_err(|e| e.to_string())
+}
+
+// ── Side files: extra VB6 output files ──────────────────────────────────────
+
+/// File name of the dialogs side file (compared by `compare_dialogs`).
+const DIALOGS_FILE: &str = "dialogs.txt";
+
+/// Compare every collected side file of a case (all files in the case's side-file
+/// directory except `dialogs.txt`) with the matching Rust exporter.
+fn compare_side_files(case: &TestCase, root: &Path) -> Vec<String> {
+    let Ok(entries) = fs::read_dir(side_file_dir(case, root)) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .map(|e| {
+            e.expect("read side-file dir")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .filter(|n| n != DIALOGS_FILE)
+        .collect();
+    names.sort();
+    names
+        .iter()
+        .filter_map(|name| {
+            let label = format!("{} [{name}]", case.id);
+            let golden = decode_golden(
+                &fs::read(side_file_dir(case, root).join(name)).expect("read side file"),
+            );
+            match side_file_output(case, root, name) {
+                Ok(rust) => line_diff(
+                    &text_lines(&normalize(&golden, case)),
+                    &text_lines(&normalize(&rust, case)),
+                    &label,
+                ),
+                Err(e) => Some(format!("{label}: {e}")),
+            }
+        })
+        .collect()
+}
+
+/// The Rust counterpart of a VB6 side file, chosen by its name. A name with no
+/// Rust exporter is an error, never a silent skip.
+fn side_file_output(case: &TestCase, root: &Path, name: &str) -> Result<String, String> {
+    let (input, apriori) = read_inputs(case, root)?;
+    let stem = Path::new(&case.input_file)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .expect("input_file should have a UTF-8 stem");
+    let alg = case.algorithm.as_str();
+    let output = if name == format!("{stem}Sorted.txt") {
+        let sort = case.params["sort_candidates"].as_bool().unwrap_or(true);
+        let fred = build_fred_options(&case.params);
+        ot_soft::format_sorted_input_file(&input, &apriori, alg, sort, &fred)
+    } else if name == format!("HowIRanked{stem}.txt") {
+        ot_soft::clear_log();
+        run_warnings(case, root)?;
+        Ok(ot_soft::get_log())
+    } else if name == format!("StringencyRelationsAmongContraintsFor{stem}.txt") {
+        ot_soft::format_stringency_relations_output(&input)
+    } else if name == format!("{stem}FTSum.txt") {
+        ot_soft::format_ft_sum(&input, &apriori)
+    } else if name == format!("{stem}CompactSum.txt") {
+        ot_soft::format_compact_sum_output(&input, &apriori)
+    } else if name == format!("{stem}TOrder.txt") {
+        ot_soft::format_torder_file(&input, &apriori)
+    } else {
+        return Err(format!("no Rust exporter for side file {name}"));
+    };
+    output.map_err(|e| e.to_string())
+}
+
+/// The input and a priori texts of a case (a priori empty if none).
+fn read_inputs(case: &TestCase, root: &Path) -> Result<(String, String), String> {
+    let read = |p: &str| fs::read_to_string(root.join(p)).map_err(|e| format!("read {p}: {e}"));
+    let apriori = match &case.apriori_file {
+        Some(p) => read(p)?,
+        None => String::new(),
+    };
+    Ok((read(&case.input_file)?, apriori))
 }
 
 // ── Dispatch: run algorithm and format output ───────────────────────────────
@@ -677,6 +758,7 @@ fn conformance_tests() {
             Err(e) => failures.push(format!("{}: Rust error: {e}", case.id)),
         }
         failures.extend(compare_dialogs(case, &root));
+        failures.extend(compare_side_files(case, &root));
     }
 
     eprintln!(

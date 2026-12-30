@@ -1,0 +1,5 @@
+/a/	/tat/	/at/
+?a	ta	?a
+?a	tat	?at
+a	ta	a
+a	tat	at

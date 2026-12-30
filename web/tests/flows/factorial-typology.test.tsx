@@ -28,6 +28,39 @@ test('Factorial Typology: FTSum download', async () => {
   `)
 })
 
+test('Factorial Typology: TOrder download', async () => {
+  const { downloads } = renderApp()
+  await loadExample()
+
+  await page.getByText('Classical OT', { exact: true }).click()
+  await page.getByText('Run Factorial Typology').click()
+  await expect.element(page.getByText(/\d+ output patterns? found/)).toBeVisible()
+
+  await clickDownload('Download TOrder')
+
+  expect(downloads).toHaveLength(1)
+  expect(downloads[0].filename).toBe('TinyIllustrativeFileTOrder.txt')
+  expect(downloads[0].content).toMatchInlineSnapshot(`
+    "If this input	yields this output	then this input	yields this output
+    at	?a	a	?a
+    at	?a	tat	ta
+    at	?at	a	?a
+    at	?at	tat	tat
+    at	a	a	a
+    at	a	tat	ta
+    at	at	a	a
+    at	at	tat	tat
+
+    Nothing is implicated by these input-output pairs:
+    Input	Candidate
+    a	?a
+    a	a
+    tat	ta
+    tat	tat
+    "
+  `)
+})
+
 test('Factorial Typology: CompactSum download', async () => {
   const { downloads } = renderApp()
   await loadExample()

@@ -187,20 +187,15 @@ test('RCD: download sorted input file', async () => {
 
   expect(downloads).toHaveLength(1)
   expect(downloads[0].filename).toBe('TinyIllustrativeFileSorted.txt')
-  // Sorted input: constraints in stratum order, candidates sorted by harmony
-  const content = downloads[0].content
-  const lines = content.split('\n')
-  // Header rows have constraints in stratum order
-  expect(lines[0]).toContain('*No Onset\t*Coda\tMax(t)\tDep(?)')
-  expect(lines[1]).toContain('*NoOns\t*Coda\tMax\tDep')
-  // Winners are first for each form
-  expect(lines[2]).toMatch(/^a\t\?a\t/)
-  expect(lines[4]).toMatch(/^tat\tta\t/)
-  expect(lines[6]).toMatch(/^at\t\?a\t/)
-  // "at" form rivals sorted by harmony: ?at, a, at
-  expect(lines[7]).toMatch(/^\t\?at\t/)
-  expect(lines[8]).toMatch(/^\ta\t/)
-  expect(lines[9]).toMatch(/^\tat\t/)
+  // VB6 quirk: with mini-tableaux on (the default), each mini-tableau rewrites Sorted.txt,
+  // so the file holds the last one (winner frequency blanked). Matches the VB6 golden.
+  expect(downloads[0].content).toMatchInlineSnapshot(`
+    "			*No Onset	Max(t)	Dep(?)
+    			*NoOns	Max	Dep
+    at	?a			 1 	 1 
+    	a		 1 	 1 	
+    "
+  `)
 })
 
 test('RCD: download log file', async () => {

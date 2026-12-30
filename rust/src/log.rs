@@ -37,10 +37,11 @@ pub fn clear_log() {
     LOG_BUFFER.with(|buf| buf.borrow_mut().clear());
 }
 
-/// Retrieve the captured log as a newline-separated string.
+/// Retrieve the captured log, every line ending in a newline (as VB6 `Print #` writes the
+/// HowIRanked file).
 #[wasm_bindgen]
 pub fn get_log() -> String {
-    LOG_BUFFER.with(|buf| buf.borrow().join("\n"))
+    LOG_BUFFER.with(|buf| buf.borrow().iter().map(|l| format!("{l}\n")).collect())
 }
 
 /// Log a message to the browser console (WASM) or stderr (native),
@@ -80,7 +81,7 @@ mod tests {
         clear_log();
         ot_log!("hello {}", 42);
         ot_log!("world");
-        assert_eq!(get_log(), "hello 42\nworld");
+        assert_eq!(get_log(), "hello 42\nworld\n");
         clear_log();
         assert_eq!(get_log(), "");
     }

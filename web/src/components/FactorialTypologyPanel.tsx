@@ -9,6 +9,7 @@ import {
   format_compact_sum_output,
   format_factorial_typology_output,
   format_ft_sum,
+  format_torder_file,
   FtOptions,
   FtRunner,
 } from '../wasm.ts'
@@ -164,23 +165,13 @@ function FactorialTypologyPanel({
     }
   }
 
-  function handleDownloadFtsum() {
+  /** Download one of the tab-delimited side files VB6 writes next to the FT results. */
+  function downloadSideFile(suffix: string, format: (text: string, apriori: string) => string) {
     try {
-      const output = format_ft_sum(tableauText, aprioriText)
-      download(output, makeOutputFilename(inputFilename, 'FTSum'))
+      download(format(tableauText, aprioriText), makeOutputFilename(inputFilename, suffix))
     } catch (err) {
-      console.error('FTSum download error:', err)
-      alert('Error generating FTSum download: ' + err)
-    }
-  }
-
-  function handleDownloadCompactSum() {
-    try {
-      const output = format_compact_sum_output(tableauText, aprioriText)
-      download(output, makeOutputFilename(inputFilename, 'CompactSum'))
-    } catch (err) {
-      console.error('CompactSum download error:', err)
-      alert('Error generating CompactSum download: ' + err)
+      console.error(`${suffix} download error:`, err)
+      alert(`Error generating ${suffix} download: ` + err)
     }
   }
 
@@ -207,9 +198,25 @@ function FactorialTypologyPanel({
           <DownloadMenu
             items={[
               { label: 'Download Results', onClick: handleDownload },
-              ...(includeFtsum ? [{ label: 'Download FTSum', onClick: handleDownloadFtsum }] : []),
+              {
+                label: 'Download TOrder',
+                onClick: () => downloadSideFile('TOrder', format_torder_file),
+              },
+              ...(includeFtsum
+                ? [
+                    {
+                      label: 'Download FTSum',
+                      onClick: () => downloadSideFile('FTSum', format_ft_sum),
+                    },
+                  ]
+                : []),
               ...(includeCompactSum
-                ? [{ label: 'Download CompactSum', onClick: handleDownloadCompactSum }]
+                ? [
+                    {
+                      label: 'Download CompactSum',
+                      onClick: () => downloadSideFile('CompactSum', format_compact_sum_output),
+                    },
+                  ]
                 : []),
             ]}
           />

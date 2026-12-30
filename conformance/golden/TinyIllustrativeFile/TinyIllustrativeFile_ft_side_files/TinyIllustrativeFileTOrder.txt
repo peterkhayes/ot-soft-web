@@ -1,0 +1,16 @@
+If this input	yields this output	then this input	yields this output
+at	?a	a	?a
+at	?a	tat	ta
+at	?at	a	?a
+at	?at	tat	tat
+at	a	a	a
+at	a	tat	ta
+at	at	a	a
+at	at	tat	tat
+
+Nothing is implicated by these input-output pairs:
+Input	Candidate
+a	?a
+a	a
+tat	ta
+tat	tat

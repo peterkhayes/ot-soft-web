@@ -191,7 +191,13 @@ function RcdPanel({
     try {
       const apriori = supportsApriori ? aprioriText : ''
       const alg = algorithm === 'bcd-specific' ? 'bcd-specific' : algorithm
-      const content = format_sorted_input_file(tableauText, apriori, alg, sortByHarmony)
+      const content = format_sorted_input_file(
+        tableauText,
+        apriori,
+        alg,
+        sortByHarmony,
+        buildFredOpts(),
+      )
       download(content, makeOutputFilename(inputFilename, 'Sorted'))
     } catch (err) {
       console.error('Sorted input download error:', err)

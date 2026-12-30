@@ -36,3 +36,9 @@ Dropped (not collectable, per [vb6-extra-options](done/vb6-extra-options.md)): t
 
 - [ ] All listed goldens collected
 - [ ] `REQUIRE_GOLDEN=1 make conformance-test` reports no missing files
+
+## Side files (runner compares them; see `conformance/CLAUDE.md`)
+
+- [ ] MaxEnt `*HistoryOfWeights.txt` (deterministic): add an exporter mapping in `side_file_output` and a case (`smoke_maxent_decimals_blank` already collects it).
+- [ ] Sorted.txt after a *failed* ranking with diagnostic tableaux on (`Main.frm:7091` overwrites the file; not ported, see `output/sorted_input.rs`). Collect a failing case to confirm, then port.
+- [ ] Side files for BCD/LFCD (HowIRanked headers differ per algorithm) and for an a priori case.

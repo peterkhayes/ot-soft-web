@@ -1,0 +1,3 @@
+The following constraints show a stringency relationship -- not necessarily a logical one, but in the data given.
+
+(No such constraint pairs were found.)

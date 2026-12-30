@@ -40,7 +40,7 @@ Each test case has:
 
 ## Comparison Strategies
 
-Comparison is **strict by default**. Always normalized: CRLF, date lines, `OTSoft <version>` lines, `Learning time:` values, and the machine-specific path line VB6 prints after "For a tabbed listing..." (FT; replaced by `<OUTPUT PATH>` in both outputs). Goldens are decoded as UTF-8, else Latin-1 (so VB6's `0xA6` is `¦`). Failures print a unified-style diff (`-` golden, `+` Rust) of all differing lines, capped at 60 per case.
+Comparison is **strict by default**. Always normalized: CRLF, date lines, `OTSoft <version>` lines, `Learning time:` values, the machine-specific path line VB6 prints after "For a tabbed listing..." (FT; replaced by `<OUTPUT PATH>` in both outputs), and HowIRanked's `Input file:  <path>` line plus the blank line after it (dropped; the library has no path). Goldens are decoded as UTF-8, else Latin-1 (so VB6's `0xA6` is `¦`). Failures print a unified-style diff (`-` golden, `+` Rust) of all differing lines, capped at 60 per case.
 
 - **Text**: exact line comparison after `ignore_sections` stripping.
 - **HTML**: Splits on `</table>` and extracts rows/cells by `<tr>` and `<td`/`<th` openings (handles VB6's missing `</td>`). Each cell is (text with tags stripped, whitespace collapsed; class `cl4`/`cl8`/`cl9`/`cl10`/none). Every table, row, cell, class and text is compared in order, one diff line per row. No table filtering or sorting.
@@ -58,6 +58,10 @@ Comparison is **strict by default**. Always normalized: CRLF, date lines, `OTSof
 | `dialogs` | Skip the dialogs comparison (below) |
 
 Use the narrowest set that passes.
+
+### Side files
+
+Every file in `<golden dir>/<case id>/` except `dialogs.txt` is compared (text strategy, same normalization) with the Rust exporter for its name, chosen in `side_file_output` (`rust/tests/conformance.rs`): `<stem>Sorted.txt`, `HowIRanked<stem>.txt` (`get_log()` after the run), `StringencyRelationsAmongContraintsFor<stem>.txt`, `<stem>FTSum.txt`, `<stem>CompactSum.txt`, `<stem>TOrder.txt`. A name with no exporter fails the case. Collect with the case's `side_files` globs.
 
 ### Dialogs
 

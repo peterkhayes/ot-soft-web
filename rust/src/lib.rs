@@ -21,6 +21,7 @@
 use wasm_bindgen::prelude::*;
 
 pub use error::OtError;
+pub use log::{clear_log, get_log};
 pub use panic::{debug_panic, last_panic_message};
 
 /// Version string matching the original VB6 application.
@@ -136,7 +137,9 @@ pub fn run_fred(text: &str, apriori_text: &str, use_mib: bool) -> Result<FRedRes
 #[wasm_bindgen]
 pub fn run_bcd(text: &str, specific: bool) -> Result<RCDResult, OtError> {
     let tableau = Tableau::parse(text)?;
-    Ok(tableau.run_bcd(specific).with_multiple_winners_caution(&tableau))
+    Ok(tableau
+        .run_bcd(specific)
+        .with_multiple_winners_caution(&tableau))
 }
 
 /// Run Maximum Entropy on a tableau
@@ -341,16 +344,19 @@ pub fn format_lfcd_output(
 /// `algorithm`: one of "rcd", "bcd", "bcd-specific", "lfcd".
 /// `apriori_text`: contents of an a priori rankings file, or empty string for none.
 /// `sort_candidates`: VB6 `mnuSortCandidatesByHarmony`.
+/// `fred_opts`: the FRed choices; with FRed and mini-tableaux on, VB6 leaves the last mini-tableau
+/// in the file (see `output::sorted_input`).
 #[wasm_bindgen]
 pub fn format_sorted_input_file(
     text: &str,
     apriori_text: &str,
     algorithm: &str,
     sort_candidates: bool,
+    fred_opts: &FredOptions,
 ) -> Result<String, OtError> {
     let tableau = Tableau::parse(text)?;
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
-    let result = match algorithm {
+    let mut result = match algorithm {
         "rcd" => {
             if apriori.is_empty() {
                 tableau.run_rcd()
@@ -373,9 +379,12 @@ pub fn format_sorted_input_file(
             )))
         }
     };
+    let fred_apriori: &[Vec<bool>] = if algorithm == "rcd" { &apriori } else { &[] };
+    result.apply_fred_options(&tableau, fred_apriori, fred_opts);
     let options = output::sorted_input::SortedInputOptions {
         sort_candidates,
         frequencies: output::sorted_input::FrequencyPlacement::Vb6Literal,
+        mini_tableaux_overwrite: true,
     };
     Ok(output::sorted_input::format_sorted_input(
         &tableau, &result, options,
@@ -392,6 +401,7 @@ pub fn format_sorted_tableau_for_display(text: &str) -> Result<String, OtError> 
     let options = output::sorted_input::SortedInputOptions {
         sort_candidates: true,
         frequencies: output::sorted_input::FrequencyPlacement::FollowCandidate,
+        mini_tableaux_overwrite: false,
     };
     Ok(output::sorted_input::format_sorted_input(
         &tableau, &result, options,
@@ -494,6 +504,17 @@ pub fn format_ft_sum(text: &str, apriori_text: &str) -> Result<String, OtError> 
     let apriori = parse_apriori_text(&tableau, apriori_text)?;
     let result = tableau.run_factorial_typology(&apriori);
     Ok(result.format_ftsum(&tableau))
+}
+
+/// Format factorial typology results as the tab-delimited TOrder file
+/// (single winners, t-order implications, non-implicators).
+/// `apriori_text`: contents of an a priori rankings file, or empty string for none.
+#[wasm_bindgen]
+pub fn format_torder_file(text: &str, apriori_text: &str) -> Result<String, OtError> {
+    let tableau = Tableau::parse(text)?;
+    let apriori = parse_apriori_text(&tableau, apriori_text)?;
+    let result = tableau.run_factorial_typology(&apriori);
+    Ok(result.format_torder_file(&tableau))
 }
 
 /// Format factorial typology results as a tab-delimited CompactSum file.

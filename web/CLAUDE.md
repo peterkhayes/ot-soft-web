@@ -67,6 +67,7 @@ web/
 │       │   └── FtResults.tsx    # Patterns table, winners, t-order
 │       ├── RunButton.tsx        # Primary run button (play icon / hourglass while loading)
 │       ├── RunnerProgressBar.tsx # Progress bar for chunked runners
+│       ├── WarningList.tsx      # Renders a result's warnings() (VB6 MsgBox texts), keeping line breaks
 │       ├── TextFileEditor.tsx   # Textarea with file load/save, used for a priori rankings and schedules
 │       ├── DownloadMenu.tsx     # WAI-ARIA menu button for download actions (used by all panels + Hasse)
 │       └── HasseDiagram.tsx     # Hasse diagram viewer (lazy-loads @viz-js/viz, SVG + PNG export)

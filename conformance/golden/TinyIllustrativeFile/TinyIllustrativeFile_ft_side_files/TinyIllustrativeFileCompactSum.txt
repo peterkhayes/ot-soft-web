@@ -1,0 +1,4 @@
+2	?a	ta	
+3	?a	tat	?at	
+2	a	ta	
+3	a	tat	at	

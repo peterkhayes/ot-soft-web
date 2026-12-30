@@ -28,6 +28,16 @@ fn spaces(n: usize) -> String {
     " ".repeat(n)
 }
 
+/// Rows of the t-order tables (undecorated input and candidate names).
+struct TOrderTables {
+    /// `[input, output]` for inputs with exactly one derivable output.
+    single_winners: Vec<[String; 2]>,
+    /// `[input, output, implied input, implied output]`.
+    implications: Vec<[String; 4]>,
+    /// `[input, candidate]` pairs that imply nothing.
+    non_implicators: Vec<[String; 2]>,
+}
+
 impl FactorialTypologyResult {
     /// The whole text report: header, summary, winners, t-orders and, if
     /// requested, the complete listing. Section numbers are assigned in one
@@ -233,25 +243,20 @@ impl FactorialTypologyResult {
         filename: &str,
         sections: &mut SectionCounter,
     ) -> String {
-        let nf = tableau.forms.len();
         let mut out = sections.next_header("T-orders");
         out.push_str(&para(
             "The t-order is the set of implications in a factorical typology.",
         ));
 
-        let derivable_count =
-            |fi: usize| self.candidate_derivable[fi].iter().filter(|&&d| d).count();
-        let single_winners: Vec<usize> = (0..nf).filter(|&fi| derivable_count(fi) == 1).collect();
-        if !single_winners.is_empty() {
+        let tables = self.torder_tables(tableau);
+        if !tables.single_winners.is_empty() {
             out.push_str(&para(
                 "For the following input-output pairs, no other candidate ever wins, so they are not reported separately in the t-order:",
             ));
             let mut rows = vec![vec!["Input".to_string(), "Output".to_string()]];
-            for &fi in &single_winners {
-                let form = &tableau.forms[fi];
-                let winner = &form.candidates[self.restored_candidate_order(fi)[0]].form;
-                out.push_str(&para(&format!("{} --> {}", form.input, winner)));
-                rows.push(vec![form.input.clone(), winner.clone()]);
+            for [input, winner] in &tables.single_winners {
+                out.push_str(&para(&format!("{input} --> {winner}")));
+                rows.push(vec![input.clone(), winner.clone()]);
             }
             out.push_str(&text_table(&rows));
         }
@@ -264,38 +269,19 @@ impl FactorialTypologyResult {
         ]
         .map(String::from)
         .to_vec()];
-        for entry in &self.torder {
-            let implicator = &tableau.forms[entry.implicator_form];
-            let implicated = &tableau.forms[entry.implicated_form];
+        for [a, b, c, d] in &tables.implications {
             rows.push(vec![
-                format!("/{}/", implicator.input),
-                format!(
-                    "[{}]",
-                    implicator.candidates[entry.implicator_candidate].form
-                ),
-                format!("/{}/", implicated.input),
-                format!(
-                    "[{}]",
-                    implicated.candidates[entry.implicated_candidate].form
-                ),
+                format!("/{a}/"),
+                format!("[{b}]"),
+                format!("/{c}/"),
+                format!("[{d}]"),
             ]);
         }
         out.push_str(&text_table(&rows));
 
-        let is_implicator = |fi: usize, ci: usize| {
-            self.torder
-                .iter()
-                .any(|e| e.implicator_form == fi && e.implicator_candidate == ci)
-        };
-        let mut rows = vec![vec!["Input".to_string(), "Candidate".to_string()]];
-        for (fi, form) in tableau.forms.iter().enumerate() {
-            for ci in self.restored_candidate_order(fi) {
-                if !is_implicator(fi, ci) {
-                    rows.push(vec![form.input.clone(), form.candidates[ci].form.clone()]);
-                }
-            }
-        }
-        if rows.len() > 1 {
+        if !tables.non_implicators.is_empty() {
+            let mut rows = vec![vec!["Input".to_string(), "Candidate".to_string()]];
+            rows.extend(tables.non_implicators.iter().map(|r| r.to_vec()));
             out.push_str(&para("Nothing is implicated by these input-output pairs:"));
             out.push_str(&text_table(&rows));
         }
@@ -305,6 +291,84 @@ impl FactorialTypologyResult {
         out.push_str(&para(&format!(
             "For a tabbed listing of the t-order found here, see the file PARAFilesFor{stem}\\{stem}."
         )));
+        out
+    }
+
+    /// The rows of the three t-order tables (undecorated names), shared by the
+    /// report section and the TOrder file.
+    fn torder_tables(&self, tableau: &Tableau) -> TOrderTables {
+        let nf = tableau.forms.len();
+        let derivable_count =
+            |fi: usize| self.candidate_derivable[fi].iter().filter(|&&d| d).count();
+        let single_winners = (0..nf)
+            .filter(|&fi| derivable_count(fi) == 1)
+            .map(|fi| {
+                let form = &tableau.forms[fi];
+                let winner = &form.candidates[self.restored_candidate_order(fi)[0]].form;
+                [form.input.clone(), winner.clone()]
+            })
+            .collect();
+        let implications = self
+            .torder
+            .iter()
+            .map(|e| {
+                let implicator = &tableau.forms[e.implicator_form];
+                let implicated = &tableau.forms[e.implicated_form];
+                [
+                    implicator.input.clone(),
+                    implicator.candidates[e.implicator_candidate].form.clone(),
+                    implicated.input.clone(),
+                    implicated.candidates[e.implicated_candidate].form.clone(),
+                ]
+            })
+            .collect();
+        let is_implicator = |fi: usize, ci: usize| {
+            self.torder
+                .iter()
+                .any(|e| e.implicator_form == fi && e.implicator_candidate == ci)
+        };
+        let non_implicators = tableau
+            .forms
+            .iter()
+            .enumerate()
+            .flat_map(|(fi, form)| {
+                self.restored_candidate_order(fi)
+                    .into_iter()
+                    .filter(move |&ci| !is_implicator(fi, ci))
+                    .map(move |ci| [form.input.clone(), form.candidates[ci].form.clone()])
+            })
+            .collect();
+        TOrderTables {
+            single_winners,
+            implications,
+            non_implicators,
+        }
+    }
+
+    /// The tab-delimited `<name>TOrder.txt` file VB6 writes in `TOrder`
+    /// (FactorialTypology.bas:2019). VB6 quirk: the single-winners block comes
+    /// between the header row and the implication rows.
+    pub fn format_torder_file(&self, tableau: &Tableau) -> String {
+        let tables = self.torder_tables(tableau);
+        let tabbed = |cells: &[String]| format!("{}\n", cells.join("\t"));
+        let block_heading = |heading: &str| format!("\n{heading}\nInput\tCandidate\n");
+
+        let mut out = String::from(
+            "If this input\tyields this output\tthen this input\tyields this output\n",
+        );
+        if !tables.single_winners.is_empty() {
+            out.push_str(&block_heading(
+                "For the following input-output pairs, no other candidate ever wins, so they are not reported separately in the t-order:",
+            ));
+            out.extend(tables.single_winners.iter().map(|r| tabbed(r)));
+        }
+        out.extend(tables.implications.iter().map(|r| tabbed(r)));
+        if !tables.non_implicators.is_empty() {
+            out.push_str(&block_heading(
+                "Nothing is implicated by these input-output pairs:",
+            ));
+            out.extend(tables.non_implicators.iter().map(|r| tabbed(r)));
+        }
         out
     }
 
