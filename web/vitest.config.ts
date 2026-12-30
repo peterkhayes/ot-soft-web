@@ -16,7 +16,7 @@ export default defineConfig({
       headless: true,
       instances: [{ browser: 'chromium' }],
     },
-    testTimeout: 180_000, // GLA tests run ~2 million cycles in-browser
+    testTimeout: 180_000, // GLA/NHG tests run ~2 million cycles in-browser; tests should not override this with a shorter limit
     onConsoleLog: () => (process.env.VERBOSE_TESTS ? undefined : false), // suppress WASM console.log noise
   },
 })

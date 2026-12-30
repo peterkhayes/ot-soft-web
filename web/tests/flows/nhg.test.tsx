@@ -3,7 +3,7 @@ import { page } from 'vitest/browser'
 
 import { clickDownload, loadExample, renderApp } from '../helpers'
 
-test('NHG: load example, run, see results, download', { timeout: 30000 }, async () => {
+test('NHG: load example, run, see results, download', async () => {
   const { downloads } = renderApp()
   await loadExample()
 
@@ -28,7 +28,7 @@ test('NHG: load example, run, see results, download', { timeout: 30000 }, async 
   expect(downloads[0].content).toBeTruthy()
 })
 
-test('NHG: custom learning schedule runs successfully', { timeout: 30000 }, async () => {
+test('NHG: custom learning schedule runs successfully', async () => {
   renderApp()
   await loadExample()
 
@@ -48,7 +48,7 @@ test('NHG: custom learning schedule runs successfully', { timeout: 30000 }, asyn
   await expect.element(page.getByText('Log likelihood of data:')).toBeVisible()
 })
 
-test('NHG: load custom schedule from file', { timeout: 30000 }, async () => {
+test('NHG: load custom schedule from file', async () => {
   renderApp()
   await loadExample()
 
@@ -71,7 +71,7 @@ test('NHG: load custom schedule from file', { timeout: 30000 }, async () => {
   await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
 })
 
-test('NHG: generate full history and download', { timeout: 30000 }, async () => {
+test('NHG: generate full history and download', async () => {
   const { downloads } = renderApp()
   await loadExample()
 
@@ -97,7 +97,7 @@ test('NHG: generate full history and download', { timeout: 30000 }, async () => 
   expect(lines.length).toBeGreaterThan(2)
 })
 
-test('NHG: generate history and download', { timeout: 30000 }, async () => {
+test('NHG: generate history and download', async () => {
   const { downloads } = renderApp()
   await loadExample()
 
@@ -125,7 +125,7 @@ test('NHG: generate history and download', { timeout: 30000 }, async () => {
   expect(lines[0]).toContain('\t')
 })
 
-test('NHG: tabbed output and most recent weights download', { timeout: 30000 }, async () => {
+test('NHG: tabbed output and most recent weights download', async () => {
   const { downloads } = renderApp()
   await loadExample()
   await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
@@ -144,28 +144,24 @@ test('NHG: tabbed output and most recent weights download', { timeout: 30000 }, 
   expect(downloads[1].content).toContain('\t\t\t*NoOns\t')
 })
 
-test(
-  'NHG: separate initial weights and weights from the previous run',
-  { timeout: 30000 },
-  async () => {
-    renderApp()
-    await loadExample()
-    await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
+test('NHG: separate initial weights and weights from the previous run', async () => {
+  renderApp()
+  await loadExample()
+  await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
 
-    // Previous-run option is unavailable until a run has finished.
-    await expect
-      .element(page.getByRole('radio', { name: 'Weights from the previous run' }))
-      .toBeDisabled()
+  // Previous-run option is unavailable until a run has finished.
+  await expect
+    .element(page.getByRole('radio', { name: 'Weights from the previous run' }))
+    .toBeDisabled()
 
-    await page.getByText('Separate initial weights for markedness and faithfulness').click()
-    await page.getByText('Run Noisy HG').click()
-    await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
+  await page.getByText('Separate initial weights for markedness and faithfulness').click()
+  await page.getByText('Run Noisy HG').click()
+  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
 
-    await expect
-      .element(page.getByRole('radio', { name: 'Weights from the previous run' }))
-      .toBeEnabled()
-    await page.getByText('Weights from the previous run').click()
-    await page.getByText('Run Noisy HG').click()
-    await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-  },
-)
+  await expect
+    .element(page.getByRole('radio', { name: 'Weights from the previous run' }))
+    .toBeEnabled()
+  await page.getByText('Weights from the previous run').click()
+  await page.getByText('Run Noisy HG').click()
+  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
+})

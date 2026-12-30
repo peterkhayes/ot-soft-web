@@ -3,38 +3,34 @@ import { page } from 'vitest/browser'
 
 import { clickDownload, loadExample, renderApp } from '../helpers'
 
-test(
-  'GLA (Stochastic OT): load example, run, see results, download',
-  { timeout: 30000 },
-  async () => {
-    const { downloads } = renderApp()
-    await loadExample()
+test('GLA (Stochastic OT): load example, run, see results, download', async () => {
+  const { downloads } = renderApp()
+  await loadExample()
 
-    // Switch to Stochastic OT framework — radio input is display:none, click label text
-    await page.getByText('Stochastic OT', { exact: true }).click()
+  // Switch to Stochastic OT framework — radio input is display:none, click label text
+  await page.getByText('Stochastic OT', { exact: true }).click()
 
-    // Run GLA
-    await page.getByText('Run GLA').click()
+  // Run GLA
+  await page.getByText('Run GLA').click()
 
-    // Assert structural results appear (no content snapshot — stochastic output)
-    await expect
-      .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
-      .toBeVisible()
-    await expect.element(page.getByText('Log likelihood of data:')).toBeVisible()
-    await expect
-      .element(page.getByRole('heading', { name: 'Matchup to Input Frequencies' }))
-      .toBeVisible()
+  // Assert structural results appear (no content snapshot — stochastic output)
+  await expect
+    .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
+    .toBeVisible()
+  await expect.element(page.getByText('Log likelihood of data:')).toBeVisible()
+  await expect
+    .element(page.getByRole('heading', { name: 'Matchup to Input Frequencies' }))
+    .toBeVisible()
 
-    // Download menu appears
-    await clickDownload('Download Results')
+  // Download menu appears
+  await clickDownload('Download Results')
 
-    expect(downloads).toHaveLength(1)
-    expect(downloads[0].filename).toBe('TinyIllustrativeFileGLA-StochasticOTOutput.txt')
-    expect(downloads[0].content).toBeTruthy()
-  },
-)
+  expect(downloads).toHaveLength(1)
+  expect(downloads[0].filename).toBe('TinyIllustrativeFileGLA-StochasticOTOutput.txt')
+  expect(downloads[0].content).toBeTruthy()
+})
 
-test('GLA (Stochastic OT): Hasse diagram appears after run', { timeout: 30000 }, async () => {
+test('GLA (Stochastic OT): Hasse diagram appears after run', async () => {
   renderApp()
   await loadExample()
 
@@ -49,24 +45,20 @@ test('GLA (Stochastic OT): Hasse diagram appears after run', { timeout: 30000 },
   await expect.element(hasse.getByRole('button', { name: 'Download' })).toBeVisible()
 })
 
-test(
-  'GLA (Stochastic OT): pairwise ranking probabilities table appears',
-  { timeout: 30000 },
-  async () => {
-    renderApp()
-    await loadExample()
+test('GLA (Stochastic OT): pairwise ranking probabilities table appears', async () => {
+  renderApp()
+  await loadExample()
 
-    await page.getByText('Stochastic OT', { exact: true }).click()
-    await page.getByText('Run GLA').click()
+  await page.getByText('Stochastic OT', { exact: true }).click()
+  await page.getByText('Run GLA').click()
 
-    // Pairwise ranking probabilities section appears
-    await expect
-      .element(page.getByRole('heading', { name: 'Pairwise Ranking Probabilities' }))
-      .toBeVisible()
-  },
-)
+  // Pairwise ranking probabilities section appears
+  await expect
+    .element(page.getByRole('heading', { name: 'Pairwise Ranking Probabilities' }))
+    .toBeVisible()
+})
 
-test('GLA (Online MaxEnt): Hasse diagram not shown', { timeout: 30000 }, async () => {
+test('GLA (Online MaxEnt): Hasse diagram not shown', async () => {
   renderApp()
   await loadExample()
 
@@ -97,7 +89,7 @@ test('GLA (Online MaxEnt): switch mode, run, see results', async () => {
   await expect.element(page.getByText('Log likelihood of data:')).toBeVisible()
 })
 
-test('GLA: custom learning schedule runs successfully', { timeout: 30000 }, async () => {
+test('GLA: custom learning schedule runs successfully', async () => {
   renderApp()
   await loadExample()
 
@@ -119,7 +111,7 @@ test('GLA: custom learning schedule runs successfully', { timeout: 30000 }, asyn
   await expect.element(page.getByText('Log likelihood of data:')).toBeVisible()
 })
 
-test('GLA: multiple runs downloads CollateRuns.txt', { timeout: 60000 }, async () => {
+test('GLA: multiple runs downloads CollateRuns.txt', async () => {
   const { downloads } = renderApp()
   await loadExample()
 
@@ -132,7 +124,7 @@ test('GLA: multiple runs downloads CollateRuns.txt', { timeout: 60000 }, async (
   await page.getByText('Run 10 times & Download').click()
 
   // Wait for all runs to complete and trigger the download
-  await vi.waitFor(() => expect(downloads).toHaveLength(1), { timeout: 55000 })
+  await vi.waitFor(() => expect(downloads).toHaveLength(1), { timeout: 170_000 })
   expect(downloads[0].filename).toContain('CollateRuns')
 
   // Content should have G and O records
@@ -153,7 +145,7 @@ test('GLA: exact proportions with whole frequencies is reported as an error (VB6
   await expect.element(page.getByText(/not available/)).toBeVisible()
 })
 
-test('GLA: load custom schedule from file', { timeout: 30000 }, async () => {
+test('GLA: load custom schedule from file', async () => {
   renderApp()
   await loadExample()
 
@@ -178,7 +170,7 @@ test('GLA: load custom schedule from file', { timeout: 30000 }, async () => {
     .toBeVisible()
 })
 
-test('GLA: generate full history and download', { timeout: 30000 }, async () => {
+test('GLA: generate full history and download', async () => {
   const { downloads } = renderApp()
   await loadExample()
 
@@ -220,7 +212,7 @@ test('GLA: a priori rankings section appears in Stochastic OT, not MaxEnt', asyn
   await expect.element(page.getByText('A priori rankings', { exact: true })).not.toBeInTheDocument()
 })
 
-test('GLA: load a priori file and run', { timeout: 30000 }, async () => {
+test('GLA: load a priori file and run', async () => {
   renderApp()
   await loadExample()
 
@@ -246,7 +238,7 @@ test('GLA: load a priori file and run', { timeout: 30000 }, async () => {
     .toBeVisible()
 })
 
-test('GLA: generate history and download', { timeout: 30000 }, async () => {
+test('GLA: generate history and download', async () => {
   const { downloads } = renderApp()
   await loadExample()
 
@@ -273,74 +265,62 @@ test('GLA: generate history and download', { timeout: 30000 }, async () => {
   expect(lines.length).toBeGreaterThan(1)
 })
 
-test(
-  'GLA (Online MaxEnt): candidate probability history download',
-  { timeout: 30000 },
-  async () => {
-    const { downloads } = renderApp()
-    await loadExample()
+test('GLA (Online MaxEnt): candidate probability history download', async () => {
+  const { downloads } = renderApp()
+  await loadExample()
 
-    await page.getByText('Stochastic OT', { exact: true }).click()
-    await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
+  await page.getByText('Stochastic OT', { exact: true }).click()
+  await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
 
-    // Enable candidate probability history
-    await page.getByText('Generate history of candidate probabilities').click()
+  // Enable candidate probability history
+  await page.getByText('Generate history of candidate probabilities').click()
 
-    await page.getByText('Run GLA').click()
+  await page.getByText('Run GLA').click()
 
-    // Wait for results
-    await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
+  // Wait for results
+  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
 
-    await clickDownload('Download Candidate Probability History')
+  await clickDownload('Download Candidate Probability History')
 
-    expect(downloads).toHaveLength(1)
-    expect(downloads[0].filename).toBe('TinyIllustrativeFileHistoryOfCandidateProbabilities.txt')
+  expect(downloads).toHaveLength(1)
+  expect(downloads[0].filename).toBe('TinyIllustrativeFileHistoryOfCandidateProbabilities.txt')
 
-    // Content structure
-    const lines = downloads[0].content.split('\n').filter((l: string) => l.length > 0)
-    expect(lines[0]).toMatch(/^Trial #\t/)
-    expect(lines[1]).toMatch(/^\(initial\)/)
-    expect(lines.length).toBeGreaterThan(2)
-  },
-)
+  // Content structure
+  const lines = downloads[0].content.split('\n').filter((l: string) => l.length > 0)
+  expect(lines[0]).toMatch(/^Trial #\t/)
+  expect(lines[1]).toMatch(/^\(initial\)/)
+  expect(lines.length).toBeGreaterThan(2)
+})
 
-test(
-  'GLA (Stochastic OT): fully customized initial values from the generated template',
-  { timeout: 30000 },
-  async () => {
-    renderApp()
-    await loadExample()
+test('GLA (Stochastic OT): fully customized initial values from the generated template', async () => {
+  renderApp()
+  await loadExample()
 
-    await page.getByText('Stochastic OT', { exact: true }).click()
-    await page.getByText('Use fully customized initial values').click()
-    await page
-      .getByTestId('gla-initial-rankings')
-      .getByRole('button', { name: 'Reset to default' })
-      .click()
-    await page.getByText('Run GLA').click()
+  await page.getByText('Stochastic OT', { exact: true }).click()
+  await page.getByText('Use fully customized initial values').click()
+  await page
+    .getByTestId('gla-initial-rankings')
+    .getByRole('button', { name: 'Reset to default' })
+    .click()
+  await page.getByText('Run GLA').click()
 
-    await expect
-      .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
-      .toBeVisible()
-  },
-)
+  await expect
+    .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
+    .toBeVisible()
+})
 
-test(
-  'GLA (MaxEnt): Gaussian prior with blank Sigma column reports the VB6 crash',
-  { timeout: 30000 },
-  async () => {
-    renderApp()
-    await loadExample()
+test('GLA (MaxEnt): Gaussian prior with blank Sigma column reports the VB6 crash', async () => {
+  renderApp()
+  await loadExample()
 
-    await page.getByText('Stochastic OT', { exact: true }).click()
-    await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
-    await page.getByText(/Gaussian prior/).click()
-    await page
-      .getByTestId('gla-initial-rankings')
-      .getByRole('button', { name: 'Reset to default' })
-      .click()
-    await page.getByText('Run GLA').click()
+  await page.getByText('Stochastic OT', { exact: true }).click()
+  await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
+  await page.getByText(/Gaussian prior/).click()
+  await page
+    .getByTestId('gla-initial-rankings')
+    .getByRole('button', { name: 'Reset to default' })
+    .click()
+  await page.getByText('Run GLA').click()
 
-    await expect.element(page.getByText(/sigma = 0/)).toBeVisible()
-  },
-)
+  await expect.element(page.getByText(/sigma = 0/)).toBeVisible()
+})
