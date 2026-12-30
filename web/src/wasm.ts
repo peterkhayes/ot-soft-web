@@ -11,9 +11,10 @@
  */
 import { useSyncExternalStore } from 'react'
 
+import wasmUrl from '../pkg/ot_soft_bg.wasm?url'
 import type { Calls } from './engine/calls.ts'
 import type { Jobs } from './engine/jobs.ts'
-import type { EngineFailure, EngineRequest, EngineResponse } from './engine/types.ts'
+import type { EngineFailure, EngineInit, EngineRequest, EngineResponse } from './engine/types.ts'
 
 export { AxisMode, DuplicateHandling, InitialRankings } from '../pkg/ot_soft.js'
 export type {
@@ -90,6 +91,17 @@ function subscribe(listener: () => void) {
   }
 }
 
+let compiled: Promise<WebAssembly.Module> | null = null
+
+/**
+ * The compiled WASM module, shared by every worker. Compiling on the main thread lets the
+ * download overlap loading the worker script (streaming compilation runs off the main thread).
+ */
+function compiledModule(): Promise<WebAssembly.Module> {
+  compiled ??= WebAssembly.compileStreaming(fetch(wasmUrl))
+  return compiled
+}
+
 function startEngine(): Engine {
   const worker = new Worker(new URL('./engine/worker.ts', import.meta.url), { type: 'module' })
   const pending = new Map<number, Pending>()
@@ -105,6 +117,10 @@ function startEngine(): Engine {
     }
   })
   const started: Engine = { worker, ready, pending }
+  compiledModule().then(
+    (module) => worker.postMessage({ type: 'init', module } satisfies EngineInit),
+    (err: unknown) => settleReady.reject(err instanceof Error ? err : new Error(String(err))),
+  )
 
   worker.onmessage = (event: MessageEvent<EngineResponse>) => {
     const response = event.data

@@ -10,6 +10,7 @@ import { calls } from './calls.ts'
 import { type ChunkedRunner, jobs } from './jobs.ts'
 import {
   type EngineFailure,
+  type EngineInit,
   type EngineRequest,
   type EngineResponse,
   OT_ERROR_NAME,
@@ -23,7 +24,7 @@ const PROGRESS_INTERVAL_MS = 100
 // The project's TS lib is DOM, not WebWorker: describe the bits of the worker scope we use.
 const scope = self as unknown as {
   postMessage(message: EngineResponse): void
-  onmessage: ((event: MessageEvent<EngineRequest>) => void) | null
+  onmessage: ((event: MessageEvent<EngineInit | EngineRequest>) => void) | null
 }
 
 function post(response: EngineResponse) {
@@ -113,15 +114,22 @@ async function handle(request: EngineRequest) {
   }
 }
 
-const ready = init()
+let provideModule!: (module: WebAssembly.Module) => void
+const ready = new Promise<WebAssembly.Module>((resolve) => {
+  provideModule = resolve
+}).then((module) => init({ module_or_path: module }))
 ready.then(
   () => post({ type: 'ready' }),
   (e: unknown) => post({ type: 'init-failed', message: String(e) }),
 )
 
 // Attached synchronously so no message is dropped; requests wait for the module to load.
-scope.onmessage = (event: MessageEvent<EngineRequest>) => {
+scope.onmessage = (event: MessageEvent<EngineInit | EngineRequest>) => {
   const request = event.data
+  if (request.type === 'init') {
+    provideModule(request.module)
+    return
+  }
   ready
     .then(() => handle(request))
     .catch((e: unknown) => {

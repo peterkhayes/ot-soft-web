@@ -44,7 +44,16 @@ export type EngineFailure =
   /** Any other exception (a bug in the worker's own code). */
   | { kind: 'other'; message: string }
 
-/** Messages from the main thread to the worker. */
+/**
+ * The first message to a new worker: the compiled WASM module. The main thread compiles it once,
+ * downloading it while the worker script loads, and reuses it for every replacement worker.
+ */
+export interface EngineInit {
+  type: 'init'
+  module: WebAssembly.Module
+}
+
+/** Messages from the main thread to the worker, after {@link EngineInit}. */
 export type EngineRequest =
   | { type: 'call'; id: number; name: string; args: unknown[] }
   | { type: 'job'; id: number; name: string; args: unknown[] }

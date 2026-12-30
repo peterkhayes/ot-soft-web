@@ -19,7 +19,7 @@ web/
 │   ├── utils.ts            # Shared helpers (makeOutputFilename, isAtDefaults)
 │   ├── sound.ts            # Completion chime; `?mute` query param silences it
 │   ├── wasmDefaults.ts     # Panel defaults built from the Rust option defaults (loaded by initWasm)
-│   ├── wasm.ts             # Main-thread client of the engine worker: async calls/jobs, errors, panic recovery
+│   ├── wasm.ts             # Main-thread client of the engine worker: compiles the WASM once (preloaded by index.html) and hands it to each worker; async calls/jobs, errors, panic recovery
 │   ├── engine/             # Runs in the Web Worker; the only code that loads pkg/ot_soft.js
 │   │   ├── worker.ts       # Message loop: calls, time-sliced jobs, cancellation, panic reporting
 │   │   ├── calls.ts        # One-shot calls (parse, format_*, encode/decode, run_classical)
