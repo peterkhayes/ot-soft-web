@@ -3,3 +3,4 @@
 
 pub mod num;
 pub mod sort;
+pub mod text;

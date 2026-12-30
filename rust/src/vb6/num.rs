@@ -335,6 +335,14 @@ pub fn clng(value: f64) -> i32 {
     value.round_ties_even() as i32
 }
 
+/// `s.IsAnInteger` (`s.bas:75`): after `Trim` and an optional leading `-`, every character is a
+/// digit. (So `""` and `"-"` count as integers.)
+pub fn is_an_integer(s: &str) -> bool {
+    let trimmed = super::text::trim(s);
+    let digits = trimmed.strip_prefix('-').unwrap_or(trimmed);
+    digits.chars().all(|c| c.is_ascii_digit())
+}
+
 /// Parse a violation cell as VB6's text-file reader does: if `IsNumeric`,
 /// `CLng(Val(cell))` (so `"1.5"` becomes 2 and `"2.5"` becomes 2); otherwise
 /// the cell is left at its default of 0.

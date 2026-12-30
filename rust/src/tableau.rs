@@ -4,6 +4,7 @@
 //! tableaux, including constraints, candidates, input forms, and the tableau itself.
 
 use crate::error::OtError;
+use crate::vb6;
 use wasm_bindgen::prelude::*;
 
 /// Represents a constraint in an OT tableau
@@ -102,35 +103,60 @@ impl InputForm {
     }
 }
 
-/// Check if a string is a valid integer (possibly negative), matching VB6's `IsAnInteger`.
-fn is_an_integer(s: &str) -> bool {
-    let s = s.trim();
-    if s.is_empty() {
-        return false;
-    }
-    let digits = s.strip_prefix('-').unwrap_or(s);
-    !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+/// Which kind of line a non-blank line of the file is (VB6 `LineNumber` and
+/// `AbbreviationRowIsUsed`, `Main.frm:4036`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RowKind {
+    /// Line 1: full constraint names.
+    Names,
+    /// Line 2 when the file has an abbreviation row.
+    Abbreviations,
+    /// Input, candidate, frequency and violations.
+    Data,
 }
 
-/// Detect whether the second row of a tableau is data (violations) rather than abbreviations.
-///
-/// Reproduces VB6's `SecondRowIsViolations`: returns true if the first two cells are non-empty
-/// and cells 4+ (constraint columns) are all integers or empty.
-fn second_row_is_violations(cells: &[&str], num_constraints: usize) -> bool {
-    // VB6 checks: cell 1 (input) and cell 2 (candidate) must be non-empty
-    if cells.len() < 2 || cells[0].trim().is_empty() || cells[1].trim().is_empty() {
-        return false;
-    }
-    // Cells 4+ (0-indexed: 3+) must all be integers or empty
-    for i in 3..3 + num_constraints {
-        if i < cells.len() {
-            let val = cells[i].trim();
-            if !val.is_empty() && !is_an_integer(val) {
-                return false;
-            }
+/// Split the second physical line into trimmed cells the way `DigestTabDelimitedTextFile`
+/// does before deciding whether it is an abbreviation row (`Main.frm:4009`): chomp until the
+/// remainder is blank (spaces only), so trailing blank cells are dropped.
+fn second_row_cells(line: &str) -> Vec<&str> {
+    let mut cells = Vec::new();
+    let mut rest = line;
+    loop {
+        let (cell, residue) = rest.split_once('\t').unwrap_or((rest, ""));
+        cells.push(vb6::text::trim(cell));
+        rest = residue;
+        if vb6::text::trim(rest).is_empty() {
+            return cells;
         }
     }
-    true
+}
+
+/// VB6 `SecondRowIsViolations` (`Main.frm:4373`): the second row is data when it has an input
+/// and a candidate, and every cell from the fourth on is blank or an integer.
+///
+/// VB6 reads `SecondRow(2)` without a bounds check, so a one-cell row with an input is a
+/// runtime error (`InputFileProgramError`).
+fn second_row_is_violations(cells: &[&str]) -> Result<bool, OtError> {
+    if cells[0].is_empty() {
+        return Ok(false);
+    }
+    let Some(candidate) = cells.get(1) else {
+        return Err(OtError::InputFileProgramError { row: 2 });
+    };
+    if candidate.is_empty() {
+        return Ok(false);
+    }
+    Ok(cells
+        .iter()
+        .skip(3)
+        .all(|cell| cell.is_empty() || vb6::num::is_an_integer(cell)))
+}
+
+/// An input form being assembled. VB6 keeps the *current* form (`mNumberOfForms`) and
+/// appends candidates to it; rows before any form write into array slot 0 and are lost.
+struct FormBuilder {
+    input: String,
+    candidates: Vec<Candidate>,
 }
 
 /// Represents an OT tableau
@@ -143,160 +169,144 @@ pub struct Tableau {
 
 #[wasm_bindgen]
 impl Tableau {
-    /// Parse a tableau from tab-delimited text.
+    /// Parse a tableau from tab-delimited text, as `DigestTabDelimitedTextFile`
+    /// (`Main.frm:3991`) reads it. Decode file bytes with [`vb6::text::decode_input_bytes`] first.
     ///
-    /// Row 1 is always constraint full names. Row 2 is auto-detected: if it looks
-    /// like data (non-empty input/candidate cells, integer violation columns), it is
-    /// treated as the first data row; otherwise it is treated as constraint abbreviations.
+    /// - Lines end at CR or CRLF (VB6 `Line Input`, plus lone LF; see `split_lines`); lines whose characters are all below
+    ///   code 32 are skipped. Nothing is trimmed except candidates (VB6 `Trim`, spaces only).
+    /// - Line 1 holds constraint names from the fourth cell on, blank names included.
+    /// - Line 2 is a data row if [`second_row_is_violations`], else abbreviations; missing
+    ///   abbreviations are filled from the names, extra ones are an error.
+    /// - A new input form starts at each row with a non-blank first cell; other rows add
+    ///   candidates to the current form, however few cells they have. More violation cells
+    ///   than constraints is an error; non-numeric violation cells count as 0.
     pub fn parse(text: &str) -> Result<Tableau, OtError> {
-        let lines: Vec<&str> = text.lines().collect();
-
+        let lines = vb6::text::split_lines(text);
         if lines.len() < 2 {
             return Err(OtError::TableauTooShort);
         }
+        let abbreviation_row_is_used = !second_row_is_violations(&second_row_cells(lines[1]))?;
 
-        // Parse constraint names (line 1)
-        // Skip first 3 columns (Input, Output, Frequency headers - which are blank)
-        let full_names: Vec<&str> = lines[0]
-            .split('\t')
-            .skip(3)
-            .filter(|s| !s.trim().is_empty())
-            .collect();
+        let mut full_names: Vec<String> = Vec::new();
+        let mut abbrevs: Vec<String> = Vec::new();
+        let mut forms: Vec<FormBuilder> = Vec::new();
+
+        let non_blank_lines = lines.iter().filter(|l| !vb6::text::is_vacuous_line(l));
+        for (index, line) in non_blank_lines.enumerate() {
+            let line_number = index + 1;
+            let cells = vb6::text::chomp_cells(line);
+            let kind = match line_number {
+                1 => RowKind::Names,
+                2 if abbreviation_row_is_used => RowKind::Abbreviations,
+                _ => RowKind::Data,
+            };
+            match kind {
+                RowKind::Names => {
+                    full_names = cells.iter().skip(3).map(|c| c.to_string()).collect();
+                    abbrevs = full_names.clone();
+                }
+                RowKind::Abbreviations => {
+                    let given = cells.len().saturating_sub(3);
+                    if given > full_names.len() {
+                        return Err(OtError::ConstraintNameMismatch {
+                            full_names: full_names.len(),
+                            abbreviations: given,
+                        });
+                    }
+                    for (slot, cell) in abbrevs.iter_mut().zip(cells.iter().skip(3)) {
+                        *slot = cell.to_string();
+                    }
+                    // VB6 fills the rest from `mConstraintName(ColumnNumber - 3 + 1 ..)`;
+                    // a one-cell row makes that start index negative (runtime error).
+                    if cells.len() < 2 {
+                        return Err(OtError::InputFileProgramError { row: line_number });
+                    }
+                }
+                RowKind::Data => {
+                    Self::read_data_row(&cells, line_number, full_names.len(), &mut forms)?
+                }
+            }
+        }
 
         if full_names.is_empty() {
             return Err(OtError::NoConstraints);
         }
-
-        // Auto-detect whether row 2 is abbreviations or data.
-        // VB6 logic (SecondRowIsViolations): if the first two cells are non-empty
-        // and cells 4+ are all integers or empty, then row 2 is data, not abbreviations.
-        let second_row_cells: Vec<&str> = lines[1].split('\t').collect();
-        let second_row_is_data = second_row_is_violations(&second_row_cells, full_names.len());
-
-        let (constraints, data_start) = if second_row_is_data {
-            // No abbreviation row — use full names as abbreviations
-            let constraints: Vec<Constraint> = full_names
-                .iter()
-                .map(|full| Constraint {
-                    full_name: full.trim().to_string(),
-                    abbrev: full.trim().to_string(),
-                })
-                .collect();
-            (constraints, 1) // Data starts at line 2 (index 1)
-        } else {
-            // Row 2 is abbreviations
-            let abbrevs: Vec<&str> = lines[1]
-                .split('\t')
-                .skip(3)
-                .filter(|s| !s.trim().is_empty())
-                .collect();
-
-            if full_names.len() != abbrevs.len() {
-                return Err(OtError::ConstraintNameMismatch {
-                    full_names: full_names.len(),
-                    abbreviations: abbrevs.len(),
-                });
-            }
-
-            let constraints: Vec<Constraint> = full_names
-                .iter()
-                .zip(abbrevs.iter())
-                .map(|(full, abbr)| Constraint {
-                    full_name: full.trim().to_string(),
-                    abbrev: abbr.trim().to_string(),
-                })
-                .collect();
-            (constraints, 2) // Data starts at line 3 (index 2)
-        };
-
-        // Parse data rows
-        let mut forms: Vec<InputForm> = Vec::new();
-        let mut current_input: Option<String> = None;
-        let mut current_candidates: Vec<Candidate> = Vec::new();
-
-        for line in lines.iter().skip(data_start) {
-            // Skip completely empty lines
-            if line.trim().is_empty() {
-                continue;
-            }
-
-            let parts: Vec<&str> = line.split('\t').collect();
-
-            // Need at least 3 parts (input, output, frequency)
-            if parts.len() < 3 {
-                continue;
-            }
-
-            let input_cell = parts[0].trim();
-            let output_cell = parts[1].trim();
-            let frequency_cell = parts[2].trim();
-
-            // Skip rows where output is empty (invalid row)
-            if output_cell.is_empty() {
-                continue;
-            }
-
-            // Parse frequency
-            let frequency = crate::vb6::num::parse_frequency(frequency_cell);
-
-            // If there's an input form, start a new input group
-            if !input_cell.is_empty() {
-                // Save previous input if exists
-                if let Some(input) = current_input.take() {
-                    if !current_candidates.is_empty() {
-                        forms.push(InputForm {
-                            input,
-                            candidates: current_candidates.clone(),
-                        });
-                        current_candidates.clear();
-                    }
-                }
-                current_input = Some(input_cell.to_string());
-            }
-
-            // Ensure we have a current input (could be from previous row)
-            if current_input.is_none() {
-                return Err(OtError::OutputWithoutInput {
-                    output: output_cell.to_string(),
-                });
-            }
-
-            // Parse violations (columns 4 onwards)
-            let mut violations: Vec<i32> = Vec::new();
-            for i in 0..constraints.len() {
-                let col_index = 3 + i;
-                if col_index < parts.len() {
-                    let viol_str = parts[col_index].trim();
-                    violations.push(crate::vb6::num::parse_violation(viol_str));
-                } else {
-                    violations.push(0);
-                }
-            }
-
-            current_candidates.push(Candidate {
-                form: output_cell.to_string(),
-                frequency,
-                violations,
-            });
-        }
-
-        // Don't forget the last input form
-        if let Some(input) = current_input {
-            if !current_candidates.is_empty() {
-                forms.push(InputForm {
-                    input,
-                    candidates: current_candidates,
-                });
-            }
-        }
-
         if forms.is_empty() {
             return Err(OtError::NoInputForms);
         }
-
+        let forms = forms
+            .into_iter()
+            .map(|form| {
+                if form.candidates.is_empty() {
+                    Err(OtError::FormWithoutCandidates { input: form.input })
+                } else {
+                    Ok(InputForm {
+                        input: form.input,
+                        candidates: form.candidates,
+                    })
+                }
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let constraints = full_names
+            .into_iter()
+            .zip(abbrevs)
+            .map(|(full_name, abbrev)| Constraint { full_name, abbrev })
+            .collect();
         Ok(Tableau { constraints, forms })
     }
+}
 
+impl Tableau {
+    /// One input/candidate/frequency/violations row (`Main.frm:4100`), cell by cell.
+    fn read_data_row(
+        cells: &[&str],
+        line_number: usize,
+        constraint_count: usize,
+        forms: &mut Vec<FormBuilder>,
+    ) -> Result<(), OtError> {
+        for (index, cell) in cells.iter().enumerate() {
+            let column = index + 1;
+            match column {
+                1 => {
+                    if !vb6::text::trim(cell).is_empty() {
+                        forms.push(FormBuilder {
+                            input: cell.to_string(),
+                            candidates: Vec::new(),
+                        });
+                    }
+                }
+                2 => {
+                    if let Some(form) = forms.last_mut() {
+                        form.candidates.push(Candidate {
+                            form: vb6::text::trim(cell).to_string(),
+                            frequency: 0.0,
+                            violations: vec![0; constraint_count],
+                        });
+                    }
+                }
+                3 => {
+                    if let Some(candidate) = forms.last_mut().and_then(|f| f.candidates.last_mut())
+                    {
+                        candidate.frequency = vb6::num::parse_frequency(cell);
+                    }
+                }
+                _ if column > constraint_count + 3 => {
+                    return Err(OtError::TooManyViolationColumns { row: line_number });
+                }
+                _ => {
+                    if let Some(candidate) = forms.last_mut().and_then(|f| f.candidates.last_mut())
+                    {
+                        candidate.violations[column - 4] = vb6::num::parse_violation(cell);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+#[wasm_bindgen]
+impl Tableau {
     pub fn constraint_count(&self) -> usize {
         self.constraints.len()
     }
@@ -486,19 +496,140 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_mismatched_headers() {
-        let input = "\t\t\tCon1\tCon2\n\t\t\tC1\na\tb\t1\t0\t0";
-        let result = Tableau::parse(input);
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("Mismatch"));
+    fn test_parse_more_abbreviations_than_names_is_an_error() {
+        let input = "\t\t\tCon1\n\t\t\tC1\tC2\na\tb\t1\t0";
+        let err = Tableau::parse(input).unwrap_err();
+        assert_eq!(err.code(), "constraint_name_mismatch");
     }
 
     #[test]
-    fn test_parse_output_without_input() {
-        let input = "\t\t\tCon1\n\t\t\tC1\n\toutput\t1\t0";
-        let result = Tableau::parse(input);
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("without an input"));
+    fn test_parse_missing_abbreviations_come_from_names() {
+        let input = "\t\t\tCon1\tCon2\n\t\t\tC1\na\tb\t1\t0\t0";
+        let t = Tableau::parse(input).unwrap();
+        assert_eq!(t.get_constraint(0).unwrap().abbrev(), "C1");
+        assert_eq!(t.get_constraint(1).unwrap().abbrev(), "Con2");
+    }
+
+    #[test]
+    fn test_parse_output_without_input_is_ignored() {
+        // VB6 stores such rows in array slot 0, which nothing reads.
+        let input = "\t\t\tCon1\n\t\t\tC1\n\toutput\t1\t0\na\tb\t1\t0";
+        let t = Tableau::parse(input).unwrap();
+        assert_eq!(t.form_count(), 1);
+        assert_eq!(t.get_form(0).unwrap().candidate_count(), 1);
+    }
+
+    #[test]
+    fn test_parse_blank_constraint_names_are_kept() {
+        // Columns stay aligned with violations: the blank name keeps its own column.
+        let input = "\t\t\t\tB\tC\n\t\t\tx\ty\tz\na\tb\t1\t1\t2\t3";
+        let t = Tableau::parse(input).unwrap();
+        assert_eq!(t.constraint_count(), 3);
+        assert_eq!(t.get_constraint(0).unwrap().full_name(), "");
+        assert_eq!(t.get_constraint(2).unwrap().abbrev(), "z");
+        let c = t.get_form(0).unwrap().get_candidate(0).unwrap();
+        assert_eq!(c.get_violation(2), Some(3));
+    }
+
+    #[test]
+    fn test_parse_header_trailing_tabs() {
+        // Residue drops exactly one trailing tab; the second makes an empty constraint.
+        let one = Tableau::parse("\t\t\tA\tB\t\nx\ty\t1\t0\t1").unwrap();
+        assert_eq!(one.constraint_count(), 2);
+        let two = Tableau::parse("\t\t\tA\tB\t\t\nx\ty\t1\t0\t1").unwrap();
+        assert_eq!(two.constraint_count(), 3);
+        assert_eq!(two.get_constraint(2).unwrap().full_name(), "");
+    }
+
+    #[test]
+    fn test_parse_short_rows_add_candidates_and_input_only_rows_start_forms() {
+        // "b" has no frequency or violations; "in2" has no candidate cells at all, so the
+        // following rows belong to it (not to "in1").
+        let input = "\t\t\tA\n\t\t\tA\nin1\tb\t1\t1\n\tc\nin2\n\td\t1\t1\n";
+        let t = Tableau::parse(input).unwrap();
+        assert_eq!(t.form_count(), 2);
+        let in1 = t.get_form(0).unwrap();
+        assert_eq!(in1.candidate_count(), 2);
+        assert_eq!(in1.get_candidate(1).unwrap().form(), "c");
+        assert_eq!(in1.get_candidate(1).unwrap().get_violation(0), Some(0));
+        let in2 = t.get_form(1).unwrap();
+        assert_eq!(in2.input(), "in2");
+        assert_eq!(in2.get_candidate(0).unwrap().form(), "d");
+    }
+
+    #[test]
+    fn test_parse_empty_candidate_is_kept() {
+        let t = Tableau::parse("\t\t\tA\n\t\t\tA\nin\t\t1\t1\n").unwrap();
+        assert_eq!(t.get_form(0).unwrap().get_candidate(0).unwrap().form(), "");
+    }
+
+    #[test]
+    fn test_parse_form_without_candidates_is_an_error() {
+        let err = Tableau::parse("\t\t\tA\n\t\t\tA\nin\tb\t1\t1\nlonely\n").unwrap_err();
+        assert_eq!(err.code(), "form_without_candidates");
+    }
+
+    #[test]
+    fn test_parse_extra_violation_columns_is_an_error() {
+        let err = Tableau::parse("\t\t\tA\n\t\t\tA\nin\tb\t1\t1\t0\n").unwrap_err();
+        assert_eq!(err, OtError::TooManyViolationColumns { row: 3 });
+    }
+
+    #[test]
+    fn test_parse_whitespace_lines() {
+        // A line of spaces is data (it has no input, so it is inert); a line of tabs and
+        // control characters is blank.
+        let input = "\t\t\tA\n\t\t\tA\n   \n\t\t\r\x0B\nin\tb\t1\t1\n";
+        let t = Tableau::parse(input).unwrap();
+        assert_eq!(t.form_count(), 1);
+    }
+
+    #[test]
+    fn test_parse_does_not_trim_inputs_names_or_abbreviations() {
+        let input = "\t\t\t Max \n\t\t\t M \n in \t out \t1\t1\n";
+        let t = Tableau::parse(input).unwrap();
+        let c = t.get_constraint(0).unwrap();
+        assert_eq!(
+            (c.full_name().as_str(), c.abbrev().as_str()),
+            (" Max ", " M ")
+        );
+        let form = t.get_form(0).unwrap();
+        assert_eq!(form.input(), " in ");
+        // Candidates alone are trimmed (VB6 `Trim(MyChomp)`).
+        assert_eq!(form.get_candidate(0).unwrap().form(), "out");
+    }
+
+    #[test]
+    fn test_parse_second_row_detection_checks_every_cell() {
+        // The extra non-integer cell beyond the constraints makes row 2 an abbreviation row
+        // in VB6, which then errors out as too many abbreviations.
+        let err = Tableau::parse("\t\t\tA\na\tb\t1\t0\tx\n").unwrap_err();
+        assert_eq!(err.code(), "constraint_name_mismatch");
+        // A one-cell second row with an input crashes VB6 (`SecondRow(2)` out of range).
+        let err = Tableau::parse("\t\t\tA\nlonely\n").unwrap_err();
+        assert_eq!(err.code(), "input_file_program_error");
+    }
+
+    #[test]
+    fn test_parse_cr_line_endings() {
+        let cr = Tableau::parse("\t\t\tA\r\t\t\tA\rin\tb\t1\t1\r").unwrap();
+        assert_eq!(cr.form_count(), 1);
+    }
+
+    #[test]
+    fn test_parse_windows_1252_ipa_and_accents() {
+        // Windows-1252 bytes: "é" = 0xE9, "ŋ" is not in Windows-1252, so use "ñ" (0xF1) and "œ" (0x9C).
+        let bytes = b"\t\t\t*Cod\xE9\r\n\t\t\t*C\r\ni\xF1\t\x9Cut\t1\t1\r\n";
+        let text = vb6::text::decode_input_bytes(bytes);
+        let t = Tableau::parse(&text).unwrap();
+        assert_eq!(t.get_constraint(0).unwrap().full_name(), "*Codé");
+        let form = t.get_form(0).unwrap();
+        assert_eq!(form.input(), "iñ");
+        assert_eq!(form.get_candidate(0).unwrap().form(), "œut");
+        // The same file saved as UTF-8 (with BOM) parses identically.
+        let utf8 = format!("\u{FEFF}{text}");
+        let again = Tableau::parse(&vb6::text::decode_input_bytes(utf8.as_bytes())).unwrap();
+        assert_eq!(again.get_form(0).unwrap().input(), "iñ");
     }
 
     #[test]
