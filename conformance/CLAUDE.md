@@ -20,7 +20,7 @@ The two manifests are peers, split by where the *input* came from (option varian
 
 - **Synthetic fixtures** (`fixtures.rs`): one input per behavior, run only through the algorithms it concerns. Add a fixture only for a behavior no case covers; `covers` says which.
 - **Regression set** (`main.rs`): the fewest random tableaux showing every feature in `features.rs`. Changing `random.rs`, `features.rs` or the seed changes the set: collect goldens again.
-- **Sweeps** find unknown bugs. `gh workflow run vb6-goldens.yml -f sweep_seed=N -f sweep_count=M`, download the artifact, replace `conformance/sweep/` with its `sweep/`, run `make conformance-sweep`. Shrink a mismatch to a small input and add it as a fixture. If the feature counts `make corpus-sweep SEED=N COUNT=M` prints show a rare or missing feature, change `random.rs`.
+- **Sweeps** find unknown bugs. `gh workflow run vb6-goldens.yml -f sweep_seed=N -f sweep_count=M`, download the artifact, replace `conformance/sweep/` with its `sweep/`, run `make conformance-sweep`. Shrink a mismatch to a small input and add it as a fixture. If the feature counts `make corpus-sweep SEED=N COUNT=M` prints show a rare or missing feature, change `random.rs`. Expected failure: about 2% of FT cases have no golden because VB6 crashes (error 9) when a grammar's ranking arguments come out empty (see `ListingSession` in `output/factorial_typology.rs`).
 
 GLA/NHG cases must give the same layout for every seed: near-zero noise while learning and steps large enough that the final test (noise about 2) never flips a candidate.
 

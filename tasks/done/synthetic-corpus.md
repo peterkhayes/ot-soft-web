@@ -13,7 +13,7 @@ Real research data from Bruce is better, but synthetic inputs can cover the risk
 
 ## Outcome (Dec 2026)
 
-Built as `rust/examples/gen_corpus/`; how it works: `conformance/CLAUDE.md`. Two sweeps (seeds 101 and 102, 300 tableaux, 5 algorithms each) turned up one Rust bug, `Format` rounding twice; all cases match after the fix. Putting 9 earlier bugs back one at a time: 8 were caught, and `FaithfulnessNames` was added for the ninth. The lists below are the original plan, not an inventory.
+Built as `rust/examples/gen_corpus/`; how it works: `conformance/CLAUDE.md`. Two sweeps (seeds 101 and 102, 300 tableaux, 5 algorithms each) turned up one Rust bug, `Format` rounding twice; all cases match after the fix. A third (seed 103, 100 tableaux) found nothing new. Putting 9 earlier bugs back one at a time: 8 were caught, and `FaithfulnessNames` was added for the ninth. The lists below are the original plan, not an inventory.
 
 ## Generator
 
