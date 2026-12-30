@@ -11,6 +11,17 @@ function collapsedMaxHeight(el: HTMLElement): number {
 }
 
 /**
+ * Turns off browser scroll anchoring until the next layout is done. Otherwise Firefox holds the
+ * content below an expanding section still, which jumps the page to the section's bottom.
+ */
+function suspendScrollAnchoring() {
+  const { style } = document.documentElement
+  style.setProperty('overflow-anchor', 'none')
+  // The first frame callback runs before the layout, the second after it.
+  requestAnimationFrame(() => requestAnimationFrame(() => style.removeProperty('overflow-anchor')))
+}
+
+/**
  * Collapses tall content behind an Expand/Collapse toggle (only shown when the content overflows).
  * Using a form control inside expands the section, so the form's action buttons are never hidden.
  */
@@ -29,11 +40,17 @@ export default function ExpandableSection({ children }: { children: React.ReactN
     return () => ro.disconnect()
   }, [])
 
+  function expand() {
+    if (expanded) return
+    suspendScrollAnchoring()
+    setExpanded(true)
+  }
+
   // Expands even when nothing overflows yet: an option may reveal more controls and push the
   // action buttons past the threshold.
   function expandOnFormUse(event: React.SyntheticEvent) {
     if (event.target instanceof Element && event.target.matches(FORM_CONTROL_SELECTOR)) {
-      setExpanded(true)
+      expand()
     }
   }
 
@@ -50,7 +67,10 @@ export default function ExpandableSection({ children }: { children: React.ReactN
       </div>
       {overflows && (
         <div className="expand-bar">
-          <button className="expand-toggle" onClick={() => setExpanded((e) => !e)}>
+          <button
+            className="expand-toggle"
+            onClick={() => (expanded ? setExpanded(false) : expand())}
+          >
             {expanded ? (
               <>
                 <svg
