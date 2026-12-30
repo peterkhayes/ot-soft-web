@@ -1,5 +1,5 @@
 ---
-status: open
+status: done
 type: testing
 priority: medium
 depends_on: []
