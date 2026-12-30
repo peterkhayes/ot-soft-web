@@ -1,0 +1,85 @@
+name: VB6 goldens
+
+# Runs VB6 OTSoft 2.7 on a hosted Windows runner via conformance/automation
+# and uploads the collected goldens, a diff against the committed ones, and
+# per-case evidence (events.jsonl, screenshots, window dumps).
+
+on:
+  workflow_dispatch:
+    inputs:
+      filter:
+        description: "Regex on case IDs (empty = all)"
+        required: false
+        default: ""
+      manifest:
+        description: "Manifest path relative to the repo root"
+        required: false
+        default: "conformance/manifest.json"
+
+permissions:
+  contents: read
+
+env:
+  OTSOFT_URL: https://brucehayes.org/otsoft/OTSoft2.7.exe
+  OTSOFT_SHA256: 32b57471fa82b8e044ad4e2437f909f8d429fa5a49ecd77e3a46ef54505c3de7
+  OTSOFT_DIR: C:\OTSoft
+  RUN_DIR: ${{ github.workspace }}\conformance\automation\runs\ci
+
+jobs:
+  collect:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Keep line endings exact
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install automation dependencies
+        run: pip install -r conformance/automation/requirements.txt
+
+      - name: Download OTSoft 2.7
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force $env:OTSOFT_DIR | Out-Null
+          $exe = Join-Path $env:OTSOFT_DIR "OTSoft2.7.exe"
+          Invoke-WebRequest $env:OTSOFT_URL -OutFile $exe
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:OTSOFT_SHA256) { throw "OTSoft2.7.exe hash mismatch: $hash" }
+
+      - name: Collect goldens
+        id: collect
+        continue-on-error: true
+        shell: pwsh
+        env:
+          CASE_FILTER: ${{ inputs.filter }}
+          MANIFEST: ${{ inputs.manifest }}
+        run: |
+          $cliArgs = @("--otsoft-path", "$env:OTSOFT_DIR\OTSoft2.7.exe", "--run-dir", $env:RUN_DIR,
+                       "--manifest", $env:MANIFEST)
+          if ($env:CASE_FILTER) { $cliArgs += @("--filter", $env:CASE_FILTER) }
+          python -u conformance/automation/run_tests.py @cliArgs
+
+      - name: Diff against committed goldens
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force $env:RUN_DIR | Out-Null
+          git add -N conformance/golden
+          git diff --stat -- conformance/golden | Tee-Object "$env:RUN_DIR\golden-diff-stat.txt"
+          git diff --binary -- conformance/golden > "$env:RUN_DIR\golden.patch"
+          Copy-Item -Recurse -Force conformance/golden "$env:RUN_DIR\golden"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vb6-run
+          path: conformance/automation/runs/ci
+
+      - name: Fail if any case failed
+        if: steps.collect.outcome != 'success'
+        run: exit 1
