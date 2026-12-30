@@ -24,6 +24,7 @@ Goldens are collected on GitHub Actions (`conformance/automation/README.md`). Su
 - [Oracle and property tests](tasks/oracle-tests.md)
 - [Statistical conformance (fallback)](tasks/statistical-conformance.md)
 - [Questions and data requests for Bruce](tasks/bruce-requests.md)
+- [Conformance inputs from Bruce's published data](tasks/public-data.md)
 - [Verify the laptop collection route](tasks/laptop-route-check.md)
 - [Conformance: compare HTML text outside tables](tasks/harness-html-text.md)
 
