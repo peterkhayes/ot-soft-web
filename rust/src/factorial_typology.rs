@@ -324,6 +324,13 @@ impl Tableau {
 }
 
 impl FactorialTypologyResult {
+    /// Append the MsgBox VB6 shows when it gives up on the a priori rankings file (after the
+    /// duplicate-violations prompt, `FactorialTypology.bas:150-158`).
+    pub(crate) fn with_apriori_warnings(mut self, warnings: Vec<String>) -> Self {
+        self.warnings.extend(warnings);
+        self
+    }
+
     /// Candidate indices of a form in VB6's post-`RestoreLosers` order:
     /// derivable candidates in file order, then the permanent losers.
     pub(crate) fn restored_candidate_order(&self, form_idx: usize) -> Vec<usize> {
@@ -598,6 +605,7 @@ pub struct FtRunner {
     // ── Immutable config ──────────────────────────────────────────────────────
     tableau: Tableau,
     apriori: Vec<Vec<bool>>,
+    apriori_warnings: Vec<String>,
     total_forms: usize,
     /// Warnings of the tableau as parsed (before any merging of duplicates).
     warnings: Vec<String>,
@@ -624,15 +632,18 @@ impl FtRunner {
         let parsed = Tableau::parse(text)?;
         let warnings = ft_warnings(&parsed);
         let tableau = parsed.with_duplicates_handled(opts.duplicates);
-        let apriori = if apriori_text.trim().is_empty() {
-            Vec::new()
-        } else {
-            let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-            crate::apriori::parse_apriori(apriori_text, &abbrevs)?
-        };
+        let crate::apriori::AprioriRankings {
+            table: apriori,
+            warnings: apriori_warnings,
+        } = crate::options::parse_apriori_text(
+            &tableau,
+            apriori_text,
+            crate::options::AprioriLabels::Abbreviations,
+        )?;
         let total_forms = tableau.forms.len();
         Ok(FtRunner {
             apriori,
+            apriori_warnings,
             total_forms,
             warnings,
             possible: Vec::new(),
@@ -823,7 +834,11 @@ impl FtRunner {
             patterns: std::mem::take(&mut self.patterns),
             candidate_derivable,
             torder,
-            warnings: std::mem::take(&mut self.warnings),
+            warnings: {
+                let mut warnings = std::mem::take(&mut self.warnings);
+                warnings.append(&mut self.apriori_warnings);
+                warnings
+            },
         });
     }
 }

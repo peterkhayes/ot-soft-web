@@ -483,7 +483,33 @@ fn run_warnings(case: &TestCase, root: &Path) -> Result<Vec<String>, String> {
         }
         alg => return Err(format!("unsupported algorithm: {alg}")),
     };
-    warnings.map_err(|e| e.to_string())
+    let (input_name, apriori_name) = vb6_file_names(case);
+    warnings
+        .map(|ws| {
+            ws.into_iter()
+                .map(|w| {
+                    w.replace(ot_soft::INPUT_FILE_PLACEHOLDER, &input_name)
+                        .replace(ot_soft::APRIORI_FILE_PLACEHOLDER, &apriori_name)
+                })
+                .collect()
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// The file names VB6 puts in its dialogs: the input file (`gFileName + gFileSuffix`) and the
+/// a priori file it looks for (`gFileName + "APriori.txt"`).
+fn vb6_file_names(case: &TestCase) -> (String, String) {
+    let path = Path::new(&case.input_file);
+    let input_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .expect("input_file should have a filename")
+        .to_string();
+    let stem = path
+        .file_stem()
+        .and_then(|n| n.to_str())
+        .expect("input_file should have a stem");
+    (input_name, format!("{stem}APriori.txt"))
 }
 
 // ── Side files: extra VB6 output files ──────────────────────────────────────

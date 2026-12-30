@@ -405,10 +405,13 @@ impl Tableau {
     /// Reproduces VB6 LowFaithfulnessConstraintDemotion.bas:Main
     pub fn run_lfcd_with_apriori(&self, apriori: &[Vec<bool>]) -> RCDResult {
         let nc = self.constraints.len();
+        // VB6 quirk: `Main.frm:5298` passes `mAbbrev(), mConstraintName()` for LFCD's
+        // `ConstraintName(), Abbrev()`, so LFCD classifies faithfulness by ABBREVIATION
+        // (LowFaithfulnessConstraintDemotion.bas:113).
         let is_faithfulness: Vec<bool> = self
             .constraints
             .iter()
-            .map(|c| c.is_faithfulness())
+            .map(|c| crate::tableau::is_faithfulness_name(&c.abbrev()))
             .collect();
         let violation_subsets = locate_violation_subsets(self);
 
@@ -468,8 +471,9 @@ impl Tableau {
                 crate::ot_log!("");
                 crate::ot_log!("Ranking is complete and yields successful grammar.");
                 let mut result = RCDResult::new(strata, current_stratum, true);
-                // Golden shows a priori inactive for LFCD necessity (tasks/classical-apriori-fixes.md).
-                result.compute_extra_analyses(self, &[], false);
+                // The A Priori section, FRed ERCs and necessity depend only on the menu check in
+                // VB6, not on the algorithm, so LFCD treats a priori like RCD.
+                result.compute_extra_analyses(self, apriori, true);
                 return result;
             } else if !some_are_non_demotable {
                 crate::ot_log!("");
@@ -580,5 +584,80 @@ mod tests {
             2,
             "Dep should be in stratum 2"
         );
+    }
+}
+
+#[cfg(test)]
+mod apriori_tests {
+
+    fn tiny() -> String {
+        std::fs::read_to_string("../examples/TinyIllustrativeFile.txt").unwrap()
+    }
+
+    /// An a priori file with the given labels (in constraint order); `*No Onset >> *Coda`.
+    fn apriori_file(labels: [&str; 4]) -> String {
+        let mut rows = vec![format!("\t{}", labels.join("\t"))];
+        for (i, label) in labels.iter().enumerate() {
+            let cells = ["", "", "", ""].map(str::to_string);
+            let mut cells = cells.to_vec();
+            if i == 0 {
+                cells[1] = "1".to_string();
+            }
+            rows.push(format!("{label}\t{}", cells.join("\t")));
+        }
+        rows.join("\n") + "\n"
+    }
+
+    const FULL_NAMES: [&str; 4] = ["*No Onset", "*Coda", "Max(t)", "Dep(?)"];
+    const ABBREVS: [&str; 4] = ["*NoOns", "*Coda", "Max", "Dep"];
+
+    #[test]
+    fn full_name_apriori_file_constrains_ranking() {
+        let plain = crate::run_lfcd(&tiny(), "").unwrap();
+        let with = crate::run_lfcd(&tiny(), &apriori_file(FULL_NAMES)).unwrap();
+        assert!(with.warnings().is_empty());
+        // *No Onset (0) and *Coda (1) share a stratum without a priori; with it, *Coda drops.
+        assert_eq!(plain.get_stratum(0), plain.get_stratum(1));
+        assert!(with.get_stratum(0).unwrap() < with.get_stratum(1).unwrap());
+    }
+
+    #[test]
+    fn abbreviation_headers_warn_and_match_no_apriori() {
+        let plain = crate::run_lfcd(&tiny(), "").unwrap();
+        let with = crate::run_lfcd(&tiny(), &apriori_file(ABBREVS)).unwrap();
+        let warnings = with.warnings();
+        assert_eq!(warnings.len(), 1);
+        assert!(warnings[0].contains("column  2, you have the constraint name *NoOns"));
+        assert!(warnings[0].contains("is *No Onset."));
+        for c in 0..4 {
+            assert_eq!(with.get_stratum(c), plain.get_stratum(c));
+        }
+    }
+
+    #[test]
+    fn faithfulness_is_judged_by_abbreviation() {
+        // The full name "Max(t)" looks faithful either way; only the abbreviation decides in LFCD
+        // (VB6 passes it the arguments swapped).
+        let table = |abbrev: &str| {
+            format!("\t\t\tM\tMax(t)\n\t\t\tM\t{abbrev}\ninp\tw\t1\t\t\n\tl\t\t1\t1\n")
+        };
+        let strata = |abbrev: &str| {
+            let r = crate::run_lfcd(&table(abbrev), "").unwrap();
+            (0..2)
+                .map(|c| r.get_stratum(c).unwrap())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(strata("Max"), vec![1, 2]);
+        assert_eq!(strata("Zz"), vec![1, 1]);
+    }
+
+    #[test]
+    fn multibyte_constraint_names_do_not_panic() {
+        assert!(!crate::tableau::is_faithfulness_name(
+            "\u{e9}\u{e9}\u{e9}\u{e9}"
+        ));
+        assert!(!crate::tableau::is_faithfulness_name("\u{2192}x"));
+        assert!(crate::tableau::is_faithfulness_name("MAX(\u{e9})"));
+        assert!(crate::tableau::is_faithfulness_name("F:\u{e9}"));
     }
 }

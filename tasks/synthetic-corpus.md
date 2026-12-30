@@ -20,6 +20,8 @@ Real research data from Bruce is better, but synthetic inputs can cover the risk
 
 ## Hand-written fixtures (from the review)
 
+**Parser** (bullets of [parser-layout-encoding](done/parser-layout-encoding.md), now unit-tested only): blank/trailing-tab constraint names, short abbreviation row, short/empty-candidate rows, input-only line, extra violation columns, line of spaces, untrimmed names, Windows-1252 + CR/CRLF, a priori header mismatch and `0` cells
+
 **Classical**
 - identical rival; harmonically bounding rival
 - frequencies 3,5,0 and 5,5,0; all-zero form; 0.4/0.6

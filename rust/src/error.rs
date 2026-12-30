@@ -43,29 +43,8 @@ pub enum OtError {
     NoInputForms,
 
     // ── A priori rankings ──
-    /// Fewer lines than constraints + header.
-    AprioriTooFewLines {
-        lines: usize,
-        required: usize,
-        constraints: usize,
-    },
-    /// A header cell is not the expected constraint abbreviation.
-    AprioriHeaderMismatch {
-        column: usize,
-        actual: String,
-        expected: String,
-    },
-    /// A row label is not the expected constraint abbreviation.
-    AprioriRowLabelMismatch {
-        row: usize,
-        actual: String,
-        expected: String,
-    },
-    /// A constraint is ranked above itself.
-    AprioriSelfDomination { constraint: String },
-    /// Two constraints each dominate the other.
-    AprioriMutualDomination { first: String, second: String },
-    /// The a priori table contains a cycle.
+    /// The a priori table contains a cycle (VB6 `End`s the program; every other a priori
+    /// problem is a warning, see `apriori::parse_apriori`).
     AprioriCircular,
 
     // ── Learning schedules ──
@@ -164,11 +143,6 @@ impl OtError {
             OtError::InputFileProgramError { .. } => "input_file_program_error",
             OtError::FormWithoutCandidates { .. } => "form_without_candidates",
             OtError::NoInputForms => "no_input_forms",
-            OtError::AprioriTooFewLines { .. } => "apriori_too_few_lines",
-            OtError::AprioriHeaderMismatch { .. } => "apriori_header_mismatch",
-            OtError::AprioriRowLabelMismatch { .. } => "apriori_row_label_mismatch",
-            OtError::AprioriSelfDomination { .. } => "apriori_self_domination",
-            OtError::AprioriMutualDomination { .. } => "apriori_mutual_domination",
             OtError::AprioriCircular => "apriori_circular",
             OtError::ScheduleBadColumnCount { .. } => "schedule_bad_column_count",
             OtError::ScheduleInvalidValue { .. } => "schedule_invalid_value",
@@ -229,26 +203,6 @@ impl fmt::Display for OtError {
                 write!(f, "Input form '{input}' has no candidates")
             }
             OtError::NoInputForms => write!(f, "No valid input forms found in tableau"),
-            OtError::AprioriTooFewLines { lines, required, constraints } => write!(
-                f,
-                "A priori rankings file has {lines} line(s) but {required} are required ({constraints} constraint rows + 1 header)"
-            ),
-            OtError::AprioriHeaderMismatch { column, actual, expected } => write!(
-                f,
-                "A priori rankings file: column {column} header is '{actual}', expected constraint abbreviation '{expected}'"
-            ),
-            OtError::AprioriRowLabelMismatch { row, actual, expected } => write!(
-                f,
-                "A priori rankings file: row {row} label is '{actual}', expected constraint abbreviation '{expected}'"
-            ),
-            OtError::AprioriSelfDomination { constraint } => write!(
-                f,
-                "A priori rankings: constraint '{constraint}' dominates itself, which is impossible"
-            ),
-            OtError::AprioriMutualDomination { first, second } => write!(
-                f,
-                "A priori rankings: '{first}' and '{second}' mutually dominate each other, which is impossible"
-            ),
             OtError::AprioriCircular => write!(
                 f,
                 "A priori rankings contain a circular dominance chain (A >> B >> ... >> A)"

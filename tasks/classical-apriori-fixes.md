@@ -1,24 +1,25 @@
 ---
 status: open
 type: bug
-priority: medium
+priority: low
 depends_on: [winner-rival-model]
 ---
 
-# A priori rankings: VB6 rejects the Tiny a priori file for LFCD only
+# A priori rankings: recollect LFCD golden with a priori active
 
 ## Done
 
-- RCD no longer exits early when no informative pairs remain (VB6 `RecursiveConstraintDemotion.bas` keeps looping), in `run_rcd_internal` and `run_rcd_with_winner_indices`.
-- `apply_fred_options` passes a priori ERCs to FRed for RCD (MIB/details). BCD/LFCD pass none.
-- No classical path uses `_Down`; only `gla.rs` does.
+- RCD keeps looping when no informative pairs remain; `apply_fred_options` passes a priori ERCs to FRed for RCD and LFCD.
+- `apriori::parse_apriori` returns `AprioriRankings { table, warnings }`: header/row-label mismatch, self- and mutual domination give "no a priori" plus the VB6 MsgBox text (file names are `INPUT_FILE_PLACEHOLDER`/`APRIORI_FILE_PLACEHOLDER`, substituted by the conformance runner); too few lines is silent; circular chain stays `OtError::AprioriCircular`. Cells/labels are not trimmed. Warnings surface on `RCDResult` (RCD/LFCD), `FactorialTypologyResult`/`FtRunner`, `GlaResult`.
+- LFCD quirks (`Main.frm:5298` swapped args): a priori labels are checked against full names; faithfulness is classified by abbreviation. LFCD now shows the A Priori section, FRed ERCs and necessity like RCD when a priori is active.
+- `lfcd_apriori` conformance: `dialogs` leniency removed.
 
 ## Remaining
 
-- LFCD with a priori: VB6 A Priori section (`Main.frm:5601`), FRed ERCs (`Fred.bas:162`) and the buggy necessity path (`Main.frm:5974`) depend only on the menu check, not the algorithm. The `lfcd_apriori` golden shows none of them (a priori probably inactive at capture), so Rust still omits all three for LFCD (`lfcd.rs` passes `&[]` to `compute_extra_analyses`; `lib.rs` passes `&[]` to `apply_fred_options`). **Recollect** with a priori rankings that change the LFCD ranking (e.g. Max>>*Coda), then make LFCD behave like RCD.
-- **Finding (Dec 2026 CI run):** with `TinyIllustrativeFileAPriori.txt`, VB6 LFCD shows "Sorry, I can't do a priori rankings ... column 2, you have the constraint name *NoOns, but in the input file ... *No Onset" and runs without a priori (`golden/TinyIllustrativeFile/TinyIllustrativeFile_lfcd_apriori/dialogs.txt`). The same file raises no dialog for `rcd_apriori`/`ft_apriori`. So the existing golden *is* VB6's LFCD+a priori output for this file. Cause: `Main.frm:5298` passes `mAbbrev(), mConstraintName()` into LFCD's `ConstraintName(), Abbrev()` (swapped), so LFCD's `ReadAPrioriRankingsAsTable` checks headers against *full* names. On mismatch VB6 warns and runs without a priori; Rust neither warns nor drops it. Port: LFCD checks a priori headers against full names; a header mismatch becomes a warning (`RCDResult::warnings`) and the run continues without a priori. Then drop the `dialogs` leniency on `TinyIllustrativeFile_lfcd_apriori`. To test a priori effects in LFCD, recollect with a file whose headers are the full names.
+- No VB6 golden has a priori *active* in LFCD (the Tiny file uses abbreviations, so VB6 rejects it). Recollect `TinyIllustrativeFile_lfcd_apriori`-style case with a full-name-header file, then check the A Priori section, FRed and necessity output.
+- NHG ignores a priori (`NoisyHarmonicGrammar.frm:1362` reads it; Rust `NhgOptions` has no a priori text).
 - Failure path still differs from VB6 (pseudo-stratum for unrankable constraints); see [classical-failure-path](done/classical-failure-path.md) (done).
 
 ## Acceptance Criteria
 
-- [ ] `lfcd_apriori` recollected and passing with a priori effects active
+- [ ] LFCD a priori-active case recollected and passing

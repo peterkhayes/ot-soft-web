@@ -1,7 +1,7 @@
 //! A priori constraint rankings
 //!
 //! Supports parsing of tab-delimited a priori rankings files and enforcement
-//! of those rankings within RCD and LFCD.
+//! of those rankings within RCD, LFCD, FT and GLA.
 //!
 //! File format (same as VB6 APrioriRankings.bas):
 //!
@@ -13,127 +13,176 @@
 //! ```
 //!
 //! A non-empty cell at row i / column j means constraint i a priori dominates
-//! constraint j (i >> j).
+//! constraint j (i >> j). Like VB6 (`s.Chomp`), cells and labels are never trimmed:
+//! a cell holding only a space, or `0`, still means domination.
 
 use crate::error::OtError;
 
+/// Stands for VB6's `gFileName + gFileSuffix` in warning texts (the library is not told the
+/// input file's name; callers that know it may substitute it).
+pub const INPUT_FILE_PLACEHOLDER: &str = "<input file>";
+/// Stands for VB6's `gFileName + "APriori.txt"` in warning texts.
+pub const APRIORI_FILE_PLACEHOLDER: &str = "<a priori file>";
+
+/// Outcome of reading an a priori rankings file.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AprioriRankings {
+    /// `table[i][j] = true` when constraint `i` a priori dominates constraint `j`. Empty when
+    /// there are no a priori rankings (none given, or VB6 gave up on the file and went on
+    /// without them).
+    pub table: Vec<Vec<bool>>,
+    /// VB6 MsgBox texts shown while reading the file (at most one).
+    pub warnings: Vec<String>,
+}
+
+impl AprioriRankings {
+    /// "Proceed without a priori rankings", telling the user why.
+    fn rejected(warning: String) -> Self {
+        AprioriRankings {
+            table: Vec::new(),
+            warnings: vec![warning],
+        }
+    }
+}
+
+/// VB6 `Str` of a positive number: a leading space replaces the sign.
+fn vb6_str(n: usize) -> String {
+    format!(" {n}")
+}
+
+/// Split text into lines the way VB6 `Line Input` reads them: CR, LF and CRLF all end a line,
+/// and a final terminator does not start another line. Empty lines are kept.
+fn vb6_lines(text: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\n' | b'\r' => {
+                lines.push(&text[start..i]);
+                if bytes[i] == b'\r' && bytes.get(i + 1) == Some(&b'\n') {
+                    i += 1;
+                }
+                start = i + 1;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    if start < text.len() {
+        lines.push(&text[start..]);
+    }
+    lines
+}
+
+/// The tab-separated cells of a line; cells past the end read as empty (VB6 `Chomp`/`Residue`).
+fn cell(fields: &[&str], index: usize) -> String {
+    fields.get(index).copied().unwrap_or("").to_string()
+}
+
 /// Parse an a priori rankings file.
 ///
-/// Returns `table[i][j] = true` when constraint `i` a priori dominates constraint `j`.
-/// Returns an empty `Vec` if `text` is blank (treated as "no a priori rankings").
+/// `names`: the constraint names the file's column headers and row labels must match, in order.
+/// VB6 passes abbreviations (LFCD, through a swapped call at `Main.frm:5298`, passes full names).
 ///
-/// Validates:
-/// - Column/row labels match `abbrevs` exactly, in order
-/// - No constraint dominates itself
-/// - No mutual domination (A >> B and B >> A simultaneously)
-/// - No circular chains (detected by running a mini-RCD on the table)
+/// VB6 `ReadAPrioriRankingsAsTable` returns False on these, and the run then goes on with no a
+/// priori rankings (an empty `table`):
+/// - a column header or row label that differs from the constraint name (warning),
+/// - a constraint that dominates itself (warning),
+/// - two constraints that dominate each other (warning),
+/// - fewer lines than the constraint count plus one: `Line Input` runs off the end of the file
+///   and the error handler has no matching case, so VB6 gives up silently.
 ///
-/// Reproduces VB6 APrioriRankings.bas:ReadAPrioriRankingsAsTable
-pub fn parse_apriori(text: &str, abbrevs: &[String]) -> Result<Vec<Vec<bool>>, OtError> {
-    if text.trim().is_empty() {
-        return Ok(vec![]);
+/// A circular chain of dominations is fatal in VB6 (`End`): `OtError::AprioriCircular`.
+///
+/// Blank `text` means no a priori rankings were supplied.
+pub fn parse_apriori(text: &str, names: &[String]) -> Result<AprioriRankings, OtError> {
+    let nc = names.len();
+    if text.trim().is_empty() || nc == 0 {
+        return Ok(AprioriRankings::default());
     }
 
-    let nc = abbrevs.len();
-    if nc == 0 {
-        return Ok(vec![]);
-    }
-
-    // Collect non-empty lines, stripping Windows \r
-    let lines: Vec<&str> = text
-        .lines()
-        .map(|l| l.trim_end_matches('\r'))
-        .filter(|l| !l.trim().is_empty())
-        .collect();
-
-    if lines.is_empty() {
-        return Ok(vec![]);
-    }
-
+    let lines = vb6_lines(text);
     if lines.len() < nc + 1 {
-        return Err(OtError::AprioriTooFewLines {
-            lines: lines.len(),
-            required: nc + 1,
-            constraints: nc,
-        });
+        return Ok(AprioriRankings::default());
     }
 
-    // ── Header row ───────────────────────────────────────────────────────────
-    // Format: leading tab, then nc constraint abbreviations
+    // ── Header row: nothing in the corner, then one name per constraint ──────
     let header: Vec<&str> = lines[0].split('\t').collect();
-    for (i, expected) in abbrevs.iter().enumerate() {
-        let col = i + 1; // skip leading-tab column
-        let actual = if col < header.len() {
-            header[col].trim()
-        } else {
-            ""
-        };
-        if actual != expected.as_str() {
-            return Err(OtError::AprioriHeaderMismatch {
-                column: col,
-                actual: actual.to_string(),
-                expected: expected.clone(),
-            });
+    for (i, expected) in names.iter().enumerate() {
+        let actual = cell(&header, i + 1);
+        if actual != *expected {
+            return Ok(AprioriRankings::rejected(format!(
+                "Sorry, I can't do a priori rankings.  In your a priori rankings \
+                 file, {APRIORI_FILE_PLACEHOLDER}, column {}, you have \
+                 the constraint name {actual}, but in the input file \
+                 {INPUT_FILE_PLACEHOLDER}, the constraint that appears in this order is \
+                 {expected}. Please fix the file {APRIORI_FILE_PLACEHOLDER} before \
+                 proceeding further.  [Additional note 1/25/13:  trying running your file \
+                 from a tabbed text format input file; this seems to be a hard (to me) \
+                 problem caused by changes in Windows.]",
+                vb6_str(i + 2)
+            )));
         }
     }
 
     // ── Data rows ─────────────────────────────────────────────────────────────
     let mut table = vec![vec![false; nc]; nc];
-
-    for (i, expected_abbrev) in abbrevs.iter().enumerate() {
+    for (i, expected) in names.iter().enumerate() {
         let fields: Vec<&str> = lines[i + 1].split('\t').collect();
-
-        let row_label = fields.first().map(|s| s.trim()).unwrap_or("");
-        if row_label != expected_abbrev.as_str() {
-            return Err(OtError::AprioriRowLabelMismatch {
-                row: i + 2,
-                actual: row_label.to_string(),
-                expected: expected_abbrev.clone(),
-            });
+        let label = cell(&fields, 0);
+        if label != *expected {
+            return Ok(AprioriRankings::rejected(format!(
+                "Sorry, I can't do a priori rankings.  In your a priori rankings \
+                 file, {APRIORI_FILE_PLACEHOLDER}, row {}, you have \
+                 the constraint name {label}, but in the input file \
+                 {INPUT_FILE_PLACEHOLDER}, the constraint that appears in this order is \
+                 {expected}. Please fix the file {APRIORI_FILE_PLACEHOLDER} if you want \
+                 a priori rankings; for now, I will proceed without it.",
+                vb6_str(i + 2)
+            )));
         }
-
-        for (j, cell_val) in table[i].iter_mut().enumerate() {
-            let col = j + 1;
-            let cell = if col < fields.len() {
-                fields[col].trim()
-            } else {
-                ""
-            };
-            if !cell.is_empty() {
-                *cell_val = true;
-            }
+        for (j, dominates) in table[i].iter_mut().enumerate() {
+            *dominates = !cell(&fields, j + 1).is_empty();
         }
     }
 
     // ── Validation ────────────────────────────────────────────────────────────
 
     // No self-domination
-    for i in 0..nc {
-        if table[i][i] {
-            return Err(OtError::AprioriSelfDomination {
-                constraint: abbrevs[i].clone(),
-            });
-        }
+    if let Some(i) = (0..nc).find(|&i| table[i][i]) {
+        return Ok(AprioriRankings::rejected(format!(
+            "Error:  your a priori rankings table, {APRIORI_FILE_PLACEHOLDER}, posits a \
+             constraint, {}, that a priori dominates itself. Please fix this problem if you \
+             want a priori rankings; for now, I will proceed without them.",
+            names[i]
+        )));
     }
 
-    // No mutual domination
-    for i in 0..nc {
-        for j in (i + 1)..nc {
-            if table[i][j] && table[j][i] {
-                return Err(OtError::AprioriMutualDomination {
-                    first: abbrevs[i].clone(),
-                    second: abbrevs[j].clone(),
-                });
-            }
-        }
+    // No mutual domination (first offending pair in row-major order)
+    let mutual = (0..nc)
+        .flat_map(|i| (0..nc).map(move |j| (i, j)))
+        .find(|&(i, j)| table[i][j] && table[j][i]);
+    if let Some((i, j)) = mutual {
+        return Ok(AprioriRankings::rejected(format!(
+            "Error:  in your a priori rankings table, {APRIORI_FILE_PLACEHOLDER}, the \
+             constraint {} is posited to dominate the constraint {} and vice versa, which is \
+             impossible. Please fix this problem if you want a priori rankings; for now, I \
+             will proceed without them.",
+            names[i], names[j]
+        )));
     }
 
-    // No circular chains (mini-RCD over the a priori table)
+    // No circular chains (mini-RCD over the a priori table): VB6 ends the program.
     if has_circular_chain(&table, nc) {
         return Err(OtError::AprioriCircular);
     }
 
-    Ok(table)
+    Ok(AprioriRankings {
+        table,
+        warnings: Vec::new(),
+    })
 }
 
 /// Detect circular chains in an a priori table using a simplified RCD.
@@ -180,66 +229,118 @@ fn has_circular_chain(table: &[Vec<bool>], nc: usize) -> bool {
 mod tests {
     use super::*;
 
-    fn abbrevs(names: &[&str]) -> Vec<String> {
+    fn names(names: &[&str]) -> Vec<String> {
         names.iter().map(|s| s.to_string()).collect()
     }
 
-    #[test]
-    fn test_empty_text_returns_empty() {
-        let result = parse_apriori("", &abbrevs(&["A", "B"])).unwrap();
-        assert!(result.is_empty());
+    fn parse(text: &str, constraint_names: &[&str]) -> AprioriRankings {
+        parse_apriori(text, &names(constraint_names)).unwrap()
+    }
+
+    fn assert_rejected(rankings: &AprioriRankings, expected_text: &str) {
+        assert!(rankings.table.is_empty());
+        assert_eq!(rankings.warnings.len(), 1);
+        assert!(
+            rankings.warnings[0].contains(expected_text),
+            "{:?} lacks {expected_text:?}",
+            rankings.warnings[0]
+        );
     }
 
     #[test]
-    fn test_valid_table() {
-        // A dominates B: table[0][1] = true
-        let text = "\tA\tB\nA\t\t1\nB\t\t\n";
-        let result = parse_apriori(text, &abbrevs(&["A", "B"])).unwrap();
-        assert_eq!(result.len(), 2);
-        assert!(!result[0][0]); // A not >> A
-        assert!(result[0][1]); // A >> B
-        assert!(!result[1][0]); // B not >> A
-        assert!(!result[1][1]); // B not >> B
+    fn empty_text_means_none() {
+        assert_eq!(parse("", &["A", "B"]), AprioriRankings::default());
     }
 
     #[test]
-    fn test_self_domination_rejected() {
-        let text = "\tA\tB\nA\t1\t\nB\t\t\n";
-        let result = parse_apriori(text, &abbrevs(&["A", "B"]));
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("itself"));
+    fn valid_table() {
+        let result = parse("\tA\tB\nA\t\t1\nB\t\t\n", &["A", "B"]);
+        assert!(result.warnings.is_empty());
+        assert_eq!(result.table, vec![vec![false, true], vec![false, false]]);
     }
 
     #[test]
-    fn test_mutual_domination_rejected() {
-        let text = "\tA\tB\nA\t\t1\nB\t1\t\n";
-        let result = parse_apriori(text, &abbrevs(&["A", "B"]));
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("mutually"));
+    fn any_nonempty_cell_dominates_untrimmed() {
+        // VB6 `Chomp` does not trim: "0" and " " both count.
+        let result = parse("\tA\tB\tC\nA\t\t0\t \nB\t\t\t\nC\t\t\t\n", &["A", "B", "C"]);
+        assert_eq!(
+            result.table,
+            vec![vec![false, true, true], vec![false; 3], vec![false; 3]]
+        );
     }
 
     #[test]
-    fn test_circular_chain_rejected() {
-        // A >> B, B >> C, C >> A
+    fn header_mismatch_warns_with_vb6_text() {
+        let result = parse("\tA\tX\nA\t\t\nB\t\t\n", &["A", "B"]);
+        assert_rejected(&result, "column  3, you have the constraint name X, but");
+        assert_rejected(
+            &result,
+            "the constraint that appears in this order is B. Please fix",
+        );
+    }
+
+    #[test]
+    fn row_label_mismatch_warns() {
+        let result = parse("\tA\tB\nA\t\t\nX\t\t\n", &["A", "B"]);
+        assert_rejected(&result, "row  3, you have the constraint name X");
+    }
+
+    #[test]
+    fn labels_are_not_trimmed() {
+        let result = parse("\tA \tB\nA\t\t\nB\t\t\n", &["A", "B"]);
+        assert_rejected(&result, "column  2, you have the constraint name A ,");
+    }
+
+    #[test]
+    fn self_and_mutual_domination_warn() {
+        assert_rejected(
+            &parse("\tA\tB\nA\t1\t\nB\t\t\n", &["A", "B"]),
+            "posits a constraint, A, that a priori dominates itself",
+        );
+        assert_rejected(
+            &parse("\tA\tB\nA\t\t1\nB\t1\t\n", &["A", "B"]),
+            "the constraint A is posited to dominate the constraint B and vice versa",
+        );
+    }
+
+    #[test]
+    fn too_few_lines_is_silent() {
+        assert_eq!(
+            parse("\tA\tB\nA\t\t1\n", &["A", "B"]),
+            AprioriRankings::default()
+        );
+    }
+
+    #[test]
+    fn circular_chain_is_an_error() {
         let text = "\tA\tB\tC\nA\t\t1\t\nB\t\t\t1\nC\t1\t\t\n";
-        let result = parse_apriori(text, &abbrevs(&["A", "B", "C"]));
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("circular"));
+        let err = parse_apriori(text, &names(&["A", "B", "C"])).unwrap_err();
+        assert_eq!(err.code(), "apriori_circular");
     }
 
     #[test]
-    fn test_wrong_column_header_rejected() {
-        let text = "\tA\tX\nA\t\t\nB\t\t\n";
-        let result = parse_apriori(text, &abbrevs(&["A", "B"]));
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("'X'"));
+    fn crlf_and_trailing_newline() {
+        let result = parse("\tA\tB\r\nA\t\t1\r\nB\t\t\r\n", &["A", "B"]);
+        assert_eq!(result.table, vec![vec![false, true], vec![false, false]]);
     }
 
     #[test]
-    fn test_wrong_row_label_rejected() {
-        let text = "\tA\tB\nA\t\t\nX\t\t\n";
-        let result = parse_apriori(text, &abbrevs(&["A", "B"]));
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_string().contains("'X'"));
+    fn entry_points_surface_the_warning() {
+        let tiny = std::fs::read_to_string("../examples/TinyIllustrativeFile.txt").unwrap();
+        let bad = "\tX\n\n\n\n\n";
+        let rcd = crate::run_rcd(&tiny, bad).unwrap().warnings();
+        assert!(rcd[0].contains(APRIORI_FILE_PLACEHOLDER));
+        assert_eq!(
+            crate::run_factorial_typology(&tiny, bad, &crate::options::FtOptions::default())
+                .unwrap()
+                .warnings()
+                .len(),
+            1
+        );
+        // Too few lines is silent.
+        assert!(crate::run_rcd(&tiny, "\t*NoOns\n")
+            .unwrap()
+            .warnings()
+            .is_empty());
     }
 }

@@ -2,6 +2,7 @@
 //! helpers that turn option text (learning schedule, a priori rankings) into
 //! parsed values.
 
+use crate::apriori::AprioriRankings;
 use crate::error::OtError;
 use crate::learning::schedule::LearningSchedule;
 use crate::tableau::Tableau;
@@ -430,23 +431,39 @@ pub(crate) fn build_nhg_schedule(opts: &NhgOptions) -> Result<LearningSchedule, 
     }
 }
 
-/// Parse an a priori rankings file. Returns an empty Vec if the text is blank.
+/// Which constraint names an a priori rankings file's headers and row labels are checked against.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AprioriLabels {
+    /// Abbreviations: what every VB6 caller passes except LFCD.
+    Abbreviations,
+    /// Full names: LFCD, because `Main.frm:5298` hands it `mAbbrev(), mConstraintName()` for its
+    /// `ConstraintName(), Abbrev()` parameters, so its a priori check sees full names as "Abbrev".
+    FullNames,
+}
+
+/// Parse an a priori rankings file against the tableau's constraints (see
+/// [`crate::apriori::parse_apriori`]). Blank text means no a priori rankings.
 pub(crate) fn parse_apriori_text(
     tableau: &Tableau,
     apriori_text: &str,
-) -> Result<Vec<Vec<bool>>, OtError> {
-    if apriori_text.trim().is_empty() {
-        return Ok(Vec::new());
-    }
-    let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-    crate::apriori::parse_apriori(apriori_text, &abbrevs)
+    labels: AprioriLabels,
+) -> Result<AprioriRankings, OtError> {
+    let names: Vec<String> = tableau
+        .constraints
+        .iter()
+        .map(|c| match labels {
+            AprioriLabels::Abbreviations => c.abbrev(),
+            AprioriLabels::FullNames => c.full_name(),
+        })
+        .collect();
+    crate::apriori::parse_apriori(apriori_text, &names)
 }
 
 pub(crate) fn parse_gla_apriori(
     tableau: &Tableau,
     opts: &GlaOptions,
-) -> Result<Vec<Vec<bool>>, OtError> {
-    parse_apriori_text(tableau, &opts.apriori_text())
+) -> Result<AprioriRankings, OtError> {
+    parse_apriori_text(tableau, &opts.apriori_text(), AprioriLabels::Abbreviations)
 }
 
 pub(crate) fn build_gla_schedule(opts: &GlaOptions) -> Result<LearningSchedule, OtError> {

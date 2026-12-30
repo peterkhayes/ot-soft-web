@@ -256,6 +256,13 @@ impl RCDResult {
         self.mini_tableaux = Some(self.generate_mini_tableaux(tableau));
     }
 
+    /// Append the MsgBox VB6 shows when it gives up on the a priori rankings file (read inside
+    /// the algorithm, so after the multiple-winners caution, which is prepended later).
+    pub(crate) fn with_apriori_warnings(mut self, warnings: Vec<String>) -> Self {
+        self.warnings.extend(warnings);
+        self
+    }
+
     /// Prepend the multiple-winners caution VB6 shows before any classical ranking.
     pub(crate) fn with_multiple_winners_caution(mut self, tableau: &Tableau) -> Self {
         let view = crate::winners::deduce_winners(tableau);
