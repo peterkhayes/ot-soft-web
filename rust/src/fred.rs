@@ -208,6 +208,9 @@ pub(crate) enum FredEvent {
     /// The total information-loss residue (Fred.bas:388-406).
     Residue {
         ercs: Vec<String>,
+        /// Size of the ERC set the residue was drawn from: with an empty residue, VB6's HTML
+        /// table (`T`, sized by that set, never shrunk) has this many empty rows.
+        working_count: usize,
         fusion: String,
     },
     Entailment(EntailmentOutcome),
@@ -313,6 +316,7 @@ impl FRedState {
                     .iter()
                     .map(|&i| ercs[i].to_string())
                     .collect(),
+                working_count: ercs.len(),
                 fusion: residue.clone(),
             });
         }
@@ -856,6 +860,20 @@ mod tests {
             "{out}"
         );
         assert!(out.contains("   Fusion of this ERC set is:  "));
+    }
+
+    #[test]
+    fn test_verbose_html_prints_erc_sets_as_tables_not_pre() {
+        let tableau = Tableau::parse(&load_tiny()).unwrap();
+        let result = tableau.run_fred_verbose(false, true);
+        let mut html = String::new();
+        let mut section = 3;
+        crate::classical::RCDResult::fmt_html_fred(&mut html, &mut section, &result);
+        assert!(!html.contains("<pre>"), "{html}");
+        // Original ERCs (bold header), residue sets and the final two-column table.
+        assert!(html.contains("<b>Index</b>"), "{html}");
+        assert!(html.matches("<table>").count() >= 4, "{html}");
+        assert!(html.contains("Fusion of this ERC set is:"), "{html}");
     }
 
     #[test]

@@ -4,8 +4,30 @@
 //! `FormTheOriginalERCs`, `RecursiveRoutine`, `FusionOfTotalResidue`, `EntailmentCheck`,
 //! `ReportResults`), through `PrintPara` / `PrintLevel1Header` / `PrintTextTable`.
 
+use super::classical_html::{html_escape, html_text_table};
 use super::text_print::{para, text_table};
 use crate::fred::{w_count, EntailmentOutcome, FRedResult, FredAbort, FredEvent, FredFailure};
+
+/// One piece of a trace event's output, rendered as text or as HTML.
+enum TracePart {
+    /// A `PrintPara` paragraph.
+    Para(String),
+    /// A set of ERCs: bare lines in text, a one-column `PrintHTMTable` in HTML. `table_rows` is
+    /// the number of (empty) rows VB6's HTML table gets when `ercs` is empty.
+    Ercs {
+        ercs: Vec<String>,
+        table_rows: usize,
+    },
+    /// A blank line (`Print #mTmpFile,`), text only.
+    Blank,
+}
+
+impl TracePart {
+    fn ercs(ercs: Vec<String>) -> Self {
+        let table_rows = ercs.len();
+        TracePart::Ercs { ercs, table_rows }
+    }
+}
 
 /// Indent of an ERC listed on its own line (`Print #mTmpFile, "      "; ERC`).
 const ERC_INDENT: &str = "      ";
@@ -71,22 +93,8 @@ impl FRedResult {
         out
     }
 
-    /// The text of the verbose detail alone (original ERCs and search tree), for formats that
-    /// show it as preformatted text.
-    pub(crate) fn detail_text(&self) -> String {
-        if !self.verbose || self.abort.is_some() {
-            return String::new();
-        }
-        format!(
-            "{}{}{}",
-            self.original_ercs_text(),
-            para("Recursive ranking search"),
-            self.trace_text()
-        )
-    }
-
-    /// "Original set of ERCs" and its table (Fred.bas:262-287).
-    fn original_ercs_text(&self) -> String {
+    /// The "Original set of ERCs" table rows, header first (Fred.bas:262-287).
+    pub(crate) fn original_ercs_rows(&self) -> Vec<Vec<String>> {
         let mut rows = vec![vec![
             "Index".to_string(),
             "ERC".to_string(),
@@ -98,7 +106,16 @@ impl FRedResult {
                 .enumerate()
                 .map(|(i, o)| vec![(i + 1).to_string(), o.erc.clone(), o.evidence.clone()]),
         );
-        format!("{}{}", para("Original set of ERCs"), text_table(&rows))
+        rows
+    }
+
+    /// "Original set of ERCs" and its table (Fred.bas:262-287).
+    fn original_ercs_text(&self) -> String {
+        format!(
+            "{}{}",
+            para("Original set of ERCs"),
+            text_table(&self.original_ercs_rows())
+        )
     }
 
     fn erc_lines(ercs: &[String]) -> String {
@@ -107,15 +124,44 @@ impl FRedResult {
             .collect()
     }
 
-    /// The recursive search as `RecursiveRoutine` reports it.
+    /// The recursive search as `RecursiveRoutine` reports it, as text.
     fn trace_text(&self) -> String {
         self.trace
             .iter()
-            .map(|event| self.event_text(event))
+            .flat_map(|event| self.event_parts(event))
+            .map(|part| match part {
+                TracePart::Para(text) => para(&text),
+                TracePart::Ercs { ercs, .. } => Self::erc_lines(&ercs),
+                TracePart::Blank => "\n".to_string(),
+            })
             .collect()
     }
 
-    fn event_text(&self, event: &FredEvent) -> String {
+    /// The recursive search as HTML: each paragraph a `<p>`, each ERC set the one-column
+    /// `PrintHTMTable` VB6 prints in place of the text listing (Fred.bas:292-351, 645).
+    pub(crate) fn trace_html(&self) -> String {
+        self.trace
+            .iter()
+            .flat_map(|event| self.event_parts(event))
+            .map(|part| match part {
+                TracePart::Para(text) => {
+                    format!("<p>{}</p>\n", html_escape(&text.replace("PARA", "")))
+                }
+                TracePart::Ercs { ercs, table_rows } => {
+                    let rows: Vec<Vec<String>> = if ercs.is_empty() {
+                        vec![vec![String::new()]; table_rows]
+                    } else {
+                        ercs.into_iter().map(|erc| vec![erc]).collect()
+                    };
+                    html_text_table(&rows, false)
+                }
+                TracePart::Blank => String::new(),
+            })
+            .collect()
+    }
+
+    /// One trace event as the paragraphs, ERC listings and blank lines VB6 prints for it.
+    fn event_parts(&self, event: &FredEvent) -> Vec<TracePart> {
         let basis = self.basis_name();
         match event {
             FredEvent::Node {
@@ -124,80 +170,96 @@ impl FRedResult {
                 working_set,
                 fusion,
             } => {
-                let mut out = para(&format!(
+                let mut out = vec![TracePart::Para(format!(
                     "Recursive search has now reached this location in the search tree:  {path}"
-                ));
+                ))];
                 if let Some((number, abbrev)) = from_constraint {
-                    out.push_str(&para(&format!(
+                    out.push(TracePart::Para(format!(
                         "Current set of ERCs is based on constraint #{number}, {abbrev}"
                     )));
                 }
                 if let Some(ercs) = working_set {
-                    out.push_str(&para("Working with the following ERC set:"));
-                    out.push_str(&Self::erc_lines(ercs));
+                    out.push(TracePart::Para(
+                        "Working with the following ERC set:".into(),
+                    ));
+                    out.push(TracePart::ercs(ercs.clone()));
                 }
-                out.push('\n');
-                out.push_str(&para(&format!("   Fusion of this ERC set is:  {fusion}")));
+                out.push(TracePart::Blank);
+                out.push(TracePart::Para(format!(
+                    "   Fusion of this ERC set is:  {fusion}"
+                )));
                 out
             }
-            FredEvent::FusedWithoutW => para(
+            FredEvent::FusedWithoutW => vec![TracePart::Para(
                 "   The fused ERC set has at least one L and no W.  PARA   \
-                 This means that the constraints cannot be ranked to derive the outputs specified.",
-            ),
-            FredEvent::FusedWithoutL => para(NO_L_MESSAGE),
-            FredEvent::Residue { ercs, fusion } => {
-                let mut out =
-                    para("   The following ERCs form the total information-loss residue:");
-                out.push_str(&Self::erc_lines(ercs));
-                out.push('\n');
+                 This means that the constraints cannot be ranked to derive the outputs specified."
+                    .into(),
+            )],
+            FredEvent::FusedWithoutL => vec![TracePart::Para(NO_L_MESSAGE.into())],
+            FredEvent::Residue {
+                ercs,
+                working_count,
+                fusion,
+            } => {
+                let mut out = vec![
+                    TracePart::Para(
+                        "   The following ERCs form the total information-loss residue:".into(),
+                    ),
+                    TracePart::Ercs {
+                        ercs: ercs.clone(),
+                        table_rows: *working_count,
+                    },
+                    TracePart::Blank,
+                ];
                 if !fusion.is_empty() {
-                    out.push_str(&para(&format!("   Fusion of total residue:  {fusion}")));
+                    out.push(TracePart::Para(format!(
+                        "   Fusion of total residue:  {fusion}"
+                    )));
                 }
                 out
             }
             // `EntailmentCheck` starts with a blank line, whatever it concludes.
-            FredEvent::Entailment(outcome) => format!("\n{}", Self::entailment_text(outcome)),
+            FredEvent::Entailment(outcome) => {
+                let mut out = vec![TracePart::Blank];
+                out.extend(Self::entailment_parts(outcome));
+                out
+            }
             FredEvent::Retained {
                 fusion,
                 null_residue,
-            } => {
-                if *null_residue {
-                    para(&format!("   {fusion} has a null residue PARAand thus may be retained in the {basis} of ERCs."))
-                } else {
-                    para(&format!(
-                        "   Thus it may be retained in the {basis} of ERCs."
-                    ))
-                }
-            }
-            FredEvent::NotNovel { path } => {
-                para(&format!("   ([{path}] not novel so not checked)"))
-            }
+            } => vec![TracePart::Para(if *null_residue {
+                format!("   {fusion} has a null residue PARAand thus may be retained in the {basis} of ERCs.")
+            } else {
+                format!("   Thus it may be retained in the {basis} of ERCs.")
+            })],
+            FredEvent::NotNovel { path } => vec![TracePart::Para(format!(
+                "   ([{path}] not novel so not checked)"
+            ))],
         }
     }
 
-    fn entailment_text(outcome: &EntailmentOutcome) -> String {
+    fn entailment_parts(outcome: &EntailmentOutcome) -> Vec<TracePart> {
+        let paras = |lines: Vec<String>| lines.into_iter().map(TracePart::Para).collect();
         match outcome {
-            EntailmentOutcome::NullResidue => String::new(),
-            EntailmentOutcome::SkeletalWithoutL { skeletal } => format!(
-                "{}{}",
-                para(&format!("   Skeletal basis of the fusion:  {skeletal}")),
-                para(&format!(
+            EntailmentOutcome::NullResidue => vec![],
+            EntailmentOutcome::SkeletalWithoutL { skeletal } => paras(vec![
+                format!("   Skeletal basis of the fusion:  {skeletal}"),
+                format!(
                     "   {skeletal} has no L's, so it cannot be retained in the Skeletal Basis."
-                )),
-            ),
-            EntailmentOutcome::SkeletalWithL { skeletal, residue } => format!(
-                "{}{}",
-                para(&format!("   Skeletal basis of the fusion:  {skeletal}")),
-                para(&format!(
+                ),
+            ]),
+            EntailmentOutcome::SkeletalWithL { skeletal, residue } => paras(vec![
+                format!("   Skeletal basis of the fusion:  {skeletal}"),
+                format!(
                     "   {skeletal} includes at least one L and thus is not entailed by {residue}."
-                )),
-            ),
+                ),
+            ]),
             // The doubled space after the fusion is in the VB6 string.
-            EntailmentOutcome::Entailed { fusion, residue } => para(&format!(
+            EntailmentOutcome::Entailed { fusion, residue } => paras(vec![format!(
                 "   {fusion}  is entailed by {residue} and thus is not a valid conclusion."
-            )),
+            )]),
             EntailmentOutcome::NotEntailed { fusion, residue } => {
-                para(&format!("   {fusion} is not entailed by {residue}."))
+                paras(vec![format!("   {fusion} is not entailed by {residue}.")])
             }
         }
     }

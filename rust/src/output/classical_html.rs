@@ -34,15 +34,21 @@ td:first-child, th:first-child { text-align: left; border: 1px solid #ddd; }
 /// Escape a string for safe inclusion in HTML content.
 /// A table of plain text cells, as `s.PrintHTMTable` prints them (s.bas:266-327): empty cells
 /// become `&nbsp;` so that they get borders.
-fn html_text_table(rows: &[Vec<String>]) -> String {
+/// `bold_top_row` is `PrintHTMTable`'s `BoldTopRow`.
+pub(crate) fn html_text_table(rows: &[Vec<String>], bold_top_row: bool) -> String {
     let mut out = String::from("<table>\n");
-    for row in rows {
+    for (row_idx, row) in rows.iter().enumerate() {
         out.push_str("<tr>\n");
         for cell in row {
             let cell = if cell.is_empty() {
                 "&nbsp;".to_string()
             } else {
                 html_escape(cell)
+            };
+            let cell = if bold_top_row && row_idx == 0 {
+                format!("<b>{cell}</b>")
+            } else {
+                cell
             };
             out.push_str(&format!("<td>\n{cell}\n</td>\n"));
         }
@@ -458,10 +464,10 @@ impl RCDResult {
         }
 
         if fred.verbose {
-            out.push_str(&format!(
-                "<pre>{}</pre>\n",
-                html_escape(&fred.detail_text())
-            ));
+            out.push_str("<p>Original set of ERCs</p>\n");
+            out.push_str(&html_text_table(&fred.original_ercs_rows(), true));
+            out.push_str("<p>Recursive ranking search</p>\n");
+            out.push_str(&fred.trace_html());
             *section += 1;
             out.push_str(&format!(
                 "<h2>{}. Ranking argumentation:  Final result</h2>\n",
@@ -497,7 +503,7 @@ impl RCDResult {
                     .into_iter()
                     .map(|erc| vec![erc, String::new()]),
             );
-            out.push_str(&html_text_table(&rows));
+            out.push_str(&html_text_table(&rows, false));
         }
 
         out.push_str("<p>The final rankings obtained are as follows:</p>\n");
@@ -506,7 +512,7 @@ impl RCDResult {
             .into_iter()
             .map(|ranking| vec![ranking, String::new()])
             .collect();
-        out.push_str(&html_text_table(&rankings));
+        out.push_str(&html_text_table(&rankings, false));
     }
 
     pub(crate) fn fmt_html_mini_tableaux(
@@ -852,11 +858,12 @@ impl RCDResult {
                     if argument.show_derivation {
                         Self::fmt_html_derivation(out, tableau, argument.evidence);
                     }
-                    // Mini-tableau for this evidence (none for a slot VB6 never filled).
-                    if let Some(evidence) = argument.evidence {
-                        self.fmt_html_contradiction_mini_tableau(
+                    // VB6 prints a mini-tableau for every slot, filled or not.
+                    match argument.evidence {
+                        Some(evidence) => self.fmt_html_contradiction_mini_tableau(
                             out, tableau, &evidence, higher, lower,
-                        );
+                        ),
+                        None => Self::fmt_html_empty_contradiction_mini_tableau(out),
                     }
                 }
                 out.push_str("</p>\n");
@@ -891,6 +898,27 @@ impl RCDResult {
             html_escape(winner),
             html_escape(rival),
         ));
+    }
+
+    /// The mini-tableau of an unfilled evidence slot (form 0, `PrintMiniTableaux.Main`): the
+    /// same 3 x 3 layout as a real one (`ReDim Table(3, 3)`) with every cell empty, apart from
+    /// the winner's pointing finger.
+    fn fmt_html_empty_contradiction_mini_tableau(out: &mut String) {
+        out.push_str("<table>\n  <tr>\n");
+        for _ in 0..3 {
+            out.push_str("    <th></th>\n");
+        }
+        out.push_str("  </tr>\n  <tr>\n    <td>&#x261E;&nbsp;</td>\n");
+        for is_last in [false, true] {
+            let class = html_cell_class(false, is_last, !is_last);
+            out.push_str(&format!("    <td class=\"{class}\"></td>\n"));
+        }
+        out.push_str("  </tr>\n  <tr>\n    <td>&nbsp;&nbsp;&nbsp;</td>\n");
+        for is_last in [false, true] {
+            let class = html_cell_class(false, is_last, !is_last);
+            out.push_str(&format!("    <td class=\"{class}\"></td>\n"));
+        }
+        out.push_str("  </tr>\n</table>\n");
     }
 
     /// Format a 2-constraint mini-tableau for a contradiction in HTML.

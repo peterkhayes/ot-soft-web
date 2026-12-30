@@ -101,6 +101,17 @@ fn check_markedness_release(ctx: &BcdContext, faith_subset: &[usize]) -> usize {
         local_strata[c_idx] = local_current_stratum;
     }
 
+    // BCD.bas:659-665
+    let abbrev = |c_idx: usize| tableau.constraints[c_idx].abbrev();
+    if let [only] = faith_subset {
+        crate::ot_log!("    Subset under consideration:  {}", abbrev(*only));
+    } else {
+        crate::ot_log!("    Subset under consideration:");
+        for &c_idx in faith_subset {
+            crate::ot_log!("      {}", abbrev(c_idx));
+        }
+    }
+
     let mut total_markedness_freed = 0;
 
     loop {
@@ -151,6 +162,7 @@ fn check_markedness_release(ctx: &BcdContext, faith_subset: &[usize]) -> usize {
         for (c_idx, ls) in local_strata.iter_mut().enumerate() {
             if *ls == 0 && !demotable[c_idx] && !is_faithfulness[c_idx] {
                 markedness_count += 1;
+                crate::ot_log!("        Markedness constraint freed up:  {}", abbrev(c_idx));
                 *ls = local_current_stratum;
             }
         }
@@ -162,6 +174,10 @@ fn check_markedness_release(ctx: &BcdContext, faith_subset: &[usize]) -> usize {
         }
     }
 
+    crate::ot_log!(
+        "      Number of markedness constraints freed up:  {}",
+        total_markedness_freed
+    );
     total_markedness_freed
 }
 
@@ -191,10 +207,14 @@ fn evaluate_faith_subsets(
         // Check for tie (only non-zero ties count)
         if mark_count == state.best_mark_count && state.best_mark_count > 0 {
             state.tie_flag = true;
+            crate::ot_log!(
+                "      This subset is in a tie with the previous best, which is retained."
+            );
         }
 
         if mark_count > state.best_mark_count {
             state.tie_flag = false;
+            crate::ot_log!("      This subset is an improvement.");
             state.best_mark_count = mark_count;
             state.best_subset = state.current_subset.clone();
         }
@@ -302,35 +322,25 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs, mut tie_flag: b
         return tie_flag;
     }
 
+    // BCD.bas:257-261, 300-308: no markedness constraint could be ranked.
     crate::ot_log!("  No rankable markedness constraints are available for this stratum.");
+    crate::ot_log!("");
 
-    // No markedness could be ranked — must deal with faithfulness
-
-    // --- Avoid The Inactive ---
-    crate::ot_log!("Avoid The Inactive:");
     if !faith_is_active {
         crate::ot_log!("  No active Faithfulness constraints are available for this stratum.");
-        // No active faithfulness — rank all remaining non-demotable (terminal case)
+        // No active faithfulness: rank all remaining non-demotable (terminal case), BCD.bas:320-337.
         for c_idx in 0..nc {
             if strata[c_idx] == 0 && !demotable[c_idx] {
                 crate::ot_log!(
-                    "  Faithfulness constraint {} joins stratum #{} by default.",
+                    "Faithfulness constraint {} joins stratum #{} by default.",
                     tableau.constraints[c_idx].abbrev(),
                     current_stratum
                 );
                 strata[c_idx] = current_stratum;
             }
         }
+        tableau.log_results_so_far(strata, current_stratum, is_faithfulness);
         return tie_flag;
-    }
-
-    crate::ot_log!(
-        "  Active, as-yet-unranked Faithfulness constraints available for this stratum:"
-    );
-    for c_idx in 0..nc {
-        if strata[c_idx] == 0 && is_faithfulness[c_idx] && !demotable[c_idx] && active[c_idx] {
-            crate::ot_log!("    {}", tableau.constraints[c_idx].abbrev());
-        }
     }
 
     // --- Favor Specificity (if specific BCD) ---
@@ -360,9 +370,16 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs, mut tie_flag: b
         if !any_subsetted {
             crate::ot_log!("  (no cases found)");
         }
+        crate::ot_log!("");
     }
 
-    // Build rankable faithfulness list
+    // --- Avoid The Inactive ---
+    crate::ot_log!("Avoid The Inactive:");
+    crate::ot_log!(
+        "  Here are the active, as-yet-unranked Faithfulness constraints available for this stratum:"
+    );
+
+    // Build rankable faithfulness list (FindMinFaithSet, BCD.bas:468-492)
     let rankable_faith: Vec<usize> = (0..nc)
         .filter(|&c_idx| {
             strata[c_idx] == 0
@@ -372,18 +389,25 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs, mut tie_flag: b
                 && !subsetted[c_idx]
         })
         .collect();
-
-    // VB6 BCD.bas:468-492, 511-514, 521: with Favor Specificity, every active faithfulness
-    // constraint can be Subsetted, so RFCount = 0 and nothing is ranked; the caller then sees
-    // no constraint added to the stratum and reports failure.
-    if rankable_faith.is_empty() {
-        crate::ot_log!("  No subset released any markedness constraints.");
-        return tie_flag;
+    for &c_idx in &rankable_faith {
+        crate::ot_log!("  {}", tableau.constraints[c_idx].abbrev());
     }
 
     // --- Smallest Effective Faithfulness Sets ---
+    crate::ot_log!("");
     crate::ot_log!("Smallest Effective Faithfulness Sets");
     crate::ot_log!("  Evaluating subsets of increasing size:");
+
+    // VB6 BCD.bas:468-492, 511-514, 521: with Favor Specificity, every active faithfulness
+    // constraint can be Subsetted, so RFCount = 0 and nothing is ranked; the caller then sees
+    // no constraint added to the stratum and reports failure. VB6 still prints the first
+    // subset-size line (its do-loop runs once) before the (empty) ranking loop.
+    if rankable_faith.is_empty() {
+        crate::ot_log!("    Subset size = 1");
+        crate::ot_log!("");
+        return tie_flag;
+    }
+
     let ctx = BcdContext {
         tableau,
         is_faithfulness,
@@ -397,33 +421,39 @@ fn rank_bcd_stratum(strata: &mut [usize], inputs: StratumInputs, mut tie_flag: b
         best_mark_count: 0,
         tie_flag,
     };
-    for subset_size in 1..=rankable_faith.len() {
-        crate::ot_log!("  Subset size = {}", subset_size);
+    let mut subset_size = 0;
+    loop {
+        subset_size += 1;
+        crate::ot_log!("    Subset size = {}", subset_size);
         search.current_subset.clear();
         evaluate_faith_subsets(&rankable_faith, subset_size, 0, &mut search, &ctx);
-        if search.best_mark_count > 0 {
+        if subset_size >= rankable_faith.len() || search.best_mark_count != 0 {
             break;
         }
     }
     tie_flag = search.tie_flag;
 
-    if search.best_mark_count == 0 {
-        crate::ot_log!("  No subset released any markedness constraints.");
-        for &c_idx in &rankable_faith {
-            strata[c_idx] = current_stratum;
+    // BCD.bas:521-538: with no effective subset, all rankable constraints are ranked, and
+    // the "No subset" line is printed once per constraint.
+    let chosen = if search.best_mark_count == 0 {
+        for _ in &rankable_faith {
+            crate::ot_log!("  No subset released any markedness constraints.");
         }
+        rankable_faith
     } else {
-        for &c_idx in &search.best_subset {
-            crate::ot_log!(
-                "  Faithfulness constraint {} joins stratum #{} as member of best subset.",
-                tableau.constraints[c_idx].abbrev(),
-                current_stratum
-            );
-            strata[c_idx] = current_stratum;
-        }
+        search.best_subset
+    };
+    crate::ot_log!("");
+    for &c_idx in &chosen {
+        strata[c_idx] = current_stratum;
+        crate::ot_log!(
+            "  Faithfulness constraint {} joins stratum #{} as member of best subset.",
+            tableau.constraints[c_idx].abbrev(),
+            current_stratum
+        );
         if tie_flag {
             crate::ot_log!(
-                "  Note: This is an arbitrary choice, arising from the tie noted above."
+                "  Note:  This is an arbitrary choice, arising from the tie noted above."
             );
         }
     }
@@ -484,28 +514,13 @@ impl Tableau {
         let mut upper_tie_flag = false;
         let mut tie_flag = false;
 
-        let count_pairs = |si: &Vec<Vec<bool>>| -> usize {
-            self.forms
-                .iter()
-                .enumerate()
-                .map(|(fi, form)| {
-                    form.candidates
-                        .iter()
-                        .enumerate()
-                        .filter(|&(ri, _)| ri != form.winner_index() && si[fi][ri])
-                        .count()
-                })
-                .sum()
-        };
-
-        crate::ot_log!("****** Application of Biased Constraint Demotion ******");
+        // BCD.bas:121-130 (the "Input file:" line needs a path the library does not have).
+        crate::ot_log!("******Application of Biased Constraint Demotion******");
+        crate::ot_log!("");
         if specific_bcd {
-            crate::ot_log!("Version of BCD used: modified, gives priority to more specific Faithfulness constraints");
+            crate::ot_log!("Version of BCD used:  modified, gives priority to more specific Faithfulness constraints");
+            crate::ot_log!("");
         }
-        crate::ot_log!(
-            "Starting BCD with {} pairs",
-            count_pairs(&still_informative)
-        );
 
         loop {
             current_stratum += 1;
@@ -514,7 +529,8 @@ impl Tableau {
             }
 
             crate::ot_log!("");
-            crate::ot_log!("****** Now doing Stratum #{} ******", current_stratum);
+            crate::ot_log!("******Now doing Stratum #{}******", current_stratum);
+            crate::ot_log!("");
 
             let (demotable, active) = mark_demotable_and_active(self, &strata, &still_informative);
 
@@ -533,22 +549,13 @@ impl Tableau {
                 tie_flag,
             );
 
-            self.log_results_so_far(&strata, current_stratum, &is_faithfulness);
-
             // Check termination
             let unranked_remain = strata.contains(&0);
             let a_constraint_was_ranked = strata.contains(&current_stratum);
 
-            crate::ot_log!(
-                "After stratum {}: {} pairs remaining",
-                current_stratum,
-                count_pairs(&still_informative)
-            );
-
             if !unranked_remain {
                 crate::ot_log!("");
                 crate::ot_log!("Ranking is complete and yields successful grammar.");
-                crate::ot_log!("BCD SUCCEEDED with {} strata", current_stratum);
                 let mut result = RCDResult::new(strata, current_stratum, true);
                 if upper_tie_flag {
                     result.warnings.push(BCD_TIE_WARNING.to_string());
@@ -560,11 +567,7 @@ impl Tableau {
             if !a_constraint_was_ranked {
                 crate::ot_log!("");
                 crate::ot_log!(
-                    "Ranking has failed. This constraint set cannot derive only winners."
-                );
-                crate::ot_log!(
-                    "BCD FAILED: no constraints added to stratum {}",
-                    current_stratum
+                    "Ranking has failed.  This constraint set cannot derive only winners."
                 );
                 // VB6 BCD.bas:366-376: NumberOfStrata = CurrentStratum (the empty failing stratum);
                 // unranked constraints stay at 0 (no pseudo-stratum, unlike RCD/LFCD).
@@ -576,16 +579,10 @@ impl Tableau {
             }
 
             update_informativeness(self, &strata, current_stratum, &mut still_informative);
+            // BCD.bas:429
+            self.log_results_so_far(&strata, current_stratum, &is_faithfulness);
 
             if current_stratum > nc {
-                crate::ot_log!("");
-                crate::ot_log!(
-                    "Ranking has failed. This constraint set cannot derive only winners."
-                );
-                crate::ot_log!(
-                    "BCD FAILED: safety limit reached at stratum {}",
-                    current_stratum
-                );
                 let mut result = RCDResult::new(strata, current_stratum, false);
                 if upper_tie_flag {
                     result.warnings.push(BCD_TIE_WARNING.to_string());
@@ -773,7 +770,15 @@ mod tests {
             "Should have results summary"
         );
         // Success
-        assert!(log.contains("SUCCEEDED"), "Should log success");
+        assert!(
+            log.starts_with("******Application of Biased Constraint Demotion******\n\n\n******Now doing Stratum #1******\n\nFaithfulness Delay:\n"),
+            "Header transcribed literally from VB6"
+        );
+        assert!(
+            log.ends_with("\nRanking is complete and yields successful grammar.\n"),
+            "Should end with the VB6 success line"
+        );
+        assert!(!log.contains("SUCCEEDED") && !log.contains("pairs"));
     }
 
     #[test]
