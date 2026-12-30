@@ -17,6 +17,7 @@
 //!
 //! 4. Derive candidate_derivable and T-order from the final pattern set.
 
+use crate::duplicates::{MergedFrequency, duplicate_violations_warning};
 use crate::error::OtError;
 use crate::options::{DuplicateHandling, FtOptions};
 use crate::tableau::Tableau;
@@ -232,52 +233,6 @@ fn prefilter_form(
     remaining
 }
 
-/// Two candidates of one input with identical violation profiles (VB6
-/// `HuntForDuplicateViolations`). Indices are 0-based; `first < second`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct DuplicateViolations {
-    pub form: usize,
-    pub first: usize,
-    pub second: usize,
-}
-
-/// All duplicate-violation pairs, in the order VB6 reports them.
-/// VB6 `HuntForDuplicateViolations` prompt (FactorialTypology.bas:624). VB6 asks Yes (merge),
-/// No (ignore) or Cancel (exit); the port always ignores, so the text is a warning.
-const DUPLICATE_VIOLATIONS_PROMPT: &str = "There are candidates for the same input that have exactly the same violations.  This usually produces unreliable results. \
-     Pick Yes to deal with this by merging the duplicates into a single virtual candidate, No to proceed without merging, and Cancel to exit OTSoft.";
-
-/// The MsgBoxes VB6 shows during a factorial typology run: the duplicate-violations prompt.
-fn ft_warnings(tableau: &Tableau) -> Vec<String> {
-    if find_duplicate_violations(tableau).is_empty() {
-        Vec::new()
-    } else {
-        vec![DUPLICATE_VIOLATIONS_PROMPT.to_string()]
-    }
-}
-
-pub(crate) fn find_duplicate_violations(tableau: &Tableau) -> Vec<DuplicateViolations> {
-    tableau
-        .forms
-        .iter()
-        .enumerate()
-        .flat_map(|(form, f)| {
-            let n = f.candidates.len();
-            (0..n).flat_map(move |first| {
-                (first + 1..n)
-                    .filter(move |&second| {
-                        f.candidates[first].violations == f.candidates[second].violations
-                    })
-                    .map(move |second| DuplicateViolations {
-                        form,
-                        first,
-                        second,
-                    })
-            })
-        })
-        .collect()
-}
-
 #[wasm_bindgen]
 impl Tableau {
     /// The tableau a factorial typology works on once the duplicate-violations prompt is
@@ -286,40 +241,8 @@ impl Tableau {
     pub fn with_duplicates_handled(&self, handling: DuplicateHandling) -> Tableau {
         match handling {
             DuplicateHandling::Ignore => self.clone(),
-            DuplicateHandling::Merge => self.amalgamated(),
+            DuplicateHandling::Merge => self.amalgamated(MergedFrequency::KeepFirst),
         }
-    }
-}
-
-/// Separator VB6 `AmalgamateCandidates` puts between the names of merged candidates.
-const AMALGAMATION_SEPARATOR: &str = " & ";
-
-impl Tableau {
-    /// VB6 `AmalgamateCandidates`: for each input, a candidate whose violations equal those of
-    /// an earlier kept candidate is folded into it, extending its name with ` & <name>`.
-    /// Unlike VB6, which runs this only after `HuntForDuplicateViolations` found a duplicate,
-    /// it is a no-op when there are none.
-    fn amalgamated(&self) -> Tableau {
-        let mut merged = self.clone();
-        for form in &mut merged.forms {
-            let mut kept: Vec<crate::tableau::Candidate> = Vec::new();
-            for candidate in std::mem::take(&mut form.candidates) {
-                match kept
-                    .iter_mut()
-                    .find(|k| k.violations == candidate.violations)
-                {
-                    Some(existing) => {
-                        existing.form = format!(
-                            "{}{}{}",
-                            existing.form, AMALGAMATION_SEPARATOR, candidate.form
-                        )
-                    }
-                    None => kept.push(candidate),
-                }
-            }
-            form.candidates = kept;
-        }
-        merged
     }
 }
 
@@ -463,7 +386,7 @@ impl Tableau {
     ) -> (Tableau, FactorialTypologyResult) {
         let effective = self.with_duplicates_handled(duplicates);
         let mut result = effective.run_factorial_typology(apriori);
-        result.warnings = ft_warnings(self);
+        result.warnings = duplicate_violations_warning(self);
         (effective, result)
     }
 
@@ -479,7 +402,7 @@ impl Tableau {
                 patterns: Vec::new(),
                 candidate_derivable: Vec::new(),
                 torder: Vec::new(),
-                warnings: ft_warnings(self),
+                warnings: duplicate_violations_warning(self),
             };
         }
 
@@ -570,7 +493,7 @@ impl Tableau {
             patterns,
             candidate_derivable,
             torder,
-            warnings: ft_warnings(self),
+            warnings: duplicate_violations_warning(self),
         }
     }
 }
@@ -633,7 +556,7 @@ impl FtRunner {
         opts: &FtOptions,
     ) -> Result<FtRunner, OtError> {
         let parsed = Tableau::parse(text)?;
-        let warnings = ft_warnings(&parsed);
+        let warnings = duplicate_violations_warning(&parsed);
         let tableau = parsed.with_duplicates_handled(opts.duplicates);
         let crate::apriori::AprioriRankings {
             table: apriori,

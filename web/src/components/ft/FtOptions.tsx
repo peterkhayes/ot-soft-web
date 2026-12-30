@@ -1,3 +1,4 @@
+import DuplicateCandidatesChoice from '../DuplicateCandidatesChoice.tsx'
 import TextFileEditor from '../TextFileEditor.tsx'
 import type { FtParams, SetFtParams } from './types.ts'
 
@@ -126,18 +127,10 @@ function FtOptions({
         </div>
       )}
 
-      <div className="nhg-options">
-        <div className="nhg-options-label">Candidates with identical violations</div>
-        <select
-          className="algorithm-select"
-          value={mergeDuplicates ? 'merge' : 'ignore'}
-          onChange={(e) => setParams({ mergeDuplicates: e.target.value === 'merge' })}
-          aria-label="Candidates with identical violations"
-        >
-          <option value="ignore">Proceed without merging</option>
-          <option value="merge">Merge into a single virtual candidate</option>
-        </select>
-      </div>
+      <DuplicateCandidatesChoice
+        merge={mergeDuplicates}
+        onChange={(merge) => setParams({ mergeDuplicates: merge })}
+      />
 
       <div className="nhg-options">
         <div className="nhg-options-label">A priori rankings</div>

@@ -14,6 +14,7 @@ src/
   tableau.rs    Data structures and tab-delimited file parsing
   winners.rs    VB6 winner/rival model (DeduceWinners), CheckSubsetRelations (computation only)
   apriori.rs    A priori rankings (partial orderings fed into RCD/LFCD)
+  duplicates.rs Candidates with identical violations: detection, prompt, merging (FT + GLA)
   classical.rs  Shared by RCD/BCD/LFCD: RCDResult, necessity, FRed options, mini-tableau/diagnostic data, VB6 sorted indices
   rcd.rs        Recursive Constraint Demotion
   bcd.rs        Biased Constraint Demotion (faithfulness delay + specificity)
@@ -37,6 +38,7 @@ src/
     classical_text.rs / classical_html.rs   RCD/BCD/LFCD reports (PrintTableaux/PrintMiniTableaux)
     classical_notes.rs   Cautionary note, constraint-set problem, stringency report
     fred.rs, maxent.rs, nhg.rs, gla.rs, factorial_typology.rs   Per-algorithm reports
+    duplicate_violations.rs   "Candidates with duplicate violations" section (FT + GLA)
     hasse.rs        Hasse diagram DOT generation
     sorted_input.rs Sorted input file
   vb6/          VB6-emulation helpers (rnd.rs: `Rnd`/`Randomize` 24-bit LCG; num.rs: Val, IsNumeric, CLng, Single formatting incl. str_single (VB6 Str); sort.rs: forward and backward exchange sorts, descending_slot_order, lexicographically_before; text.rs: input byte decoding (UTF-8/Windows-1252, reports `InputEncoding`) and `encode_output`/`encode_html_output` (downloads mirror the input encoding; UTF-8 gets a BOM only if non-ASCII; unencodable chars in 1252 are `OtError::UnencodableCharacter`), Line Input splitting, Trim, Chomp/Residue cells, VacuousLine, char_len for column widths)

@@ -41,6 +41,7 @@ pub(crate) const VERSION_STRING: &str =
 mod apriori;
 mod bcd;
 mod classical;
+mod duplicates;
 mod error;
 mod factorial_typology;
 mod fred;

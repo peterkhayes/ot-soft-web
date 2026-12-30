@@ -2,13 +2,14 @@
 //! FTSum and CompactSum files. Mirrors VB6 `FactorialTypology.bas` output
 //! (text file only), including its quirks.
 
+use super::duplicate_violations::duplicate_violations_section;
 use super::text_print::{SectionCounter, nice_date_time_now, para, text_table};
 use super::vb6_tableaux::{
     TableauStyle, TableauxForm, TableauxInput, TableauxOptions, TableauxRival, print_tableaux,
 };
 use crate::classical::RCDResult;
-use crate::factorial_typology::{FactorialTypologyResult, factorial, find_duplicate_violations};
-use crate::options::{DuplicateHandling, FtOptions};
+use crate::factorial_typology::{FactorialTypologyResult, factorial};
+use crate::options::FtOptions;
 use crate::tableau::Tableau;
 use crate::vb6::num::str_single;
 
@@ -636,43 +637,4 @@ fn apriori_table(tableau: &Tableau) -> String {
         rows.push(row);
     }
     text_table(&rows)
-}
-
-/// What VB6 prints after the Yes answer to the duplicate-violations prompt.
-const MERGE_ANSWER_TEXT: &str = "User elected to address this problem by amalgamating candidates with a single violation profile PARAinto a single virtual candidate.";
-/// What VB6 prints after the No answer.
-const IGNORE_ANSWER_TEXT: &str = "User elected to ignore this.";
-
-/// `HuntForDuplicateViolations`. VB6 asks the user (merge / ignore / exit); the port takes
-/// the answer given in `handling` and says so, as VB6 does.
-fn duplicate_violations_section(
-    tableau: &Tableau,
-    handling: DuplicateHandling,
-    sections: &mut SectionCounter,
-) -> String {
-    let duplicates = find_duplicate_violations(tableau);
-    let mut out = String::new();
-    for (n, dup) in duplicates.iter().enumerate() {
-        let form = &tableau.forms[dup.form];
-        let lead = if n == 0 {
-            out.push_str(&sections.next_header("Candidates with duplicate violations"));
-            "There's a problem with the input file. F"
-        } else {
-            "Moreover, f"
-        };
-        out.push_str(&para(&format!(
-            "{lead}or input #{}, /{}/, this candidate: PARA   [{}] PARAviolates the same constraints, the same number of times, as this candidate:PARA   [{}]",
-            dup.form + 1,
-            form.input,
-            form.candidates[dup.second].form,
-            form.candidates[dup.first].form,
-        )));
-    }
-    if !duplicates.is_empty() {
-        out.push_str(&para(match handling {
-            DuplicateHandling::Merge => MERGE_ANSWER_TEXT,
-            DuplicateHandling::Ignore => IGNORE_ANSWER_TEXT,
-        }));
-    }
-    out
 }
