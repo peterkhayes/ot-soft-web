@@ -589,7 +589,7 @@ mod tests {
         let row = |cand: &str, share: &str| {
             format!(
                 "   {cand}{}{share}   0.000   {blank}   {blank}\n",
-                " ".repeat(6 + 2 - cand.len())
+                " ".repeat(6 + 2 - crate::vb6::text::char_len(cand))
             )
         };
         assert_eq!(

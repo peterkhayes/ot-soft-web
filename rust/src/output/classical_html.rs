@@ -336,7 +336,7 @@ impl RCDResult {
         let total_constraint_length: usize = tableau
             .constraints
             .iter()
-            .map(|c| c.abbrev().len() + 1)
+            .map(|c| crate::vb6::text::char_len(&c.abbrev()) + 1)
             .sum();
 
         let sorted = self.sorted_constraint_indices(tableau.constraints.len());
@@ -349,8 +349,11 @@ impl RCDResult {
                     if total_constraint_length <= 75 {
                         false
                     } else {
-                        let total_candidate_length: usize =
-                            form.candidates.iter().map(|c| c.form.len() + 2).sum();
+                        let total_candidate_length: usize = form
+                            .candidates
+                            .iter()
+                            .map(|c| crate::vb6::text::char_len(&c.form) + 2)
+                            .sum();
                         total_candidate_length < total_constraint_length + 5
                     }
                 }

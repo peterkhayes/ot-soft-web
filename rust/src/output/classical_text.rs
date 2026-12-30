@@ -221,8 +221,15 @@ impl RCDResult {
 
         let nc = tableau.constraints.len();
         let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-        let col_widths: Vec<usize> = abbrevs.iter().map(|a| a.len().max(3)).collect();
-        let row_label_width = abbrevs.iter().map(|a| a.len()).max().unwrap_or(0);
+        let col_widths: Vec<usize> = abbrevs
+            .iter()
+            .map(|a| crate::vb6::text::char_len(a).max(3))
+            .collect();
+        let row_label_width = abbrevs
+            .iter()
+            .map(|a| crate::vb6::text::char_len(a))
+            .max()
+            .unwrap_or(0);
 
         // Header row
         out.push_str(&format!("{:width$}", "", width = row_label_width));
@@ -262,7 +269,7 @@ impl RCDResult {
             let max_cand_width = form
                 .candidates
                 .iter()
-                .map(|c| c.form.len())
+                .map(|c| crate::vb6::text::char_len(&c.form))
                 .max()
                 .unwrap_or(0)
                 .max(2);
@@ -314,7 +321,8 @@ impl RCDResult {
 
                 for (pos, &c_idx) in sorted.iter().enumerate() {
                     let viols = candidate.violations[c_idx];
-                    let col_width = tableau.constraints[c_idx].abbrev().len();
+                    let col_width =
+                        crate::vb6::text::char_len(&tableau.constraints[c_idx].abbrev());
 
                     if pos > 0 {
                         let prev_stratum = self.constraint_strata[sorted[pos - 1]];
@@ -351,7 +359,7 @@ impl RCDResult {
         let max_abbrev_width = tableau
             .constraints
             .iter()
-            .map(|c| c.abbrev().len())
+            .map(|c| crate::vb6::text::char_len(&c.abbrev()))
             .max()
             .unwrap_or(0);
 
@@ -455,7 +463,9 @@ impl RCDResult {
 
         // Build header with only included constraints
 
-        let max_cand_width = winner.form.len().max(loser.form.len()).max(2);
+        let max_cand_width = crate::vb6::text::char_len(&winner.form)
+            .max(crate::vb6::text::char_len(&loser.form))
+            .max(2);
 
         let mut header = String::new();
         for _ in 0..max_cand_width + 2 {
@@ -491,7 +501,7 @@ impl RCDResult {
         for (i, &c_idx) in sorted_constraints.iter().enumerate() {
             let constraint = &tableau.constraints[c_idx];
             let c_stratum = self.constraint_strata[c_idx];
-            let col_width = constraint.abbrev().len();
+            let col_width = crate::vb6::text::char_len(&constraint.abbrev());
 
             // Add separator
             if i > 0 {
@@ -519,7 +529,7 @@ impl RCDResult {
         for (i, &c_idx) in sorted_constraints.iter().enumerate() {
             let constraint = &tableau.constraints[c_idx];
             let c_stratum = self.constraint_strata[c_idx];
-            let col_width = constraint.abbrev().len();
+            let col_width = crate::vb6::text::char_len(&constraint.abbrev());
 
             // Add separator
             if i > 0 {
