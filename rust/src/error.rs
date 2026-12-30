@@ -133,6 +133,12 @@ pub enum OtError {
         lower: String,
         count: usize,
     },
+
+    // ── Output encoding ──
+    /// A character of Windows-1252 output has no Windows-1252 byte. Not user error: every
+    /// character Rust writes is in Windows-1252, so the character came from text in a different
+    /// encoding (e.g. a UTF-8 a priori file used with a Windows-1252 tableau).
+    UnencodableCharacter { character: char },
 }
 
 impl OtError {
@@ -172,6 +178,7 @@ impl OtError {
             OtError::NhgInitialWeightsTooShort { .. } => "nhg_initial_weights_too_short",
             OtError::NhgAprioriNotImplemented => "nhg_apriori_not_implemented",
             OtError::MinimalPairsOverflow { .. } => "minimal_pairs_overflow",
+            OtError::UnencodableCharacter { .. } => "unencodable_character",
         }
     }
 
@@ -321,6 +328,12 @@ impl fmt::Display for OtError {
                 f,
                 "{count} minimal pairs show that {higher} must dominate {lower}, which is more than the \
                  diagnostics can list (the original OTSoft crashes when there are more than 5)."
+            ),
+            OtError::UnencodableCharacter { character } => write!(
+                f,
+                "The output contains the character '{character}' (U+{:04X}), which cannot be saved \
+                 in Windows-1252, the encoding of the input file. Save the input files as UTF-8 instead.",
+                u32::from(*character)
             ),
         }
     }

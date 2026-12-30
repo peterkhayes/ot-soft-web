@@ -108,6 +108,39 @@ fn decode_golden(bytes: &[u8]) -> String {
     ot_soft::vb6::text::decode_input_bytes(bytes)
 }
 
+/// Compare the encoded bytes of a golden and the Rust output, after the usual normalization
+/// (so CRLF to LF is the only byte-level difference tolerated). VB6 writes Windows-1252, so the
+/// Rust output is encoded as Windows-1252 (which also fails if it holds an unencodable
+/// character) and must match the golden byte for byte. Goldens that are not Windows-1252
+/// (valid non-ASCII UTF-8) are reported rather than silently compared as text.
+fn compare_encoded_bytes(
+    case: &TestCase,
+    label: &str,
+    golden_bytes: &[u8],
+    rust: &str,
+) -> Option<String> {
+    use ot_soft::vb6::text::{decode_input, decode_windows_1252, encode_output, InputEncoding};
+    let golden = decode_input(golden_bytes);
+    if golden.encoding != InputEncoding::Windows1252 && !golden.text.is_ascii() {
+        return Some(format!("{label}: golden is not Windows-1252"));
+    }
+    // Windows-1252 decoding is lossless, so normalizing the decoded text normalizes the bytes.
+    let encode = |text: &str| encode_output(&normalize(text, case), InputEncoding::Windows1252);
+    let expected = encode(&decode_windows_1252(golden_bytes));
+    let actual = encode(rust);
+    match (expected, actual) {
+        (Ok(e), Ok(a)) if e == a => None,
+        (Ok(e), Ok(a)) => Some(format!(
+            "{label}: encoded bytes differ ({} golden bytes, {} actual bytes)",
+            e.len(),
+            a.len()
+        )),
+        (_, Err(err)) | (Err(err), _) => {
+            Some(format!("{label}: cannot encode as Windows-1252: {err}"))
+        }
+    }
+}
+
 /// Maximum number of diff lines reported per case.
 const MAX_DIFF_LINES: usize = 60;
 
@@ -397,7 +430,7 @@ fn text_lines(s: &str) -> Vec<String> {
 }
 
 /// Compare a golden against Rust output for one case.
-fn compare_case(case: &TestCase, golden: &str, rust: &str) -> Option<String> {
+fn compare_case(case: &TestCase, golden_bytes: &[u8], golden: &str, rust: &str) -> Option<String> {
     if case.format == OutputFormat::Html {
         let exp = html_grid_lines(&extract_html_tables(golden), case);
         let act = html_grid_lines(&extract_html_tables(rust), case);
@@ -406,6 +439,22 @@ fn compare_case(case: &TestCase, golden: &str, rust: &str) -> Option<String> {
         let exp = strip_sections(&normalize(golden, case), &case.ignore_sections);
         let act = strip_sections(&normalize(rust, case), &case.ignore_sections);
         line_diff(&text_lines(&exp), &text_lines(&act), &case.id)
+            .or_else(|| compare_encoded_bytes_if_strict(case, &case.id, golden_bytes, rust))
+    }
+}
+
+/// Byte comparison, only for cases that compare strictly: the normalizations (whitespace,
+/// float rounding, ...) are text-level and have no byte-level counterpart.
+fn compare_encoded_bytes_if_strict(
+    case: &TestCase,
+    label: &str,
+    golden_bytes: &[u8],
+    rust: &str,
+) -> Option<String> {
+    if case.normalize.is_empty() && case.ignore_sections.is_empty() {
+        compare_encoded_bytes(case, label, golden_bytes, rust)
+    } else {
+        None
     }
 }
 
@@ -519,15 +568,16 @@ fn compare_side_files(case: &TestCase, root: &Path) -> Vec<String> {
         .iter()
         .filter_map(|name| {
             let label = format!("{} [{name}]", case.id);
-            let golden = decode_golden(
-                &fs::read(side_file_dir(case, root).join(name)).expect("read side file"),
-            );
+            let golden_bytes =
+                fs::read(side_file_dir(case, root).join(name)).expect("read side file");
+            let golden = decode_golden(&golden_bytes);
             match side_file_output(case, root, name) {
                 Ok(rust) => line_diff(
                     &text_lines(&normalize(&golden, case)),
                     &text_lines(&normalize(&rust, case)),
                     &label,
-                ),
+                )
+                .or_else(|| compare_encoded_bytes_if_strict(case, &label, &golden_bytes, &rust)),
                 Err(e) => Some(format!("{label}: {e}")),
             }
         })
@@ -775,7 +825,7 @@ fn conformance_tests() {
 
         ran += 1;
         match run_case(case, &root) {
-            Ok(out) => failures.extend(compare_case(case, &golden_text, &out)),
+            Ok(out) => failures.extend(compare_case(case, &golden_bytes, &golden_text, &out)),
             Err(e) => failures.push(format!("{}: Rust error: {e}", case.id)),
         }
         failures.extend(compare_dialogs(case, &root));

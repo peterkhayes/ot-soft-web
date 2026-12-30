@@ -69,11 +69,50 @@ pub fn init() {
     panic::install_panic_hook();
 }
 
-/// Decode the bytes of an uploaded input file: UTF-8 (BOM stripped) if valid, else
-/// Windows-1252 as VB6 read it. Pass the result to `parse_tableau` and the `run_*` functions.
+/// Result of [`decode_input_bytes`]: the text plus the encoding the file was stored in.
 #[wasm_bindgen]
-pub fn decode_input_bytes(bytes: &[u8]) -> String {
-    vb6::text::decode_input_bytes(bytes)
+pub struct DecodedInput {
+    text: String,
+    encoding: vb6::text::InputEncoding,
+}
+
+#[wasm_bindgen]
+impl DecodedInput {
+    /// The decoded text. Pass it to `parse_tableau` and the `run_*` functions.
+    #[wasm_bindgen(getter)]
+    pub fn text(&self) -> String {
+        self.text.clone()
+    }
+
+    /// `"windows-1252"`, `"utf-8"` or `"utf-8-bom"`. Pass it back to `encode_output`.
+    #[wasm_bindgen(getter)]
+    pub fn encoding(&self) -> String {
+        self.encoding.as_str().to_string()
+    }
+}
+
+/// Decode the bytes of an uploaded input file: UTF-8 (BOM stripped) if valid, else
+/// Windows-1252 as VB6 read it.
+#[wasm_bindgen]
+pub fn decode_input_bytes(bytes: &[u8]) -> DecodedInput {
+    let decoded = vb6::text::decode_input(bytes);
+    DecodedInput {
+        text: decoded.text,
+        encoding: decoded.encoding,
+    }
+}
+
+/// Encode text for download in the given input encoding (a `DecodedInput.encoding` value;
+/// `"utf-8"` for text with no source file). `html`: the text is Rust-generated HTML whose
+/// charset `<meta>` must follow the encoding. Fails if a character has no byte in the encoding.
+#[wasm_bindgen]
+pub fn encode_output(text: &str, encoding: &str, html: bool) -> Result<Vec<u8>, OtError> {
+    let encoding = encoding.parse()?;
+    if html {
+        vb6::text::encode_html_output(text, encoding)
+    } else {
+        vb6::text::encode_output(text, encoding)
+    }
 }
 
 /// Parse a tableau file and return the Tableau object for JavaScript to use

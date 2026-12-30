@@ -230,7 +230,8 @@ impl RCDResult {
 
     pub(crate) fn fmt_html_header(&self, out: &mut String, algorithm_name: &str, filename: &str) {
         out.push_str("<!DOCTYPE html>\n<html>\n<head>\n");
-        out.push_str("<meta charset=\"UTF-8\">\n");
+        out.push_str(crate::vb6::text::HTML_META_CHARSET_UTF8);
+        out.push('\n');
         out.push_str(&format!(
             "<title>{} {}</title>\n",
             crate::VERSION_STRING,

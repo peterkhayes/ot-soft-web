@@ -10,19 +10,133 @@ const WINDOWS_1252_HIGH: [char; 32] = [
     '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}', '\u{0153}', '\u{009D}', '\u{017E}', '\u{0178}',
 ];
 
+use crate::OtError;
+use std::str::FromStr;
+
 const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
 
-/// Decode the bytes of an input file into text.
+/// The meta tag Rust-generated HTML declares its charset with. [`encode_html_output`] rewrites
+/// it to match the output encoding. (VB6's HTML declares no charset at all.)
+pub const HTML_META_CHARSET_UTF8: &str = "<meta charset=\"UTF-8\">";
+
+/// The encoding an input file was stored in. Downloads mirror it (see [`encode_output`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InputEncoding {
+    /// VB6's native ANSI encoding; also what any file that is not valid UTF-8 is read as.
+    Windows1252,
+    /// Valid UTF-8; `bom` records whether the file started with a byte-order mark.
+    Utf8 { bom: bool },
+}
+
+impl InputEncoding {
+    /// Stable identifier used across the wasm boundary (inverse of [`FromStr`]).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            InputEncoding::Windows1252 => "windows-1252",
+            InputEncoding::Utf8 { bom: false } => "utf-8",
+            InputEncoding::Utf8 { bom: true } => "utf-8-bom",
+        }
+    }
+
+    /// Charset name for an HTML `<meta>` tag.
+    fn html_charset(self) -> &'static str {
+        match self {
+            InputEncoding::Windows1252 => "windows-1252",
+            InputEncoding::Utf8 { .. } => "UTF-8",
+        }
+    }
+}
+
+impl FromStr for InputEncoding {
+    type Err = OtError;
+
+    fn from_str(s: &str) -> Result<Self, OtError> {
+        [
+            InputEncoding::Windows1252,
+            InputEncoding::Utf8 { bom: false },
+            InputEncoding::Utf8 { bom: true },
+        ]
+        .into_iter()
+        .find(|e| e.as_str() == s)
+        .ok_or_else(|| OtError::invalid_argument(format!("Unknown text encoding '{s}'")))
+    }
+}
+
+/// Decoded input text together with the encoding it was stored in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DecodedInput {
+    pub text: String,
+    pub encoding: InputEncoding,
+}
+
+/// Decode the bytes of an input file into text, remembering the detected encoding.
 ///
 /// VB6 reads files as Windows-1252 (one char per byte). Modern editors often save UTF-8, so:
 /// valid UTF-8 (with an optional BOM, which is stripped) is taken as UTF-8, and anything else
-/// is decoded as Windows-1252. Pure-ASCII files decode identically either way.
-pub fn decode_input_bytes(bytes: &[u8]) -> String {
-    let unbommed = bytes.strip_prefix(UTF8_BOM).unwrap_or(bytes);
-    match std::str::from_utf8(unbommed) {
-        Ok(text) => text.to_string(),
-        Err(_) => decode_windows_1252(bytes),
+/// is decoded as Windows-1252. Pure-ASCII files are reported as UTF-8 (they decode identically
+/// either way, and ASCII output is byte-identical in both encodings).
+pub fn decode_input(bytes: &[u8]) -> DecodedInput {
+    let unbommed = bytes.strip_prefix(UTF8_BOM);
+    match std::str::from_utf8(unbommed.unwrap_or(bytes)) {
+        Ok(text) => DecodedInput {
+            text: text.to_string(),
+            encoding: InputEncoding::Utf8 {
+                bom: unbommed.is_some(),
+            },
+        },
+        Err(_) => DecodedInput {
+            text: decode_windows_1252(bytes),
+            encoding: InputEncoding::Windows1252,
+        },
     }
+}
+
+/// [`decode_input`] without the encoding.
+pub fn decode_input_bytes(bytes: &[u8]) -> String {
+    decode_input(bytes).text
+}
+
+/// Encode output text for download, mirroring the input's encoding.
+///
+/// - Windows-1252 input gives Windows-1252 bytes (byte-compatible with VB6). A character that
+///   has no Windows-1252 byte is an error, never substituted: every character Rust itself
+///   writes is in Windows-1252, and the text of a Windows-1252 file is too.
+/// - UTF-8 input gives UTF-8 bytes, with a BOM only if the text has non-ASCII characters
+///   (Excel needs it to detect UTF-8; ASCII files stay BOM-less and identical to VB6's).
+///
+/// Line endings are left alone.
+pub fn encode_output(text: &str, encoding: InputEncoding) -> Result<Vec<u8>, OtError> {
+    match encoding {
+        InputEncoding::Windows1252 => text.chars().map(encode_windows_1252_char).collect(),
+        InputEncoding::Utf8 { .. } if text.is_ascii() => Ok(text.as_bytes().to_vec()),
+        InputEncoding::Utf8 { .. } => Ok([UTF8_BOM, text.as_bytes()].concat()),
+    }
+}
+
+/// [`encode_output`] for Rust-generated HTML: first rewrites the `<meta>` charset declaration
+/// ([`HTML_META_CHARSET_UTF8`]) to name the output encoding.
+pub fn encode_html_output(html: &str, encoding: InputEncoding) -> Result<Vec<u8>, OtError> {
+    if !html.contains(HTML_META_CHARSET_UTF8) {
+        return Err(OtError::invalid_argument(
+            "HTML output has no charset declaration to adjust",
+        ));
+    }
+    let meta = format!("<meta charset=\"{}\">", encoding.html_charset());
+    encode_output(&html.replacen(HTML_META_CHARSET_UTF8, &meta, 1), encoding)
+}
+
+fn encode_windows_1252_char(c: char) -> Result<u8, OtError> {
+    let cp = u32::from(c);
+    let byte = if cp < 0x80 || (0xA0..=0xFF).contains(&cp) {
+        u8::try_from(cp).ok()
+    } else {
+        // 0x80..=0x9F: the table's position is the byte's offset.
+        WINDOWS_1252_HIGH
+            .iter()
+            .position(|&h| h == c)
+            .and_then(|i| u8::try_from(0x80 + i).ok())
+    };
+    byte.ok_or(OtError::UnencodableCharacter { character: c })
 }
 
 /// Decode Windows-1252 bytes (every byte sequence is valid).
@@ -124,6 +238,66 @@ mod tests {
             decode_input_bytes(b"caf\xE9 na\xEFve \x80 \x93q\x94"),
             "café naïve € \u{201C}q\u{201D}"
         );
+    }
+
+    #[test]
+    fn decode_input_reports_the_encoding() {
+        let enc = |b: &[u8]| decode_input(b).encoding;
+        assert_eq!(enc(b"abc"), InputEncoding::Utf8 { bom: false });
+        assert_eq!(enc(b"\xEF\xBB\xBFabc"), InputEncoding::Utf8 { bom: true });
+        assert_eq!(enc(b"caf\xE9"), InputEncoding::Windows1252);
+    }
+
+    #[test]
+    fn windows_1252_input_round_trips_to_the_same_bytes() {
+        let bytes: &[u8] = b"caf\xE9 \x80 \x93q\x94 \xA6 \x81";
+        let input = decode_input(bytes);
+        assert_eq!(encode_output(&input.text, input.encoding).unwrap(), bytes);
+    }
+
+    #[test]
+    fn utf8_output_has_a_bom_only_when_non_ascii() {
+        let utf8 = InputEncoding::Utf8 { bom: false };
+        assert_eq!(encode_output("abc\n", utf8).unwrap(), b"abc\n");
+        assert_eq!(
+            encode_output("ʔa", utf8).unwrap(),
+            [UTF8_BOM, "ʔa".as_bytes()].concat()
+        );
+    }
+
+    #[test]
+    fn unencodable_character_in_windows_1252_fails() {
+        assert_eq!(
+            encode_output("a ʔ", InputEncoding::Windows1252),
+            Err(OtError::UnencodableCharacter { character: 'ʔ' })
+        );
+        // C1 controls Windows-1252 leaves undefined are not encodable either, except the five
+        // that decoding maps back from their bytes.
+        assert!(encode_output("\u{0080}", InputEncoding::Windows1252).is_err());
+    }
+
+    #[test]
+    fn html_output_declares_the_output_charset() {
+        let html = format!("<head>{HTML_META_CHARSET_UTF8}</head>é");
+        assert_eq!(
+            encode_html_output(&html, InputEncoding::Windows1252).unwrap(),
+            b"<head><meta charset=\"windows-1252\"></head>\xE9"
+        );
+        let utf8 = encode_html_output(&html, InputEncoding::Utf8 { bom: false }).unwrap();
+        assert!(utf8.starts_with(UTF8_BOM));
+        assert!(String::from_utf8_lossy(&utf8).contains(HTML_META_CHARSET_UTF8));
+    }
+
+    #[test]
+    fn encoding_names_round_trip() {
+        for e in [
+            InputEncoding::Windows1252,
+            InputEncoding::Utf8 { bom: false },
+            InputEncoding::Utf8 { bom: true },
+        ] {
+            assert_eq!(e.as_str().parse::<InputEncoding>().unwrap(), e);
+        }
+        assert!("latin-9".parse::<InputEncoding>().is_err());
     }
 
     #[test]
