@@ -82,7 +82,7 @@ web/
 │   ├── setup.ts            # Suite-wide beforeEach (localStorage.clear, AudioContext stub)
 │   ├── helpers.tsx         # Shared renderApp / loadExample / loadFile utilities
 │   ├── utils.test.ts       # Pure unit tests for makeOutputFilename
-│   ├── engine.test.ts      # Job cancellation; worker stays responsive during a job
+│   ├── engine.test.ts      # Job cancellation; worker stays responsive during a job; local-time report stamps
 │   └── flows/
 │       ├── internal-error.test.tsx  # OtError passthrough + panic recovery (worker respawn)
 │       ├── axis-mode.test.tsx  # Tableau axis toggle (switch all / transposed)
