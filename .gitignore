@@ -35,3 +35,6 @@ conformance/automation/server.conf
 .DS_Store
 Thumbs.db
 .claude/worktrees/
+
+# Conformance automation run dirs (events, screenshots, logs)
+conformance/automation/runs/
