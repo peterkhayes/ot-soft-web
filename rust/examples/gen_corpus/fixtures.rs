@@ -474,6 +474,29 @@ fn classical() -> Vec<Fixture> {
             vec![rcd()],
         ),
         Fixture::new(
+            "TenViolations",
+            "Counts of 10 or more: numbers instead of asterisks in HTML, fatal and not",
+            &content(
+                "*A Max Dep",
+                &[
+                    (
+                        "p",
+                        &[
+                            ("q", "1", "10 0 2"),
+                            ("r", "0", "12 0 0"),
+                            ("s", "0", "9 11 10"),
+                        ],
+                    ),
+                    ("t", &[("u", "1", "0 0 12"), ("v", "0", "10 1 13")]),
+                ],
+            ),
+            vec![
+                rcd(),
+                rcd().html(),
+                rcd().with("all", json!({"axis_mode": "all"})).html(),
+            ],
+        ),
+        Fixture::new(
             "TwinFaithfulness",
             "Two Faithfulness constraints with identical columns: BCD must choose between them",
             &content(

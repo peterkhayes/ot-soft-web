@@ -1,0 +1,7 @@
+			*A	Max	Dep
+			*A	Max	Dep
+p	q	1	10		2
+	r		12		
+	s		9	11	10
+t	u	1			12
+	v		10	1	13

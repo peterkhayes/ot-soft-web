@@ -1629,6 +1629,84 @@
       }
     },
     {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Counts of 10 or more: numbers instead of asterisks in HTML, fatal and not",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/TenViolations/rcd.txt",
+      "id": "synthetic_TenViolations_rcd",
+      "input_file": "examples/synthetic/TenViolations.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Counts of 10 or more: numbers instead of asterisks in HTML, fatal and not",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/TenViolations/rcd_html.htm",
+      "id": "synthetic_TenViolations_rcd_html",
+      "input_file": "examples/synthetic/TenViolations.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Counts of 10 or more: numbers instead of asterisks in HTML, fatal and not",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/TenViolations/rcd_all_html.htm",
+      "id": "synthetic_TenViolations_rcd_all_html",
+      "input_file": "examples/synthetic/TenViolations.txt",
+      "params": {
+        "axis_mode": "all",
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
       "algorithm": "bcd",
       "apriori_file": null,
       "description": "Two Faithfulness constraints with identical columns: BCD must choose between them",

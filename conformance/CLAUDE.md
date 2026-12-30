@@ -22,6 +22,10 @@ The two manifests are peers, split by where the *input* came from (option varian
 - **Regression set** (`main.rs`): the fewest random tableaux showing every feature in `features.rs`. Changing `random.rs`, `features.rs` or the seed changes the set: collect goldens again.
 - **Sweeps** find unknown bugs. `gh workflow run vb6-goldens.yml -f sweep_seed=N -f sweep_count=M`, download the artifact, replace `conformance/sweep/` with its `sweep/`, run `make conformance-sweep`. Shrink a mismatch to a small input and add it as a fixture. If the feature counts `make corpus-sweep SEED=N COUNT=M` prints show a rare or missing feature, change `random.rs`.
 
+GLA/NHG cases must give the same layout for every seed: near-zero noise while learning and steps large enough that the final test (noise about 2) never flips a candidate.
+
+Not covered: GLA CollateRuns and history files, the 0.1 a priori gap, BCD `specific` and the MaxEnt prior (unreachable in VB6). LF-only inputs: Rust reads them on purpose, VB6 can't.
+
 `make corpus CHECK=1` (in CI) fails if the generated files are out of date.
 
 ## Manifest schema

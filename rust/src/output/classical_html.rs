@@ -96,6 +96,11 @@ fn html_header_cell(label: &str, has_border: bool) -> String {
     format!("    <th{class}>{}</th>\n", html_escape(label))
 }
 
+/// Whether VB6 prints a count as a number instead of asterisks (a minus sign counts as a digit).
+fn has_several_digits(violations: i32) -> bool {
+    !(0..10).contains(&violations)
+}
+
 /// Format a violation count as HTML content using VB6's asterisk notation.
 ///
 /// - 0 violations → `&nbsp;`
@@ -111,7 +116,7 @@ pub(crate) fn format_html_viol(
     if viols == 0 {
         return "&nbsp;".to_string();
     }
-    if !(0..10).contains(&viols) {
+    if has_several_digits(viols) {
         return if is_fatal {
             format!("{viols}{fatal_mark}")
         } else {
@@ -658,12 +663,14 @@ impl RCDResult {
                     let winner_viols = winner_idx
                         .map(|wi| form.candidates[wi].violations[c_idx])
                         .unwrap_or(0);
-                    let content = format_html_viol(
-                        candidate.violations[c_idx],
-                        winner_viols,
-                        is_fatal,
-                        fatal_mark,
-                    );
+                    let violations = candidate.violations[c_idx];
+                    let content = if is_fatal && has_several_digits(violations) {
+                        // VB6 forgets the number here (`PrintTableaux.bas:762-766`), though not
+                        // in the reversed and mini-tableaux.
+                        fatal_mark.to_string()
+                    } else {
+                        format_html_viol(violations, winner_viols, is_fatal, fatal_mark)
+                    };
                     out.push_str(&format!("    <td class=\"{class}\">{content}</td>\n"));
                     if is_fatal {
                         fatal_seen = true;

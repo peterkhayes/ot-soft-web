@@ -22,6 +22,7 @@ Found by replaying a real VB6 run ([seeded-rng](done/seeded-rng.md); `make gla-s
      }
      ```
    - Untested: whether the stale value carries faith vs markedness plasticity across constraint types, and its interaction with Magri.
+   - Seen again (Dec 2026) in Bruce's shipped exe: input `*A Max`, a `0 1` 90%, b `1 1` 10% ends with *both* constraints at -28.292 though Max never distinguishes them. The fixture `LearnerZeroPrediction` lists Max first to avoid this; put `*A` first again once decided.
 2. **FullHistory change columns.** The source prints `RankingValueAdjustment`'s per-constraint change columns before each mismatched trial's row (`:2795-2836`); the exe's FullHistory has none. Rust follows the source (`record_mismatch_deltas`).
 
 Probably explains Bruce's report that Rust's Stochastic OT does better than VB6 ([stochastic-ot-accuracy](stochastic-ot-accuracy.md)).

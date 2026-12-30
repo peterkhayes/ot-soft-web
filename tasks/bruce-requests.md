@@ -30,6 +30,11 @@ Include the settings he used and VB6's output files, where available.
    - MaxEnt iteration default comes from the shared ini value.
    - `Main.frm:5298`: LFCD is called with `mAbbrev(), mConstraintName()` swapped. Inside LFCD this means a priori file headers must be full names (abbreviation headers, which RCD/FT require, trigger the "Sorry, I can't do a priori rankings" dialog and LFCD runs without a priori), faithfulness is classified by abbreviation, and HowIRanked prints full names.
 
+   - `RecursiveConstraintDemotion.bas:77`: when the a priori file is rejected, RCD stops with "Program error 72078" (undeclared `mnuConstrain...`); LFCD, BCD and FT go on without it.
+   - `Fred.bas` `NovelSendOnERCs`: `Static CheckSet` is never cleared, so in a factorial typology with ranking arguments, later grammars can lack arguments, or crash with error 9 (TinyIllustrativeFile, details off).
+   - `boersma.frm:1267`: tests a menu heading that is never checked, so GLA reports never print the a priori rankings.
+   - `PrintTableaux.bas:762`: in HTML tableaux a fatal count of 10 or more prints as `!` alone.
+
    Does he want these reproduced (default policy), or fixed in both versions?
 3. **Stochastic OT accuracy.** Did his VB6 output show the "Caution" (zero-probability) line? (See [stochastic-ot-accuracy](stochastic-ot-accuracy.md).)
 4. **Hidden or dead options.** BCD "Favor specificity" (`mnuSpecificBCD`, `Visible=0`) and the MaxEnt prior (hardcoded off): intentionally hidden, or unfinished?
