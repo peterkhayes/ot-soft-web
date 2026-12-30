@@ -28,6 +28,7 @@ Include the settings he used and VB6's output files, where available.
    - NHG variants C/E/F: the negative-weight check uses an unfilled `Perturbation` array.
    - RCD.bas: without `Option Explicit`, HowIRanked lists every constraint as Markedness.
    - MaxEnt iteration default comes from the shared ini value.
+   - `Main.frm:5298`: LFCD is called with `mAbbrev(), mConstraintName()` swapped. Inside LFCD this means a priori file headers must be full names (abbreviation headers, which RCD/FT require, trigger the "Sorry, I can't do a priori rankings" dialog and LFCD runs without a priori), faithfulness is classified by abbreviation, and HowIRanked prints full names.
 
    Does he want these reproduced (default policy), or fixed in both versions?
 3. **Stochastic OT accuracy.** Did his VB6 output show the "Caution" (zero-probability) line? (See [stochastic-ot-accuracy](stochastic-ot-accuracy.md).)
