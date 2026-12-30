@@ -1,0 +1,4243 @@
+{
+  "cases": [
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "A blank constraint name keeps its column; one trailing header tab is dropped",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/BlankMiddleName/rcd.txt",
+      "id": "synthetic_BlankMiddleName_rcd",
+      "input_file": "examples/synthetic/BlankMiddleName.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Two trailing header tabs add an empty constraint",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/TwoTrailingHeaderTabs/rcd.txt",
+      "id": "synthetic_TwoTrailingHeaderTabs_rcd",
+      "input_file": "examples/synthetic/TwoTrailingHeaderTabs.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Missing abbreviations are filled in from the full names",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/ShortAbbreviationRow/rcd.txt",
+      "id": "synthetic_ShortAbbreviationRow_rcd",
+      "input_file": "examples/synthetic/ShortAbbreviationRow.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "A blank cell inside the abbreviation row stays blank",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/BlankMiddleAbbreviation/rcd.txt",
+      "id": "synthetic_BlankMiddleAbbreviation_rcd",
+      "input_file": "examples/synthetic/BlankMiddleAbbreviation.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "More abbreviations than names: the file is refused",
+      "expected_error": {
+        "rust_code": "constraint_name_mismatch",
+        "vb6_status": "dialog"
+      },
+      "golden_file": "conformance/golden/synthetic/LongAbbreviationRow/rcd.txt",
+      "id": "synthetic_LongAbbreviationRow_rcd",
+      "input_file": "examples/synthetic/LongAbbreviationRow.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Second row is data: names double as abbreviations",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NoAbbreviationRow/rcd.txt",
+      "id": "synthetic_NoAbbreviationRow_rcd",
+      "input_file": "examples/synthetic/NoAbbreviationRow.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Second row has a single cell: VB6 program error",
+      "expected_error": {
+        "rust_code": "input_file_program_error",
+        "vb6_status": "dialog"
+      },
+      "golden_file": "conformance/golden/synthetic/OneCellAbbreviationRow/rcd.txt",
+      "id": "synthetic_OneCellAbbreviationRow_rcd",
+      "input_file": "examples/synthetic/OneCellAbbreviationRow.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "An input alone on its row, then its candidates",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/InputOnlyRow/rcd.txt",
+      "id": "synthetic_InputOnlyRow_rcd",
+      "input_file": "examples/synthetic/InputOnlyRow.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "A candidate with an empty name is still a candidate",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/EmptyCandidate/rcd.txt",
+      "id": "synthetic_EmptyCandidate_rcd",
+      "input_file": "examples/synthetic/EmptyCandidate.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "A candidate row before the first input",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/CandidateBeforeInput/rcd.txt",
+      "id": "synthetic_CandidateBeforeInput_rcd",
+      "input_file": "examples/synthetic/CandidateBeforeInput.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Frequencies read by Val: 0.5, 1.0, -1, 2abc and blank",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/OddFrequencies/rcd.txt",
+      "id": "synthetic_OddFrequencies_rcd",
+      "input_file": "examples/synthetic/OddFrequencies.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Frequencies read by Val: 0.5, 1.0, -1, 2abc and blank",
+      "golden_file": "conformance/golden/synthetic/OddFrequencies/maxent.txt",
+      "id": "synthetic_OddFrequencies_maxent",
+      "input_file": "examples/synthetic/OddFrequencies.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Violations read by IsNumeric + Val into a Long: decimals, 1,000, -2, x, spaces",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/OddViolations/rcd.txt",
+      "id": "synthetic_OddViolations_rcd",
+      "input_file": "examples/synthetic/OddViolations.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "More violation columns than constraints: the file is refused",
+      "expected_error": {
+        "rust_code": "too_many_violation_columns",
+        "vb6_status": "dialog"
+      },
+      "golden_file": "conformance/golden/synthetic/ExtraViolationColumn/rcd.txt",
+      "id": "synthetic_ExtraViolationColumn_rcd",
+      "input_file": "examples/synthetic/ExtraViolationColumn.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "A line of spaces is a data row, not a blank line",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LineOfSpaces/rcd.txt",
+      "id": "synthetic_LineOfSpaces_rcd",
+      "input_file": "examples/synthetic/LineOfSpaces.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Empty lines and lines of tabs are skipped",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/BlankLines/rcd.txt",
+      "id": "synthetic_BlankLines_rcd",
+      "input_file": "examples/synthetic/BlankLines.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Names keep their spaces, so ' Max' is not a Faithfulness constraint",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/UntrimmedNames/rcd.txt",
+      "id": "synthetic_UntrimmedNames_rcd",
+      "input_file": "examples/synthetic/UntrimmedNames.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Names keep their spaces, so ' Max' is not a Faithfulness constraint",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/UntrimmedNames/bcd.txt",
+      "id": "synthetic_UntrimmedNames_bcd",
+      "input_file": "examples/synthetic/UntrimmedNames.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Excel-style quoted cells are not unquoted",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/QuotedCells/rcd.txt",
+      "id": "synthetic_QuotedCells_rcd",
+      "input_file": "examples/synthetic/QuotedCells.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "The same input twice makes two forms",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/DuplicateInputs/rcd.txt",
+      "id": "synthetic_DuplicateInputs_rcd",
+      "input_file": "examples/synthetic/DuplicateInputs.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Windows-1252 letters in every kind of name; columns are padded by character",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/AccentedNames/rcd.txt",
+      "id": "synthetic_AccentedNames_rcd",
+      "input_file": "examples/synthetic/AccentedNames.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Windows-1252 letters in every kind of name; columns are padded by character",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/AccentedNames/rcd_html.htm",
+      "id": "synthetic_AccentedNames_rcd_html",
+      "input_file": "examples/synthetic/AccentedNames.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Windows-1252 letters in every kind of name; columns are padded by character",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/AccentedNames/factorial_typology.txt",
+      "id": "synthetic_AccentedNames_factorial_typology",
+      "input_file": "examples/synthetic/AccentedNames.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Windows-1252 letters in every kind of name; columns are padded by character",
+      "golden_file": "conformance/golden/synthetic/AccentedNames/maxent.txt",
+      "id": "synthetic_AccentedNames_maxent",
+      "input_file": "examples/synthetic/AccentedNames.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Lines end with a lone CR",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/CrLineEndings/rcd.txt",
+      "id": "synthetic_CrLineEndings_rcd",
+      "input_file": "examples/synthetic/CrLineEndings.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "A UTF-8 byte order mark in the unused first cell",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Utf8Bom/rcd.txt",
+      "id": "synthetic_Utf8Bom_rcd",
+      "input_file": "examples/synthetic/Utf8Bom.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Headers without constraint names",
+      "expected_error": {
+        "rust_code": "no_constraints",
+        "vb6_status": "dialog"
+      },
+      "golden_file": "conformance/golden/synthetic/NoConstraints/rcd.txt",
+      "id": "synthetic_NoConstraints_rcd",
+      "input_file": "examples/synthetic/NoConstraints.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Headers without data rows",
+      "expected_error": {
+        "rust_code": "no_input_forms",
+        "vb6_status": "dialog"
+      },
+      "golden_file": "conformance/golden/synthetic/NoInputs/rcd.txt",
+      "id": "synthetic_NoInputs_rcd",
+      "input_file": "examples/synthetic/NoInputs.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "A rival with the winner's violations: no grammar is possible",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/IdenticalRival/rcd.txt",
+      "id": "synthetic_IdenticalRival_rcd",
+      "input_file": "examples/synthetic/IdenticalRival.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "A rival with the winner's violations: no grammar is possible",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/IdenticalRival/rcd_html.htm",
+      "id": "synthetic_IdenticalRival_rcd_html",
+      "input_file": "examples/synthetic/IdenticalRival.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "A rival with the winner's violations: no grammar is possible",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/IdenticalRival/bcd.txt",
+      "id": "synthetic_IdenticalRival_bcd",
+      "input_file": "examples/synthetic/IdenticalRival.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "A rival that harmonically bounds the winner, and another form with two problems",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/BoundingRival/rcd.txt",
+      "id": "synthetic_BoundingRival_rcd",
+      "input_file": "examples/synthetic/BoundingRival.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "A rival that harmonically bounds the winner, and another form with two problems",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/BoundingRival/rcd_html.htm",
+      "id": "synthetic_BoundingRival_rcd_html",
+      "input_file": "examples/synthetic/BoundingRival.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "A rival that harmonically bounds the winner, and another form with two problems",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/BoundingRival/lfcd.txt",
+      "id": "synthetic_BoundingRival_lfcd",
+      "input_file": "examples/synthetic/BoundingRival.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Frequencies 3, 5, 0: the second candidate becomes the winner",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/MultipleWinners/rcd.txt",
+      "id": "synthetic_MultipleWinners_rcd",
+      "input_file": "examples/synthetic/MultipleWinners.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Frequencies 3, 5, 0: the second candidate becomes the winner",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/MultipleWinners/rcd_html.htm",
+      "id": "synthetic_MultipleWinners_rcd_html",
+      "input_file": "examples/synthetic/MultipleWinners.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Frequencies 3, 5, 0: the second candidate becomes the winner",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/MultipleWinners/bcd.txt",
+      "id": "synthetic_MultipleWinners_bcd",
+      "input_file": "examples/synthetic/MultipleWinners.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Frequencies 3, 5, 0: the second candidate becomes the winner",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/MultipleWinners/lfcd.txt",
+      "id": "synthetic_MultipleWinners_lfcd",
+      "input_file": "examples/synthetic/MultipleWinners.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Frequencies 5, 5, 0: the first-listed candidate wins the tie",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/TiedWinners/rcd.txt",
+      "id": "synthetic_TiedWinners_rcd",
+      "input_file": "examples/synthetic/TiedWinners.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Frequencies 5, 5, 0: the first-listed candidate wins the tie",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/TiedWinners/bcd.txt",
+      "id": "synthetic_TiedWinners_bcd",
+      "input_file": "examples/synthetic/TiedWinners.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Frequencies 0.4 and 0.6",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FractionalWinners/rcd.txt",
+      "id": "synthetic_FractionalWinners_rcd",
+      "input_file": "examples/synthetic/FractionalWinners.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "A form whose frequencies are all zero, among normal forms",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FormWithoutWinner/rcd.txt",
+      "id": "synthetic_FormWithoutWinner_rcd",
+      "input_file": "examples/synthetic/FormWithoutWinner.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "A form whose frequencies are all zero, among normal forms",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FormWithoutWinner/bcd.txt",
+      "id": "synthetic_FormWithoutWinner_bcd",
+      "input_file": "examples/synthetic/FormWithoutWinner.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "A form whose frequencies are all zero, among normal forms",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FormWithoutWinner/lfcd.txt",
+      "id": "synthetic_FormWithoutWinner_lfcd",
+      "input_file": "examples/synthetic/FormWithoutWinner.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Two constraints do the same work: each is unnecessary, but not both",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/RedundantConstraints/rcd.txt",
+      "id": "synthetic_RedundantConstraints_rcd",
+      "input_file": "examples/synthetic/RedundantConstraints.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "The winner violates an unnecessary Markedness constraint: no Faithfulness remark",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/MarkednessViolatedByWinner/rcd.txt",
+      "id": "synthetic_MarkednessViolatedByWinner_rcd",
+      "input_file": "examples/synthetic/MarkednessViolatedByWinner.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "The winner violates an unnecessary Markedness constraint: no Faithfulness remark",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/MarkednessViolatedByWinner/rcd_html.htm",
+      "id": "synthetic_MarkednessViolatedByWinner_rcd_html",
+      "input_file": "examples/synthetic/MarkednessViolatedByWinner.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Three-way ranking cycle found at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FailsAtStratum2/rcd.txt",
+      "id": "synthetic_FailsAtStratum2_rcd",
+      "input_file": "examples/synthetic/FailsAtStratum2.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Three-way ranking cycle found at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FailsAtStratum2/rcd_no_diagnostics.txt",
+      "id": "synthetic_FailsAtStratum2_rcd_no_diagnostics",
+      "input_file": "examples/synthetic/FailsAtStratum2.txt",
+      "params": {
+        "diagnostics": false,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Three-way ranking cycle found at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FailsAtStratum2/bcd.txt",
+      "id": "synthetic_FailsAtStratum2_bcd",
+      "input_file": "examples/synthetic/FailsAtStratum2.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Three-way ranking cycle found at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FailsAtStratum2/bcd_no_diagnostics.txt",
+      "id": "synthetic_FailsAtStratum2_bcd_no_diagnostics",
+      "input_file": "examples/synthetic/FailsAtStratum2.txt",
+      "params": {
+        "diagnostics": false,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Three-way ranking cycle found at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FailsAtStratum2/lfcd.txt",
+      "id": "synthetic_FailsAtStratum2_lfcd",
+      "input_file": "examples/synthetic/FailsAtStratum2.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Three-way ranking cycle found at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FailsAtStratum2/lfcd_no_diagnostics.txt",
+      "id": "synthetic_FailsAtStratum2_lfcd_no_diagnostics",
+      "input_file": "examples/synthetic/FailsAtStratum2.txt",
+      "params": {
+        "diagnostics": false,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Three-way ranking cycle found at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/FailsAtStratum2/rcd_html.htm",
+      "id": "synthetic_FailsAtStratum2_rcd_html",
+      "input_file": "examples/synthetic/FailsAtStratum2.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Three-way ranking cycle found at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/FailsAtStratum2/rcd_no_diagnostics_html.htm",
+      "id": "synthetic_FailsAtStratum2_rcd_no_diagnostics_html",
+      "input_file": "examples/synthetic/FailsAtStratum2.txt",
+      "params": {
+        "diagnostics": false,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Three-way ranking cycle found at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FailsAtStratum2/rcd_sorted.txt",
+      "id": "synthetic_FailsAtStratum2_rcd_sorted",
+      "input_file": "examples/synthetic/FailsAtStratum2.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt",
+        "HowIRanked*.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Failure localized by one minimal pair in each direction",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Contradiction1And1/rcd.txt",
+      "id": "synthetic_Contradiction1And1_rcd",
+      "input_file": "examples/synthetic/Contradiction1And1.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Failure localized by one minimal pair in each direction",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/Contradiction1And1/rcd_html.htm",
+      "id": "synthetic_Contradiction1And1_rcd_html",
+      "input_file": "examples/synthetic/Contradiction1And1.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Five minimal pairs in the first direction: the empty fifth evidence slot",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Contradiction5And1/rcd.txt",
+      "id": "synthetic_Contradiction5And1_rcd",
+      "input_file": "examples/synthetic/Contradiction5And1.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Five minimal pairs in the second direction",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Contradiction1And5/rcd.txt",
+      "id": "synthetic_Contradiction1And5_rcd",
+      "input_file": "examples/synthetic/Contradiction1And5.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Six minimal pairs in the first direction: the sixth has no derivation line",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Contradiction6And1/rcd.txt",
+      "id": "synthetic_Contradiction6And1_rcd",
+      "input_file": "examples/synthetic/Contradiction6And1.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Six minimal pairs in the second direction overflow VB6's evidence array",
+      "expected_error": {
+        "rust_code": "minimal_pairs_overflow",
+        "vb6_status": "runtime_error"
+      },
+      "golden_file": "conformance/golden/synthetic/Contradiction1And6/rcd.txt",
+      "id": "synthetic_Contradiction1And6_rcd",
+      "input_file": "examples/synthetic/Contradiction1And6.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Six minimal pairs for one ranking that holds",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/SixMinimalPairs/rcd.txt",
+      "id": "synthetic_SixMinimalPairs_rcd",
+      "input_file": "examples/synthetic/SixMinimalPairs.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Two Faithfulness constraints with identical columns: BCD must choose between them",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/TwinFaithfulness/bcd.txt",
+      "id": "synthetic_TwinFaithfulness_bcd",
+      "input_file": "examples/synthetic/TwinFaithfulness.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "HowIRanked*.txt"
+      ]
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Two Faithfulness constraints with identical columns: BCD must choose between them",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/TwinFaithfulness/lfcd.txt",
+      "id": "synthetic_TwinFaithfulness_lfcd",
+      "input_file": "examples/synthetic/TwinFaithfulness.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "HowIRanked*.txt"
+      ]
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "BCD ties between Faithfulness constraints only in the last choice",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/BcdFinalTie/bcd.txt",
+      "id": "synthetic_BcdFinalTie_bcd",
+      "input_file": "examples/synthetic/BcdFinalTie.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "HowIRanked*.txt"
+      ]
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "BCD ties between Faithfulness constraints with more strata to come",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/BcdEarlyTie/bcd.txt",
+      "id": "synthetic_BcdEarlyTie_bcd",
+      "input_file": "examples/synthetic/BcdEarlyTie.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "HowIRanked*.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Rivals with violations [1,0], [1,0], [0,0]: the exchange sort is unstable",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/RivalSortOrder/rcd.txt",
+      "id": "synthetic_RivalSortOrder_rcd",
+      "input_file": "examples/synthetic/RivalSortOrder.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Rivals with violations [1,0], [1,0], [0,0]: the exchange sort is unstable",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/RivalSortOrder/rcd_unsorted_side_file.txt",
+      "id": "synthetic_RivalSortOrder_rcd_unsorted_side_file",
+      "input_file": "examples/synthetic/RivalSortOrder.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "save_sorted": true,
+        "show_details": false,
+        "sort_candidates": false,
+        "use_mib": false
+      },
+      "side_files": [
+        "*Sorted.txt"
+      ]
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Every winner is perfect: nothing to argue for",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NoLoserPreferrers/rcd.txt",
+      "id": "synthetic_NoLoserPreferrers_rcd",
+      "input_file": "examples/synthetic/NoLoserPreferrers.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Every winner is perfect: nothing to argue for",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NoLoserPreferrers/rcd_mib.txt",
+      "id": "synthetic_NoLoserPreferrers_rcd_mib",
+      "input_file": "examples/synthetic/NoLoserPreferrers.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": true,
+        "use_mib": true
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Every winner is perfect: nothing to argue for",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NoLoserPreferrers/bcd.txt",
+      "id": "synthetic_NoLoserPreferrers_bcd",
+      "input_file": "examples/synthetic/NoLoserPreferrers.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Every winner is perfect: nothing to argue for",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NoLoserPreferrers/lfcd.txt",
+      "id": "synthetic_NoLoserPreferrers_lfcd",
+      "input_file": "examples/synthetic/NoLoserPreferrers.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Every pair has two winner-preferring constraints, so no mini-tableau qualifies",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NoMiniTableaux/rcd.txt",
+      "id": "synthetic_NoMiniTableaux_rcd",
+      "input_file": "examples/synthetic/NoMiniTableaux.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Every pair has two winner-preferring constraints, so no mini-tableau qualifies",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NoMiniTableaux/rcd_mib.txt",
+      "id": "synthetic_NoMiniTableaux_rcd_mib",
+      "input_file": "examples/synthetic/NoMiniTableaux.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": true,
+        "use_mib": true
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Every pair has two winner-preferring constraints, so no mini-tableau qualifies",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/NoMiniTableaux/rcd_html.htm",
+      "id": "synthetic_NoMiniTableaux_rcd_html",
+      "input_file": "examples/synthetic/NoMiniTableaux.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Labels longer than 75 characters: tableaux with switched axes",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/WideTableaux/rcd_where_needed_html.htm",
+      "id": "synthetic_WideTableaux_rcd_where_needed_html",
+      "input_file": "examples/synthetic/WideTableaux.txt",
+      "params": {
+        "axis_mode": "where_needed",
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Labels longer than 75 characters: tableaux with switched axes",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/WideTableaux/rcd_all_html.htm",
+      "id": "synthetic_WideTableaux_rcd_all_html",
+      "input_file": "examples/synthetic/WideTableaux.txt",
+      "params": {
+        "axis_mode": "all",
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Labels longer than 75 characters: tableaux with switched axes",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/WideTableaux/factorial_typology_where_needed.txt",
+      "id": "synthetic_WideTableaux_factorial_typology_where_needed",
+      "input_file": "examples/synthetic/WideTableaux.txt",
+      "params": {
+        "axis_mode": "where_needed",
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": true
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": "examples/synthetic/AprioriLaterStratum_apriori.txt",
+      "description": "An a priori ranking whose upper constraint is only ranked at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/AprioriLaterStratum/rcd.txt",
+      "id": "synthetic_AprioriLaterStratum_rcd",
+      "input_file": "examples/synthetic/AprioriLaterStratum.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": "examples/synthetic/AprioriLaterStratum_apriori.txt",
+      "description": "An a priori ranking whose upper constraint is only ranked at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/AprioriLaterStratum/lfcd.txt",
+      "id": "synthetic_AprioriLaterStratum_lfcd",
+      "input_file": "examples/synthetic/AprioriLaterStratum.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": "examples/synthetic/AprioriLaterStratum_apriori.txt",
+      "description": "An a priori ranking whose upper constraint is only ranked at stratum 2",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "format": "html",
+      "golden_file": "conformance/golden/synthetic/AprioriLaterStratum/rcd_html.htm",
+      "id": "synthetic_AprioriLaterStratum_rcd_html",
+      "input_file": "examples/synthetic/AprioriLaterStratum.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": "examples/synthetic/AprioriWithSubsetProblem_apriori.txt",
+      "description": "A bounded winner while a priori rankings are on",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/AprioriWithSubsetProblem/rcd.txt",
+      "id": "synthetic_AprioriWithSubsetProblem_rcd",
+      "input_file": "examples/synthetic/AprioriWithSubsetProblem.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": "examples/synthetic/AprioriRankingFails_apriori.txt",
+      "description": "Data and a priori rankings contradict each other",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/AprioriRankingFails/rcd.txt",
+      "id": "synthetic_AprioriRankingFails_rcd",
+      "input_file": "examples/synthetic/AprioriRankingFails.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": "examples/synthetic/AprioriRankingFails_apriori.txt",
+      "description": "Data and a priori rankings contradict each other",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/AprioriRankingFails/lfcd.txt",
+      "id": "synthetic_AprioriRankingFails_lfcd",
+      "input_file": "examples/synthetic/AprioriRankingFails.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": "examples/synthetic/AprioriHeaderMismatch_apriori.txt",
+      "description": "An a priori table for other constraints is ignored after a warning",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/AprioriHeaderMismatch/rcd.txt",
+      "id": "synthetic_AprioriHeaderMismatch_rcd",
+      "input_file": "examples/synthetic/AprioriHeaderMismatch.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": "examples/synthetic/AprioriHeaderMismatch_apriori.txt",
+      "description": "An a priori table for other constraints is ignored after a warning",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/AprioriHeaderMismatch/factorial_typology.txt",
+      "id": "synthetic_AprioriHeaderMismatch_factorial_typology",
+      "input_file": "examples/synthetic/AprioriHeaderMismatch.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "The first candidate can never win, so later ones move up a place",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FtFirstCandidateBounded/factorial_typology.txt",
+      "id": "synthetic_FtFirstCandidateBounded_factorial_typology",
+      "input_file": "examples/synthetic/FtFirstCandidateBounded.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Implications in both directions, across three forms",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FtTOrder/factorial_typology_side_files.txt",
+      "id": "synthetic_FtTOrder_factorial_typology_side_files",
+      "input_file": "examples/synthetic/FtTOrder.txt",
+      "params": {
+        "ft_compact": true,
+        "ft_summary": true,
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      },
+      "side_files": [
+        "*FTSum.txt",
+        "*CompactSum.txt",
+        "*TOrder.txt"
+      ]
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "A form with only one derivable candidate",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FtSingleOutput/factorial_typology.txt",
+      "id": "synthetic_FtSingleOutput_factorial_typology",
+      "input_file": "examples/synthetic/FtSingleOutput.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "One input form: there are no implications",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FtOneForm/factorial_typology.txt",
+      "id": "synthetic_FtOneForm_factorial_typology",
+      "input_file": "examples/synthetic/FtOneForm.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Candidates with the same violations, kept or merged",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FtDuplicates/factorial_typology.txt",
+      "id": "synthetic_FtDuplicates_factorial_typology",
+      "input_file": "examples/synthetic/FtDuplicates.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Candidates with the same violations, kept or merged",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FtDuplicates/factorial_typology_tableaux.txt",
+      "id": "synthetic_FtDuplicates_factorial_typology_tableaux",
+      "input_file": "examples/synthetic/FtDuplicates.txt",
+      "params": {
+        "include_fred": true,
+        "include_full_listing": true,
+        "include_tableaux": true
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Candidates with the same violations, kept or merged",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FtDuplicates/factorial_typology_merged.txt",
+      "id": "synthetic_FtDuplicates_factorial_typology_merged",
+      "input_file": "examples/synthetic/FtDuplicates.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false,
+        "merge_duplicates": true
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Candidates with the same violations, kept or merged",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FtDuplicates/factorial_typology_merged_tableaux.txt",
+      "id": "synthetic_FtDuplicates_factorial_typology_merged_tableaux",
+      "input_file": "examples/synthetic/FtDuplicates.txt",
+      "params": {
+        "include_fred": true,
+        "include_full_listing": true,
+        "include_tableaux": true,
+        "merge_duplicates": true
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": "examples/synthetic/FtAprioriMarks_apriori.txt",
+      "description": "Any mark counts in an a priori table, even 0",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/FtAprioriMarks/factorial_typology.txt",
+      "id": "synthetic_FtAprioriMarks_factorial_typology",
+      "input_file": "examples/synthetic/FtAprioriMarks.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": "examples/synthetic/FtAprioriCycle_apriori.txt",
+      "description": "A circular a priori table ends VB6",
+      "expected_error": {
+        "rust_code": "apriori_circular",
+        "vb6_status": "dialog"
+      },
+      "golden_file": "conformance/golden/synthetic/FtAprioriCycle/factorial_typology.txt",
+      "id": "synthetic_FtAprioriCycle_factorial_typology",
+      "input_file": "examples/synthetic/FtAprioriCycle.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": "examples/synthetic/FtAprioriCycle_apriori.txt",
+      "description": "A circular a priori table ends VB6",
+      "expected_error": {
+        "rust_code": "apriori_circular",
+        "vb6_status": "dialog"
+      },
+      "golden_file": "conformance/golden/synthetic/FtAprioriCycle/rcd.txt",
+      "id": "synthetic_FtAprioriCycle_rcd",
+      "input_file": "examples/synthetic/FtAprioriCycle.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Printed number of grammars for 11 constraints",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Ft11Constraints/factorial_typology.txt",
+      "id": "synthetic_Ft11Constraints_factorial_typology",
+      "input_file": "examples/synthetic/Ft11Constraints.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": false,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Printed number of grammars for 13 constraints",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Ft13Constraints/factorial_typology.txt",
+      "id": "synthetic_Ft13Constraints_factorial_typology",
+      "input_file": "examples/synthetic/Ft13Constraints.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": false,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Printed number of grammars for 21 constraints",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Ft21Constraints/factorial_typology.txt",
+      "id": "synthetic_Ft21Constraints_factorial_typology",
+      "input_file": "examples/synthetic/Ft21Constraints.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": false,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "/x/'s loser gets Exp(-90), a Single denormal (SafeExp denormal handling)",
+      "golden_file": "conformance/golden/synthetic/MaxEntDenormal/maxent.txt",
+      "id": "synthetic_MaxEntDenormal_maxent",
+      "input_file": "examples/synthetic/MaxEntDenormal.txt",
+      "params": {
+        "iterations": 3,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 30.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Eight constraints; categorical, variable and fractional frequencies; one form unattested",
+      "golden_file": "conformance/golden/synthetic/MaxEntVariation/maxent.txt",
+      "id": "synthetic_MaxEntVariation_maxent",
+      "input_file": "examples/synthetic/MaxEntVariation.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Eight constraints; categorical, variable and fractional frequencies; one form unattested",
+      "golden_file": "conformance/golden/synthetic/MaxEntVariation/maxent_1000iter.txt",
+      "id": "synthetic_MaxEntVariation_maxent_1000iter",
+      "input_file": "examples/synthetic/MaxEntVariation.txt",
+      "params": {
+        "iterations": 1000,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Eight constraints; categorical, variable and fractional frequencies; one form unattested",
+      "golden_file": "conformance/golden/synthetic/MaxEntVariation/maxent_decimals_blank.txt",
+      "id": "synthetic_MaxEntVariation_maxent_decimals_blank",
+      "input_file": "examples/synthetic/MaxEntVariation.txt",
+      "params": {
+        "decimal_places": "",
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Eight constraints; categorical, variable and fractional frequencies; one form unattested",
+      "golden_file": "conformance/golden/synthetic/MaxEntVariation/maxent_small_max.txt",
+      "id": "synthetic_MaxEntVariation_maxent_small_max",
+      "input_file": "examples/synthetic/MaxEntVariation.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 0.5,
+        "weight_min": 0.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Eight constraints; categorical, variable and fractional frequencies; one form unattested",
+      "golden_file": "conformance/golden/synthetic/MaxEntVariation/maxent_negative_min.txt",
+      "id": "synthetic_MaxEntVariation_maxent_negative_min",
+      "input_file": "examples/synthetic/MaxEntVariation.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": -5.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Some violations are negative (rewards)",
+      "golden_file": "conformance/golden/synthetic/MaxEntNegativeViolations/maxent.txt",
+      "id": "synthetic_MaxEntNegativeViolations_maxent",
+      "input_file": "examples/synthetic/MaxEntNegativeViolations.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "A constraint that only losers violate (observed violations 0)",
+      "golden_file": "conformance/golden/synthetic/MaxEntNoWinnerViolations/maxent.txt",
+      "id": "synthetic_MaxEntNoWinnerViolations_maxent",
+      "input_file": "examples/synthetic/MaxEntNoWinnerViolations.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Harmonies too large for a Single: every score underflows",
+      "expected_error": {
+        "rust_code": "maxent_division_by_zero",
+        "vb6_status": "runtime_error"
+      },
+      "golden_file": "conformance/golden/synthetic/MaxEntUnderflow/maxent.txt",
+      "id": "synthetic_MaxEntUnderflow_maxent",
+      "input_file": "examples/synthetic/MaxEntUnderflow.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 40.0
+      }
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "A constraint that no candidate violates stops VB6",
+      "expected_error": {
+        "rust_code": "maxent_zero_expected_violations",
+        "vb6_status": "exited"
+      },
+      "golden_file": "conformance/golden/synthetic/MaxEntUnviolatedConstraint/maxent.txt",
+      "id": "synthetic_MaxEntUnviolatedConstraint_maxent",
+      "input_file": "examples/synthetic/MaxEntUnviolatedConstraint.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      }
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "All frequencies are zero: learning is refused",
+      "expected_error": {
+        "rust_code": "maxent_no_data",
+        "vb6_status": "dialog"
+      },
+      "golden_file": "conformance/golden/synthetic/MaxEntNoData/maxent.txt",
+      "id": "synthetic_MaxEntNoData_maxent",
+      "input_file": "examples/synthetic/MaxEntNoData.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      }
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "An attested candidate that no ranking generates gets probability 0",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerZeroPrediction/gla_sot.txt",
+      "id": "synthetic_LearnerZeroPrediction_gla_sot",
+      "input_file": "examples/synthetic/LearnerZeroPrediction.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.002,
+        "framework": "stochastic_ot",
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "nhg",
+      "apriori_file": null,
+      "description": "An attested candidate that no ranking generates gets probability 0",
+      "dialogs": [
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerZeroPrediction/nhg.txt",
+      "id": "synthetic_LearnerZeroPrediction_nhg",
+      "input_file": "examples/synthetic/LearnerZeroPrediction.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.002,
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "Candidates with the same violations, kept or merged, and one after the pair",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerDuplicates/gla_sot.txt",
+      "id": "synthetic_LearnerDuplicates_gla_sot",
+      "input_file": "examples/synthetic/LearnerDuplicates.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.002,
+        "framework": "stochastic_ot",
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      },
+      "side_files": [
+        "*TabbedOutput.txt"
+      ]
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "Candidates with the same violations, kept or merged, and one after the pair",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerDuplicates/gla_sot_merged.txt",
+      "id": "synthetic_LearnerDuplicates_gla_sot_merged",
+      "input_file": "examples/synthetic/LearnerDuplicates.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.002,
+        "framework": "stochastic_ot",
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "merge_duplicates": true,
+        "test_trials": 2000,
+        "trials": 2000
+      },
+      "side_files": [
+        "*TabbedOutput.txt"
+      ]
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "Candidates with the same violations, kept or merged, and one after the pair",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerDuplicates/gla_maxent.txt",
+      "id": "synthetic_LearnerDuplicates_gla_maxent",
+      "input_file": "examples/synthetic/LearnerDuplicates.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.001,
+        "framework": "maxent",
+        "include_tableaux": false,
+        "initial_plasticity": 0.1,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "Candidates with the same violations, kept or merged, and one after the pair",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerDuplicates/gla_maxent_merged.txt",
+      "id": "synthetic_LearnerDuplicates_gla_maxent_merged",
+      "input_file": "examples/synthetic/LearnerDuplicates.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.001,
+        "framework": "maxent",
+        "include_tableaux": false,
+        "initial_plasticity": 0.1,
+        "merge_duplicates": true,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "Exact proportions requested for fractional frequencies: refused, sampling instead",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerFractions/gla_sot_exact.txt",
+      "id": "synthetic_LearnerFractions_gla_sot_exact",
+      "input_file": "examples/synthetic/LearnerFractions.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "exact_proportions": true,
+        "final_plasticity": 0.002,
+        "framework": "stochastic_ot",
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "nhg",
+      "apriori_file": null,
+      "description": "Exact proportions requested for fractional frequencies: refused, sampling instead",
+      "dialogs": [
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerFractions/nhg_exact.txt",
+      "id": "synthetic_LearnerFractions_nhg_exact",
+      "input_file": "examples/synthetic/LearnerFractions.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "exact_proportions": true,
+        "final_plasticity": 0.002,
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "Exact proportions with whole-number frequencies",
+      "expected_error": {
+        "rust_code": "gla_exact_proportions",
+        "vb6_status": "runtime_error"
+      },
+      "golden_file": "conformance/golden/synthetic/LearnerWholeNumbers/gla_sot_exact.txt",
+      "id": "synthetic_LearnerWholeNumbers_gla_sot_exact",
+      "input_file": "examples/synthetic/LearnerWholeNumbers.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "exact_proportions": true,
+        "final_plasticity": 0.002,
+        "framework": "stochastic_ot",
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "nhg",
+      "apriori_file": null,
+      "description": "Exact proportions with whole-number frequencies",
+      "dialogs": [
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerWholeNumbers/nhg_exact.txt",
+      "id": "synthetic_LearnerWholeNumbers_nhg_exact",
+      "input_file": "examples/synthetic/LearnerWholeNumbers.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "exact_proportions": true,
+        "final_plasticity": 0.002,
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": "examples/synthetic/LearnerApriori_apriori.txt",
+      "description": "Learning under an a priori ranking",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerApriori/gla_sot.txt",
+      "id": "synthetic_LearnerApriori_gla_sot",
+      "input_file": "examples/synthetic/LearnerApriori.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.002,
+        "framework": "stochastic_ot",
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "A custom learning schedule with noise other than 2",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/GlaSchedule/gla_sot.txt",
+      "id": "synthetic_GlaSchedule_gla_sot",
+      "input_file": "examples/synthetic/GlaSchedule.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.002,
+        "framework": "stochastic_ot",
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      },
+      "schedule_file": "examples/synthetic/GlaSchedule_schedule.txt"
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "A custom learning schedule with noise other than 2",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/GlaSchedule/gla_maxent.txt",
+      "id": "synthetic_GlaSchedule_gla_maxent",
+      "input_file": "examples/synthetic/GlaSchedule.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.001,
+        "framework": "maxent",
+        "include_tableaux": false,
+        "initial_plasticity": 0.1,
+        "test_trials": 2000,
+        "trials": 2000
+      },
+      "schedule_file": "examples/synthetic/GlaSchedule_schedule.txt"
+    },
+    {
+      "algorithm": "nhg",
+      "apriori_file": null,
+      "description": "A custom learning schedule with NHG's three columns",
+      "dialogs": [
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/NhgSchedule/nhg.txt",
+      "id": "synthetic_NhgSchedule_nhg",
+      "input_file": "examples/synthetic/NhgSchedule.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "final_plasticity": 0.002,
+        "include_tableaux": false,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      },
+      "schedule_file": "examples/synthetic/NhgSchedule_schedule.txt"
+    },
+    {
+      "algorithm": "gla",
+      "apriori_file": null,
+      "description": "Tableaux in learner reports, short and long labels, axes switched where needed",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        },
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerWideTableaux/gla_sot.txt",
+      "id": "synthetic_LearnerWideTableaux_gla_sot",
+      "input_file": "examples/synthetic/LearnerWideTableaux.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "axis_mode": "where_needed",
+        "final_plasticity": 0.002,
+        "framework": "stochastic_ot",
+        "include_tableaux": true,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "nhg",
+      "apriori_file": null,
+      "description": "Tableaux in learner reports, short and long labels, axes switched where needed",
+      "dialogs": [
+        {
+          "button": "OK",
+          "match": "exact frequency matching"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/LearnerWideTableaux/nhg.txt",
+      "id": "synthetic_LearnerWideTableaux_nhg",
+      "input_file": "examples/synthetic/LearnerWideTableaux.txt",
+      "normalize": [
+        "numbers"
+      ],
+      "normalize_reason": "The learner draws random numbers, so only the layout is comparable",
+      "params": {
+        "axis_mode": "where_needed",
+        "final_plasticity": 0.002,
+        "include_tableaux": true,
+        "initial_plasticity": 2,
+        "test_trials": 2000,
+        "trials": 2000
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 2-4 ranking arguments; rcd: disjunctive ranking argument; rcd: mass deletion fails; rcd: mini-tableaux; rcd: ranks with 3 strata; rcd: several winners; rcd: the two bases differ; rcd: tied winners; rcd: unnecessary, shown for Faithfulness; bcd: mass deletion fails; bcd: mini-tableaux; bcd: ranking differs from RCD; bcd: ranks with 3 strata; bcd: several winners; bcd: tied winners; bcd: unnecessary, shown for Faithfulness; lfcd: mass deletion fails; lfcd: mini-tableaux; lfcd: ranking differs from RCD; lfcd: ranks with 3 strata; lfcd: several winners; lfcd: tied winners; lfcd: unnecessary, shown for Faithfulness; maxent: learns; maxent: weight at the minimum; factorial_typology: 10+ patterns; factorial_typology: 5-9 implications",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random01/rcd.txt",
+      "id": "synthetic_Random01_rcd",
+      "input_file": "examples/synthetic/Random01.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 2-4 ranking arguments; rcd: disjunctive ranking argument; rcd: mass deletion fails; rcd: mini-tableaux; rcd: ranks with 3 strata; rcd: several winners; rcd: the two bases differ; rcd: tied winners; rcd: unnecessary, shown for Faithfulness; bcd: mass deletion fails; bcd: mini-tableaux; bcd: ranking differs from RCD; bcd: ranks with 3 strata; bcd: several winners; bcd: tied winners; bcd: unnecessary, shown for Faithfulness; lfcd: mass deletion fails; lfcd: mini-tableaux; lfcd: ranking differs from RCD; lfcd: ranks with 3 strata; lfcd: several winners; lfcd: tied winners; lfcd: unnecessary, shown for Faithfulness; maxent: learns; maxent: weight at the minimum; factorial_typology: 10+ patterns; factorial_typology: 5-9 implications",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random01/bcd.txt",
+      "id": "synthetic_Random01_bcd",
+      "input_file": "examples/synthetic/Random01.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 2-4 ranking arguments; rcd: disjunctive ranking argument; rcd: mass deletion fails; rcd: mini-tableaux; rcd: ranks with 3 strata; rcd: several winners; rcd: the two bases differ; rcd: tied winners; rcd: unnecessary, shown for Faithfulness; bcd: mass deletion fails; bcd: mini-tableaux; bcd: ranking differs from RCD; bcd: ranks with 3 strata; bcd: several winners; bcd: tied winners; bcd: unnecessary, shown for Faithfulness; lfcd: mass deletion fails; lfcd: mini-tableaux; lfcd: ranking differs from RCD; lfcd: ranks with 3 strata; lfcd: several winners; lfcd: tied winners; lfcd: unnecessary, shown for Faithfulness; maxent: learns; maxent: weight at the minimum; factorial_typology: 10+ patterns; factorial_typology: 5-9 implications",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random01/lfcd.txt",
+      "id": "synthetic_Random01_lfcd",
+      "input_file": "examples/synthetic/Random01.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 2-4 ranking arguments; rcd: disjunctive ranking argument; rcd: mass deletion fails; rcd: mini-tableaux; rcd: ranks with 3 strata; rcd: several winners; rcd: the two bases differ; rcd: tied winners; rcd: unnecessary, shown for Faithfulness; bcd: mass deletion fails; bcd: mini-tableaux; bcd: ranking differs from RCD; bcd: ranks with 3 strata; bcd: several winners; bcd: tied winners; bcd: unnecessary, shown for Faithfulness; lfcd: mass deletion fails; lfcd: mini-tableaux; lfcd: ranking differs from RCD; lfcd: ranks with 3 strata; lfcd: several winners; lfcd: tied winners; lfcd: unnecessary, shown for Faithfulness; maxent: learns; maxent: weight at the minimum; factorial_typology: 10+ patterns; factorial_typology: 5-9 implications",
+      "golden_file": "conformance/golden/synthetic/Random01/maxent.txt",
+      "id": "synthetic_Random01_maxent",
+      "input_file": "examples/synthetic/Random01.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      },
+      "side_files": [
+        "*HistoryOfWeights.txt",
+        "*HistoryOfOutputProbabilities.txt"
+      ]
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 2-4 ranking arguments; rcd: disjunctive ranking argument; rcd: mass deletion fails; rcd: mini-tableaux; rcd: ranks with 3 strata; rcd: several winners; rcd: the two bases differ; rcd: tied winners; rcd: unnecessary, shown for Faithfulness; bcd: mass deletion fails; bcd: mini-tableaux; bcd: ranking differs from RCD; bcd: ranks with 3 strata; bcd: several winners; bcd: tied winners; bcd: unnecessary, shown for Faithfulness; lfcd: mass deletion fails; lfcd: mini-tableaux; lfcd: ranking differs from RCD; lfcd: ranks with 3 strata; lfcd: several winners; lfcd: tied winners; lfcd: unnecessary, shown for Faithfulness; maxent: learns; maxent: weight at the minimum; factorial_typology: 10+ patterns; factorial_typology: 5-9 implications",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random01/factorial_typology.txt",
+      "id": "synthetic_Random01_factorial_typology",
+      "input_file": "examples/synthetic/Random01.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 0 ranking arguments; rcd: fails with 1 strata; rcd: rival bounds winner; rcd: rival identical to winner; rcd: several unwinnable forms; bcd: fails with 1 strata; bcd: rival bounds winner; bcd: rival identical to winner; bcd: several unwinnable forms; lfcd: fails with 1 strata; lfcd: rival bounds winner; lfcd: rival identical to winner; lfcd: several unwinnable forms; factorial_typology: 0 implications; factorial_typology: 2-4 patterns; factorial_typology: duplicate candidates; factorial_typology: first candidate underivable; factorial_typology: form with one possible output; factorial_typology: observed winners are not a pattern",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random02/rcd.txt",
+      "id": "synthetic_Random02_rcd",
+      "input_file": "examples/synthetic/Random02.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 0 ranking arguments; rcd: fails with 1 strata; rcd: rival bounds winner; rcd: rival identical to winner; rcd: several unwinnable forms; bcd: fails with 1 strata; bcd: rival bounds winner; bcd: rival identical to winner; bcd: several unwinnable forms; lfcd: fails with 1 strata; lfcd: rival bounds winner; lfcd: rival identical to winner; lfcd: several unwinnable forms; factorial_typology: 0 implications; factorial_typology: 2-4 patterns; factorial_typology: duplicate candidates; factorial_typology: first candidate underivable; factorial_typology: form with one possible output; factorial_typology: observed winners are not a pattern",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random02/bcd.txt",
+      "id": "synthetic_Random02_bcd",
+      "input_file": "examples/synthetic/Random02.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 0 ranking arguments; rcd: fails with 1 strata; rcd: rival bounds winner; rcd: rival identical to winner; rcd: several unwinnable forms; bcd: fails with 1 strata; bcd: rival bounds winner; bcd: rival identical to winner; bcd: several unwinnable forms; lfcd: fails with 1 strata; lfcd: rival bounds winner; lfcd: rival identical to winner; lfcd: several unwinnable forms; factorial_typology: 0 implications; factorial_typology: 2-4 patterns; factorial_typology: duplicate candidates; factorial_typology: first candidate underivable; factorial_typology: form with one possible output; factorial_typology: observed winners are not a pattern",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random02/lfcd.txt",
+      "id": "synthetic_Random02_lfcd",
+      "input_file": "examples/synthetic/Random02.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 0 ranking arguments; rcd: fails with 1 strata; rcd: rival bounds winner; rcd: rival identical to winner; rcd: several unwinnable forms; bcd: fails with 1 strata; bcd: rival bounds winner; bcd: rival identical to winner; bcd: several unwinnable forms; lfcd: fails with 1 strata; lfcd: rival bounds winner; lfcd: rival identical to winner; lfcd: several unwinnable forms; factorial_typology: 0 implications; factorial_typology: 2-4 patterns; factorial_typology: duplicate candidates; factorial_typology: first candidate underivable; factorial_typology: form with one possible output; factorial_typology: observed winners are not a pattern",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random02/factorial_typology.txt",
+      "id": "synthetic_Random02_factorial_typology",
+      "input_file": "examples/synthetic/Random02.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 1 ranking arguments; rcd: mass deletion works; rcd: ranks with 2 strata; bcd: mass deletion works; bcd: ranks with 4 strata; bcd: tie between Faithfulness subsets; lfcd: mass deletion works; lfcd: ranks with 4 strata; maxent: error maxent_zero_expected_violations",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random03/rcd.txt",
+      "id": "synthetic_Random03_rcd",
+      "input_file": "examples/synthetic/Random03.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 1 ranking arguments; rcd: mass deletion works; rcd: ranks with 2 strata; bcd: mass deletion works; bcd: ranks with 4 strata; bcd: tie between Faithfulness subsets; lfcd: mass deletion works; lfcd: ranks with 4 strata; maxent: error maxent_zero_expected_violations",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random03/bcd.txt",
+      "id": "synthetic_Random03_bcd",
+      "input_file": "examples/synthetic/Random03.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 1 ranking arguments; rcd: mass deletion works; rcd: ranks with 2 strata; bcd: mass deletion works; bcd: ranks with 4 strata; bcd: tie between Faithfulness subsets; lfcd: mass deletion works; lfcd: ranks with 4 strata; maxent: error maxent_zero_expected_violations",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random03/lfcd.txt",
+      "id": "synthetic_Random03_lfcd",
+      "input_file": "examples/synthetic/Random03.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "maxent",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 1 ranking arguments; rcd: mass deletion works; rcd: ranks with 2 strata; bcd: mass deletion works; bcd: ranks with 4 strata; bcd: tie between Faithfulness subsets; lfcd: mass deletion works; lfcd: ranks with 4 strata; maxent: error maxent_zero_expected_violations",
+      "expected_error": {
+        "rust_code": "maxent_zero_expected_violations",
+        "vb6_status": "exited"
+      },
+      "golden_file": "conformance/golden/synthetic/Random03/maxent.txt",
+      "id": "synthetic_Random03_maxent",
+      "input_file": "examples/synthetic/Random03.txt",
+      "params": {
+        "iterations": 100,
+        "sigma_squared": 1.0,
+        "use_prior": false,
+        "weight_max": 50.0,
+        "weight_min": 0.0
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: contradicting minimal pairs; rcd: fails with 2 strata; bcd: contradicting minimal pairs; bcd: fails with 2 strata; lfcd: contradicting minimal pairs; lfcd: fails with 2 strata; factorial_typology: 10+ implications; factorial_typology: 5-9 patterns",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random04/rcd.txt",
+      "id": "synthetic_Random04_rcd",
+      "input_file": "examples/synthetic/Random04.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: contradicting minimal pairs; rcd: fails with 2 strata; bcd: contradicting minimal pairs; bcd: fails with 2 strata; lfcd: contradicting minimal pairs; lfcd: fails with 2 strata; factorial_typology: 10+ implications; factorial_typology: 5-9 patterns",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random04/bcd.txt",
+      "id": "synthetic_Random04_bcd",
+      "input_file": "examples/synthetic/Random04.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: contradicting minimal pairs; rcd: fails with 2 strata; bcd: contradicting minimal pairs; bcd: fails with 2 strata; lfcd: contradicting minimal pairs; lfcd: fails with 2 strata; factorial_typology: 10+ implications; factorial_typology: 5-9 patterns",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random04/lfcd.txt",
+      "id": "synthetic_Random04_lfcd",
+      "input_file": "examples/synthetic/Random04.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: contradicting minimal pairs; rcd: fails with 2 strata; bcd: contradicting minimal pairs; bcd: fails with 2 strata; lfcd: contradicting minimal pairs; lfcd: fails with 2 strata; factorial_typology: 10+ implications; factorial_typology: 5-9 patterns",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random04/factorial_typology.txt",
+      "id": "synthetic_Random04_factorial_typology",
+      "input_file": "examples/synthetic/Random04.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: diagnostic tableaux; rcd: fails with 3 strata; bcd: diagnostic tableaux; bcd: fails with 3 strata; lfcd: diagnostic tableaux; lfcd: fails with 3 strata; factorial_typology: 1 implications",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random05/rcd.txt",
+      "id": "synthetic_Random05_rcd",
+      "input_file": "examples/synthetic/Random05.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: diagnostic tableaux; rcd: fails with 3 strata; bcd: diagnostic tableaux; bcd: fails with 3 strata; lfcd: diagnostic tableaux; lfcd: fails with 3 strata; factorial_typology: 1 implications",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random05/bcd.txt",
+      "id": "synthetic_Random05_bcd",
+      "input_file": "examples/synthetic/Random05.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: diagnostic tableaux; rcd: fails with 3 strata; bcd: diagnostic tableaux; bcd: fails with 3 strata; lfcd: diagnostic tableaux; lfcd: fails with 3 strata; factorial_typology: 1 implications",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random05/lfcd.txt",
+      "id": "synthetic_Random05_lfcd",
+      "input_file": "examples/synthetic/Random05.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: diagnostic tableaux; rcd: fails with 3 strata; bcd: diagnostic tableaux; bcd: fails with 3 strata; lfcd: diagnostic tableaux; lfcd: fails with 3 strata; factorial_typology: 1 implications",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random05/factorial_typology.txt",
+      "id": "synthetic_Random05_factorial_typology",
+      "input_file": "examples/synthetic/Random05.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: ranks with 1 strata; bcd: ranks with 2 strata; lfcd: ranks with 2 strata; factorial_typology: 1 patterns",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random06/rcd.txt",
+      "id": "synthetic_Random06_rcd",
+      "input_file": "examples/synthetic/Random06.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: ranks with 1 strata; bcd: ranks with 2 strata; lfcd: ranks with 2 strata; factorial_typology: 1 patterns",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random06/bcd.txt",
+      "id": "synthetic_Random06_bcd",
+      "input_file": "examples/synthetic/Random06.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: ranks with 1 strata; bcd: ranks with 2 strata; lfcd: ranks with 2 strata; factorial_typology: 1 patterns",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random06/lfcd.txt",
+      "id": "synthetic_Random06_lfcd",
+      "input_file": "examples/synthetic/Random06.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: ranks with 1 strata; bcd: ranks with 2 strata; lfcd: ranks with 2 strata; factorial_typology: 1 patterns",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random06/factorial_typology.txt",
+      "id": "synthetic_Random06_factorial_typology",
+      "input_file": "examples/synthetic/Random06.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: fails with 4 strata; bcd: fails with 4 strata; lfcd: fails with 4 strata; factorial_typology: 2-4 implications",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random07/rcd.txt",
+      "id": "synthetic_Random07_rcd",
+      "input_file": "examples/synthetic/Random07.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: fails with 4 strata; bcd: fails with 4 strata; lfcd: fails with 4 strata; factorial_typology: 2-4 implications",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random07/bcd.txt",
+      "id": "synthetic_Random07_bcd",
+      "input_file": "examples/synthetic/Random07.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: fails with 4 strata; bcd: fails with 4 strata; lfcd: fails with 4 strata; factorial_typology: 2-4 implications",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random07/lfcd.txt",
+      "id": "synthetic_Random07_lfcd",
+      "input_file": "examples/synthetic/Random07.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "factorial_typology",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: fails with 4 strata; bcd: fails with 4 strata; lfcd: fails with 4 strata; factorial_typology: 2-4 implications",
+      "dialogs": [
+        {
+          "button": "No",
+          "match": "exactly the same violations"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random07/factorial_typology.txt",
+      "id": "synthetic_Random07_factorial_typology",
+      "input_file": "examples/synthetic/Random07.txt",
+      "params": {
+        "include_fred": false,
+        "include_full_listing": true,
+        "include_tableaux": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: ranks with 5 strata; bcd: ranks with 5 strata; lfcd: ranks with 5 strata",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random08/rcd.txt",
+      "id": "synthetic_Random08_rcd",
+      "input_file": "examples/synthetic/Random08.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: ranks with 5 strata; bcd: ranks with 5 strata; lfcd: ranks with 5 strata",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random08/bcd.txt",
+      "id": "synthetic_Random08_bcd",
+      "input_file": "examples/synthetic/Random08.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: ranks with 5 strata; bcd: ranks with 5 strata; lfcd: ranks with 5 strata",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random08/lfcd.txt",
+      "id": "synthetic_Random08_lfcd",
+      "input_file": "examples/synthetic/Random08.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: fails with 5 strata; bcd: fails with 5 strata; lfcd: fails with 5 strata",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random09/rcd.txt",
+      "id": "synthetic_Random09_rcd",
+      "input_file": "examples/synthetic/Random09.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: fails with 5 strata; bcd: fails with 5 strata; lfcd: fails with 5 strata",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random09/bcd.txt",
+      "id": "synthetic_Random09_bcd",
+      "input_file": "examples/synthetic/Random09.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: fails with 5 strata; bcd: fails with 5 strata; lfcd: fails with 5 strata",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random09/lfcd.txt",
+      "id": "synthetic_Random09_lfcd",
+      "input_file": "examples/synthetic/Random09.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: ranks with 4 strata; bcd: ranks with 6 strata; lfcd: ranks with 6 strata",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random10/rcd.txt",
+      "id": "synthetic_Random10_rcd",
+      "input_file": "examples/synthetic/Random10.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "bcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: ranks with 4 strata; bcd: ranks with 6 strata; lfcd: ranks with 6 strata",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "selected arbitrarily among tied"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random10/bcd.txt",
+      "id": "synthetic_Random10_bcd",
+      "input_file": "examples/synthetic/Random10.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "lfcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: ranks with 4 strata; bcd: ranks with 6 strata; lfcd: ranks with 6 strata",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random10/lfcd.txt",
+      "id": "synthetic_Random10_lfcd",
+      "input_file": "examples/synthetic/Random10.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    },
+    {
+      "algorithm": "rcd",
+      "apriori_file": null,
+      "description": "Random tableau; rcd: 5-9 ranking arguments",
+      "dialogs": [
+        {
+          "button": "Yes",
+          "match": "can't deal with multiple winners"
+        },
+        {
+          "button": "OK",
+          "match": "a priori rankings (file|table)"
+        }
+      ],
+      "golden_file": "conformance/golden/synthetic/Random11/rcd.txt",
+      "id": "synthetic_Random11_rcd",
+      "input_file": "examples/synthetic/Random11.txt",
+      "params": {
+        "diagnostics": true,
+        "include_fred": true,
+        "include_mini_tableaux": true,
+        "show_details": false,
+        "use_mib": false
+      }
+    }
+  ],
+  "description": "Conformance cases on synthetic inputs. Generated by `make corpus`; do not edit. Inputs from Bruce Hayes or published research are in manifest.real.json."
+}

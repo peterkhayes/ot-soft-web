@@ -1,4 +1,4 @@
-.PHONY: build test serve dev clean help web-install web-build web-test web-lint web-fmt web-check precommit lint fmt conformance-test watch automation-test gla-seed-recovery
+.PHONY: corpus corpus-sweep conformance-sweep build test serve dev clean help web-install web-build web-test web-lint web-fmt web-check precommit lint fmt conformance-test watch automation-test gla-seed-recovery
 
 # Default target
 .DEFAULT_GOAL := help
@@ -91,6 +91,7 @@ precommit: ## Run all checks (Rust + web lint, tests, build)
 	@$(MAKE) fmt CHECK=1
 	@$(MAKE) lint
 	@$(MAKE) test
+	@$(MAKE) corpus CHECK=1
 	@$(MAKE) build
 	@$(MAKE) web-lint
 	@$(MAKE) web-fmt CHECK=1
@@ -132,6 +133,20 @@ endif
 gla-seed-recovery: ## Recover a VB6 GLA-SOT run's Rnd seed and replay it (INPUT, HISTORY, CYCLES, PLAST_INITIAL, PLAST_FINAL)
 	@cd rust && cargo run --quiet --release --example gla_seed_recovery -- \
 		"$(abspath $(INPUT))" "$(abspath $(HISTORY))" $(CYCLES) $(PLAST_INITIAL) $(PLAST_FINAL) 2>/dev/null
+
+# The library logs its progress to stderr; VERBOSE=1 shows it (and any panic message).
+HIDE_LOG = $(if $(VERBOSE),,2>/dev/null)
+
+corpus: ## Generate the synthetic conformance inputs and manifest (CHECK=1 to check only)
+	@cd rust && cargo run --quiet --release --example gen_corpus -- corpus $(if $(CHECK),--check) $(HIDE_LOG)
+	@echo "✓ Corpus up to date"
+
+corpus-sweep: ## Write COUNT random tableaux from SEED to conformance/sweep (not committed)
+	@cd rust && cargo run --quiet --release --example gen_corpus -- sweep $(SEED) $(COUNT) $(HIDE_LOG)
+
+conformance-sweep: ## Compare Rust with the VB6 results in conformance/sweep
+	@cd rust && CONFORMANCE_MANIFEST=conformance/sweep/manifest.json REQUIRE_GOLDEN=1 \
+		cargo test --release conformance_tests -- --nocapture $(HIDE_LOG)
 
 conformance-test: ## Run conformance tests against VB6 golden files
 	@echo "Running conformance tests..."

@@ -1,0 +1,18 @@
+			*Voice	*Complex	*Coda	Ident(place)
+			*Voice	*Complex	*Coda	Ident(place)
+in1	out1a			3	1	
+	out1b			1		1
+	out1c	1		2		1
+	out1d			1	1	2
+	out1e		1			1
+in2	out2a	1	1	1		
+	out2b		1		1	1
+	out2c		3			
+in3	out3a		2	1	1	
+	out3b	1	1		1	1
+	out3c		3			1
+in4	out4a		2	1		
+	out4b	1				1
+	out4c				1	1
+	out4d					1
+	out4e			1	1	3

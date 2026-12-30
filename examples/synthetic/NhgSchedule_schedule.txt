@@ -1,0 +1,3 @@
+Trials	PlastMark	PlastFaith
+500	2	1
+1000	.2	.1

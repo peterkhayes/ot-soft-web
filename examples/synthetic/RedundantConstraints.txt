@@ -1,0 +1,4 @@
+			C1	C2	Max
+			C1	C2	Max
+x	y	1			
+	z		1	1	

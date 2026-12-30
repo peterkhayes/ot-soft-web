@@ -19,7 +19,8 @@
 //! cells, each as (text content, CSS shading class). The two lists must be equal.
 
 use ot_soft::{
-    DuplicateHandling, FredOptions, FtOptions, GlaOptions, MaxEntOptions, MaxEntResult, NhgOptions,
+    AxisMode, DuplicateHandling, FredOptions, FtOptions, GlaOptions, MaxEntOptions, MaxEntResult,
+    NhgOptions, OtError,
 };
 use regex::Regex;
 use serde::Deserialize;
@@ -38,6 +39,9 @@ struct TestCase {
     id: String,
     input_file: String,
     apriori_file: Option<String>,
+    /// Custom learning schedule (`gla`, `nhg`).
+    #[serde(default)]
+    schedule_file: Option<String>,
     algorithm: String,
     #[serde(default)]
     format: OutputFormat,
@@ -57,6 +61,18 @@ struct TestCase {
     /// Why the leniencies in `normalize` are needed (the actual divergence).
     #[serde(default)]
     normalize_reason: Option<String>,
+    /// VB6 crashes or abandons the run on this case, and Rust must return an error.
+    #[serde(default)]
+    expected_error: Option<ExpectedError>,
+}
+
+/// How both programs fail on a case. The golden file records what VB6 showed.
+#[derive(Deserialize)]
+struct ExpectedError {
+    /// The automation's `CaseStatus` (first line of the golden file).
+    vb6_status: String,
+    /// `OtError::code()`.
+    rust_code: String,
 }
 
 /// A documented relaxation of strict comparison.
@@ -77,6 +93,9 @@ enum Leniency {
     HtmlColons,
     /// Skip the `dialogs.txt` comparison (VB6 MsgBoxes vs Rust warnings).
     Dialogs,
+    /// Text: compare layout only, for learners with random draws. Every number becomes `#` and
+    /// runs of spaces collapse (columns are padded to the width of their numbers).
+    Numbers,
 }
 
 impl TestCase {
@@ -200,6 +219,12 @@ fn normalize(text: &str, case: &TestCase) -> String {
                 }
             })
             .into_owned();
+    }
+    if case.lenient(Leniency::Numbers) {
+        let number_re = Regex::new(r"-?(?:\d+\.?\d*|\.\d+)(?:E[+-]\d+)?").unwrap();
+        let space_re = Regex::new(r" +").unwrap();
+        text = number_re.replace_all(&text, "#").into_owned();
+        text = space_re.replace_all(&text, " ").into_owned();
     }
     if case.lenient(Leniency::BlankLines) {
         text = text
@@ -599,6 +624,7 @@ fn compare_dialogs(case: &TestCase, root: &Path) -> Option<String> {
 /// The warnings (ported VB6 MsgBoxes) of the Rust run for a case.
 fn run_warnings(case: &TestCase, root: &Path) -> Result<Vec<String>, String> {
     let (input, apriori) = read_inputs(case, root)?;
+    let schedule = read_schedule(case, root)?;
     let input_name = Path::new(&case.input_file)
         .file_name()
         .and_then(|n| n.to_str())
@@ -620,6 +646,21 @@ fn run_warnings(case: &TestCase, root: &Path) -> Result<Vec<String>, String> {
             &build_ft_options(&case.params),
         )
         .map(|r| r.warnings()),
+        "gla" => ot_soft::run_gla(
+            &input,
+            &build_gla_options(&case.params, input_name, &apriori, &schedule),
+        )
+        .map(|r| r.warnings()),
+        "nhg" => ot_soft::parse_tableau(&input)
+            .and_then(|t| {
+                t.run_nhg(&build_nhg_options(
+                    &case.params,
+                    input_name,
+                    &apriori,
+                    &schedule,
+                ))
+            })
+            .map(|r| r.warnings()),
         alg => return Err(format!("unsupported algorithm: {alg}")),
     };
     warnings.map_err(|e| e.to_string())
@@ -695,10 +736,29 @@ fn side_file_output(case: &TestCase, root: &Path, name: &str) -> Result<String, 
         maxent_history(&input, case, MaxEntResult::history)
     } else if name == format!("{stem}HistoryOfOutputProbabilities.txt") {
         maxent_history(&input, case, MaxEntResult::output_prob_history)
+    } else if alg == "gla" {
+        return gla_side_file(case, root, name.strip_prefix(stem).unwrap_or(name));
     } else {
         return Err(format!("no Rust exporter for side file {name}"));
     };
     output.map_err(|e| e.to_string())
+}
+
+/// A GLA side file, by the part of its name after the input file's stem.
+fn gla_side_file(case: &TestCase, root: &Path, suffix: &str) -> Result<String, String> {
+    let (input, apriori) = read_inputs(case, root)?;
+    let mut opts = build_gla_options(&case.params, "", &apriori, &read_schedule(case, root)?);
+    opts.generate_history = suffix == "History.txt";
+    opts.generate_full_history = suffix == "FullHistory.txt";
+    let result = ot_soft::run_gla(&input, &opts).map_err(|e| e.to_string())?;
+    let tableau = ot_soft::parse_tableau(&input).map_err(|e| e.to_string())?;
+    let output = match suffix {
+        "TabbedOutput.txt" => Some(result.tabbed_output(&tableau)),
+        "History.txt" => result.history(),
+        "FullHistory.txt" => result.full_history(),
+        _ => return Err(format!("no Rust exporter for GLA side file *{suffix}")),
+    };
+    Ok(output.expect("the requested history was generated"))
 }
 
 /// A MaxEnt history file (`history` picks which) from a run with the case's options.
@@ -716,6 +776,14 @@ fn read_input_text(path: impl AsRef<Path>) -> std::io::Result<String> {
     fs::read(path).map(|bytes| ot_soft::vb6::text::decode_input_bytes(&bytes))
 }
 
+/// The custom learning schedule of a case (empty if none).
+fn read_schedule(case: &TestCase, root: &Path) -> Result<String, String> {
+    match &case.schedule_file {
+        Some(p) => read_input_text(root.join(p)).map_err(|e| format!("read {p}: {e}")),
+        None => Ok(String::new()),
+    }
+}
+
 /// The input and a priori texts of a case (a priori empty if none).
 fn read_inputs(case: &TestCase, root: &Path) -> Result<(String, String), String> {
     let read = |p: &str| read_input_text(root.join(p)).map_err(|e| format!("read {p}: {e}"));
@@ -729,13 +797,14 @@ fn read_inputs(case: &TestCase, root: &Path) -> Result<(String, String), String>
 // ── Dispatch: run algorithm and format output ───────────────────────────────
 
 fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
-    let input_path = root.join(&case.input_file);
-    let input_text = read_input_text(&input_path).map_err(|e| format!("read input: {e}"))?;
+    run_case_typed(case, root)?.map_err(|e| e.to_string())
+}
 
-    let apriori_text = match &case.apriori_file {
-        Some(path) => read_input_text(root.join(path)).map_err(|e| format!("read apriori: {e}"))?,
-        None => String::new(),
-    };
+/// Like [`run_case`], but keeps the library's typed error apart from harness errors.
+fn run_case_typed(case: &TestCase, root: &Path) -> Result<Result<String, OtError>, String> {
+    let (input_text, apriori_text) = read_inputs(case, root)?;
+    let schedule = read_schedule(case, root)?;
+    let axis_mode = param_axis_mode(&case.params);
 
     let filename = Path::new(&case.input_file)
         .file_name()
@@ -755,7 +824,7 @@ fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
                 filename,
                 &apriori_text,
                 &fred_opts,
-                ot_soft::AxisMode::NeverSwitch,
+                axis_mode,
             )
         }
         ("bcd", OutputFormat::Text) => {
@@ -766,13 +835,7 @@ fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
         ("bcd", OutputFormat::Html) => {
             let specific = case.params["specific"].as_bool().unwrap_or(false);
             let fred_opts = build_fred_options(&case.params);
-            ot_soft::format_bcd_html_output(
-                &input_text,
-                filename,
-                specific,
-                &fred_opts,
-                ot_soft::AxisMode::NeverSwitch,
-            )
+            ot_soft::format_bcd_html_output(&input_text, filename, specific, &fred_opts, axis_mode)
         }
         ("lfcd", OutputFormat::Text) => {
             let fred_opts = build_fred_options(&case.params);
@@ -785,7 +848,7 @@ fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
                 filename,
                 &apriori_text,
                 &fred_opts,
-                ot_soft::AxisMode::NeverSwitch,
+                axis_mode,
             )
         }
         ("maxent", OutputFormat::Text) => {
@@ -796,9 +859,103 @@ fn run_case(case: &TestCase, root: &Path) -> Result<String, String> {
             let opts = build_ft_options(&case.params);
             ot_soft::format_factorial_typology_output(&input_text, filename, &apriori_text, &opts)
         }
+        ("gla", OutputFormat::Text) => {
+            let opts = build_gla_options(&case.params, filename, &apriori_text, &schedule);
+            ot_soft::format_gla_output(&input_text, filename, &opts)
+        }
+        ("nhg", OutputFormat::Text) => {
+            let opts = build_nhg_options(&case.params, filename, &apriori_text, &schedule);
+            ot_soft::format_nhg_output(&input_text, filename, &opts)
+        }
         (alg, fmt) => return Err(format!("unsupported algorithm/format: {alg}/{fmt:?}")),
     };
-    output.map_err(|e| e.to_string())
+    Ok(output)
+}
+
+/// The `axis_mode` param (names as in `AXIS_MODES`, `conformance/automation/settings_file.py`).
+/// The automation's baseline settings say "never".
+fn param_axis_mode(params: &serde_json::Value) -> AxisMode {
+    match params["axis_mode"].as_str() {
+        None | Some("never") => AxisMode::NeverSwitch,
+        Some("where_needed") => AxisMode::SwitchWhereNeeded,
+        Some("all") => AxisMode::SwitchAll,
+        Some(other) => panic!("unknown axis_mode {other:?}"),
+    }
+}
+
+fn param_bool(params: &serde_json::Value, name: &str, default: bool) -> bool {
+    params[name].as_bool().unwrap_or(default)
+}
+
+/// A numeric param that a learner case must give (VB6 has no meaningful default for it).
+fn required_number(params: &serde_json::Value, name: &str) -> f64 {
+    params[name]
+        .as_f64()
+        .unwrap_or_else(|| panic!("learner cases need a numeric param {name:?}"))
+}
+
+fn duplicate_handling(params: &serde_json::Value) -> DuplicateHandling {
+    if param_bool(params, "merge_duplicates", false) {
+        DuplicateHandling::Merge
+    } else {
+        DuplicateHandling::Ignore
+    }
+}
+
+fn build_gla_options(
+    params: &serde_json::Value,
+    filename: &str,
+    apriori: &str,
+    schedule: &str,
+) -> GlaOptions {
+    let mut opts = GlaOptions::new();
+    opts.maxent_mode = match params["framework"].as_str() {
+        None | Some("stochastic_ot") => false,
+        Some("maxent") => true,
+        Some(other) => panic!("unknown framework {other:?}"),
+    };
+    opts.cycles = required_number(params, "trials") as usize;
+    opts.initial_plasticity = required_number(params, "initial_plasticity");
+    opts.final_plasticity = required_number(params, "final_plasticity");
+    opts.test_trials = required_number(params, "test_trials") as usize;
+    opts.include_tableaux = param_bool(params, "include_tableaux", false);
+    opts.exact_proportions = param_bool(params, "exact_proportions", false);
+    opts.magri_update_rule = param_bool(params, "magri", false);
+    opts.sort_candidates_by_harmony = param_bool(params, "sort_candidates", true);
+    opts.axis_mode = param_axis_mode(params);
+    opts.duplicates = duplicate_handling(params);
+    opts.set_input_file_name(filename.to_string());
+    opts.set_apriori_text(apriori.to_string());
+    opts.set_learning_schedule(schedule.to_string());
+    opts
+}
+
+fn build_nhg_options(
+    params: &serde_json::Value,
+    filename: &str,
+    apriori: &str,
+    schedule: &str,
+) -> NhgOptions {
+    let mut opts = NhgOptions::new();
+    opts.cycles = required_number(params, "trials") as usize;
+    opts.initial_plasticity = required_number(params, "initial_plasticity");
+    opts.final_plasticity = required_number(params, "final_plasticity");
+    opts.test_trials = required_number(params, "test_trials") as usize;
+    opts.include_tableaux = param_bool(params, "include_tableaux", false);
+    opts.exact_proportions = param_bool(params, "exact_proportions", false);
+    opts.sort_candidates_by_harmony = param_bool(params, "sort_candidates", true);
+    opts.axis_mode = param_axis_mode(params);
+    opts.noise_by_cell = param_bool(params, "nhg_noise_by_cell", false);
+    opts.post_mult_noise = param_bool(params, "nhg_noise_after_multiplication", false);
+    opts.noise_for_zero_cells = param_bool(params, "nhg_noise_zero_cells", false);
+    opts.late_noise = param_bool(params, "nhg_noise_candidates", false);
+    opts.exponential_nhg = param_bool(params, "nhg_exponential", false);
+    opts.negative_weights_ok = param_bool(params, "nhg_negative_weights", false);
+    opts.resolve_ties_by_skipping = param_bool(params, "resolve_ties_by_skipping", false);
+    opts.set_input_file_name(filename.to_string());
+    opts.set_apriori_text(apriori.to_string());
+    opts.set_learning_schedule(schedule.to_string());
+    opts
 }
 
 fn build_fred_options(params: &serde_json::Value) -> FredOptions {
@@ -841,8 +998,10 @@ fn build_maxent_options(params: &serde_json::Value) -> MaxEntOptions {
     if let Some(v) = params.get("sigma_squared").and_then(|v| v.as_f64()) {
         opts.sigma_squared = v;
     }
-    if let Some(v) = params.get("decimal_places").and_then(|v| v.as_i64()) {
-        opts.decimal_places = v as i32;
+    match &params["decimal_places"] {
+        serde_json::Value::Null => {}
+        serde_json::Value::String(text) => opts.set_decimal_places_text(text.clone()),
+        v => opts.decimal_places = v.as_i64().expect("decimal_places is a whole number") as i32,
     }
     opts
 }
@@ -855,39 +1014,90 @@ fn build_ft_options(params: &serde_json::Value) -> FtOptions {
     if let Some(v) = params.get("include_tableaux").and_then(|v| v.as_bool()) {
         opts.include_tableaux = v;
     }
-    if let Some(v) = params.get("include_fred").and_then(|v| v.as_bool()) {
-        opts.include_fred = v;
-    }
-    if params.get("merge_duplicates").and_then(|v| v.as_bool()) == Some(true) {
-        opts.duplicates = DuplicateHandling::Merge;
-    }
+    let fred = build_fred_options(params);
+    opts.include_fred = fred.include_fred;
+    opts.use_mib = fred.use_mib;
+    opts.show_details = fred.show_details;
+    opts.include_mini_tableaux = fred.include_mini_tableaux;
+    opts.axis_mode = param_axis_mode(params);
+    opts.sort_candidates_by_harmony = param_bool(params, "sort_candidates", true);
+    opts.duplicates = duplicate_handling(params);
     opts
 }
 
 // ── Test ────────────────────────────────────────────────────────────────────
 
+/// The committed test sets (keep in step with `DEFAULT_MANIFESTS` in
+/// `conformance/automation/manifest_runner.py`).
+const MANIFESTS: [&str; 2] = [
+    "conformance/manifest.real.json",
+    "conformance/manifest.synthetic.json",
+];
+
+/// The cases to run: the committed manifests, or the one named by `CONFORMANCE_MANIFEST`
+/// (relative to the repo root; used for random sweeps).
+fn load_cases(root: &Path) -> Vec<TestCase> {
+    let manifests = match std::env::var("CONFORMANCE_MANIFEST") {
+        Ok(path) if !path.is_empty() => vec![path],
+        _ => MANIFESTS.map(String::from).to_vec(),
+    };
+    let cases: Vec<TestCase> = manifests
+        .iter()
+        .flat_map(|path| {
+            let text = fs::read_to_string(root.join(path))
+                .unwrap_or_else(|e| panic!("read manifest {path}: {e}"));
+            serde_json::from_str::<Manifest>(&text)
+                .unwrap_or_else(|e| panic!("parse manifest {path}: {e}"))
+                .cases
+        })
+        .collect();
+    let mut ids = std::collections::HashSet::new();
+    for case in &cases {
+        assert!(ids.insert(&case.id), "case id used twice: {}", case.id);
+    }
+    cases
+}
+
+/// A case where VB6 fails: Rust must return the matching error code.
+fn check_expected_error(
+    case: &TestCase,
+    root: &Path,
+    expected: &ExpectedError,
+    golden: &str,
+) -> Option<String> {
+    let status = format!("status: {}", expected.vb6_status);
+    if golden.lines().next() != Some(status.as_str()) {
+        return Some(format!(
+            "{}: golden does not start with {status:?}",
+            case.id
+        ));
+    }
+    match run_case_typed(case, root) {
+        Ok(Err(e)) if e.code() == expected.rust_code => None,
+        Ok(Err(e)) => Some(format!(
+            "{}: expected error {}, got {}: {e}",
+            case.id,
+            expected.rust_code,
+            e.code()
+        )),
+        Ok(Ok(_)) => Some(format!(
+            "{}: expected error {}, but Rust succeeded",
+            case.id, expected.rust_code
+        )),
+        Err(e) => Some(format!("{}: {e}", case.id)),
+    }
+}
+
 #[test]
 fn conformance_tests() {
     let root = repo_root();
-    let manifest_path = root.join("conformance/manifest.json");
     let require_golden = std::env::var("REQUIRE_GOLDEN").is_ok_and(|v| !v.is_empty() && v != "0");
-
-    let manifest_text = match fs::read_to_string(&manifest_path) {
-        Ok(t) => t,
-        Err(_) => {
-            eprintln!("conformance: manifest.json not found, skipping all tests");
-            return;
-        }
-    };
-
-    let manifest: Manifest =
-        serde_json::from_str(&manifest_text).expect("failed to parse manifest.json");
 
     let mut ran = 0;
     let mut skipped = 0;
     let mut failures: Vec<String> = Vec::new();
 
-    for case in &manifest.cases {
+    for case in &load_cases(&root) {
         if !case.normalize.is_empty() && case.normalize_reason.is_none() {
             failures.push(format!(
                 "{}: `normalize` requires `normalize_reason`",
@@ -920,6 +1130,10 @@ fn conformance_tests() {
         let golden_text = decode_golden(&golden_bytes);
 
         ran += 1;
+        if let Some(expected) = &case.expected_error {
+            failures.extend(check_expected_error(case, &root, expected, &golden_text));
+            continue;
+        }
         match run_case(case, &root) {
             Ok(out) => failures.extend(compare_case(case, &golden_bytes, &golden_text, &out)),
             Err(e) => failures.push(format!("{}: Rust error: {e}", case.id)),

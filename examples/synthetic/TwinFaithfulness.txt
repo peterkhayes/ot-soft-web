@@ -1,0 +1,6 @@
+			*A	*B	Max(x)	Max(y)
+			*A	*B	Max(x)	Max(y)
+p	q	1		1		
+	r				1	1
+s	t	1	1			
+	u			1		

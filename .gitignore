@@ -38,3 +38,6 @@ Thumbs.db
 
 # Conformance automation run dirs (events, screenshots, logs)
 conformance/automation/runs/
+
+# Random conformance sweeps (make corpus-sweep)
+conformance/sweep/

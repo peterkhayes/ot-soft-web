@@ -1,0 +1,5 @@
+			*A	Max
+			*A	Max
+x	y	1		1
+			1	
+	z		2	

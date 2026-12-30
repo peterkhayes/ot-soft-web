@@ -1,0 +1,10 @@
+			C1	C2	C3	C4
+			C1	C2	C3	C4
+in1	win1	1			1	
+	lose1			1		
+in2	win2	1				1
+	lose2				1	
+in3	win3	1		1		
+	lose3					1
+in4	win4	1		1		
+	lose4		1			

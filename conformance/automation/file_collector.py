@@ -41,6 +41,11 @@ def apriori_dest(abs_input: str) -> str:
     return os.path.join(output_dir(abs_input), f"{base_name(abs_input)}apriori.txt")
 
 
+def schedule_dest(abs_input: str) -> str:
+    """Where VB6 looks for a custom learning schedule."""
+    return os.path.join(output_dir(abs_input), f"{base_name(abs_input)}CustomLearningSchedule.txt")
+
+
 def main_output_path(abs_input: str, output_format: str) -> str:
     name = base_name(abs_input)
     filename = f"ResultsFor{name}.htm" if output_format == "html" else f"{name}DraftOutput.txt"
@@ -159,3 +164,13 @@ def collect_case(
     for rel in written:
         logger.info("Collected %s", rel)
     return written
+
+
+def write_failure_golden(case: dict, *, repo_root: str, status: str, detail: str) -> str:
+    """Write how VB6 failed as the golden of an `expected_error` case. Returns its path."""
+    dest = os.path.join(repo_root, case["golden_file"])
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest, "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"status: {status}\n{detail}\n")
+    logger.info("Collected %s", case["golden_file"])
+    return case["golden_file"]

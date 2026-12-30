@@ -1,0 +1,8 @@
+			*A	*B	Max	Dep	Ident
+			*A	*B	Max	Dep	Ident
+p	q	1	1				
+	r				1	1	
+s	t	1		1			
+	u		1				
+v	w	1					1
+	y			1			

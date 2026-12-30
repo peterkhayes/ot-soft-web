@@ -1,0 +1,6 @@
+			C1	C2
+			C1	C2
+in1	win1	1		1
+	lose1		1	
+in2	win2	1	1	
+	lose2			1

@@ -12,9 +12,18 @@ on:
         required: false
         default: ""
       manifest:
-        description: "Manifest path relative to the repo root"
+        description: "Manifest path relative to the repo root (empty = real + synthetic)"
         required: false
-        default: "conformance/manifest.json"
+        default: ""
+
+      sweep_seed:
+        description: "Run a random sweep instead, with this seed (compare with make conformance-sweep)"
+        required: false
+        default: ""
+      sweep_count:
+        description: "Tableaux in the sweep (5 cases each, about 13 s per tableau)"
+        required: false
+        default: "100"
 
 permissions:
   contents: read
@@ -52,16 +61,24 @@ jobs:
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
           if ($hash -ne $env:OTSOFT_SHA256) { throw "OTSoft2.7.exe hash mismatch: $hash" }
 
+      - name: Generate the sweep
+        if: inputs.sweep_seed != ''
+        shell: bash
+        env:
+          SEED: ${{ inputs.sweep_seed }}
+          COUNT: ${{ inputs.sweep_count }}
+        run: make corpus-sweep SEED="$SEED" COUNT="$COUNT"
+
       - name: Collect goldens
         id: collect
         continue-on-error: true
         shell: pwsh
         env:
           CASE_FILTER: ${{ inputs.filter }}
-          MANIFEST: ${{ inputs.manifest }}
+          MANIFEST: ${{ inputs.sweep_seed != '' && 'conformance/sweep/manifest.json' || inputs.manifest }}
         run: |
-          $cliArgs = @("--otsoft-path", "$env:OTSOFT_DIR\OTSoft2.7.exe", "--run-dir", $env:RUN_DIR,
-                       "--manifest", $env:MANIFEST)
+          $cliArgs = @("--otsoft-path", "$env:OTSOFT_DIR\OTSoft2.7.exe", "--run-dir", $env:RUN_DIR)
+          if ($env:MANIFEST) { $cliArgs += @("--manifest", $env:MANIFEST) }
           if ($env:CASE_FILTER) { $cliArgs += @("--filter", $env:CASE_FILTER) }
           python -u conformance/automation/run_tests.py @cliArgs
 
@@ -74,6 +91,7 @@ jobs:
           git diff --stat -- conformance/golden | Tee-Object "$env:RUN_DIR\golden-diff-stat.txt"
           git diff --binary -- conformance/golden > "$env:RUN_DIR\golden.patch"
           Copy-Item -Recurse -Force conformance/golden "$env:RUN_DIR\golden"
+          if (Test-Path conformance/sweep) { Copy-Item -Recurse -Force conformance/sweep "$env:RUN_DIR\sweep" }
 
       - uses: actions/upload-artifact@v7
         if: always()

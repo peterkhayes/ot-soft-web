@@ -1,0 +1,5 @@
+			*A	Max	Dep
+			*A	Max	Dep
+x	a	5		1	
+	b	5	1		
+	c			1	1

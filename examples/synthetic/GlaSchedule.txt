@@ -1,0 +1,6 @@
+			*A	Max
+			*A	Max
+x	a	1		1
+	b		1	
+y	c	1		1
+	d		2	

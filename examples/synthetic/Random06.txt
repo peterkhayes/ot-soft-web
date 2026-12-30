@@ -1,0 +1,8 @@
+			*Complex	*Coda	Ident(place)
+			*Complex	*Coda	Ident(place)
+in1	out1a	1		1	
+	out1b			1	1
+in2	out2a		1		
+	out2b			1	1
+	out2c		1	2	1
+	out2d	1			

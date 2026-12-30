@@ -1,0 +1,5 @@
+			*A	Max	Dep
+			*A	Max	Dep
+x	a	0.4	1		
+	b	0.6		1	
+	c			1	1

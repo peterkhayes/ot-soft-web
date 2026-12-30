@@ -55,6 +55,9 @@ jobs:
       - name: Rust tests
         run: make test
 
+      - name: Synthetic corpus is up to date
+        run: make corpus CHECK=1
+
       - name: Automation tests
         run: make automation-test
 

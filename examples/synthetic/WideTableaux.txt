@@ -1,0 +1,8 @@
+			*ComplexOnsetCluster	*VoicedObstruentCoda	*NasalVoicelessStop	Max(consonant)	Dep(epentheticvowel)	Ident(voicing)
+			*ComplexOnsetCluster	*VoicedObstruentCoda	*NasalVoicelessStop	Max(consonant)	Dep(epentheticvowel)	Ident(voicing)
+banda	banda	1						1
+	bada				1			
+	bandad			1				
+stra	sta	1				1		
+	stra		1					
+	satara						2	

@@ -65,6 +65,17 @@ BOOL_PARAM_KEYS: dict[str, str] = {
     "resolve_ties_by_skipping": "resolve ties by dropping the trial",
 }
 
+KEY_FT_TABLEAUX = "Include tableaux in factorial typology printout (yes/no):"
+
+# Boolean params whose settings key depends on the algorithm (overrides BOOL_PARAM_KEYS).
+ALGORITHM_BOOL_PARAM_KEYS: dict[str, dict[str, str]] = {
+    "factorial_typology": {"include_tableaux": KEY_FT_TABLEAUX},
+}
+
+# `axis_mode` param -> value of KEY_AXES (the "Options for crowded tableaux" buttons).
+KEY_AXES = "Switch axes for all crowded tableaux (all/where needed/never):"
+AXIS_MODES: dict[str, str] = {"all": "all", "where_needed": "where needed", "never": "never"}
+
 # Manifest numeric params (GLA / NHG) that map onto a settings key. VB6 reads
 # these with `Input #`, so plain decimal text works.
 NUMBER_PARAM_KEYS: dict[str, str] = {
@@ -132,12 +143,16 @@ def settings_for_case(case: Mapping, input_path: str) -> dict[str, str]:
         overrides[NUMBER_PARAM_KEYS["trials"]] = MAXENT_ITERATIONS_SENTINEL
 
     params = case.get("params") or {}
-    for param, key in BOOL_PARAM_KEYS.items():
+    bool_keys = BOOL_PARAM_KEYS | ALGORITHM_BOOL_PARAM_KEYS.get(algorithm, {})
+    for param, key in bool_keys.items():
         if param in params:
             overrides[key] = yes_no(bool(params[param]))
     for param, key in NUMBER_PARAM_KEYS.items():
         if param in params:
             overrides[key] = str(params[param])
+
+    if "axis_mode" in params:
+        overrides[KEY_AXES] = AXIS_MODES[params["axis_mode"]]
 
     for key, value in (case.get("settings") or {}).items():
         overrides[key] = str(value)

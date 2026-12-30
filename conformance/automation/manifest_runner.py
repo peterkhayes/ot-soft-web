@@ -19,22 +19,28 @@ import re
 import shutil
 import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import replace
 
 import file_collector as fc
 import settings_file
 from supervisor import (
-    CaseAborted, CaseResult, CaseStatus, DialogRule, EventLog, capture_evidence, parse_dialog_rules,
+    CaseAborted, CaseResult, CaseStatus, DialogRule, EventLog, Incident, capture_evidence, parse_dialog_rules,
 )
 
 logger = logging.getLogger(__name__)
 
 ALGORITHMS = ("rcd", "bcd", "lfcd", "maxent", "factorial_typology", "gla", "nhg")
 CLASSICAL = ("rcd", "bcd", "lfcd")
-DEFAULT_MANIFEST = os.path.join("conformance", "manifest.json")
+LEARNERS = ("gla", "nhg")
+# The committed test sets (keep in step with MANIFESTS in rust/tests/conformance.rs).
+DEFAULT_MANIFESTS = (
+    os.path.join("conformance", "manifest.real.json"),
+    os.path.join("conformance", "manifest.synthetic.json"),
+)
 CASE_FIELDS = {
     "id", "description", "skip", "normalize", "normalize_reason", "ignore_sections", "input_file",
-    "apriori_file", "algorithm", "format", "params", "golden_file",
+    "apriori_file", "algorithm", "format", "params", "golden_file", "expected_error", "schedule_file",
     # automation-only
     "dialogs", "side_files", "settings", "timeout",
 }
@@ -45,12 +51,23 @@ DEFAULT_DIALOG_RULES = [
     DialogRule(match=r"Trying to print; mhtmfile is", button="OK", record=False),
 ]
 
+# Ways VB6 itself can fail (the other statuses mean trouble in the automation).
+VB6_FAILURES = (CaseStatus.DIALOG, CaseStatus.RUNTIME_ERROR, CaseStatus.CRASH, CaseStatus.EXITED,
+                CaseStatus.HANG)
+
 SORTED_COPY_MENU = ("&Options", "On ranking, save copy of input file, &sorted by rank")
 
 
-def load_manifest(repo_root: str, manifest: str = DEFAULT_MANIFEST) -> list[dict]:
-    with open(os.path.join(repo_root, manifest), encoding="utf-8") as f:
-        return json.load(f)["cases"]
+def load_manifests(repo_root: str, manifests: Sequence[str] = DEFAULT_MANIFESTS) -> list[dict]:
+    """The cases of all the manifests, in order. Case ids must be unique across them."""
+    cases = []
+    for manifest in manifests:
+        with open(os.path.join(repo_root, manifest), encoding="utf-8") as f:
+            cases += json.load(f)["cases"]
+    repeated = [case_id for case_id, n in Counter(c["id"] for c in cases).items() if n > 1]
+    if repeated:
+        raise ValueError(f"case ids used more than once: {repeated}")
+    return cases
 
 
 def validate_case(case: dict):
@@ -62,7 +79,39 @@ def validate_case(case: dict):
         raise ValueError(f"{case.get('id')}: algorithm must be one of {ALGORITHMS}")
     if case.get("format", "text") not in ("text", "html"):
         raise ValueError(f"{case['id']}: format must be text or html")
+    if case.get("schedule_file") and case["algorithm"] not in LEARNERS:
+        raise ValueError(f"{case['id']}: schedule_file is only for {LEARNERS}")
     parse_dialog_rules(case)
+    expected_failure(case)
+
+
+def expected_failure(case: dict) -> CaseStatus | None:
+    """The status VB6 must end with, for a case with `expected_error` (pure)."""
+    error = case.get("expected_error")
+    if error is None:
+        return None
+    if set(error) != {"vb6_status", "rust_code"}:
+        raise ValueError(f"{case['id']}: expected_error needs exactly vb6_status and rust_code")
+    status = CaseStatus(error["vb6_status"])
+    if status not in VB6_FAILURES:
+        raise ValueError(f"{case['id']}: {status.value} is not a VB6 failure")
+    return status
+
+
+def check_expected_failure(case: dict, result: CaseResult, repo_root: str) -> CaseResult:
+    """
+    Judge a finished `expected_error` case: failing as expected is success, and what VB6
+    said becomes the golden file. Any other ending (including success) fails the case.
+    """
+    expected = expected_failure(case)
+    if expected is None:
+        return result
+    if result.status is not expected:
+        detail = f"expected {expected.value}, got {result.status.value} {result.detail}".rstrip()
+        return replace(result, status=CaseStatus.DRIVER_ERROR, detail=detail)
+    written = fc.write_failure_golden(case, repo_root=repo_root, status=result.status.value,
+                                      detail=result.detail)
+    return replace(result, status=CaseStatus.OK, collected=[written])
 
 
 def filter_cases(cases: list[dict], pattern: str | None) -> list[dict]:
@@ -94,24 +143,26 @@ def configure_and_run(driver, case: dict, output_ready: Callable[[], bool]):
         driver.run_factorial_typology(**kw)
     elif algorithm == "maxent":
         driver.run_maxent(params, **kw)
-    elif algorithm in ("gla", "nhg"):
-        driver.run_learner(algorithm, params, **kw)
+    elif algorithm in LEARNERS:
+        driver.run_learner(algorithm, params, custom_schedule=bool(case.get("schedule_file")), **kw)
     else:  # validate_case guarantees this is unreachable
         raise AssertionError(f"unhandled algorithm {algorithm}")
 
 
 def prepare_case(case: dict, *, abs_input: str, repo_root: str, otsoft_dir: str):
-    """Filesystem setup: clean outputs, settings file, a priori file."""
+    """Filesystem setup: clean outputs, settings file, a priori and learning schedule files."""
     fc.reset_output_dir(abs_input)
     text = settings_file.render_settings(
         settings_file.load_baseline(), settings_file.settings_for_case(case, abs_input)
     )
     written = settings_file.install_settings(text, otsoft_dir)
     logger.info("Settings written to %s", ", ".join(written))
-    if case.get("apriori_file"):
-        dest = fc.apriori_dest(abs_input)
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        shutil.copyfile(os.path.join(repo_root, case["apriori_file"]), dest)
+    extra_files = {"apriori_file": fc.apriori_dest, "schedule_file": fc.schedule_dest}
+    for field, destination in extra_files.items():
+        if case.get(field):
+            dest = destination(abs_input)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copyfile(os.path.join(repo_root, case[field]), dest)
 
 
 def run_case(driver, case: dict, *, repo_root: str, run_dir: str, events: EventLog) -> CaseResult:
@@ -142,6 +193,8 @@ def run_case(driver, case: dict, *, repo_root: str, run_dir: str, events: EventL
         driver.monitor.check()  # a dialog may have appeared right at the end
 
         step("collect")
+        if expected_failure(case):
+            raise CaseAborted(Incident(CaseStatus.OK, "finished normally"))
         result.collected = fc.collect_case(case, abs_input=abs_input, since=since,
                                            repo_root=repo_root, dialogs=result.dialogs)
         fc.save_evidence_outputs(abs_input, since, evidence_dir)
@@ -151,6 +204,7 @@ def run_case(driver, case: dict, *, repo_root: str, run_dir: str, events: EventL
         logger.exception("driver error in %s", case_id)
         result.status, result.detail = CaseStatus.DRIVER_ERROR, f"{type(e).__name__}: {e}"
 
+    result = check_expected_failure(case, result, repo_root)
     if result.status is not CaseStatus.OK:
         if driver.monitor:
             result.dialogs = list(driver.monitor.dialogs)
@@ -175,12 +229,12 @@ def run_all(
     repo_root: str,
     run_dir: str,
     events: EventLog,
-    manifest: str = DEFAULT_MANIFEST,
+    manifests: Sequence[str] = DEFAULT_MANIFESTS,
     filter_pattern: str | None = None,
     no_cleanup: bool = False,
 ) -> list[CaseResult]:
-    cases = filter_cases(load_manifest(repo_root, manifest), filter_pattern)
-    events.emit("run_start", cases=len(cases), otsoft=driver.otsoft_path, manifest=manifest)
+    cases = filter_cases(load_manifests(repo_root, manifests), filter_pattern)
+    events.emit("run_start", cases=len(cases), otsoft=driver.otsoft_path, manifests=list(manifests))
     results = []
     for index, case in enumerate(cases, start=1):
         events.emit("case_start", case=case["id"], index=index, total=len(cases))

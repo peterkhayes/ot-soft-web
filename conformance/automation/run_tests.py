@@ -50,7 +50,8 @@ def ensure_aux_locations(otsoft_dir: str):
 def parse_args():
     parser = argparse.ArgumentParser(description="Collect VB6 OTSoft golden files via pywinauto.")
     parser.add_argument("--otsoft-path", required=True, help="Path to OTSoft.exe")
-    parser.add_argument("--manifest", default=None, help="Manifest path relative to the repo root")
+    parser.add_argument("--manifest", action="append", default=None,
+                        help="Manifest path relative to the repo root; repeatable (default: real + synthetic)")
     parser.add_argument("--filter", default=None, help="Regex on case IDs")
     parser.add_argument("--repo-root", default=None, help="Repository root (auto-detected)")
     parser.add_argument("--run-dir", default=None,
@@ -99,7 +100,7 @@ def main() -> int:
 
         # Imported late so --help and setup errors work without pywinauto.
         import win32_watch
-        from manifest_runner import DEFAULT_MANIFEST, run_all, summarize
+        from manifest_runner import DEFAULT_MANIFESTS, run_all, summarize
         from otsoft_driver import OTSoftDriver
 
         win32_watch.suppress_crash_ui()
@@ -107,7 +108,7 @@ def main() -> int:
         driver = OTSoftDriver(os.path.abspath(args.otsoft_path))
         results = run_all(
             driver, repo_root=repo_root, run_dir=run_dir, events=events,
-            manifest=args.manifest or DEFAULT_MANIFEST, filter_pattern=args.filter,
+            manifests=args.manifest or DEFAULT_MANIFESTS, filter_pattern=args.filter,
             no_cleanup=args.no_cleanup,
         )
         print_summary(results)

@@ -1,0 +1,4 @@
+			*A	Max	Dep
+			*A	Max	Dep
+p	q	1	1		
+	r			1	1

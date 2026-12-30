@@ -1,0 +1,13 @@
+			*Coda	*Complex	Align	Dep	Max	Ident(voice)
+			*Coda	*Complex	Align	Dep	Max	Ident(voice)
+in1	out1a		1	1				
+	out1b		1			1		2
+	out1c				1	1	1	1
+	out1d	1			1	1		
+	out1e		1	1	2	1		
+in2	out2a		1					
+	out2b	1	3				1	
+in3	out3a		1	1	1			
+	out3b	1		1		1		
+	out3c							1
+	out3d					1	3	1

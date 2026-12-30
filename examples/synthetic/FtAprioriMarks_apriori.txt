@@ -1,0 +1,4 @@
+	*A	Max	Dep
+*A		0	
+Max			x
+Dep			

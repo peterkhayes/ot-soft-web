@@ -1,0 +1,15 @@
+			*Voice	Max
+			*Voice	Max
+in1	out1a	10	1	
+	out1b	2	1	1
+in2	out2a		1	
+	out2b	10		1
+	out2c	1		1
+in3	out3a	3	2	
+	out3b	10		1
+	out3c	10		3
+	out3d	10		
+in4	out4a	10	1	
+	out4b	4	1	1
+	out4c	7		1
+	out4d	10		

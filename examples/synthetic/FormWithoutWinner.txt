@@ -1,0 +1,6 @@
+			*A	Max	Dep
+			*A	Max	Dep
+x	y	1		1	
+	z		1		
+v	t		1		
+	u				1

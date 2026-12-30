@@ -58,6 +58,7 @@ GLA_HISTORY_MENUS = {
     "full_history": ("&Options", "Print same but more annotations"),
     "candidate_history": ("&Options", "Print history of candidate probabilities (MaxEnt only)"),
 }
+SCHEDULE_MENU = ("&Learning schedule", "&Use custom learning schedule from file")
 NHG_HISTORY_MENUS = {
     "history": ("&Options", "Print file with history of ranking values"),
     "full_history": ("&Options", "Print file with history of all actions "),
@@ -357,8 +358,8 @@ class OTSoftDriver:
         self.run_form_until_unloaded(maxent_win, run_btn, output_ready=output_ready,
                                      timeout=timeout, label="MaxEnt")
 
-    def run_learner(self, algorithm: str, params: dict, *, output_ready: Callable[[], bool],
-                    timeout: float = ALGORITHM_TIMEOUT_LONG):
+    def run_learner(self, algorithm: str, params: dict, *, custom_schedule: bool,
+                    output_ready: Callable[[], bool], timeout: float = ALGORITHM_TIMEOUT_LONG):
         """
         GLA (Stochastic OT or online MaxEnt) or NHG. Numeric options come from
         the settings file; history menus aren't persisted, so they're set here.
@@ -376,6 +377,8 @@ class OTSoftDriver:
         form = self.open_learner_form(option, title_re)
         for param, menu in history_menus.items():
             self.set_menu_checked(bool(params.get(param, False)), *menu, window=form)
+
+        self.set_menu_checked(custom_schedule, *SCHEDULE_MENU, window=form)
 
         run_btn = form.child_window(class_name=VB_BUTTON, title_re=r"(?i)&run.*")
         self.run_form_until_unloaded(form, run_btn, output_ready=output_ready,

@@ -66,6 +66,14 @@ class SettingsForCaseTest(unittest.TestCase):
         self.assertEqual(o[sf.KEY_FILE_PATH], os.path.dirname(path) + "\\")
         self.assertEqual(o[sf.KEY_WORD_PROCESSOR], "custom")  # raw settings win
 
+    def test_axis_mode_and_tableaux_depend_on_params(self):
+        params = {"axis_mode": "where_needed", "include_tableaux": True}
+        ft = sf.settings_for_case({"algorithm": "factorial_typology", "params": params}, "x.txt")
+        self.assertEqual((ft[sf.KEY_AXES], ft[sf.KEY_FT_TABLEAUX]), ("where needed", "yes"))
+        nhg = sf.settings_for_case({"algorithm": "nhg", "params": params}, "x.txt")
+        self.assertNotIn(sf.KEY_FT_TABLEAUX, nhg)
+        self.assertEqual(nhg[sf.BOOL_PARAM_KEYS["include_tableaux"]], "yes")
+
     def test_unknown_algorithm_raises(self):
         with self.assertRaises(ValueError):
             sf.settings_for_case({"algorithm": "nope"}, "x.txt")
@@ -234,8 +242,37 @@ class ManifestRunnerTest(unittest.TestCase):
             with self.assertRaises(Exception, msg=bad):
                 manifest_runner.validate_case(bad)
 
-    def test_real_manifest_validates(self):
-        cases = manifest_runner.load_manifest(REPO_ROOT)
+    def test_expected_error(self):
+        case = {**self.OK, "golden_file": "golden/x.txt",
+                "expected_error": {"vb6_status": "runtime_error", "rust_code": "boom"}}
+        manifest_runner.validate_case(case)
+        for error in ({"vb6_status": "ok", "rust_code": "a"}, {"vb6_status": "timeout", "rust_code": "a"},
+                      {"vb6_status": "crash"}):
+            with self.assertRaises(ValueError, msg=error):
+                manifest_runner.validate_case({**case, "expected_error": error})
+
+        with tempfile.TemporaryDirectory() as root:
+            def judge(status, detail=""):
+                return manifest_runner.check_expected_failure(
+                    case, sv.CaseResult(case_id="x", status=status, detail=detail), root)
+
+            result = judge(sv.CaseStatus.RUNTIME_ERROR, "error 9")
+            self.assertEqual((result.status, result.collected), (sv.CaseStatus.OK, ["golden/x.txt"]))
+            with open(os.path.join(root, "golden", "x.txt")) as f:
+                self.assertEqual(f.read(), "status: runtime_error\nerror 9\n")
+            self.assertEqual(judge(sv.CaseStatus.OK).status, sv.CaseStatus.DRIVER_ERROR)
+            self.assertEqual(judge(sv.CaseStatus.HANG).status, sv.CaseStatus.DRIVER_ERROR)
+
+    def test_load_manifests_rejects_repeated_ids(self):
+        with tempfile.TemporaryDirectory() as root:
+            with open(os.path.join(root, "m.json"), "w") as f:
+                json.dump({"cases": [self.OK]}, f)
+            self.assertEqual(manifest_runner.load_manifests(root, ["m.json"]), [self.OK])
+            with self.assertRaises(ValueError):
+                manifest_runner.load_manifests(root, ["m.json", "m.json"])
+
+    def test_committed_manifests_validate(self):
+        cases = manifest_runner.load_manifests(REPO_ROOT)
         self.assertTrue(cases)
         for case in cases:
             with self.subTest(case=case["id"]):

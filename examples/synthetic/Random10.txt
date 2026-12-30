@@ -1,0 +1,13 @@
+			*Coda	Onset	Align	Max(V)	Ident(voice)	Ident(place)
+			*Coda	Onset	Align	Max(V)	Ident(voice)	Ident(place)
+in1	out1a	4		1	2			
+	out1b	2	1	1	1			2
+	out1c		1		2	1	2	
+	out1d	1				1	1	
+	out1e	10				1		1
+in2	out2a	10			3			
+	out2b	10		2		1	1	1
+	out2c	10			1	1		
+	out2d	10					3	3
+in3	out3a	10		2	1			
+	out3b	6				1	2	

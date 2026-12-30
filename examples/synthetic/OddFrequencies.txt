@@ -1,0 +1,7 @@
+			*A	Max
+			*A	Max
+x	a	0.5	1	
+	b	1.0		1
+w	c	-1	1	
+	d	2abc		1
+	e		1	1

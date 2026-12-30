@@ -1,0 +1,25 @@
+			*Hiatus	*Voice	Ident(voice)	Dep	Dep(V)
+			*Hiatus	*Voice	Ident(voice)	Dep	Dep(V)
+in1	out1a			1			
+	out1b			2	1	1	
+	out1c				2		
+	out1d		2		1		
+	out1e	1				3	2
+in2	out2a	1	1				
+	out2b				1		
+	out2c			1	1		2
+	out2d			3		3	1
+in3	out3a	1	1				
+	out3b				1		1
+	out3c					1	3
+	out3d				3		1
+in4	out4a			1			
+	out4b			1	1		
+	out4c	1				3	1
+	out4d					1	2
+	out4e		1		2	1	
+in5	out5a		1	1			
+	out5b				1		1
+	out5c	1		1		2	
+	out5d		1		2	1	1
+	out5e			1	1	1	

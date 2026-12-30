@@ -1,0 +1,9 @@
+			*A	Max	Dep
+			*A	Max	Dep
+x	b1		1		
+	b2	1		1	
+y	c1	1	2		
+	c2			1	
+	c3				1
+z	d1			1	1
+	d2	1	1		
