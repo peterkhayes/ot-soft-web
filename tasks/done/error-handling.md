@@ -81,7 +81,7 @@ Status: **implemented** (Rust returns the code) / **deferred-to-\<task\>** / **i
 | `boersma.frm` `GLATestGrammar` `NumberGenerated / LocalSum` with zero test trials (division by zero, error 11) and `Exp` overflow of a `Single` (error 6) | `gla.rs` `maxent_single_probabilities`; `GlaRunner::from_parts` | `gla_maxent_exp_overflow`, `gla_no_test_trials` | implemented |
 | `boersma.frm:3188` `LocalWinner = 0`, `:3461` winner-preferring constraint | `gla.rs` `evaluate_with_order` / `mark_active_constraints` always yield a winner | none | invariant |
 | `boersma.frm:2104` `Stop` under `mnuDebug` | not ported (debug menu) | none | n/a |
-| `NoisyHarmonicGrammar.frm:2018`, `:2226` NHG with a priori rankings: "not implemented" `Stop` | `NhgOptions` has no a priori option | none | n/a (any future NHG a priori option must return an `OtError`) |
+| `NoisyHarmonicGrammar.frm:2018`, `:2226` NHG with a priori rankings: "not implemented" `Stop` | `nhg.rs` `NhgRunner::from_parts` (a priori text given, at least one trial) | `nhg_apriori_not_implemented` | implemented |
 | `Main.frm:3145` `Stop` after the settings-restore MsgBox | UI-level, not ported | none | n/a |
 | `Stop` after `GoTo ... ReturnPoint` / `Exit Sub` (boersma 2487, 2526, 2590, 2621, 3391, 3423; NHG 1388, 1455, 1477, 2074, 2139, 2216; FT 202, 308, 327, 471, 1232, 1295; PrintMiniTableaux 248, 324, 432) | none | none | n/a (dead sentinel code, never executed) |
 

@@ -62,11 +62,11 @@ function FactorialTypologyPanel({
   const createRunner = useCallback(() => {
     const opts = buildOpts()
     try {
-      return new FtRunner(tableauText, aprioriText, opts)
+      return new FtRunner(tableauText, inputFilename || 'tableau.txt', aprioriText, opts)
     } finally {
       opts.free()
     }
-  }, [tableauText, aprioriText, buildOpts])
+  }, [tableauText, inputFilename, aprioriText, buildOpts])
 
   const extractResult = useCallback(
     (runner: FtRunner): FtState => {

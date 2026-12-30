@@ -2,7 +2,7 @@
 //! helpers that turn option text (learning schedule, a priori rankings) into
 //! parsed values.
 
-use crate::apriori::AprioriRankings;
+use crate::apriori::{AprioriFileNames, AprioriRankings};
 use crate::error::OtError;
 use crate::learning::schedule::LearningSchedule;
 use crate::tableau::Tableau;
@@ -10,6 +10,9 @@ use wasm_bindgen::prelude::*;
 
 /// VB6 default of the initial-weight text boxes (`frmInitialRankings.txtMark/txtFaith`).
 pub(crate) const DEFAULT_CUSTOM_INITIAL_WEIGHT: f64 = 100.0;
+
+/// VB6 default of the "Constraints ranked a priori must differ by" text boxes.
+pub(crate) const DEFAULT_APRIORI_GAP: f64 = 20.0;
 
 /// Options for the Noisy Harmonic Grammar algorithm.
 #[wasm_bindgen]
@@ -49,6 +52,13 @@ pub struct NhgOptions {
     pub initial_weight_faith: f64,
     /// Text of the initial-weights file for `Customized` / `PreviousRun`.
     pub(crate) initial_weights_text: String,
+    /// A priori rankings file text. Empty string = no a priori rankings.
+    pub(crate) apriori_text: String,
+    /// VB6 `txtValueThatImplementsAPrioriRankings`: how far apart constraints ranked a priori
+    /// must be (default 20).
+    pub apriori_gap: f64,
+    /// Name of the input file (with extension), quoted in a priori warnings.
+    pub(crate) input_file_name: String,
 }
 
 impl Default for NhgOptions {
@@ -85,7 +95,30 @@ impl NhgOptions {
             initial_weight_mark: DEFAULT_CUSTOM_INITIAL_WEIGHT,
             initial_weight_faith: DEFAULT_CUSTOM_INITIAL_WEIGHT,
             initial_weights_text: String::new(),
+            apriori_text: String::new(),
+            apriori_gap: DEFAULT_APRIORI_GAP,
+            input_file_name: String::new(),
         }
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn apriori_text(&self) -> String {
+        self.apriori_text.clone()
+    }
+
+    #[wasm_bindgen(setter)]
+    pub fn set_apriori_text(&mut self, v: String) {
+        self.apriori_text = v;
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn input_file_name(&self) -> String {
+        self.input_file_name.clone()
+    }
+
+    #[wasm_bindgen(setter)]
+    pub fn set_input_file_name(&mut self, v: String) {
+        self.input_file_name = v;
     }
 
     #[wasm_bindgen(getter)]
@@ -173,6 +206,8 @@ pub struct GlaOptions {
     /// A priori rankings file text (tab-delimited constraint × constraint matrix).
     /// Empty string = no a priori rankings.
     pub(crate) apriori_text: String,
+    /// Name of the input file (with extension), quoted in a priori warnings.
+    pub(crate) input_file_name: String,
     /// Contents of the initial-values file: `ModelParameters.txt` for FullyCustomized (and the
     /// Gaussian prior), `MostRecentRankingValues.txt` for ValuesFromPreviousRun. Empty = no file.
     pub(crate) initial_rankings_text: String,
@@ -201,7 +236,7 @@ impl GlaOptions {
             custom_rank_faith: 100.0,
             magri_update_rule: false,
             exact_proportions: false,
-            apriori_gap: 20.0,
+            apriori_gap: DEFAULT_APRIORI_GAP,
             generate_history: false,
             generate_full_history: false,
             generate_candidate_prob_history: false,
@@ -210,6 +245,7 @@ impl GlaOptions {
             sort_candidates_by_harmony: true,
             learning_schedule: String::new(),
             apriori_text: String::new(),
+            input_file_name: String::new(),
             initial_rankings_text: String::new(),
         }
     }
@@ -232,6 +268,16 @@ impl GlaOptions {
     #[wasm_bindgen(setter)]
     pub fn set_apriori_text(&mut self, v: String) {
         self.apriori_text = v;
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn input_file_name(&self) -> String {
+        self.input_file_name.clone()
+    }
+
+    #[wasm_bindgen(setter)]
+    pub fn set_input_file_name(&mut self, v: String) {
+        self.input_file_name = v;
     }
 
     #[wasm_bindgen(getter)]
@@ -447,6 +493,7 @@ pub(crate) fn parse_apriori_text(
     tableau: &Tableau,
     apriori_text: &str,
     labels: AprioriLabels,
+    files: &AprioriFileNames,
 ) -> Result<AprioriRankings, OtError> {
     let names: Vec<String> = tableau
         .constraints
@@ -456,14 +503,32 @@ pub(crate) fn parse_apriori_text(
             AprioriLabels::FullNames => c.full_name(),
         })
         .collect();
-    crate::apriori::parse_apriori(apriori_text, &names)
+    crate::apriori::parse_apriori(apriori_text, &names, files)
 }
 
 pub(crate) fn parse_gla_apriori(
     tableau: &Tableau,
     opts: &GlaOptions,
 ) -> Result<AprioriRankings, OtError> {
-    parse_apriori_text(tableau, &opts.apriori_text(), AprioriLabels::Abbreviations)
+    parse_apriori_text(
+        tableau,
+        &opts.apriori_text(),
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::for_input(&opts.input_file_name),
+    )
+}
+
+/// An NHG run's a priori rankings (empty table when none, or when VB6 gave up on the file).
+pub(crate) fn parse_nhg_apriori(
+    tableau: &Tableau,
+    opts: &NhgOptions,
+) -> Result<AprioriRankings, OtError> {
+    parse_apriori_text(
+        tableau,
+        &opts.apriori_text(),
+        AprioriLabels::Abbreviations,
+        &AprioriFileNames::for_input(&opts.input_file_name),
+    )
 }
 
 pub(crate) fn build_gla_schedule(opts: &GlaOptions) -> Result<LearningSchedule, OtError> {

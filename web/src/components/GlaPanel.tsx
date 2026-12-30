@@ -15,8 +15,8 @@ import {
   InitialRankings,
 } from '../wasm.ts'
 import { glaDefaults } from '../wasmDefaults.ts'
+import AprioriOptions from './AprioriOptions.tsx'
 import DownloadMenu from './DownloadMenu.tsx'
-import GlaAprioriOptions from './gla/GlaAprioriOptions.tsx'
 import GlaFrameworkOptions from './gla/GlaFrameworkOptions.tsx'
 import GlaInitialRankingsOptions from './gla/GlaInitialRankingsOptions.tsx'
 import GlaOptionsGrid from './gla/GlaOptionsGrid.tsx'
@@ -101,6 +101,7 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
       opts.apriori_text = params.aprioriText
       opts.apriori_gap = params.aprioriGap
     }
+    opts.input_file_name = inputFilename || 'tableau.txt'
     opts.generate_history = params.generateHistory
     opts.generate_full_history = params.generateFullHistory
     opts.generate_candidate_prob_history = params.maxentMode && params.generateCandidateProbHistory
@@ -108,7 +109,7 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
       opts.learning_schedule = params.customSchedule
     }
     return opts
-  }, [params, previousRunValuesText, axisMode, sortByHarmony])
+  }, [params, previousRunValuesText, axisMode, sortByHarmony, inputFilename])
 
   const createRunner = useCallback(() => {
     setScheduleError(null)
@@ -271,7 +272,7 @@ function GlaPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
         scheduleError={scheduleError}
         setScheduleError={setScheduleError}
       />
-      <GlaAprioriOptions params={params} setParams={setParams} />
+      <AprioriOptions params={params} setParams={setParams} testId="gla-apriori-file-input" />
       <GlaInitialRankingsOptions
         params={params}
         setParams={setParams}

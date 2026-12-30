@@ -628,7 +628,12 @@ pub struct FtRunner {
 #[wasm_bindgen]
 impl FtRunner {
     #[wasm_bindgen(constructor)]
-    pub fn new(text: &str, apriori_text: &str, opts: &FtOptions) -> Result<FtRunner, OtError> {
+    pub fn new(
+        text: &str,
+        filename: &str,
+        apriori_text: &str,
+        opts: &FtOptions,
+    ) -> Result<FtRunner, OtError> {
         let parsed = Tableau::parse(text)?;
         let warnings = ft_warnings(&parsed);
         let tableau = parsed.with_duplicates_handled(opts.duplicates);
@@ -639,6 +644,7 @@ impl FtRunner {
             &tableau,
             apriori_text,
             crate::options::AprioriLabels::Abbreviations,
+            &crate::apriori::AprioriFileNames::for_input(filename),
         )?;
         let total_forms = tableau.forms.len();
         Ok(FtRunner {
@@ -1131,7 +1137,7 @@ mod tests {
             duplicates: DuplicateHandling::Merge,
             ..FtOptions::new()
         };
-        let mut runner = FtRunner::new(DUPLICATES_FT, "", &opts).expect("runner");
+        let mut runner = FtRunner::new(DUPLICATES_FT, "x.txt", "", &opts).expect("runner");
         while !runner.run_chunk(1) {}
         let result = runner.take_result();
         assert_eq!(result.candidate_derivable[0].len(), 2);

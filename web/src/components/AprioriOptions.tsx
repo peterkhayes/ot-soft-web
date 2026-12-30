@@ -1,12 +1,18 @@
-import TextFileEditor from '../TextFileEditor.tsx'
-import type { GlaParams, SetGlaParams } from './types.ts'
+import type { GlaDefaults } from '../wasmDefaults.ts'
+import TextFileEditor from './TextFileEditor.tsx'
 
-interface GlaAprioriOptionsProps {
-  params: GlaParams
-  setParams: SetGlaParams
+/** The a priori settings every panel with this section (GLA, NHG) keeps in its params. */
+export type AprioriParams = Pick<GlaDefaults, 'showApriori' | 'aprioriText' | 'aprioriGap'>
+
+interface AprioriOptionsProps {
+  params: AprioriParams
+  setParams: (update: Partial<AprioriParams>) => void
+  /** `data-testid` of the file input. */
+  testId: string
 }
 
-function GlaAprioriOptions({ params, setParams }: GlaAprioriOptionsProps) {
+/** A priori rankings checkbox, file editor and "must differ by" value (VB6 a priori menu). */
+function AprioriOptions({ params, setParams, testId }: AprioriOptionsProps) {
   const { showApriori, aprioriText, aprioriGap } = params
 
   return (
@@ -30,7 +36,7 @@ function GlaAprioriOptions({ params, setParams }: GlaAprioriOptionsProps) {
             onChange={(text) => setParams({ aprioriText: text })}
             hint="Tab-delimited constraint × constraint matrix (abbreviations must match current tableau)."
             placeholder="Load from file or paste content here…"
-            testId="gla-apriori-file-input"
+            testId={testId}
           />
           {aprioriText.trim() && (
             <label className="param-label" style={{ marginTop: '0.5rem' }}>
@@ -53,4 +59,4 @@ function GlaAprioriOptions({ params, setParams }: GlaAprioriOptionsProps) {
   )
 }
 
-export default GlaAprioriOptions
+export default AprioriOptions

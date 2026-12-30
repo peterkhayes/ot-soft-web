@@ -165,3 +165,19 @@ test('NHG: separate initial weights and weights from the previous run', async ()
   await page.getByText('Run Noisy HG').click()
   await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
 })
+
+test('NHG: a priori rankings stop learning, as in the original', async () => {
+  renderApp()
+  await loadExample()
+  await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
+
+  await page.getByRole('checkbox', { name: 'Use a priori rankings' }).click()
+  const content =
+    '\t*NoOns\t*Coda\tMax\tDep\n*NoOns\t\t1\t\t\n*Coda\t\t\t\t\nMax\t\t\t\t\nDep\t\t\t\t\n'
+  const file = new File([content], 'APriori.txt', { type: 'text/plain' })
+  await page.getByTestId('nhg-apriori-file-input').upload(file)
+  await expect.element(page.getByText('Constraints ranked a priori must differ by')).toBeVisible()
+
+  await page.getByText('Run Noisy HG').click()
+  await expect.element(page.getByText('Error running NHG:')).toBeVisible()
+})

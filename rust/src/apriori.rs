@@ -18,11 +18,32 @@
 
 use crate::error::OtError;
 
-/// Stands for VB6's `gFileName + gFileSuffix` in warning texts (the library is not told the
-/// input file's name; callers that know it may substitute it).
-pub const INPUT_FILE_PLACEHOLDER: &str = "<input file>";
-/// Stands for VB6's `gFileName + "APriori.txt"` in warning texts.
-pub const APRIORI_FILE_PLACEHOLDER: &str = "<a priori file>";
+/// Suffix VB6 appends to `gFileName` to find the a priori rankings file.
+const APRIORI_FILE_SUFFIX: &str = "APriori.txt";
+
+/// The file names VB6 puts in its a priori dialogs.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AprioriFileNames {
+    /// The input file, `gFileName + gFileSuffix`.
+    pub input: String,
+    /// The a priori file, `gFileName + "APriori.txt"`.
+    pub apriori: String,
+}
+
+impl AprioriFileNames {
+    /// Names for an input file called `input_name` (with its extension): the a priori file is
+    /// the input's stem plus `APriori.txt`.
+    pub fn for_input(input_name: &str) -> Self {
+        let stem = match input_name.rfind('.') {
+            Some(dot) if dot > 0 => &input_name[..dot],
+            _ => input_name,
+        };
+        AprioriFileNames {
+            input: input_name.to_string(),
+            apriori: format!("{stem}{APRIORI_FILE_SUFFIX}"),
+        }
+    }
+}
 
 /// Outcome of reading an a priori rankings file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -83,6 +104,7 @@ fn cell(fields: &[&str], index: usize) -> String {
 
 /// Parse an a priori rankings file.
 ///
+/// `files`: the file names quoted in warnings.
 /// `names`: the constraint names the file's column headers and row labels must match, in order.
 /// VB6 passes abbreviations (LFCD, through a swapped call at `Main.frm:5298`, passes full names).
 ///
@@ -97,7 +119,15 @@ fn cell(fields: &[&str], index: usize) -> String {
 /// A circular chain of dominations is fatal in VB6 (`End`): `OtError::AprioriCircular`.
 ///
 /// Blank `text` means no a priori rankings were supplied.
-pub fn parse_apriori(text: &str, names: &[String]) -> Result<AprioriRankings, OtError> {
+pub fn parse_apriori(
+    text: &str,
+    names: &[String],
+    files: &AprioriFileNames,
+) -> Result<AprioriRankings, OtError> {
+    let AprioriFileNames {
+        input: input_file,
+        apriori: apriori_file,
+    } = files;
     let nc = names.len();
     if text.trim().is_empty() || nc == 0 {
         return Ok(AprioriRankings::default());
@@ -115,10 +145,10 @@ pub fn parse_apriori(text: &str, names: &[String]) -> Result<AprioriRankings, Ot
         if actual != *expected {
             return Ok(AprioriRankings::rejected(format!(
                 "Sorry, I can't do a priori rankings.  In your a priori rankings \
-                 file, {APRIORI_FILE_PLACEHOLDER}, column {}, you have \
+                 file, {apriori_file}, column {}, you have \
                  the constraint name {actual}, but in the input file \
-                 {INPUT_FILE_PLACEHOLDER}, the constraint that appears in this order is \
-                 {expected}. Please fix the file {APRIORI_FILE_PLACEHOLDER} before \
+                 {input_file}, the constraint that appears in this order is \
+                 {expected}. Please fix the file {apriori_file} before \
                  proceeding further.  [Additional note 1/25/13:  trying running your file \
                  from a tabbed text format input file; this seems to be a hard (to me) \
                  problem caused by changes in Windows.]",
@@ -135,10 +165,10 @@ pub fn parse_apriori(text: &str, names: &[String]) -> Result<AprioriRankings, Ot
         if label != *expected {
             return Ok(AprioriRankings::rejected(format!(
                 "Sorry, I can't do a priori rankings.  In your a priori rankings \
-                 file, {APRIORI_FILE_PLACEHOLDER}, row {}, you have \
+                 file, {apriori_file}, row {}, you have \
                  the constraint name {label}, but in the input file \
-                 {INPUT_FILE_PLACEHOLDER}, the constraint that appears in this order is \
-                 {expected}. Please fix the file {APRIORI_FILE_PLACEHOLDER} if you want \
+                 {input_file}, the constraint that appears in this order is \
+                 {expected}. Please fix the file {apriori_file} if you want \
                  a priori rankings; for now, I will proceed without it.",
                 vb6_str(i + 2)
             )));
@@ -153,7 +183,7 @@ pub fn parse_apriori(text: &str, names: &[String]) -> Result<AprioriRankings, Ot
     // No self-domination
     if let Some(i) = (0..nc).find(|&i| table[i][i]) {
         return Ok(AprioriRankings::rejected(format!(
-            "Error:  your a priori rankings table, {APRIORI_FILE_PLACEHOLDER}, posits a \
+            "Error:  your a priori rankings table, {apriori_file}, posits a \
              constraint, {}, that a priori dominates itself. Please fix this problem if you \
              want a priori rankings; for now, I will proceed without them.",
             names[i]
@@ -166,7 +196,7 @@ pub fn parse_apriori(text: &str, names: &[String]) -> Result<AprioriRankings, Ot
         .find(|&(i, j)| table[i][j] && table[j][i]);
     if let Some((i, j)) = mutual {
         return Ok(AprioriRankings::rejected(format!(
-            "Error:  in your a priori rankings table, {APRIORI_FILE_PLACEHOLDER}, the \
+            "Error:  in your a priori rankings table, {apriori_file}, the \
              constraint {} is posited to dominate the constraint {} and vice versa, which is \
              impossible. Please fix this problem if you want a priori rankings; for now, I \
              will proceed without them.",
@@ -233,8 +263,12 @@ mod tests {
         names.iter().map(|s| s.to_string()).collect()
     }
 
+    fn test_files() -> AprioriFileNames {
+        AprioriFileNames::for_input("My.File.txt")
+    }
+
     fn parse(text: &str, constraint_names: &[&str]) -> AprioriRankings {
-        parse_apriori(text, &names(constraint_names)).unwrap()
+        parse_apriori(text, &names(constraint_names), &test_files()).unwrap()
     }
 
     fn assert_rejected(rankings: &AprioriRankings, expected_text: &str) {
@@ -266,6 +300,17 @@ mod tests {
         assert_eq!(
             result.table,
             vec![vec![false, true, true], vec![false; 3], vec![false; 3]]
+        );
+    }
+
+    #[test]
+    fn file_names_derive_from_input_name() {
+        let files = AprioriFileNames::for_input("My.File.txt");
+        assert_eq!(files.input, "My.File.txt");
+        assert_eq!(files.apriori, "My.FileAPriori.txt");
+        assert_eq!(
+            AprioriFileNames::for_input("noext").apriori,
+            "noextAPriori.txt"
         );
     }
 
@@ -314,7 +359,7 @@ mod tests {
     #[test]
     fn circular_chain_is_an_error() {
         let text = "\tA\tB\tC\nA\t\t1\t\nB\t\t\t1\nC\t1\t\t\n";
-        let err = parse_apriori(text, &names(&["A", "B", "C"])).unwrap_err();
+        let err = parse_apriori(text, &names(&["A", "B", "C"]), &test_files()).unwrap_err();
         assert_eq!(err.code(), "apriori_circular");
     }
 
@@ -328,17 +373,23 @@ mod tests {
     fn entry_points_surface_the_warning() {
         let tiny = std::fs::read_to_string("../examples/TinyIllustrativeFile.txt").unwrap();
         let bad = "\tX\n\n\n\n\n";
-        let rcd = crate::run_rcd(&tiny, bad).unwrap().warnings();
-        assert!(rcd[0].contains(APRIORI_FILE_PLACEHOLDER));
+        let rcd = crate::run_rcd(&tiny, "Tiny.txt", bad).unwrap().warnings();
+        assert!(rcd[0].contains("file, TinyAPriori.txt, column"));
+        assert!(rcd[0].contains("in the input file Tiny.txt, the constraint"));
         assert_eq!(
-            crate::run_factorial_typology(&tiny, bad, &crate::options::FtOptions::default())
-                .unwrap()
-                .warnings()
-                .len(),
+            crate::run_factorial_typology(
+                &tiny,
+                "Tiny.txt",
+                bad,
+                &crate::options::FtOptions::default()
+            )
+            .unwrap()
+            .warnings()
+            .len(),
             1
         );
         // Too few lines is silent.
-        assert!(crate::run_rcd(&tiny, "\t*NoOns\n")
+        assert!(crate::run_rcd(&tiny, "Tiny.txt", "\t*NoOns\n")
             .unwrap()
             .warnings()
             .is_empty());

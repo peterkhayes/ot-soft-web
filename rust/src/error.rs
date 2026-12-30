@@ -120,6 +120,9 @@ pub enum OtError {
     /// The initial-weights file has fewer lines than there are constraints: `Line Input`
     /// past the end of the file (VB6 runtime error 62, `NoisyHarmonicGrammar.frm:1441`).
     NhgInitialWeightsTooShort { lines: usize, constraints: usize },
+    /// A priori rankings in effect with at least one learning trial: VB6 reaches a `Stop`
+    /// ("not implemented", `NoisyHarmonicGrammar.frm:2018`, `:2226`) on the first trial.
+    NhgAprioriNotImplemented,
 
     // ── Classical diagnostics ──
     /// Diagnostics for a failed ranking: six or more minimal pairs support the same ranking in
@@ -167,6 +170,7 @@ impl OtError {
             }
             OtError::NhgInitialWeightsMissing { .. } => "nhg_initial_weights_missing",
             OtError::NhgInitialWeightsTooShort { .. } => "nhg_initial_weights_too_short",
+            OtError::NhgAprioriNotImplemented => "nhg_apriori_not_implemented",
             OtError::MinimalPairsOverflow { .. } => "minimal_pairs_overflow",
         }
     }
@@ -306,6 +310,12 @@ impl fmt::Display for OtError {
                 f,
                 "The initial weights have {lines} line(s) but there are {constraints} constraints \
                  (the original OTSoft crashes reading past the end of the file)."
+            ),
+            OtError::NhgAprioriNotImplemented => write!(
+                f,
+                "A priori rankings cannot be used with learning in Noisy Harmonic Grammar: the \
+                 original OTSoft has not implemented this and stops at the first learning trial. \
+                 Turn off a priori rankings, or set the number of cycles to 0."
             ),
             OtError::MinimalPairsOverflow { higher, lower, count } => write!(
                 f,

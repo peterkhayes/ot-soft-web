@@ -6,8 +6,8 @@
 
 use super::hasse::lookup_gla_probability_481;
 use super::text_print::{
-    centered_text_table, fill_string_to, four_dec_places, int8, nice_date_time, para, text_table,
-    three_dec_places, three_dec_places_double, SectionCounter,
+    centered_text_table, fill_string_to, format_a_priori_rankings, four_dec_places, int8,
+    nice_date_time, para, text_table, three_dec_places, three_dec_places_double, SectionCounter,
 };
 use super::vb6_tableaux::{
     approximate_form, print_tableaux, pseudostrata, ApproximateCandidate, TableauStyle,
@@ -103,21 +103,7 @@ impl GlaResult {
 
     /// `Main.frm:PrintOutTheAprioriRankings`, as called for the GLA.
     fn format_a_priori(&self, tableau: &Tableau, sections: &mut SectionCounter) -> String {
-        let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
-        let mut out = sections.next_header("A Priori Rankings");
-        out.push_str(&para(
-            "In the following table, \"yes\" means that the constraint of the indicated row PARAwas marked a priori to dominate the constraint in the given column.",
-        ));
-        // Row i, column j says "yes" when constraint i was marked to dominate constraint j.
-        let mut rows = vec![std::iter::once(String::new())
-            .chain(abbrevs.iter().cloned())
-            .collect::<Vec<_>>()];
-        for (i, abbrev) in abbrevs.iter().enumerate() {
-            let cells =
-                (0..abbrevs.len()).map(|j| if self.apriori[i][j] { "yes" } else { "" }.to_string());
-            rows.push(std::iter::once(abbrev.clone()).chain(cells).collect());
-        }
-        out.push_str(&centered_text_table(&rows));
+        let mut out = format_a_priori_rankings(tableau, &self.apriori, sections);
         out.push('\n');
         out.push_str(&para(&format!(
             "  An a priori ranking was implemented as a minimal difference PARA  in ranking values of {}.",

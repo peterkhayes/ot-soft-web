@@ -240,3 +240,19 @@ test('RCD: a priori rankings file upload', async () => {
     .element(page.getByText('A ranking was found that generates the correct outputs'))
     .toBeVisible()
 })
+
+test('RCD: a priori warning names the real files', async () => {
+  renderApp()
+  await loadExample()
+
+  await page.getByText('Classical OT', { exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Use a priori rankings' }).first().click()
+  const content =
+    '\tWrong\t*Coda\tMax\tDep\n*NoOns\t\t\t\t\n*Coda\t\t\t\t\nMax\t\t\t\t\nDep\t\t\t\t\n'
+  const file = new File([content], 'APrioriRankings.txt', { type: 'text/plain' })
+  await page.getByTestId('rcd-apriori-file-input').upload(file)
+
+  await page.getByText('Run RCD Algorithm').click()
+  await expect.element(page.getByText(/TinyIllustrativeFileAPriori\.txt/)).toBeVisible()
+  await expect.element(page.getByText(/input file TinyIllustrativeFile\.txt/)).toBeVisible()
+})

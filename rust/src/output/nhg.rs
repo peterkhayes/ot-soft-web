@@ -6,7 +6,8 @@
 //! user ticks "include tableaux"; the shared printer is `vb6_tableaux.rs`.
 
 use super::text_print::{
-    fill_string_to, int8, nice_date_time, para, three_dec_places, SectionCounter,
+    fill_string_to, format_a_priori_rankings, int8, nice_date_time, para, three_dec_places,
+    SectionCounter,
 };
 use super::vb6_tableaux::{
     approximate_form, print_tableaux, pseudostrata, ApproximateCandidate, TableauStyle,
@@ -501,6 +502,13 @@ impl NhgResult {
         let mut sections = SectionCounter::default();
         let mut out = Self::format_header(filename, chrono::Local::now().naive_local());
         out.push_str(&self.format_weights_found(tableau, &mut sections));
+        if !self.apriori.is_empty() {
+            out.push_str(&format_a_priori_rankings(
+                tableau,
+                &self.apriori,
+                &mut sections,
+            ));
+        }
         out.push_str(&self.format_matchup(tableau, &mut sections));
         out.push_str(&self.format_approximate_tableaux(tableau));
         out.push_str(&self.format_final_details(tableau, &mut sections));

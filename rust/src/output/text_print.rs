@@ -204,3 +204,27 @@ mod tests {
         assert_eq!(text_table(&rows), "    Abbr.\n1.  X    \n\n");
     }
 }
+
+/// The "A Priori Rankings" section of `Main.frm:PrintOutTheAprioriRankings` (without the
+/// GLA-only note about the numerical gap): a table with "yes" at row i, column j when
+/// constraint i was marked to dominate constraint j.
+pub(crate) fn format_a_priori_rankings(
+    tableau: &crate::tableau::Tableau,
+    apriori: &[Vec<bool>],
+    sections: &mut SectionCounter,
+) -> String {
+    let abbrevs: Vec<String> = tableau.constraints.iter().map(|c| c.abbrev()).collect();
+    let mut out = sections.next_header("A Priori Rankings");
+    out.push_str(&para(
+        "In the following table, \"yes\" means that the constraint of the indicated row PARAwas marked a priori to dominate the constraint in the given column.",
+    ));
+    let mut rows = vec![std::iter::once(String::new())
+        .chain(abbrevs.iter().cloned())
+        .collect::<Vec<_>>()];
+    for (i, abbrev) in abbrevs.iter().enumerate() {
+        let cells = (0..abbrevs.len()).map(|j| if apriori[i][j] { "yes" } else { "" }.to_string());
+        rows.push(std::iter::once(abbrev.clone()).chain(cells).collect());
+    }
+    out.push_str(&centered_text_table(&rows));
+    out
+}

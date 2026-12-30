@@ -7,6 +7,7 @@ import { useLocalStorage } from '../hooks/useLocalStorage.ts'
 import { isAtDefaults, makeOutputFilename } from '../utils.ts'
 import { AxisMode, InitialRankings, NhgOptions, NhgRunner } from '../wasm.ts'
 import { nhgDefaults } from '../wasmDefaults.ts'
+import AprioriOptions from './AprioriOptions.tsx'
 import DownloadMenu from './DownloadMenu.tsx'
 import NhgInitialWeightsOptions from './nhg/NhgInitialWeightsOptions.tsx'
 import NhgNoiseOptions from './nhg/NhgNoiseOptions.tsx'
@@ -68,11 +69,16 @@ function NhgPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
       params.initialWeightsMode === InitialRankings.ValuesFromPreviousRun
         ? (previousWeightsText ?? '')
         : params.initialWeightsText
+    if (params.aprioriText.trim()) {
+      opts.apriori_text = params.aprioriText
+      opts.apriori_gap = params.aprioriGap
+    }
+    opts.input_file_name = inputFilename || 'tableau.txt'
     if (params.useCustomSchedule) {
       opts.learning_schedule = params.customSchedule
     }
     return opts
-  }, [params, previousWeightsText, axisMode, sortByHarmony])
+  }, [params, previousWeightsText, axisMode, sortByHarmony, inputFilename])
 
   const createRunner = useCallback(() => {
     setScheduleError(null)
@@ -203,6 +209,8 @@ function NhgPanel({ tableau, tableauText, inputFilename, axisMode, sortByHarmony
         template={tableau.nhg_initial_weights_template()}
         previousWeightsAvailable={previousWeightsText !== null}
       />
+
+      <AprioriOptions params={params} setParams={setParams} testId="nhg-apriori-file-input" />
 
       <div className="action-bar" data-testid="action-bar">
         <RunButton isLoading={isLoading} onClick={handleRun} label="Run Noisy HG" />

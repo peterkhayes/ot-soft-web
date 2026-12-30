@@ -468,9 +468,13 @@ fn compare_dialogs(case: &TestCase, root: &Path) -> Option<String> {
 /// The warnings (ported VB6 MsgBoxes) of the Rust run for a case.
 fn run_warnings(case: &TestCase, root: &Path) -> Result<Vec<String>, String> {
     let (input, apriori) = read_inputs(case, root)?;
+    let input_name = Path::new(&case.input_file)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .expect("input_file should have a filename");
     let warnings = match case.algorithm.as_str() {
-        "rcd" => ot_soft::run_rcd(&input, &apriori).map(|r| r.warnings()),
-        "lfcd" => ot_soft::run_lfcd(&input, &apriori).map(|r| r.warnings()),
+        "rcd" => ot_soft::run_rcd(&input, input_name, &apriori).map(|r| r.warnings()),
+        "lfcd" => ot_soft::run_lfcd(&input, input_name, &apriori).map(|r| r.warnings()),
         "bcd" => {
             let specific = case.params["specific"].as_bool().unwrap_or(false);
             ot_soft::run_bcd(&input, specific).map(|r| r.warnings())
@@ -478,39 +482,16 @@ fn run_warnings(case: &TestCase, root: &Path) -> Result<Vec<String>, String> {
         "maxent" => {
             ot_soft::run_maxent(&input, &build_maxent_options(&case.params)).map(|r| r.warnings())
         }
-        "factorial_typology" => {
-            ot_soft::run_factorial_typology(&input, &apriori, &build_ft_options(&case.params))
-                .map(|r| r.warnings())
-        }
+        "factorial_typology" => ot_soft::run_factorial_typology(
+            &input,
+            input_name,
+            &apriori,
+            &build_ft_options(&case.params),
+        )
+        .map(|r| r.warnings()),
         alg => return Err(format!("unsupported algorithm: {alg}")),
     };
-    let (input_name, apriori_name) = vb6_file_names(case);
-    warnings
-        .map(|ws| {
-            ws.into_iter()
-                .map(|w| {
-                    w.replace(ot_soft::INPUT_FILE_PLACEHOLDER, &input_name)
-                        .replace(ot_soft::APRIORI_FILE_PLACEHOLDER, &apriori_name)
-                })
-                .collect()
-        })
-        .map_err(|e| e.to_string())
-}
-
-/// The file names VB6 puts in its dialogs: the input file (`gFileName + gFileSuffix`) and the
-/// a priori file it looks for (`gFileName + "APriori.txt"`).
-fn vb6_file_names(case: &TestCase) -> (String, String) {
-    let path = Path::new(&case.input_file);
-    let input_name = path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .expect("input_file should have a filename")
-        .to_string();
-    let stem = path
-        .file_stem()
-        .and_then(|n| n.to_str())
-        .expect("input_file should have a stem");
-    (input_name, format!("{stem}APriori.txt"))
+    warnings.map_err(|e| e.to_string())
 }
 
 // ── Side files: extra VB6 output files ──────────────────────────────────────
