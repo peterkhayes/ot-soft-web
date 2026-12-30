@@ -2,7 +2,7 @@
 //! (PrintAHeader, QuickiePrintout, PrintMaxentResults, PrintFinalDetails)
 //! plus the `PrintTableaux` routine of the same file.
 
-use super::text_print::{SectionCounter, centered_text_table, para};
+use super::text_print::{SectionCounter, centered_text_table, nice_date_time_now, para};
 use crate::maxent::{MaxEntResult, harmony};
 use crate::tableau::{Constraint, InputForm, Tableau};
 use crate::vb6::num::{cstr_single, format_fixed, str_single};
@@ -51,14 +51,9 @@ impl MaxEntResult {
     /// `PrintAHeader` (the draft-output part).
     fn format_header(filename: &str) -> String {
         let file_stem = filename.rsplit_once('.').map_or(filename, |(s, _)| s);
-        let now = chrono::Local::now();
         let mut out = format!("Result of Applying Maximum Entropy to {filename}\n\n\n");
         out.push_str(&para(crate::VERSION_STRING));
-        out.push_str(&para(
-            &now.format("%-m-%-d-%Y, %-I:%M %p")
-                .to_string()
-                .to_lowercase(),
-        ));
+        out.push_str(&para(&nice_date_time_now()));
         out.push('\n');
         out.push_str(&para(&format!(
             "For more detailed examination of results, please use a spreadsheet program to open the file \

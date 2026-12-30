@@ -2,7 +2,7 @@
 //! FTSum and CompactSum files. Mirrors VB6 `FactorialTypology.bas` output
 //! (text file only), including its quirks.
 
-use super::text_print::{SectionCounter, para, text_table};
+use super::text_print::{SectionCounter, nice_date_time_now, para, text_table};
 use super::vb6_tableaux::{
     TableauStyle, TableauxForm, TableauxInput, TableauxOptions, TableauxRival, print_tableaux,
 };
@@ -101,12 +101,7 @@ impl FactorialTypologyResult {
 
         // PrintOutputFileHeaderForFactorialTypology
         out.push_str("Results of Factorial Typology Search\n\n");
-        let now = chrono::Local::now();
-        out.push_str(&para(
-            &now.format("%-m-%-d-%Y, %-I:%M %p")
-                .to_string()
-                .to_lowercase(),
-        ));
+        out.push_str(&para(&nice_date_time_now()));
         out.push_str(&para(crate::VERSION_STRING));
         out.push_str(&para(&format!("Source file:  {}", filename)));
 

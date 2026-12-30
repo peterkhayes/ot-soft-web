@@ -112,6 +112,11 @@ pub(crate) fn nice_date_time(now: chrono::NaiveDateTime) -> String {
     format!("{date}, {clock} {meridian}")
 }
 
+/// [`nice_date_time`] of the current local time.
+pub(crate) fn nice_date_time_now() -> String {
+    nice_date_time(chrono::Local::now().naive_local())
+}
+
 #[derive(Clone, Copy)]
 enum Alignment {
     Left,

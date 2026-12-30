@@ -25,12 +25,13 @@ test('A cancelled job stops and the engine stays responsive', async () => {
   await expect(job.result).rejects.toBeInstanceOf(JobCancelledError)
 })
 
-/** `M-D-YYYY, h:mm am`, as the classical text report prints local time. */
+/** `M-DD-YYYY, h:mm a.m.`, as reports (like VB6) print local time. */
 function reportTimestamp(date: Date): string {
   const hours = date.getHours()
   const minutes = String(date.getMinutes()).padStart(2, '0')
-  const day = `${date.getMonth() + 1}-${date.getDate()}-${date.getFullYear()}`
-  return `${day}, ${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`
+  const dayOfMonth = String(date.getDate()).padStart(2, '0')
+  const day = `${date.getMonth() + 1}-${dayOfMonth}-${date.getFullYear()}`
+  return `${day}, ${hours % 12 || 12}:${minutes} ${hours < 12 ? 'a.m.' : 'p.m.'}`
 }
 
 test('Report timestamps are in local time', async () => {
@@ -45,6 +46,6 @@ test('Report timestamps are in local time', async () => {
   )
   const after = reportTimestamp(new Date())
 
-  const printed = /^\d+-\d+-\d{4}, \d+:\d\d [ap]m$/m.exec(report)?.[0]
+  const printed = /^\d+-\d+-\d{4}, \d+:\d\d [ap]\.m\.$/m.exec(report)?.[0]
   expect([before, after]).toContain(printed)
 })

@@ -3,7 +3,7 @@
 //! Mirrors the text output of VB6 `PrintTableaux.bas` and `PrintMiniTableaux.bas`
 //! (plus the diagnostic sections written by `RCD.bas`).
 
-use super::text_print::para;
+use super::text_print::{nice_date_time_now, para};
 use super::{BROKEN_BAR, ClassicalReportOptions, FATAL_MARK, NO_FATAL_MARK};
 use crate::classical::{ConstraintNecessity, MiniTableau, MinimalPairEvidence, RCDResult};
 use crate::tableau::{Candidate, Tableau};
@@ -160,13 +160,7 @@ impl RCDResult {
         ));
         out.push_str("\n\n");
 
-        let now = chrono::Local::now();
-        out.push_str(&format!(
-            "{}\n\n",
-            now.format("%-m-%-d-%Y, %-I:%M %p")
-                .to_string()
-                .to_lowercase()
-        ));
+        out.push_str(&para(&nice_date_time_now()));
         out.push_str(crate::VERSION_STRING);
         out.push('\n');
         out.push_str("\n\n");

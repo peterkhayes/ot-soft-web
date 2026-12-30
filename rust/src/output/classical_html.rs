@@ -2,6 +2,7 @@
 //!
 //! Mirrors the HTML output of VB6 `PrintTableaux.bas` / `PrintMiniTableaux.bas`.
 
+use super::text_print::nice_date_time_now;
 use super::{ClassicalReportOptions, FATAL_MARK, NO_FATAL_MARK};
 use crate::AxisMode;
 use crate::classical::{ConstraintNecessity, MiniTableau, MinimalPairEvidence, RCDResult};
@@ -229,12 +230,13 @@ impl RCDResult {
     }
 
     pub(crate) fn fmt_html_header(&self, out: &mut String, algorithm_name: &str, filename: &str) {
+        // Title: VB6 `InitiateHTML` (PrintTableaux.bas:72), without the release date.
         out.push_str("<!DOCTYPE html>\n<html>\n<head>\n");
         out.push_str(crate::vb6::text::HTML_META_CHARSET_UTF8);
         out.push('\n');
         out.push_str(&format!(
-            "<title>{} {}</title>\n",
-            crate::VERSION_STRING,
+            "<title>OTSoft {} {}</title>\n",
+            crate::VERSION_NUMBER,
             html_escape(filename)
         ));
         out.push_str(HTML_STYLE);
@@ -245,12 +247,7 @@ impl RCDResult {
             html_escape(algorithm_name),
             html_escape(filename),
         ));
-        let now = chrono::Local::now();
-        let timestamp = now
-            .format("%-m-%-d-%Y, %-I:%M %p")
-            .to_string()
-            .to_lowercase();
-        out.push_str(&format!("<p>{}</p>\n", html_escape(&timestamp)));
+        out.push_str(&format!("<p>{}</p>\n", nice_date_time_now()));
         out.push_str(&format!("<p>{}</p>\n", crate::VERSION_STRING));
     }
 

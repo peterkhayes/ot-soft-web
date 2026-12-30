@@ -81,5 +81,5 @@ export async function clickHasseDownload(label: string) {
 
 /** Strip the date/time stamp from formatter output so snapshots are stable. */
 export function normalizeOutput(content: string): string {
-  return content.replace(/\d+-\d+-\d+, \d+:\d+ (am|pm)/gi, '<TIMESTAMP>')
+  return content.replace(/\d+-\d+-\d+, \d+:\d+ [ap]\.m\./g, '<TIMESTAMP>')
 }

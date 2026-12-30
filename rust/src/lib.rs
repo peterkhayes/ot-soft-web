@@ -24,8 +24,19 @@ pub use error::OtError;
 pub use log::{clear_log, get_log};
 pub use panic::{debug_panic, last_panic_message};
 
-/// Version string matching the original VB6 application.
-pub(crate) const VERSION_STRING: &str = "OTSoft 2.7, release date 2/1/2026";
+/// VB6 `gMyVersionNumber` as a literal, so that `concat!` can use it.
+macro_rules! version_number {
+    () => {
+        "2.7"
+    };
+}
+
+/// VB6 `gMyVersionNumber` (Module1.bas:26).
+pub(crate) const VERSION_NUMBER: &str = version_number!();
+
+/// The version line of reports, matching the original VB6 application.
+pub(crate) const VERSION_STRING: &str =
+    concat!("OTSoft ", version_number!(), ", release date 2/1/2026");
 
 mod apriori;
 mod bcd;
