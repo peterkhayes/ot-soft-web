@@ -30,12 +30,10 @@ Fixes: [gla-statistics-fidelity](done/gla-statistics-fidelity.md) (done), [gla-l
 - Average error denominator is candidates + forms (`mTotalNumberOfRivals`).
 - Active constraints are accumulated during the noisy testing evaluations (VB6 `mActive`); with no testing (MaxEnt or 0 test trials) none are active, as in VB6.
 - Matchup "Input Number (exact)" is the number of learning tokens actually sampled (`mActualFrequencyShare`); the 5th SOT column (share per input, 4 places) was added.
-- Still open: whether Bruce's VB6 output showed the "Caution" line.
 
 **Likely remaining cause (Dec 2026):** the shipped exe's Stochastic OT update also moves constraints that don't distinguish the two candidates, unlike `source/vb6` and Rust ([gla-binary-source-mismatch](gla-binary-source-mismatch.md)). That would make VB6 learn worse, matching Bruce's report.
 
 ## Acceptance Criteria
 
 - [x] Items 1-4 above fixed and merged (log likelihood 0.001 rule in `learning/likelihood.rs`; noise, denominator, active constraints per [gla-learning-fidelity](done/gla-learning-fidelity.md) and [gla-statistics-fidelity](done/gla-statistics-fidelity.md)). Item 5 (output layout) is done too: [gla-output-literal](done/gla-output-literal.md)
-- [ ] After [gla-binary-source-mismatch](gla-binary-source-mismatch.md) is settled, rerun Bruce's comparison (or a seeded replay per [seeded-rng](done/seeded-rng.md)) and confirm agreement
-- [ ] Ask Bruce whether his VB6 output showed the "Caution" line
+- [ ] After [gla-binary-source-mismatch](gla-binary-source-mismatch.md) is settled (needs the updated exe), rerun Bruce's comparison (or a seeded replay per [seeded-rng](done/seeded-rng.md)) and confirm agreement, including the "Caution" line

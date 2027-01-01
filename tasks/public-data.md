@@ -54,7 +54,7 @@ Not found: a priori ranking files, IPA data, 2.7 outputs. Every import still nee
 5. **Zuraw & Hayes 2017.** The paper cites OTSoft input files, but the zip has only scripts and outputs. Are the Tagalog, French and Hungarian originals available?
 6. **Ignored last line.** Zuraw's R scripts (in the same zip) say OTSoft ignores the last line of the input, and append a line of tabs as a workaround. Known bug? Still present?
 7. **Saltation.** Do the `EnforcePMap` dummy inputs replace an a priori rankings file? Does he have any real a priori files?
-8. **Favor specificity.** It learned the correct grammars in the 2004 paper; why is it hidden now? (Extends question 4 in [bruce-requests](bruce-requests.md).)
+8. **Favor specificity.** It learned the correct grammars in the 2004 paper; why is it hidden now? (Extends "Hidden options" in [bruce-requests](bruce-requests.md).)
 9. **Other inputs.** Does he have the OTSoft files for Hayes & Londe 2006 (Hungarian) and the Hopkins paper?
 10. **Dead links (404).** `otsoft/otsoft.zip`, `otsoft2.3.1_.zip`, `otsoft2.3.2.zip`, `otsoft2.3.3.zip`; `GLA/RankingValuesToProbabilities.txt`; `201A/JapaneseGeminatesinMaxEntWithStats.xls`; five 1980s papers (`papers/hayes1982...` to `hayes1988...`, lowercase names). Copies?
 
