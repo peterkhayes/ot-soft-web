@@ -1,5 +1,5 @@
 ---
-status: open
+status: in-progress
 type: testing
 priority: high
 depends_on: []
@@ -55,8 +55,21 @@ Optional: the NHG supplements (Hayes 2017; Hayes & Kaplan 2023) include OTSoft 2
 
 ## Acceptance Criteria
 
-- [ ] The three deterministic sets run through Rust, and errors explained
+- [x] The three deterministic sets run through Rust, and errors explained
 - [ ] The same cases compared with VB6 2.7
 - [ ] Each difference fixed with an invented fixture, or filed as a task
 - [ ] Summary added here: datasets, cases run, matches, bugs found, cases left out and why
 - [ ] No third-party data in git history
+
+## Progress
+
+Steps 1-3 done (2026-12-30): 36 inputs (31 seminar, 4 Acquisition, 1 Saltation), 146 cases (RCD, BCD, LFCD, FT; MaxEnt for the 2 inputs with several winners). No Rust errors or panics. Data, manifest and inputs are only on the Mac, in `conformance/private/`. Next: step 4.
+
+- Pass/fail matches the list in public-data.md except two sheets that fail here:
+  - FinnishKiparskyPajusalu/Main: scratch cells below the tableau are read as extra candidates of the last input. `Main.frm` reads them the same way; confirm with VB6.
+  - Warlpiri/McCarthyOldNewMarkedness: for inputs with no marked winner, VB6's rule takes the first candidate.
+- Not converted: Lango/Sheet2 and Moba/Sheet2 (not tableaux: no constraint header).
+- Cells are written raw. Excel's own text export would quote cells containing `"`; not tested.
+- Saltation FT (13 constraints) runs without the full listing, tableaux and FRed: with them the report has 12 million lines. Other FT cases have a 300 or 900 s `timeout`; reports reach 313,000 lines.
+- Read all final RCD rankings (and the BCD, LFCD ones for Acquisition, Saltation and failing sheets) for plausibility. One oddity: LFCD on both Korean files gives the RCD grammar. VB6 passes `mAbbrev()` as LFCD's constraint names (`Main.frm:5301`), and `Id (asp)` lacks the `id(` prefix, so nothing counts as Faithfulness. Without the space, LFCD ranks them low as intended. Rust copies this; confirm with VB6, and add the no-space variants as private cases.
+- MaxEnt: at 20,000 iterations, FinnishRingenHeinamaki weights match an independent fit within 0.002. The 100 used in the cases are far from converged, as expected.
