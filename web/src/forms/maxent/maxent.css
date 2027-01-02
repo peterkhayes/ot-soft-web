@@ -1,0 +1,58 @@
+/* VB6 MyMaxEnt form: buttons and boxes on the left, the progress box filling the right. */
+
+.maxent-window {
+  width: 640px;
+}
+
+.maxent-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.maxent-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.maxent-button {
+  min-height: 48px;
+}
+
+/* VB6 puts each text box to the left of its label. */
+.maxent-controls .text-box {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.maxent-controls .text-box input {
+  width: 48px;
+  text-align: center;
+}
+
+.maxent-controls .frame .text-box + .text-box {
+  margin-top: 8px;
+}
+
+.maxent-progress {
+  min-height: 320px;
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 760px) {
+  .maxent-window {
+    width: 100%;
+  }
+
+  .maxent-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .maxent-progress {
+    min-height: 120px;
+  }
+}

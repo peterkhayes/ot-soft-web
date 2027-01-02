@@ -1,0 +1,63 @@
+/* VB6 NoisyHarmonicGrammar form: controls on the left, the progress box filling the right. */
+
+.nhg-window {
+  width: 760px;
+}
+
+.nhg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.nhg-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* VB6 right-justifies the labels against the column of text boxes. */
+.nhg-controls .text-box label {
+  text-align: right;
+}
+
+.nhg-controls .text-box input {
+  width: 80px;
+  text-align: center;
+}
+
+.nhg-notes {
+  text-align: right;
+  margin-top: 4px;
+}
+
+.nhg-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.nhg-buttons .command-button {
+  min-height: 44px;
+}
+
+.nhg-progress {
+  min-height: 320px;
+}
+
+@media (max-width: 760px) {
+  .nhg-window {
+    width: 100%;
+  }
+
+  .nhg-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nhg-progress {
+    min-height: 120px;
+  }
+}

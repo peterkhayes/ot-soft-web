@@ -1,26 +1,75 @@
-import { expect, test } from 'vitest'
+import { beforeEach, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
+import { render } from 'vitest-browser-react'
 
-import { clickDownload, loadExample, normalizeOutput, renderApp } from '../helpers'
+import { DownloadProvider } from '../../src/contexts/downloadContext'
+import { resetGlaSession } from '../../src/forms/gla/settings'
+import { mainDefaults } from '../../src/forms/main/settings'
+import { BatchMaxEntWindow } from '../../src/forms/maxent/BatchMaxEntWindow'
+import {
+  type OutputFiles,
+  OutputFilesProvider,
+  useOutputFiles,
+} from '../../src/session/outputFiles'
+import { TINY_ILLUSTRATIVE_FILE } from '../../src/session/recentFiles'
+import { MsgBoxProvider } from '../../src/ui/msgBox'
+import { initWasm } from '../../src/wasm'
+import { answerMsgBox, normalizeOutput } from '../helpers'
 
-test('MaxEnt: load example, run, see results, download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
+beforeEach(() => {
+  resetGlaSession()
+})
 
-  // Maximum Entropy is the default framework; run directly
-  await page.getByText('Run MaxEnt').click()
+/**
+ * Render the batch MaxEnt window on its own (the main window opens it from the GLA window's
+ * MaxEnt menu), exposing the output folder and whether the run finished.
+ */
+async function renderBatchMaxEnt() {
+  await initWasm()
+  const state = { finished: false, outputs: null as OutputFiles | null }
+  function Probe() {
+    state.outputs = useOutputFiles()
+    return null
+  }
+  render(
+    <DownloadProvider value={() => {}}>
+      <MsgBoxProvider>
+        <OutputFilesProvider folder="FilesForTinyIllustrativeFile">
+          <Probe />
+          <BatchMaxEntWindow
+            input={TINY_ILLUSTRATIVE_FILE}
+            main={mainDefaults()}
+            onFinished={() => {
+              state.finished = true
+            }}
+            onClose={() => {}}
+            onConstrainByAprioriChange={() => {}}
+          />
+        </OutputFilesProvider>
+      </MsgBoxProvider>
+    </DownloadProvider>,
+  )
+  const window = page.getByTestId('batch-maxent-window')
+  await expect
+    .element(window.getByText('OTSoft 2.7 - MaxEnt - TinyIllustrativeFile.txt'))
+    .toBeVisible()
+  return { window, state, file: (name: string) => state.outputs?.get(name)?.text ?? '' }
+}
 
-  // Assert results appear
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-  await expect.element(page.getByText('Log probability of data:')).toBeVisible()
-  await expect.element(page.getByRole('heading', { name: 'Predicted Probabilities' })).toBeVisible()
+test('batch MaxEnt: run and write the draft output and history files', async () => {
+  const { window, state, file } = await renderBatchMaxEnt()
 
-  // Download menu appears and works
-  await clickDownload('Download Results')
+  // The iterations box shows the remembered "times to go through forms".
+  const iterations = window.getByRole('textbox', {
+    name: 'Number of iteration: more is more accurate',
+  })
+  await expect.element(iterations).toHaveValue('1000000')
+  await iterations.fill('5')
 
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileMaxEntOutput.txt')
-  expect(normalizeOutput(downloads[0].content)).toMatchInlineSnapshot(`
+  await window.getByRole('button', { name: 'Run maxent' }).click()
+  await expect.poll(() => state.finished).toBe(true)
+
+  expect(normalizeOutput(file('TinyIllustrativeFileDraftOutput.txt'))).toMatchInlineSnapshot(`
     "Result of Applying Maximum Entropy to TinyIllustrativeFile.txt
 
 
@@ -98,87 +147,19 @@ test('MaxEnt: load example, run, see results, download', async () => {
 
     "
   `)
+
+  const weights = file('TinyIllustrativeFileHistoryOfWeights.txt').split('\n').filter(Boolean)
+  // Header, the initial weights (row 0), then one row per iteration.
+  expect(weights).toHaveLength(7)
+  expect(weights[1]).toMatch(/^0\t/)
+  expect(weights[6]).toMatch(/^5\t/)
+  expect(file('TinyIllustrativeFileHistoryOfOutputProbabilities.txt')).not.toBe('')
 })
 
-test('MaxEnt: generate history of weights and download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  // History generation is on by default (as in VB6 Form_Load)
-
-  // Run MaxEnt
-  await page.getByText('Run MaxEnt').click()
-
-  // Wait for results
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-
-  await clickDownload('Download History')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileHistoryOfWeights.txt')
-
-  // MaxEnt history is deterministic — snapshot the content
-  const content = downloads[0].content
-  // Header should start with tab (leading tab) and contain constraint names
-  const lines = content.split('\n').filter((l: string) => l.length > 0)
-  expect(lines[0]).toMatch(/^\t/)
-  // Should have header + initial (row 0) + 5 iterations = 7 lines
-  expect(lines.length).toBe(7)
-  // First data row should be iteration 0 with all zeros
-  expect(lines[1]).toMatch(/^0\t/)
-  // Last data row should be iteration 5
-  expect(lines[6]).toMatch(/^5\t/)
-})
-
-test('MaxEnt: generate history of output probabilities and download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  // Output probability history is on by default (as in VB6 Form_Load)
-
-  // Run MaxEnt
-  await page.getByText('Run MaxEnt').click()
-
-  // Wait for results
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-
-  await clickDownload('Download Output Probability History')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileHistoryOfOutputProbabilities.txt')
-
-  // MaxEnt output prob history is deterministic — check structure
-  const content = downloads[0].content
-  const lines = content.split('\n').filter((l: string) => l.length > 0)
-
-  // Header should contain input form names
-  expect(lines[0]).toContain('a')
-  expect(lines[0]).toContain('tat')
-  expect(lines[0]).toContain('at')
-
-  // Should have header + 5 iteration rows = 6 lines
-  expect(lines.length).toBe(6)
-
-  // First data row should be iteration 1 (no initial row)
-  expect(lines[1]).toMatch(/^1\t/)
-
-  // Last data row should be iteration 5
-  expect(lines[5]).toMatch(/^5\t/)
-})
-
-test('MaxEnt: decimal places input controls the report formatting', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  await page.getByLabelText('Decimal places').fill('1')
-  await page.getByText('Run MaxEnt').click()
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-
-  await clickDownload('Download Results')
-  await expect.poll(() => downloads).toHaveLength(1)
-  const weightLines = downloads[0].content
-    .split('\n')
-    .filter((line: string) => line.includes('*Coda') && /^\s*\d/.test(line))
-  // Section 1 lists weights with one decimal instead of the default three.
-  expect(weightLines[0]).toMatch(/^\s*20\.7\t\*Coda$/)
+test('batch MaxEnt: a blank weight limit stops the run', async () => {
+  const { window, state } = await renderBatchMaxEnt()
+  await window.getByRole('textbox', { name: 'Minimum' }).fill('')
+  await window.getByRole('button', { name: 'Run maxent' }).click()
+  await answerMsgBox('Please specify a minimum weight.  A typically-used value is zero.')
+  expect(state.finished).toBe(false)
 })

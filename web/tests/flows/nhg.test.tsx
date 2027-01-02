@@ -1,185 +1,130 @@
-import { expect, test } from 'vitest'
+import { beforeEach, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 
-import { clickDownload, loadExample, renderApp } from '../helpers'
+import { resetGlaSession } from '../../src/forms/gla/settings'
+import { resetNhgSession } from '../../src/forms/nhg/settings'
+import {
+  answerMsgBox,
+  chooseMenu,
+  downloadFolder,
+  renderApp,
+  selectFramework,
+  viewerText,
+  viewResults,
+  waitForDone,
+} from '../helpers'
 
-test('NHG: load example, run, see results, download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
+beforeEach(() => {
+  resetNhgSession()
+  resetGlaSession()
+})
 
-  // Switch to Noisy Harmonic Grammar framework — radio input is display:none, click label text
-  await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
-
-  // Run NHG
-  await page.getByText('Run Noisy HG').click()
-
-  // Assert structural results appear (no content snapshot — stochastic output)
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-  await expect.element(page.getByText('Log likelihood of data:')).toBeVisible()
+/** Choose Noisy Harmonic Grammar and click Rank; returns the NHG window. */
+async function openNhgWindow() {
+  await selectFramework('Noisy Harmonic Grammar')
+  await page.getByRole('button', { name: 'Compute weights for TinyIllustrativeFile.txt' }).click()
+  const window = page.getByTestId('nhg-window')
   await expect
-    .element(page.getByRole('heading', { name: 'Matchup to Input Frequencies' }))
+    .element(window.getByText('OTSoft 2.7 - Noisy Harmonic Grammar - TinyIllustrativeFile.txt'))
     .toBeVisible()
+  return window
+}
 
-  // Download menu appears
-  await clickDownload('Download Results')
+test('NHG: set options, run, and view the results', async () => {
+  const { downloads } = await renderApp()
+  const window = await openNhgWindow()
 
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileNHGOutput.txt')
-  expect(downloads[0].content).toBeTruthy()
+  // The schedule boxes show the remembered settings (those VB6 OTSoft ships with).
+  const cycles = window.getByRole('textbox', { name: 'Number of times to go through forms' })
+  const testTrials = window.getByRole('textbox', { name: 'Number of times to test grammar' })
+  await expect.element(cycles).toHaveValue('1000000')
+  await cycles.fill('5000')
+  await testTrials.fill('2000')
+
+  // "Include noise even in cells…" shows only with "Apply noise after multiplication…".
+  const zeroCells = window.getByText('Include noise even in cells that have no violation')
+  const afterMultiplication = window.getByText(
+    'Apply noise after multiplication of weights by violations',
+  )
+  await expect.element(zeroCells).not.toBeInTheDocument()
+  await afterMultiplication.click()
+  await expect.element(zeroCells).toBeVisible()
+  await afterMultiplication.click()
+  await expect.element(zeroCells).not.toBeInTheDocument()
+
+  await chooseMenu('Options', 'Print file with history of ranking values')
+  await window.getByRole('button', { name: 'Run Noisy HG' }).click()
+
+  await waitForDone()
+  await expect.element(window).not.toBeInTheDocument()
+  await viewResults()
+  expect(viewerText()).toContain(
+    'Result of Applying Noisy Harmonic Grammar to TinyIllustrativeFile.txt',
+  )
+  expect(viewerText()).toContain('Weights Found')
+
+  const folder = await downloadFolder(downloads, 'FilesForTinyIllustrativeFile')
+  expect([...folder.keys()].sort()).toEqual(
+    [
+      'TinyIllustrativeFileDraftOutput.txt',
+      'TinyIllustrativeFileHistory.xls',
+      'TinyIllustrativeFileMostRecentWeights.txt',
+      'TinyIllustrativeFileTabbedOutput.txt',
+    ].map((name) => `FilesForTinyIllustrativeFile/${name}`),
+  )
+
+  // The run's values are remembered for the next window.
+  await chooseMenu('Return to main menu')
+  await openNhgWindow()
+  await expect.element(cycles).toHaveValue('5000')
 })
 
-test('NHG: custom learning schedule runs successfully', async () => {
-  renderApp()
-  await loadExample()
+test('NHG: menus, file editors, and VB6 quirks', async () => {
+  await renderApp()
+  const window = await openNhgWindow()
 
-  await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
+  await chooseMenu('Initial rankings', 'Use results of previous run as initial weights')
+  await answerMsgBox("Sorry, I can't find the file that stores the weights from the previous run.")
 
-  // Enable custom schedule by clicking the label text
-  await page.getByText('Use custom learning schedule').click()
-
-  // The textarea should appear with a default schedule
-  await expect.element(page.getByRole('textbox')).toBeVisible()
-
-  // Run with the default template schedule
-  await page.getByText('Run Noisy HG').click()
-
-  // Results should still appear
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-  await expect.element(page.getByText('Log likelihood of data:')).toBeVisible()
-})
-
-test('NHG: load custom schedule from file', async () => {
-  renderApp()
-  await loadExample()
-
-  await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
-  await page.getByText('Use custom learning schedule').click()
-
-  // Upload a schedule file
-  const content =
-    'Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n' +
-    '5000\t2\t2\t2\t2\n' +
-    '5000\t0.2\t0.2\t2\t2'
-  const file = new File([content], 'MySchedule.txt', { type: 'text/plain' })
-  await page.getByTestId('nhg-schedule-file-input').upload(file)
-
-  // Button label updates to show the filename
-  await expect.element(page.getByText('Loaded: MySchedule.txt')).toBeVisible()
-
-  // Run succeeds with the uploaded schedule
-  await page.getByText('Run Noisy HG').click()
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-})
-
-test('NHG: generate full history and download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
-
-  // Enable full history generation
-  await page.getByText('Generate full history (with input/output annotations)').click()
-
-  await page.getByText('Run Noisy HG').click()
-
-  // Wait for results
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-
-  await clickDownload('Download Full History')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileFullHistory.txt')
-
-  // Content should have Trial header and data rows
-  const lines = downloads[0].content.split('\n').filter((l: string) => l.length > 0)
-  expect(lines[0]).toMatch(/^Trial\t/)
-  expect(lines[1]).toMatch(/^\(Initial\)/)
-  expect(lines.length).toBeGreaterThan(2)
-})
-
-test('NHG: generate history and download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
-
-  // Enable history generation
-  await page.getByText('Generate history of weights').click()
-
-  await page.getByText('Run Noisy HG').click()
-
-  // Wait for results
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-
-  await clickDownload('Download History')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileHistory.txt')
-
-  // Content should be tab-separated without Trial column (NHG format)
-  const lines = downloads[0].content.split('\n').filter((l: string) => l.length > 0)
-  expect(lines.length).toBeGreaterThan(1)
-  // Header should not start with "Trial"
-  expect(lines[0]).not.toMatch(/^Trial/)
-  // Header should contain constraint abbreviations separated by tabs
-  expect(lines[0]).toContain('\t')
-})
-
-test('NHG: tabbed output and most recent weights download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-  await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
-  await page.getByText('Run Noisy HG').click()
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-
-  await clickDownload('Download Most Recent Weights')
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileMostRecentWeights.txt')
-  // VB6 layout: abbreviation, tab, Print # number (sign slot and trailing space)
-  const weightLines = downloads[0].content.split('\n').filter((l: string) => l.length > 0)
-  expect(weightLines).toHaveLength(4)
-  expect(weightLines[0]).toMatch(/^\*NoOns\t -?[\d.]+ $/)
-
-  await clickDownload('Download Tabbed Output')
-  await expect.poll(() => downloads).toHaveLength(2)
-  expect(downloads[1].filename).toBe('TinyIllustrativeFileTabbedOutput.txt')
-  expect(downloads[1].content).toContain('\t\t\t*NoOns\t')
-})
-
-test('NHG: separate initial weights and weights from the previous run', async () => {
-  renderApp()
-  await loadExample()
-  await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
-
-  // Previous-run option is unavailable until a run has finished.
+  // A new initial-weights file starts from VB6's template and is then in effect.
+  await chooseMenu('Initial rankings', 'Edit file for fully customized initial weights')
+  const editor = page.getByTestId('file-editor')
   await expect
-    .element(page.getByRole('radio', { name: 'Weights from the previous run' }))
-    .toBeDisabled()
+    .element(editor.getByRole('textbox', { name: 'TinyIllustrativeFileInitialRankings.txt' }))
+    .toHaveValue('*NoOns\t100\n*Coda\t100\nMax\t100\nDep\t100\n')
+  await editor.getByRole('button', { name: 'Save' }).click()
+  await expect.element(window.getByText('Using customized initial weights from file')).toBeVisible()
 
-  await page.getByText('Separate initial weights for markedness and faithfulness').click()
-  await page.getByText('Run Noisy HG').click()
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-
+  // The custom schedule replaces the schedule boxes' values.
+  const cycles = window.getByRole('textbox', { name: 'Number of times to go through forms' })
+  await chooseMenu('Learning schedule', 'Edit file with custom learning schedule')
   await expect
-    .element(page.getByRole('radio', { name: 'Weights from the previous run' }))
-    .toBeEnabled()
-  await page.getByText('Weights from the previous run').click()
-  await page.getByText('Run Noisy HG').click()
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-})
+    .element(
+      editor.getByRole('textbox', { name: 'TinyIllustrativeFileCustomLearningSchedule.txt' }),
+    )
+    .toHaveValue(
+      'Trials\tPlastMark\tPlastFaith\n15000\t2\t2\t2\t2\n15000\t.2\t.2\t2\t2\n15000\t.02\t.02\t2\t2\n15000\t.002\t.002\t2\t2\n',
+    )
+  await editor.getByRole('button', { name: 'Cancel' }).click()
+  await expect.element(cycles).toHaveValue('(cust.)')
+  await expect.element(window.getByText('Customized learning schedule in effect')).toBeVisible()
+  await chooseMenu('Learning schedule', 'Use custom learning schedule from file')
+  await expect.element(cycles).toHaveValue('1000000')
 
-test('NHG: a priori rankings stop learning, as in the original', async () => {
-  renderApp()
-  await loadExample()
-  await page.getByText('Noisy Harmonic Grammar', { exact: true }).click()
+  // Exponential NHG refuses a high upper plasticity, and the button loses its access key.
+  await window.getByText('Employ Exponential HNG').click()
+  await window.getByRole('textbox').nth(1).fill('2')
+  await window.getByRole('button', { name: 'Run Noisy HG' }).click()
+  await answerMsgBox(
+    'Caution:  for Exponential Noisy Harmony Grammar, it may produce aberrant results to use an upper plasticity value as high as 2. I suggest you terminate this run and enter a value no higher than 0.1, then click the Run button again.',
+  )
+  await expect.element(window.getByRole('button', { name: 'Run', exact: true })).toBeVisible()
 
-  await page.getByRole('checkbox', { name: 'Use a priori rankings' }).click()
-  const content =
-    '\t*NoOns\t*Coda\tMax\tDep\n*NoOns\t\t1\t\t\n*Coda\t\t\t\t\nMax\t\t\t\t\nDep\t\t\t\t\n'
-  const file = new File([content], 'APriori.txt', { type: 'text/plain' })
-  await page.getByTestId('nhg-apriori-file-input').upload(file)
-  await expect.element(page.getByText('Constraints ranked a priori must differ by')).toBeVisible()
-
-  await page.getByText('Run Noisy HG').click()
-  await expect.element(page.getByText('Error running NHG:')).toBeVisible()
+  // Unchecking "Resolve ties by skipping trial" disables it instead (VB6 default property).
+  const resolveTies = page.getByRole('menuitemcheckbox', { name: 'Resolve ties by skipping trial' })
+  await chooseMenu('Options', 'Resolve ties by skipping trial')
+  await chooseMenu('Options', 'Resolve ties by skipping trial')
+  await chooseMenu('Options')
+  await expect.element(resolveTies).toHaveAttribute('aria-checked', 'true')
+  await expect.element(resolveTies).toHaveAttribute('aria-disabled', 'true')
 })
