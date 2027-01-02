@@ -1,381 +1,325 @@
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 
-import { clickDownload, loadExample, renderApp } from '../helpers'
+import {
+  GLA_SETTINGS_STORAGE_KEY,
+  type GlaSettings,
+  resetGlaSession,
+} from '../../src/forms/gla/settings'
+import {
+  answerMsgBox,
+  chooseMenu,
+  clickRank,
+  downloadFolder,
+  renderApp,
+  selectFramework,
+  viewerText,
+  viewResults,
+  waitForDone,
+} from '../helpers'
 
-test('GLA (Stochastic OT): load example, run, see results, download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
+const FOLDER = 'FilesForTinyIllustrativeFile'
+const file = (name: string) => `${FOLDER}/TinyIllustrativeFile${name}`
+const INITIAL_VALUES_MENU = 'Initial ranking values/weights'
 
-  // Switch to Stochastic OT framework — radio input is display:none, click label text
-  await page.getByText('Stochastic OT', { exact: true }).click()
+beforeEach(() => resetGlaSession())
 
-  // Run GLA
-  await page.getByText('Run GLA').click()
+/** Remembered settings, as if saved by an earlier session (short runs keep the tests fast). */
+function rememberSettings(settings: Partial<GlaSettings> = { cycles: 2000, testTrials: 500 }) {
+  localStorage.setItem(GLA_SETTINGS_STORAGE_KEY, JSON.stringify(settings))
+}
 
-  // Assert structural results appear (no content snapshot — stochastic output)
+/** Choose a framework on the main window and click Rank, which opens the GLA window. */
+async function openGla(framework = 'Stochastic OT') {
+  await selectFramework(framework)
+  await clickRank()
+  const gla = page.getByTestId('gla-window')
+  await expect.element(gla).toBeVisible()
+  return gla
+}
+
+async function run() {
+  await page.getByTestId('gla-window').getByRole('button', { name: 'Run', exact: true }).click()
+}
+
+/** The text of a file in the editor window, then Save (with `text` typed in, if given). */
+async function saveEditedFile(fileName: string, text?: string): Promise<string> {
+  const editor = page.getByTestId('file-editor')
+  await expect.element(editor.getByText(fileName, { exact: true })).toBeVisible()
+  const box = editor.getByRole('textbox', { name: fileName })
+  const shown = (box.element() as HTMLTextAreaElement).value
+  if (text !== undefined) await box.fill(text)
+  await editor.getByRole('button', { name: 'Save' }).click()
+  await expect.element(editor).not.toBeInTheDocument()
+  return shown
+}
+
+/** Open a menu, run `check` while it is open, then close it. */
+async function inMenu(menu: string, check: () => Promise<unknown>) {
+  await chooseMenu(menu)
+  await check()
+  await page.getByRole('menuitem', { name: menu, exact: true }).last().click()
+}
+
+async function expectChecked(menu: string, item: string, checked: boolean) {
+  await inMenu(menu, () =>
+    expect
+      .element(page.getByRole('menuitemcheckbox', { name: item, exact: true }))
+      .toHaveAttribute('aria-checked', String(checked)),
+  )
+}
+
+test('GLA (Stochastic OT): opens with the remembered settings, runs, and writes its files', async () => {
+  const { downloads } = await renderApp()
+  const gla = await openGla()
+
   await expect
-    .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
+    .element(page.getByText('OTSoft 2.7 - GLA-StochasticOT - TinyIllustrativeFile.txt'))
     .toBeVisible()
-  await expect.element(page.getByText('Log likelihood of data:')).toBeVisible()
   await expect
-    .element(page.getByRole('heading', { name: 'Matchup to Input Frequencies' }))
-    .toBeVisible()
+    .element(gla.getByRole('radio', { name: 'Compute ranking values for Stochastic OT' }))
+    .toBeChecked()
+  // The settings file VB6 ships with.
+  const cycles = gla.getByLabelText('Number of times to go through forms')
+  const testTrials = gla.getByLabelText('Number of times to test grammar')
+  await expect.element(cycles).toHaveValue('1000000')
+  await expect.element(gla.getByLabelText('Initial plasticity')).toHaveValue('.01')
+  await expect.element(gla.getByLabelText('Final plasticity')).toHaveValue('.0001')
+  await expect.element(testTrials).toHaveValue('100000')
 
-  // Download menu appears
-  await clickDownload('Download Results')
+  await cycles.fill('2000')
+  await testTrials.fill('500')
+  await run()
+  await waitForDone()
+  await expect.element(gla).not.toBeInTheDocument()
 
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileGLA-StochasticOTOutput.txt')
-  expect(downloads[0].content).toBeTruthy()
-})
+  await viewResults()
+  const draft = viewerText()
+  expect(draft).toContain(
+    'Result of Applying Gradual Learning Algorithm -- Stochastic OT to TinyIllustrativeFile.txt',
+  )
+  expect(draft).toContain('There were a total of 2000 learning trials.')
 
-test('GLA (Stochastic OT): Hasse diagram appears after run', async () => {
-  renderApp()
-  await loadExample()
+  const files = await downloadFolder(downloads, FOLDER)
+  for (const name of ['DraftOutput', 'History', 'FullHistory', 'TabbedOutput', 'Hasse'])
+    expect(files.has(file(`${name}.txt`)), name).toBe(true)
+  expect(files.get(file('FullHistory.txt'))).toMatch(/^Trial #\t/)
+  expect(files.get(file('MostRecentRankingValues.txt'))).toMatch(/^\*NoOns\t/)
+  expect(files.has(file('HistoryOfCandidateProbabilities.txt'))).toBe(false)
 
-  await page.getByText('Stochastic OT', { exact: true }).click()
-  await page.getByText('Run GLA').click()
-
-  // Hasse diagram section appears
-  await expect.element(page.getByText('Hasse Diagram')).toBeVisible()
-
-  // Download menu is available in the Hasse section
-  const hasse = page.getByTestId('hasse-diagram')
-  await expect.element(hasse.getByRole('button', { name: 'Download' })).toBeVisible()
-})
-
-test('GLA (Stochastic OT): pairwise ranking probabilities table appears', async () => {
-  renderApp()
-  await loadExample()
-
-  await page.getByText('Stochastic OT', { exact: true }).click()
-  await page.getByText('Run GLA').click()
-
-  // Pairwise ranking probabilities section appears
+  // The run's values are remembered for the next time the window opens.
+  await chooseMenu('Return to main menu')
+  const again = await openGla()
   await expect
-    .element(page.getByRole('heading', { name: 'Pairwise Ranking Probabilities' }))
+    .element(again.getByLabelText('Number of times to go through forms'))
+    .toHaveValue('2000')
+  await expect.element(again.getByLabelText('Number of times to test grammar')).toHaveValue('500')
+})
+
+test('GLA (MaxEnt): opened for Maximum Entropy, with candidate histories and no Hasse diagram', async () => {
+  const { downloads } = await renderApp()
+  rememberSettings()
+  const gla = await openGla('Maximum Entropy')
+
+  await expect
+    .element(page.getByText('OTSoft 2.7 - GLA-MaxEnt - TinyIllustrativeFile.txt'))
     .toBeVisible()
+  await expect.element(gla.getByRole('radio', { name: 'Compute weights for MaxEnt' })).toBeChecked()
+  await run()
+  await waitForDone()
+
+  await viewResults()
+  expect(viewerText()).toContain('Gradual Learning Algorithm -- MaxEnt')
+  const files = await downloadFolder(downloads, FOLDER)
+  const history = files.get(file('HistoryOfCandidateProbabilities.txt')) ?? ''
+  expect(history.split('\n')[0]).toMatch(/^Trial #\t/)
+  expect(history.split('\n')[1]).toMatch(/^\(initial\)/)
+  expect(files.has(file('Hasse.txt'))).toBe(false)
 })
 
-test('GLA (Online MaxEnt): Hasse diagram not shown', async () => {
-  renderApp()
-  await loadExample()
+test('GLA: separate initial values for Markedness and Faithfulness', async () => {
+  await renderApp()
+  rememberSettings()
+  await openGla()
+  const separateItem = 'Use separate initial values for Markedness and Faithfulness'
+  const specify = 'Specify separate initial values for Markedness and Faithfulness'
 
-  await page.getByText('Stochastic OT', { exact: true }).click()
-  await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
-  await page.getByText('Run GLA').click()
+  await inMenu(INITIAL_VALUES_MENU, () =>
+    expect
+      .element(page.getByRole('menuitemcheckbox', { name: separateItem }))
+      .not.toBeInTheDocument(),
+  )
 
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-  // Hasse diagram should NOT appear in MaxEnt mode
-  await expect.element(page.getByText('Hasse Diagram')).not.toBeInTheDocument()
-  // Pairwise ranking probabilities should NOT appear in MaxEnt mode
-  await expect.element(page.getByText('Pairwise Ranking Probabilities')).not.toBeInTheDocument()
+  await chooseMenu(INITIAL_VALUES_MENU, specify)
+  const dialog = page.getByTestId('initial-rankings-window')
+  const mark = dialog.getByLabelText('Markedness constraints')
+  const faith = dialog.getByLabelText('Faithfulness constraints')
+  await expect.element(mark).toHaveValue('100')
+  await expect.element(faith).toHaveValue('100')
+  await mark.fill('abc')
+  await dialog.getByRole('button', { name: 'OK' }).click()
+  await answerMsgBox('You must enter a number in each box.')
+  await mark.fill('50')
+  await faith.fill('10')
+  await dialog.getByRole('button', { name: 'OK' }).click()
+  await expect.element(dialog).not.toBeInTheDocument()
+
+  await expect
+    .element(page.getByText('Separate initial rankings or weights for Markedness and Faithfulness'))
+    .toBeVisible()
+  await expectChecked(INITIAL_VALUES_MENU, separateItem, true)
+  await expectChecked(INITIAL_VALUES_MENU, 'Use default initial values (all same)', false)
+
+  // The dialog remembers the accepted values.
+  await chooseMenu(INITIAL_VALUES_MENU, specify)
+  await expect.element(mark).toHaveValue('50')
+  await expect.element(faith).toHaveValue('10')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+
+  await run()
+  await waitForDone()
 })
 
-test('GLA (Online MaxEnt): switch mode, run, see results', async () => {
-  renderApp() // downloads not needed for this test
-  await loadExample()
+test('GLA: fully customized values, and the results of the previous run', async () => {
+  await renderApp()
+  rememberSettings()
+  const gla = await openGla()
+  const previous = 'Use results of previous run as initial values'
 
-  // Switch to Stochastic OT framework
-  await page.getByText('Stochastic OT', { exact: true }).click()
+  await chooseMenu(INITIAL_VALUES_MENU, previous)
+  await answerMsgBox(
+    "Sorry, I can't find the file that stores the ranking values from the previous run.",
+  )
 
-  // Switch to Online MaxEnt mode inside GLA panel
-  await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
+  await chooseMenu(INITIAL_VALUES_MENU, 'Edit file for fully customized initial values')
+  const template = await saveEditedFile('TinyIllustrativeFileModelParameters.txt')
+  expect(template).toBe('Constraint\tInitial value\n*NoOns\t100\n*Coda\t100\nMax\t100\nDep\t100\n')
+  await expect
+    .element(
+      gla.getByText(
+        'Using customized initial ranking values from TinyIllustrativeFileModelParameters.txt',
+      ),
+    )
+    .toBeVisible()
+  await expectChecked(INITIAL_VALUES_MENU, 'Use fully customized initial values', true)
+  await run()
+  await waitForDone()
 
-  await page.getByText('Run GLA').click()
-
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-  await expect.element(page.getByText('Log likelihood of data:')).toBeVisible()
+  // The file's existence selects it when the window opens again.
+  const again = await openGla()
+  await expect
+    .element(again.getByText('Using customized initial ranking values from file'))
+    .toBeVisible()
+  await chooseMenu(INITIAL_VALUES_MENU, previous)
+  await expect
+    .element(again.getByText('Using result of previous run as initial ranking values'))
+    .toBeVisible()
+  await run()
+  await waitForDone()
 })
 
-test('GLA (Online MaxEnt): tabbed output download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-  await page.getByText('Stochastic OT', { exact: true }).click()
-  await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
-  await page.getByText('Run GLA').click()
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
+test('GLA: custom learning schedule from the edited file', async () => {
+  await renderApp()
+  rememberSettings()
+  const gla = await openGla()
 
-  await clickDownload('Download Tabbed Output')
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileTabbedOutput.txt')
-  expect(downloads[0].content).toContain('Input#\tInput\tCand#\tCand\t')
+  await chooseMenu('Learning schedule', 'Edit file with custom learning schedule')
+  const template = await saveEditedFile(
+    'TinyIllustrativeFileCustomLearningSchedule.txt',
+    'Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n300\t2\t2\t2\t2\n300\t.2\t.2\t2\t2\n',
+  )
+  expect(template).toContain('15000\t.2\t.2\t2\t2\n')
+  await expect
+    .element(gla.getByLabelText('Number of times to go through forms'))
+    .toHaveValue('(cust.)')
+  await expect.element(gla.getByText('Customized learning schedule in effect')).toBeVisible()
+  await expectChecked('Learning schedule', 'Use custom learning schedule from file', true)
+
+  await run()
+  await waitForDone()
+  await viewResults()
+  expect(viewerText()).toContain('There were a total of 600 learning trials.')
 })
 
-test('GLA: merging duplicate candidates changes the matchup and the report', async () => {
-  const { downloads } = renderApp()
-  await expect.element(page.getByTestId('file-input')).toBeInTheDocument()
+test('GLA: a priori rankings from the A Priori Rankings menu', async () => {
+  await renderApp()
+  rememberSettings()
+  const gla = await openGla()
+  const item = 'Run GLA constrained by a priori rankings'
+
+  await chooseMenu('A Priori Rankings', item)
+  await answerMsgBox(/can't use a priori rankings until you make a file/)
+  await expectChecked('A Priori Rankings', item, false)
+
+  await chooseMenu('A Priori Rankings', 'Make or edit a file containing a priori rankings')
+  await answerMsgBox(/Template for a priori rankings prepared/, 'Yes')
+  await saveEditedFile(
+    'TinyIllustrativeFileAPriori.txt',
+    '\t*NoOns\t*Coda\tMax\tDep\n*NoOns\t\t\t\t\n*Coda\t\t\t\t\nMax\t1\t\t\t\nDep\t\t\t\t\n',
+  )
+  await expect.element(gla.getByText('A priori rankings in effect')).toBeVisible()
+  await expectChecked('A Priori Rankings', item, true)
+  // VB6 leaves the "must differ by" box hidden here.
+  await expect
+    .element(gla.getByLabelText('Constraints ranked a priori must differ by'))
+    .not.toBeInTheDocument()
+
+  await run()
+  await waitForDone()
+})
+
+test('GLA: a run that stops leaves the window open', async () => {
+  await renderApp()
+  rememberSettings({ cycles: 100_000_000, testTrials: 500 })
+  const gla = await openGla()
+
+  // Cancel.
+  await run()
+  await gla.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect.element(gla.getByTestId('gla-progress')).toHaveTextContent('Learning Cancelled.')
+  const runAgain = gla.getByRole('button', { name: 'Run GLA', exact: true })
+  await expect.element(runAgain).toBeVisible()
+
+  // Exact proportions with whole-number frequencies: VB6 crashes.
+  await chooseMenu('Options', 'Present data to GLA in exact proportions')
+  await expect
+    .element(gla.getByText('Learning data presented to GLA in exact proportions'))
+    .toBeVisible()
+  await gla.getByLabelText('Number of times to go through forms').fill('2000')
+  await runAgain.click()
+  await answerMsgBox(/exact proportions is not available/)
+  await expect.element(runAgain).toBeVisible()
+})
+
+test('GLA: duplicate candidates are merged on request', async () => {
+  await renderApp()
+  rememberSettings()
   const text = '\t\t\tC1\tC2\n\t\t\tC1\tC2\nX\tx1\t3\t1\t\n\tx2\t2\t1\t\n\tx3\t1\t\t1\n'
   await page.getByTestId('file-input').upload(new File([text], 'Dup.txt', { type: 'text/plain' }))
-  await expect.element(page.getByText('Tableau Analysis')).toBeVisible()
-  await page.getByText('Stochastic OT', { exact: true }).click()
-  await page
-    .getByLabelText('Candidates with identical violations')
-    .first()
-    .selectOptions('Merge into a single virtual candidate')
-  await page.getByText('Run GLA').click()
+  await expect.element(page.getByText('OTSoft 2.7 - Dup.txt')).toBeVisible()
+  await openGla()
 
-  await expect.element(page.getByRole('cell', { name: 'x1 & x2' })).toBeVisible()
-  await clickDownload('Download Results')
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].content).toContain('1. Candidates with duplicate violations')
-  expect(downloads[0].content).toContain('amalgamating candidates')
+  await run()
+  await answerMsgBox(/exactly the same violations/, 'Yes')
+  await waitForDone()
+  await viewResults()
+  expect(viewerText()).toContain('amalgamating candidates')
 })
 
-test('GLA: custom learning schedule runs successfully', async () => {
-  renderApp()
-  await loadExample()
+test('GLA: multiple runs write CollateRuns.txt', async () => {
+  const { downloads } = await renderApp()
+  rememberSettings({ cycles: 2000, testTrials: 200 })
+  await openGla()
+  await run()
+  await waitForDone()
 
-  await page.getByText('Stochastic OT', { exact: true }).click()
+  const gla = await openGla()
+  await chooseMenu('Options', 'Multiple runs', '10 runs')
+  await expect.element(gla).not.toBeInTheDocument()
 
-  // Enable custom schedule by clicking the label text
-  await page.getByText('Use custom learning schedule').click()
-
-  // The schedule textarea should appear with a default schedule template
-  await expect.element(page.getByText('Trials\tPlastMark', { exact: false })).toBeVisible()
-
-  // Run with the default template schedule
-  await page.getByText('Run GLA').click()
-
-  // Results should still appear
-  await expect
-    .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
-    .toBeVisible()
-  await expect.element(page.getByText('Log likelihood of data:')).toBeVisible()
-})
-
-test('GLA: multiple runs downloads CollateRuns.txt', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Stochastic OT', { exact: true }).click()
-
-  // 10 full-length runs are too slow for CI; this test checks the download flow, not convergence.
-  await page.getByLabelText('Cycles').fill('50000')
-
-  // Click "Run 10 times & Download" (default is 10 runs)
-  await page.getByText('Run 10 times & Download').click()
-
-  // Wait for all runs to complete and trigger the download
-  await vi.waitFor(() => expect(downloads).toHaveLength(1), { timeout: 170_000 })
-  expect(downloads[0].filename).toContain('CollateRuns')
-
-  // Content should have G and O records
-  const content = downloads[0].content
-  expect(content).toMatch(/^G\t/m)
-  expect(content).toMatch(/^O\t/m)
-})
-
-test('GLA: exact proportions with whole frequencies is reported as an error (VB6 crashes)', async () => {
-  renderApp()
-  await loadExample()
-
-  await page.getByText('Stochastic OT', { exact: true }).click()
-  await page.getByText('Present data in exact proportions').click()
-  await page.getByText('Run GLA').click()
-
-  await expect.element(page.getByText('Error running GLA:')).toBeVisible()
-  await expect.element(page.getByText(/not available/)).toBeVisible()
-})
-
-test('GLA: load custom schedule from file', async () => {
-  renderApp()
-  await loadExample()
-
-  await page.getByText('Stochastic OT', { exact: true }).click()
-  await page.getByText('Use custom learning schedule').click()
-
-  // Upload a schedule file
-  const content =
-    'Trials\tPlastMark\tPlastFaith\tNoiseMark\tNoiseFaith\n' +
-    '15000\t2\t2\t2\t2\n' +
-    '15000\t0.2\t0.2\t2\t2'
-  const file = new File([content], 'MySchedule.txt', { type: 'text/plain' })
-  await page.getByTestId('gla-schedule-file-input').upload(file)
-
-  // Button label updates to show the filename
-  await expect.element(page.getByText('Loaded: MySchedule.txt')).toBeVisible()
-
-  // Run succeeds with the uploaded schedule
-  await page.getByText('Run GLA').click()
-  await expect
-    .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
-    .toBeVisible()
-})
-
-test('GLA: generate full history and download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Stochastic OT', { exact: true }).click()
-
-  // Enable full history generation
-  await page.getByText('Generate full history (with input/output annotations)').click()
-
-  await page.getByText('Run GLA').click()
-
-  // Wait for results
-  await expect
-    .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
-    .toBeVisible()
-
-  await clickDownload('Download Full History')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileFullHistory.txt')
-
-  // Content should have Trial # header and data rows
-  const lines = downloads[0].content.split('\n').filter((l: string) => l.length > 0)
-  expect(lines[0]).toMatch(/^Trial #\t/)
-  expect(lines[1]).toMatch(/^\(Initial\)/)
-  expect(lines.length).toBeGreaterThan(2)
-})
-
-test('GLA: a priori rankings section appears in both Stochastic OT and MaxEnt', async () => {
-  renderApp()
-  await loadExample()
-
-  await page.getByText('Stochastic OT', { exact: true }).click()
-  await expect.element(page.getByText('A priori rankings', { exact: true })).toBeVisible()
-
-  await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
-  await expect.element(page.getByText('A priori rankings', { exact: true })).toBeVisible()
-})
-
-test('GLA: load a priori file and run', async () => {
-  renderApp()
-  await loadExample()
-
-  await page.getByText('Stochastic OT', { exact: true }).click()
-
-  // Enable a priori rankings checkbox
-  await page.getByRole('checkbox', { name: 'Use a priori rankings' }).click()
-
-  // Upload a minimal a priori file (*NoOns >> *Coda from TinyIllustrativeFile)
-  // Full 4-constraint table: *NoOns, *Coda, Max, Dep
-  const aprioriContent =
-    '\t*NoOns\t*Coda\tMax\tDep\n*NoOns\t\t1\t\t\n*Coda\t\t\t\t\nMax\t\t\t\t\nDep\t\t\t\t\n'
-  const file = new File([aprioriContent], 'APriori.txt', { type: 'text/plain' })
-  await page.getByTestId('gla-apriori-file-input').upload(file)
-
-  // Gap input should now be visible
-  await expect.element(page.getByText('Constraints ranked a priori must differ by')).toBeVisible()
-
-  // Run GLA — should succeed
-  await page.getByText('Run GLA').click()
-  await expect
-    .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
-    .toBeVisible()
-})
-
-test('GLA: generate history and download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Stochastic OT', { exact: true }).click()
-
-  // Enable history generation
-  await page.getByText('Generate history of ranking values').click()
-
-  await page.getByText('Run GLA').click()
-
-  // Wait for results
-  await expect
-    .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
-    .toBeVisible()
-
-  await clickDownload('Download History')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileHistory.txt')
-
-  // Content should be tab-separated with Trial header
-  const lines = downloads[0].content.split('\n').filter((l: string) => l.length > 0)
-  expect(lines[0]).toMatch(/^Trial\t/)
-  expect(lines.length).toBeGreaterThan(1)
-})
-
-test('GLA (Online MaxEnt): candidate probability history download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Stochastic OT', { exact: true }).click()
-  await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
-
-  // Enable candidate probability history
-  await page.getByText('Generate history of candidate probabilities').click()
-
-  await page.getByText('Run GLA').click()
-
-  // Wait for results
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
-
-  await clickDownload('Download Candidate Probability History')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileHistoryOfCandidateProbabilities.txt')
-
-  // Content structure
-  const lines = downloads[0].content.split('\n').filter((l: string) => l.length > 0)
-  expect(lines[0]).toMatch(/^Trial #\t/)
-  expect(lines[1]).toMatch(/^\(initial\)/)
-  expect(lines.length).toBeGreaterThan(2)
-})
-
-test('GLA (Stochastic OT): fully customized initial values from the generated template', async () => {
-  renderApp()
-  await loadExample()
-
-  await page.getByText('Stochastic OT', { exact: true }).click()
-  await page.getByText('Use fully customized initial values').click()
-  await page
-    .getByTestId('gla-initial-rankings')
-    .getByRole('button', { name: 'Reset to default' })
-    .click()
-  await page.getByText('Run GLA').click()
-
-  await expect
-    .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
-    .toBeVisible()
-})
-
-test('GLA (MaxEnt): Gaussian prior with blank Sigma column reports the VB6 crash', async () => {
-  renderApp()
-  await loadExample()
-
-  await page.getByText('Stochastic OT', { exact: true }).click()
-  await page.getByRole('radio', { name: 'Online MaxEnt (weights)' }).click()
-  await page.getByText(/Gaussian prior/).click()
-  await page
-    .getByTestId('gla-initial-rankings')
-    .getByRole('button', { name: 'Reset to default' })
-    .click()
-  await page.getByText('Run GLA').click()
-
-  await expect.element(page.getByText(/sigma = 0/)).toBeVisible()
-})
-
-test('GLA: previous-run initial values do not carry over to another tableau', async () => {
-  renderApp()
-  await loadExample()
-  await page.getByText('Stochastic OT', { exact: true }).click()
-
-  const previousRun = page.getByRole('radio', { name: /Use results of previous run/ })
-  await expect.element(previousRun).toBeDisabled()
-
-  await page.getByText('Run GLA').click()
-  await expect
-    .element(page.getByRole('heading', { name: 'Constraint Ranking Values' }))
-    .toBeVisible()
-  await expect.element(previousRun).toBeEnabled()
-
-  // A different tableau (one constraint) has no previous run of its own.
-  const other = new File(['\t\t\tC1\n\t\t\tC1\nin\tout\t1\t0\n\tother\t0\t1\n'], 'Other.txt', {
-    type: 'text/plain',
-  })
-  await page.getByTestId('file-input').upload(other)
-  await expect
-    .element(page.getByRole('radio', { name: /Use results of previous run/ }))
-    .toBeDisabled()
+  await viewResults()
+  const files = await downloadFolder(downloads, FOLDER)
+  const collated = files.get(`${FOLDER}/CollateRuns.txt`) ?? ''
+  expect(collated).toMatch(/^G\t10\t/m)
+  expect(collated).toMatch(/^O\t/m)
 })

@@ -1,0 +1,56 @@
+/* VB6 `GLA` window: controls on the left, the progress box on the right. */
+
+.gla-window {
+  width: 780px;
+}
+
+/* VB6 captions with doubled spaces ("Initial  plasticity") keep them. */
+.gla-controls label,
+.gla-status {
+  white-space: pre-wrap;
+}
+
+.gla-box label {
+  text-align: right;
+}
+
+.gla-box input {
+  width: 96px;
+}
+
+.gla-box--right input {
+  text-align: right;
+}
+
+.gla-box--center input {
+  text-align: center;
+}
+
+.gla-status {
+  text-align: right;
+  min-height: 4.5em;
+}
+
+.gla-status p {
+  margin: 0;
+}
+
+.gla-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.gla-buttons .command-button {
+  min-height: 44px;
+}
+
+.gla-grid {
+  align-items: stretch;
+}
+
+.gla-progress {
+  min-height: 360px;
+  overflow: auto;
+}
