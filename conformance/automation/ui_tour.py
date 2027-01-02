@@ -43,6 +43,13 @@ ANSWER_ORDER = ("OK", "No", "Yes", "Cancel")
 # Time to let a learner run before the mid-run screenshot.
 MID_RUN_DELAY = 1.5
 LEARNER_TIMEOUT = 600
+# The learner boxes as in OTSoft's shipped settings file (the conformance baseline has 0s).
+TOUR_SETTINGS = {
+    "Times to go through forms": "1000000",
+    "Initial plasticity": ".01",
+    "Final plasticity": ".0001",
+    "Number of times to test grammar": "100000",
+}
 PAD = 8
 
 
@@ -230,10 +237,15 @@ class Tour:
         self.log += ["", f"## {title}", ""]
         logger.info("== %s", title)
 
-    def step(self, title: str, fn: Callable[[], None]):
-        """Run one part of the tour; a failure is logged and the tour goes on."""
+    def step(self, title: str, fn: Callable[[], None], *, fresh: bool = False):
+        """
+        Run one part of the tour; a failure is logged and the tour goes on. `fresh`: in a new
+        OTSoft process with fresh settings and no output files (VB6 keeps state across runs).
+        """
         self.section(title)
         try:
+            if fresh or not self.alive():
+                self.start()
             fn()
         except Exception as e:
             logger.exception("Step %s failed", title)
@@ -254,12 +266,16 @@ class Tour:
 
     # ── The tour ──────────────────────────────────────────────────────
 
+    def alive(self) -> bool:
+        return bool(self.app and w.exit_code(self.pid) is None)
+
     def start(self):
+        if self.app:
+            w.kill_tree(self.pid)
+            time.sleep(1)
         fc.reset_output_dir(self.input_path)
-        text = settings_file.render_settings(
-            settings_file.load_baseline(),
-            settings_file.settings_for_case({"algorithm": "rcd"}, self.input_path),
-        )
+        overrides = settings_file.settings_for_case({"algorithm": "rcd"}, self.input_path)
+        text = settings_file.render_settings(settings_file.load_baseline(), overrides | TOUR_SETTINGS)
         otsoft_dir = os.path.dirname(self.otsoft_path)
         settings_file.install_settings(text, otsoft_dir)
         ensure_aux_locations(otsoft_dir)
@@ -419,7 +435,6 @@ class Tour:
         self.run_learner(r" - MaxEnt - ", "batch-maxent", run_re=r"run maxent")
 
     def run(self):
-        self.start()
         self.step("Main window", self.main_window)
         self.step("What is it? buttons", self.what_is_it)
         self.step("Classical OT", self.classical)
@@ -430,12 +445,12 @@ class Tour:
         self.step("Print and About", self.small_dialogs)
         self.step("Stochastic OT (GLA)", lambda: self.learner(
             option="Stochastic OT", title_re=r"GLA-StochasticOT", name="gla-sot",
-            extra=self.gla_initial_rankings_dialog))
+            extra=self.gla_initial_rankings_dialog), fresh=True)
         self.step("Online MaxEnt (GLA)", lambda: self.learner(
-            option="Maximum Entropy", title_re=r"GLA-MaxEnt", name="gla-maxent"))
-        self.step("Batch MaxEnt", self.batch_maxent)
+            option="Maximum Entropy", title_re=r"GLA-MaxEnt", name="gla-maxent"), fresh=True)
+        self.step("Batch MaxEnt", self.batch_maxent, fresh=True)
         self.step("Noisy Harmonic Grammar", lambda: self.learner(
-            option="Noisy Harmonic Grammar", title_re=r"Noisy Harmonic Grammar", name="nhg"))
+            option="Noisy Harmonic Grammar", title_re=r"Noisy Harmonic Grammar", name="nhg"), fresh=True)
 
     def close(self):
         if self.app:
