@@ -34,6 +34,10 @@
   text-align: center;
 }
 
+.maxent-controls .maxent-iterations input {
+  width: 72px;
+}
+
 .maxent-controls .frame .text-box + .text-box {
   margin-top: 8px;
 }

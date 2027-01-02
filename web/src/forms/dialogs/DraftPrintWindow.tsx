@@ -134,6 +134,7 @@ export function DraftPrintWindow({
         <CommandButton caption="E&xit this menu" onClick={onClose} />
       </div>
       <CommandButton
+        className="draft-print-main"
         caption="&Print draft output for the current file"
         onClick={() => void print()}
       />

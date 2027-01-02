@@ -11,8 +11,15 @@
   gap: 1.5rem;
   justify-content: center;
 }
+.draft-print-window {
+  max-width: 30rem;
+}
 .draft-print-window .frame {
   margin-bottom: 0.75rem;
+}
+.draft-print-buttons .command-button {
+  min-width: 9rem;
+  min-height: 2.5rem;
 }
 .draft-print-reduction {
   display: flex;
@@ -30,5 +37,12 @@
 .draft-print-buttons {
   display: flex;
   gap: 1rem;
+  justify-content: center;
   margin-bottom: 0.75rem;
+}
+.draft-print-main {
+  display: block;
+  width: 80%;
+  min-height: 3rem;
+  margin: 0 auto;
 }

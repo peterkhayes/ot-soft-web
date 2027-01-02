@@ -377,17 +377,15 @@ export function MainWindow({
       items: [
         {
           caption: '&View result in OTSoft',
-          checked: settings.viewChoice === 'internal',
           onClick: () => chooseView('internal'),
         },
         {
           caption: 'View with your &word processor',
-          checked: settings.viewChoice === 'wordProcessor',
           onClick: () => chooseView('wordProcessor'),
         },
         {
-          caption: 'View result as web &page',
-          checked: settings.viewChoice === 'webPage',
+          // Sic: VB6 puts the access key on the space.
+          caption: 'View result as web & page',
           onClick: () => chooseView('webPage'),
         },
         SEPARATOR,
@@ -706,16 +704,15 @@ export function MainWindow({
               <span>{input.name}</span>
               <span className="label-note">(or click here to choose a file)</span>
             </button>
+            <CommandButton
+              caption="View Results"
+              className="wide-button"
+              isDefault={viewEmphasis}
+              title="View the results; see View menu above for details."
+              onClick={() => void viewResults()}
+            />
           </>
         )}
-
-        <CommandButton
-          caption="View Results"
-          className="wide-button"
-          isDefault={viewEmphasis}
-          title="View the results; see View menu above for details."
-          onClick={() => void viewResults()}
-        />
       </WindowFrame>
 
       {window?.kind === 'gla' && (

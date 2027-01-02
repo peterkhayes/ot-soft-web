@@ -1,4 +1,4 @@
-.PHONY: corpus corpus-sweep conformance-sweep build test serve dev clean help web-install web-build web-test web-lint web-fmt web-check precommit lint fmt conformance-test watch automation-test gla-seed-recovery
+.PHONY: corpus corpus-sweep conformance-sweep build test serve dev clean help web-install web-build web-test web-tour web-lint web-fmt web-check precommit lint fmt conformance-test watch automation-test gla-seed-recovery
 
 # Default target
 .DEFAULT_GOAL := help
@@ -51,6 +51,9 @@ web-install: ## Install web dependencies and Playwright browser (run once after 
 
 web-build: ## Build web frontend for production
 	@cd web && npm run build
+
+web-tour: ## Screenshot tour of the web UI (compare with the vb6-ui-tour workflow)
+	@cd web && VITE_UI_TOUR=1 npx vitest run tests/tour
 
 web-test: ## Run web frontend tests
 ifdef UPDATE

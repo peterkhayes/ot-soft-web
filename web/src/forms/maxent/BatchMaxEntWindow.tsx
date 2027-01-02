@@ -201,6 +201,7 @@ export function BatchMaxEntWindow({ input, onFinished, onClose }: LearnerWindowP
             onClick={onClose}
           />
           <TextBox
+            className="maxent-iterations"
             label="Number of iteration: more is more accurate"
             value={precisionText}
             onChange={setPrecisionText}
