@@ -58,6 +58,7 @@ mod rcd;
 mod tableau;
 pub mod vb6;
 mod winners;
+mod zip;
 
 // Re-export public types
 pub use apriori::{AprioriFileNames, AprioriRankings};
@@ -73,6 +74,7 @@ pub use options::{
     MaxEntOptions, NhgOptions,
 };
 pub use tableau::{Candidate, Constraint, InputForm, Tableau, is_faithfulness_name};
+pub use zip::ZipBuilder;
 
 /// Initialize the module
 #[wasm_bindgen(start)]
@@ -355,6 +357,46 @@ pub fn format_stringency_relations_output(text: &str) -> Result<String, OtError>
     let tableau = Tableau::parse(text)?;
     Ok(output::classical_notes::format_stringency_relations(
         &tableau,
+    ))
+}
+
+/// The Yes/No/Cancel question VB6 asks before factorial typology or the GLA when candidates of
+/// one input have identical violations (`HuntForDuplicateViolations`); `None` if there are none.
+/// Yes means `DuplicateHandling::Merge`, No means `Ignore`; Cancel exits OTSoft.
+#[wasm_bindgen]
+pub fn duplicate_violations_prompt(text: &str) -> Result<Option<String>, OtError> {
+    let tableau = Tableau::parse(text)?;
+    Ok(duplicates::duplicate_violations_warning(&tableau)
+        .into_iter()
+        .next())
+}
+
+/// The Yes/No question VB6 `CheckChoiceOfAlgorithm` asks before a Classical OT ranking when
+/// the input has multiple winners; `None` if it has none. No cancels the run.
+#[wasm_bindgen]
+pub fn multiple_winners_prompt(text: &str) -> Result<Option<String>, OtError> {
+    let tableau = Tableau::parse(text)?;
+    Ok(winners::multiple_winners_caution(&winners::deduce_winners(
+        &tableau,
+    )))
+}
+
+/// The blank `<name>APriori.txt` template of A Priori Rankings ▸ Make or edit a file.
+#[wasm_bindgen]
+pub fn format_apriori_template(text: &str) -> Result<String, OtError> {
+    Ok(output::apriori_files::apriori_template(&Tableau::parse(
+        text,
+    )?))
+}
+
+/// `<name>APriori.txt` built from a ranking's strata (A Priori Rankings ▸ Use strata…).
+/// `strata[i]` is constraint `i`'s 1-based stratum.
+#[wasm_bindgen]
+pub fn format_apriori_from_strata(text: &str, strata: Vec<u32>) -> Result<String, OtError> {
+    let tableau = Tableau::parse(text)?;
+    let strata: Vec<usize> = strata.into_iter().map(|s| s as usize).collect();
+    Ok(output::apriori_files::apriori_from_strata(
+        &tableau, &strata,
     ))
 }
 

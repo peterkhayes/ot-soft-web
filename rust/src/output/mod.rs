@@ -3,6 +3,7 @@
 
 use crate::options::TableauLayout;
 
+pub mod apriori_files;
 pub mod classical_html;
 pub mod classical_notes;
 pub mod classical_text;

@@ -12,6 +12,7 @@ src/
   options.rs    JS-facing option types (Nhg/Gla/MaxEnt/Ft/FredOptions, AxisMode) + schedule/a priori text helpers
   log.rs        Stateful logger (ot_log! macro + thread-local buffer)
   tableau.rs    Data structures and tab-delimited file parsing
+  zip.rs        Store-only ZIP writer (ZipBuilder) for the web's FilesFor<name> download
   winners.rs    VB6 winner/rival model (DeduceWinners), CheckSubsetRelations (computation only)
   apriori.rs    A priori rankings (partial orderings fed into RCD/LFCD)
   duplicates.rs Candidates with identical violations: detection, prompt, merging (FT + GLA)
