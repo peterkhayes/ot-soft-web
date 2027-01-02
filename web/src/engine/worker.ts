@@ -68,9 +68,15 @@ async function runJob(id: number, job: AnyJob, args: unknown[]) {
   const runner = job.create(...args)
   running.add(id)
   try {
-    let lastProgress = 0
+    // Reported before the first slice too, as VB6 learners show their initial state.
+    let lastProgress = -Infinity
     for (;;) {
       const sliceStart = performance.now()
+      if (sliceStart - lastProgress > PROGRESS_INTERVAL_MS) {
+        const [completed, total] = runner.progress()
+        post({ type: 'progress', id, completed, total, text: runner.progress_text() })
+        lastProgress = sliceStart
+      }
       let done = false
       while (!done && performance.now() - sliceStart < SLICE_MS) {
         done = runner.run_chunk(job.chunkSize)
@@ -78,12 +84,6 @@ async function runJob(id: number, job: AnyJob, args: unknown[]) {
       if (done) {
         post({ type: 'result', id, value: job.extract(runner, ...args) })
         return
-      }
-      const now = performance.now()
-      if (now - lastProgress > PROGRESS_INTERVAL_MS) {
-        const [completed, total] = runner.progress()
-        post({ type: 'progress', id, completed, total })
-        lastProgress = now
       }
       await yieldToMessages()
       if (!running.has(id)) return

@@ -50,7 +50,10 @@
   align-items: stretch;
 }
 
+/* `GLAReportProgress` pads the values to 11 characters: a fixed-width font aligns the names. */
 .gla-progress {
   min-height: 360px;
   overflow: auto;
+  font-family: var(--font-mono);
+  white-space: pre;
 }

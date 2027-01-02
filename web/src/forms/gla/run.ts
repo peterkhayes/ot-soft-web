@@ -1,6 +1,6 @@
 /**
  * The parts of VB6 `RunGLA` that do not touch the window: reading the files a run needs (with
- * VB6's messages), the engine options, the progress text, and the files a run writes.
+ * VB6's messages), the engine options, the multiple-runs progress text, and the files a run writes.
  */
 import { type InputFile, outputFileNames, outputPath } from '../../session/inputFile.ts'
 import type { OutputFile, OutputFiles } from '../../session/outputFiles.tsx'
@@ -166,22 +166,6 @@ export function glaOptions(input: InputFile, c: RunChoices): GlaOptionsInit {
     sort_candidates_by_harmony: c.sortByHarmony,
     input_file_name: input.name,
   }
-}
-
-/**
- * The progress box during a run (VB6 `GLAReportProgress` and `GLATestGrammar`). The engine
- * counts learning trials, then (Stochastic OT) test trials.
- */
-export function progressText(
-  completed: number,
-  total: number,
-  { maxent, testTrials }: { maxent: boolean; testTrials: number },
-): string {
-  const learningTotal = total - (maxent ? 0 : Math.max(testTrials, 0))
-  if (completed < learningTotal || maxent) {
-    return `Completed learning cycle # ${Math.min(completed, learningTotal)} / ${learningTotal}`
-  }
-  return `Testing the grammar...\nCompleted ${completed - learningTotal} test trials / ${testTrials}`
 }
 
 /** The multiple-runs progress (VB6 shows each run's own progress). */

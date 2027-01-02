@@ -273,10 +273,16 @@ test('GLA: a run that stops leaves the window open', async () => {
   rememberSettings({ cycles: 100_000_000, testTrials: 500 })
   const gla = await openGla()
 
-  // Cancel.
+  // The progress box shows VB6 `GLAReportProgress`; Cancel.
   await run()
+  const progress = gla.getByTestId('gla-progress')
+  await expect.element(progress).toHaveTextContent(/Completed learning cycle # \d+ \/ 100000000 /)
+  await expect.element(progress).toHaveTextContent(/Noise is currently 2\.0000\./)
+  await expect
+    .element(progress)
+    .toHaveTextContent(/Current ranking values:\s+\d+\.\d{3}\s+\*No Onset/)
   await gla.getByRole('button', { name: 'Cancel', exact: true }).click()
-  await expect.element(gla.getByTestId('gla-progress')).toHaveTextContent('Learning Cancelled.')
+  await expect.element(progress).toHaveTextContent('Learning Cancelled.')
   const runAgain = gla.getByRole('button', { name: 'Run GLA', exact: true })
   await expect.element(runAgain).toBeVisible()
 

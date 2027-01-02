@@ -66,7 +66,7 @@ function internalError(message: string): WasmError {
 interface Pending {
   resolve(value: unknown): void
   reject(error: unknown): void
-  onProgress?: (completed: number, total: number) => void
+  onProgress?: ProgressCallback
 }
 
 interface Engine {
@@ -132,7 +132,7 @@ function startEngine(): Engine {
         settleReady.reject(new Error(response.message))
         return
       case 'progress':
-        pending.get(response.id)?.onProgress?.(response.completed, response.total)
+        pending.get(response.id)?.onProgress?.(response.completed, response.total, response.text)
         return
       case 'result': {
         const p = pending.get(response.id)
@@ -291,11 +291,17 @@ export interface JobHandle<T> {
   cancel(): void
 }
 
-/** Start a long-running engine job, reporting progress as `(completed, total)`. */
+/**
+ * A job's progress: work units done of `total`, and the learner's progress-box text (VB6
+ * `pctProgressWindow`; empty for jobs whose window shows its own).
+ */
+export type ProgressCallback = (completed: number, total: number, text: string) => void
+
+/** Start a long-running engine job, reporting its progress. */
 export function startJob<K extends JobName>(
   name: K,
   args: JobArgs<K>,
-  onProgress?: (completed: number, total: number) => void,
+  onProgress?: ProgressCallback,
 ): JobHandle<JobResult<K>> {
   const id = nextId++
   const result = send<JobResult<K>>({ type: 'job', id, name, args }, { onProgress })

@@ -44,8 +44,12 @@
   min-height: 44px;
 }
 
+/* The progress report pads the weights to 11 characters: a fixed-width font aligns the names. */
 .nhg-progress {
   min-height: 320px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  white-space: pre;
 }
 
 @media (max-width: 760px) {

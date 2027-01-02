@@ -25,6 +25,8 @@ export interface ChunkedRunner {
   /** Throws an `OtError` when the run reaches a VB6 crash path. */
   run_chunk(maxWork: number): boolean
   progress(): Float64Array
+  /** VB6's progress-box text for the current state (empty if the window shows its own). */
+  progress_text(): string
   free(): void
 }
 

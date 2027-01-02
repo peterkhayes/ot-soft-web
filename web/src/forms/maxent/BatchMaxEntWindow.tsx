@@ -217,7 +217,8 @@ export function BatchMaxEntWindow({ input, onFinished, onClose }: LearnerWindowP
           </Frame>
         </div>
         <div className="form-progress maxent-progress" role="status" data-testid="maxent-progress">
-          {progress !== null ? LEARNING : progressText}
+          {/* VB6 `MaxEntReportProgress` (formatted in Rust); "Learning..." until its first report. */}
+          {progress?.text || progressText}
           {progress !== null && (
             <progress
               className="progress-bar"

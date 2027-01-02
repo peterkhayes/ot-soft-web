@@ -128,3 +128,18 @@ test('NHG: menus, file editors, and VB6 quirks', async () => {
   await expect.element(resolveTies).toHaveAttribute('aria-checked', 'true')
   await expect.element(resolveTies).toHaveAttribute('aria-disabled', 'true')
 })
+
+test('NHG: the progress box shows the current weights until Cancel', async () => {
+  await renderApp()
+  const window = await openNhgWindow()
+  await window
+    .getByRole('textbox', { name: 'Number of times to go through forms' })
+    .fill('100000000')
+  await window.getByRole('button', { name: 'Run Noisy HG' }).click()
+  const progress = window.getByTestId('nhg-progress')
+  // VB6 `NoisyHarmonicGrammarReportProgress`: the total is one short.
+  await expect.element(progress).toHaveTextContent(/Completed learning cycle # \d+ \/ 99999999 /)
+  await expect.element(progress).toHaveTextContent(/Current weights:\s+\d+\.\d{3}\s+\*No Onset/)
+  await window.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect.element(progress).toHaveTextContent('Learning Cancelled.')
+})

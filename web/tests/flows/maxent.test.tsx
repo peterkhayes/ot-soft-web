@@ -142,7 +142,7 @@ test('batch MaxEnt: run and write the draft output and history files', async () 
                a      20.725    0.000     0.000     0.000      *               *         
               at      41.451    0.000     0.000     0.000      *       *                 
 
-    Learning time:  0.000 minutes
+    Learning time:  <TIME> minutes
 
 
     "
@@ -161,5 +161,21 @@ test('batch MaxEnt: a blank weight limit stops the run', async () => {
   await window.getByRole('textbox', { name: 'Minimum' }).fill('')
   await window.getByRole('button', { name: 'Run maxent' }).click()
   await answerMsgBox('Please specify a minimum weight.  A typically-used value is zero.')
+  expect(state.finished).toBe(false)
+})
+
+test('batch MaxEnt: the progress box shows the last report until Cancel', async () => {
+  const { window, state } = await renderBatchMaxEnt()
+  await window
+    .getByRole('textbox', { name: 'Number of iteration: more is more accurate' })
+    .fill('100000000')
+  await window.getByRole('button', { name: 'Run maxent' }).click()
+  const progress = window.getByTestId('maxent-progress')
+  // VB6 `MaxEntReportProgress`, every 10000 iterations.
+  await expect.element(progress).toHaveTextContent(/Completed learning cycle # \d+0000 /)
+  await expect.element(progress).toHaveTextContent('Log probability of data:')
+  await expect.element(progress).toHaveTextContent(/Current weights:\s+\d/)
+  await window.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect.element(progress).toHaveTextContent('Learning Cancelled.')
   expect(state.finished).toBe(false)
 })

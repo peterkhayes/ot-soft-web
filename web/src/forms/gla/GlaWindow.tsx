@@ -40,7 +40,6 @@ import {
   glaOptions,
   modelParametersTemplate,
   multipleRunsProgressText,
-  progressText,
   readRunFiles,
   type RunChoices,
   type RunContext,
@@ -166,14 +165,14 @@ interface Apriori {
 }
 
 /** How the progress box reports the job in flight. */
-type ProgressReport =
-  | { kind: 'learning'; maxent: boolean; testTrials: number }
-  | { kind: 'multipleRuns' }
+type ProgressReport = { kind: 'learning' } | { kind: 'multipleRuns' }
 
-function reportText(report: ProgressReport, { completed, total }: JobProgress): string {
+/** The box's text for the job in flight; empty until the engine's first report. */
+function reportText(report: ProgressReport, { completed, total, text }: JobProgress): string {
   switch (report.kind) {
     case 'learning':
-      return progressText(completed, total, report)
+      // VB6 `GLAReportProgress`, then `GLATestGrammar`'s test progress (formatted in Rust).
+      return text
     case 'multipleRuns':
       return multipleRunsProgressText(completed, total)
     default: {
@@ -232,11 +231,7 @@ export function GlaWindow({
   const [stoppedOnce, setStoppedOnce] = useState(false)
   /** The progress box between jobs ("Learning...", "Learning Cancelled."). */
   const [status, setStatus] = useState('')
-  const [report, setReport] = useState<ProgressReport>({
-    kind: 'learning',
-    maxent: mode === 'maxent',
-    testTrials: 0,
-  })
+  const [report, setReport] = useState<ProgressReport>({ kind: 'learning' })
   const [dialog, setDialog] = useState<Dialog | null>(null)
   // Closing the window (Exit, batch MaxEnt, a finished run) stops a run in progress.
   const job = useLearnerJob()
@@ -472,8 +467,6 @@ export function GlaWindow({
       }
       const result = await runJob('gla', [input.text, glaOptions(input, choices)], {
         kind: 'learning',
-        maxent,
-        testTrials,
       })
       if (!result) return
 
@@ -781,7 +774,7 @@ export function GlaWindow({
           </div>
         </div>
         <div className="form-progress gla-progress" role="status" data-testid="gla-progress">
-          {job.progress ? reportText(report, job.progress) : status}
+          {(job.progress && reportText(report, job.progress)) || status}
           {job.progress && (
             <progress
               className="progress-bar"

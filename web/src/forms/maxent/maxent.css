@@ -44,7 +44,9 @@
 
 .maxent-progress {
   min-height: 320px;
+  overflow: auto;
   font-family: var(--font-mono);
+  white-space: pre;
 }
 
 @media (max-width: 760px) {

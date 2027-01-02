@@ -20,6 +20,8 @@ const COMPLETION_SOUND_THRESHOLD_MS = 3_000
 export interface JobProgress {
   completed: number
   total: number
+  /** The progress box's text from the engine (VB6 `pctProgressWindow`; may be empty). */
+  text: string
 }
 
 /** A finished job's result, or `cancelled` if `cancel` stopped it. Errors reject. */
@@ -42,9 +44,9 @@ export function useLearnerJob() {
     async <K extends JobName>(name: K, args: JobArgs<K>): Promise<JobOutcome<JobResult<K>>> => {
       cancel()
       const startTime = performance.now()
-      setProgress({ completed: 0, total: 1 })
-      const job = startJob(name, args, (completed, total) => {
-        if (jobRef.current === job) setProgress({ completed, total })
+      setProgress({ completed: 0, total: 1, text: '' })
+      const job = startJob(name, args, (completed, total, text) => {
+        if (jobRef.current === job) setProgress({ completed, total, text })
       })
       jobRef.current = job
       try {

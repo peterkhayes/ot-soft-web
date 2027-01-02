@@ -65,4 +65,4 @@ export type EngineResponse =
   | { type: 'init-failed'; message: string }
   | { type: 'result'; id: number; value: unknown }
   | { type: 'failure'; id: number; failure: EngineFailure }
-  | { type: 'progress'; id: number; completed: number; total: number }
+  | { type: 'progress'; id: number; completed: number; total: number; text: string }

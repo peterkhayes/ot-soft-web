@@ -97,9 +97,11 @@ export function viewerText(): string {
   return page.getByTestId('results-viewer').element().querySelector('pre')?.textContent ?? ''
 }
 
-/** Strip the date/time stamp from formatter output so snapshots are stable. */
+/** Strip the date/time stamp and run time from formatter output so snapshots are stable. */
 export function normalizeOutput(content: string): string {
-  return content.replace(/\d+-\d+-\d+, \d+:\d+ [ap]\.m\./g, '<TIMESTAMP>')
+  return content
+    .replace(/\d+-\d+-\d+, \d+:\d+ [ap]\.m\./g, '<TIMESTAMP>')
+    .replace(/(Learning time:\s+)[\d.]+/g, '$1<TIME>')
 }
 
 /** Pick a framework on the main window, e.g. `selectFramework('Classical OT')`. */

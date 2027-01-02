@@ -71,7 +71,6 @@ const EXPONENTIAL_MAX_UPPER_PLASTICITY = 0.5
 const APRIORI_GAP_TEXT = '20'
 
 const LEARNING = 'Learning...'
-const TESTING = 'Testing the grammar...'
 const LEARNING_CANCELLED = 'Learning Cancelled.'
 
 /** `lblCustomRank` captions. */
@@ -192,8 +191,6 @@ export function NhgWindow({
   /** A run is between its Run click and the job's start (its checks may ask questions). */
   const [preparing, setPreparing] = useState(false)
   const [progressText, setProgressText] = useState('')
-  /** Test trials of the job in flight, to tell learning from testing in its progress. */
-  const [runTestTrials, setRunTestTrials] = useState(0)
 
   // Windows opened from this one
   const [editor, setEditor] = useState<Omit<FileEditorWindowProps, 'onClose'> | null>(null)
@@ -472,7 +469,6 @@ export function NhgWindow({
       learning_schedule: learningSchedule,
     }
 
-    setRunTestTrials(opts.test_trials ?? 0)
     let outcome
     try {
       outcome = await job.run('nhg', [input.text, opts])
@@ -634,7 +630,6 @@ export function NhgWindow({
   // ─── Layout ──────────────────────────────────────────────────────────────
 
   const progress = job.progress
-  const testing = progress !== null && progress.completed > progress.total - runTestTrials
   const customRank = glaSession()
 
   return (
@@ -724,7 +719,8 @@ export function NhgWindow({
           </div>
         </div>
         <div className="form-progress nhg-progress" role="status" data-testid="nhg-progress">
-          {progress !== null ? (testing ? TESTING : LEARNING) : progressText}
+          {/* VB6 `NoisyHarmonicGrammarReportProgress`, then the test progress (formatted in Rust). */}
+          {progress?.text || progressText}
           {progress !== null && (
             <progress
               className="progress-bar"

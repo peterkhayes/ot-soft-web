@@ -106,8 +106,21 @@ async function learner(
   await shot(`${name}-window`)
   await dumpMenus(name, menus)
   await shootMenus(name, menus)
+  if (name === 'gla-sot') {
+    await chooseMenu(
+      'Initial ranking values/weights',
+      'Specify separate initial values for Markedness and Faithfulness',
+    )
+    const dialog = page.getByTestId('initial-rankings-window')
+    await expect.element(dialog).toBeVisible()
+    await shot('initial-rankings')
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  }
+  // The VB6 tour's settings (ui_tour.py TOUR_SETTINGS).
+  await form.getByRole('textbox', { name: 'Number of times to go through forms' }).fill('1000000')
   await form.getByRole('button', { name: run, exact: true }).click()
-  await sleep(1500)
+  // Shoot as soon as the progress text shows (web NHG finishes in well under a second).
+  for (let i = 0; i < 200 && !form.element().textContent?.includes('Current '); i++) await sleep(5)
   await shot(`${name}-running`)
   await waitForDone()
   await answerAny()
