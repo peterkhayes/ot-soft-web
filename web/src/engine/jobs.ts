@@ -7,12 +7,16 @@
  */
 import * as wasm from '../../pkg/ot_soft.js'
 import { DuplicateHandling } from '../../pkg/ot_soft.js'
-import type { FtResultData, FtTOrderEntry, FtWinnersRow } from '../components/ft/types.ts'
-import type { GlaResultState } from '../components/gla/types.ts'
-import type { MaxEntResultState } from '../components/maxent/types.ts'
-import type { NhgResultState } from '../components/nhg/types.ts'
 import { DEFAULT_INPUT_FILENAME } from '../constants.ts'
 import type { FtOptionsInit, GlaOptionsInit, MaxEntOptionsInit, NhgOptionsInit } from './calls.ts'
+import type {
+  FtResultData,
+  FtTOrderEntry,
+  FtWinnersRow,
+  GlaResultState,
+  MaxEntResultState,
+  NhgResultState,
+} from './results.ts'
 import type { FormData } from './types.ts'
 import { cachedTableau, toTableauData, withOptions } from './wasmData.ts'
 

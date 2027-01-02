@@ -1,0 +1,34 @@
+.about-window {
+  background: #fff;
+  max-width: 34rem;
+}
+.about-text {
+  white-space: pre-wrap;
+  margin: 0 0 1rem;
+}
+.about-buttons {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+}
+.draft-print-window .frame {
+  margin-bottom: 0.75rem;
+}
+.draft-print-reduction {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.draft-print-reduction input {
+  width: 4rem;
+  text-align: center;
+}
+.draft-print-orientation {
+  display: flex;
+  gap: 2rem;
+}
+.draft-print-buttons {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}

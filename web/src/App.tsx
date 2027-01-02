@@ -1,277 +1,131 @@
 import '../style.css'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import ExpandableSection from './components/ExpandableSection.tsx'
-import FactorialTypologyPanel from './components/FactorialTypologyPanel.tsx'
-import Footer from './components/Footer.tsx'
-import type { Framework } from './components/FrameworkPanel.tsx'
-import FrameworkPanel from './components/FrameworkPanel.tsx'
-import GlaPanel from './components/GlaPanel.tsx'
-import Header from './components/Header.tsx'
-import InputPanel from './components/InputPanel.tsx'
-import MaxEntPanel from './components/MaxEntPanel.tsx'
-import NhgPanel from './components/NhgPanel.tsx'
-import RcdPanel from './components/RcdPanel.tsx'
-import TableauAnalysisPanel from './components/TableauAnalysisPanel.tsx'
-import { DEFAULT_INPUT_ENCODING, InputEncodingProvider } from './contexts/inputEncodingContext.ts'
-import { useLocalStorageValue } from './hooks/useLocalStorage.ts'
-import type { InputEncoding } from './types.ts'
+import { InputEncodingProvider } from './contexts/inputEncodingContext.ts'
+import { MainWindow } from './forms/main/MainWindow.tsx'
+import type { InputFile } from './session/inputFile.ts'
+import { outputFolderName } from './session/inputFile.ts'
+import { OutputFilesProvider } from './session/outputFiles.tsx'
 import {
-  AxisMode,
+  readRecentFiles,
+  rememberRecentFile,
+  TINY_ILLUSTRATIVE_FILE,
+} from './session/recentFiles.ts'
+import { MsgBoxProvider, useMsgBox } from './ui/msgBox.tsx'
+import {
+  decode_input_bytes,
   dismissInternalError,
   initWasm,
-  type TableauData,
+  parse_tableau,
   useInternalError,
 } from './wasm.ts'
 
-const NOT_IMPLEMENTED: Record<string, string> = {}
+const REPO_FILE_URL = 'https://github.com/peterkhayes/ot-soft-web/blob/main/'
 
-function App() {
-  const [wasmReady, setWasmReady] = useState(false)
-  const [wasmError, setWasmError] = useState<string | null>(null)
-  const [currentTableau, setCurrentTableau] = useState<TableauData | null>(null)
-  const [currentTableauText, setCurrentTableauText] = useState<string | null>(null)
-  const [currentInputFilename, setCurrentInputFilename] = useState<string | null>(null)
-  const [currentInputEncoding, setCurrentInputEncoding] =
-    useState<InputEncoding>(DEFAULT_INPUT_ENCODING)
-  const [parseError, setParseError] = useState<string | null>(null)
-  const VALID_FRAMEWORKS = new Set<Framework>(['classical-ot', 'maxent', 'stochastic-ot', 'nhg'])
-  const [framework, setFramework] = useLocalStorageValue<Framework>(
-    'otsoft:framework',
-    'maxent',
-    (v) => VALID_FRAMEWORKS.has(v as Framework),
+function Footer() {
+  return (
+    <footer className="site-footer">
+      OTSoft Web, a port of OTSoft 2.7 ·{' '}
+      <a href={REPO_FILE_URL + 'README.md'} target="_blank" rel="noopener noreferrer">
+        About this port
+      </a>{' '}
+      ·{' '}
+      <a href={REPO_FILE_URL + 'ENCODING.md'} target="_blank" rel="noopener noreferrer">
+        Text encoding
+      </a>
+    </footer>
   )
-  const VALID_AXIS_MODES = new Set([
-    AxisMode.SwitchAll,
-    AxisMode.SwitchWhereNeeded,
-    AxisMode.NeverSwitch,
-  ])
-  const [axisMode, setAxisMode] = useLocalStorageValue<AxisMode>(
-    'otsoft:params:tableau-axis',
-    AxisMode.SwitchAll,
-    (v) => VALID_AXIS_MODES.has(v as AxisMode),
-  )
-  const [sortByHarmony, setSortByHarmony] = useLocalStorageValue(
-    'otsoft:params:sort-by-harmony',
-    true, // VB6 default: checked
-  )
+}
 
-  // loadCountRef is used as a React key on algorithm panels to force a full remount
-  // (resetting their internal state) whenever a new tableau is loaded.
-  const loadCountRef = useRef(0)
-
+/** The working file and the recent-files list. VB6 reopens the last file at startup. */
+function Desktop() {
+  const msgBox = useMsgBox()
+  const [recentFiles, setRecentFiles] = useState<InputFile[]>(readRecentFiles)
+  const [input, setInput] = useState<InputFile>(() => recentFiles[0] ?? TINY_ILLUSTRATIVE_FILE)
   const internalError = useInternalError()
 
-  useEffect(() => {
-    async function loadWasm() {
-      try {
-        await initWasm()
-        setWasmReady(true)
-        console.log('OTSoft WebAssembly module loaded successfully')
-      } catch (err) {
-        console.error('Failed to load WASM module:', err)
-        setWasmError('Error loading WebAssembly module. Check console for details.')
-      }
+  /** Make `file` the working file if it parses; otherwise show the parser's message. */
+  async function adoptFile(file: InputFile): Promise<boolean> {
+    try {
+      await parse_tableau(file.text)
+    } catch (err) {
+      await msgBox(String(err), { icon: 'exclamation' })
+      return false
     }
-    loadWasm()
-  }, [])
-
-  function handleTableauLoaded(
-    tableau: TableauData,
-    text: string,
-    filename: string,
-    encoding: InputEncoding,
-  ) {
-    loadCountRef.current += 1
-    setCurrentTableau(tableau)
-    setCurrentTableauText(text)
-    setCurrentInputFilename(filename)
-    setCurrentInputEncoding(encoding)
-    setParseError(null)
+    setInput(file)
+    setRecentFiles((recent) => rememberRecentFile(recent, file))
+    return true
   }
 
-  function handleParseError(error: string) {
-    setParseError(error)
-    setCurrentTableau(null)
-    setCurrentTableauText(null)
+  async function openFile(file: File) {
+    try {
+      const { text, encoding } = await decode_input_bytes(new Uint8Array(await file.arrayBuffer()))
+      await adoptFile({ name: file.name, text, encoding })
+    } catch (err) {
+      await msgBox(`Error reading ${file.name}: ${String(err)}`, { icon: 'exclamation' })
+    }
   }
-
-  function handleReset() {
-    setCurrentTableau(null)
-    setCurrentTableauText(null)
-    setCurrentInputFilename(null)
-    setParseError(null)
-  }
-
-  if (wasmError) {
-    return (
-      <>
-        <div className="grain-overlay"></div>
-        <div className="container">
-          <Header />
-          <main>
-            <div
-              className="status-message"
-              style={{ background: '#ffe8e8', borderLeftColor: '#e74c3c' }}
-            >
-              <span>{wasmError}</span>
-            </div>
-          </main>
-          <Footer />
-        </div>
-      </>
-    )
-  }
-
-  if (!wasmReady) {
-    return (
-      <>
-        <div className="grain-overlay"></div>
-        <div className="container">
-          <Header />
-          <main>
-            <div className="status-message">
-              <div className="loading-indicator"></div>
-              <span>Initializing analysis environment...</span>
-            </div>
-          </main>
-          <Footer />
-        </div>
-      </>
-    )
-  }
-
-  const notImplementedName = NOT_IMPLEMENTED[framework]
 
   return (
-    <InputEncodingProvider value={currentInputEncoding}>
-      <>
-        <div className="grain-overlay"></div>
-        <div className="container">
-          <Header />
-          <main>
-            <div className="content">
-              {internalError && (
-                <div
-                  className="status-message"
-                  role="alert"
-                  style={{ background: '#ffe8e8', borderLeftColor: '#e74c3c' }}
-                >
-                  <span>{internalError}</span>
-                  <button type="button" onClick={dismissInternalError}>
-                    Dismiss
-                  </button>
-                </div>
-              )}
-
-              <ExpandableSection>
-                <InputPanel
-                  onTableauLoaded={handleTableauLoaded}
-                  onParseError={handleParseError}
-                  onReset={handleReset}
-                  loadedFilename={currentInputFilename}
-                />
-              </ExpandableSection>
-
-              {(currentTableau || parseError) && (
-                <ExpandableSection>
-                  <TableauAnalysisPanel
-                    tableau={currentTableau}
-                    tableauText={currentTableauText}
-                    parseError={parseError}
-                    axisMode={axisMode}
-                    onAxisModeChange={setAxisMode}
-                    sortByHarmony={sortByHarmony}
-                    onSortByHarmonyChange={setSortByHarmony}
-                  />
-                </ExpandableSection>
-              )}
-
-              {currentTableau && !parseError && (
-                <ExpandableSection>
-                  <FrameworkPanel framework={framework} onFrameworkChange={setFramework} />
-                </ExpandableSection>
-              )}
-
-              {currentTableau && !parseError && framework === 'classical-ot' && (
-                <ExpandableSection>
-                  <RcdPanel
-                    key={loadCountRef.current}
-                    tableauText={currentTableauText!}
-                    inputFilename={currentInputFilename}
-                    axisMode={axisMode}
-                    sortByHarmony={sortByHarmony}
-                  />
-                </ExpandableSection>
-              )}
-
-              {currentTableau && !parseError && framework === 'classical-ot' && (
-                <ExpandableSection>
-                  <FactorialTypologyPanel
-                    key={loadCountRef.current}
-                    tableauText={currentTableauText!}
-                    inputFilename={currentInputFilename}
-                    axisMode={axisMode}
-                    sortByHarmony={sortByHarmony}
-                  />
-                </ExpandableSection>
-              )}
-
-              {currentTableau && !parseError && framework === 'maxent' && (
-                <ExpandableSection>
-                  <MaxEntPanel
-                    key={loadCountRef.current}
-                    tableau={currentTableau}
-                    tableauText={currentTableauText!}
-                    inputFilename={currentInputFilename}
-                  />
-                </ExpandableSection>
-              )}
-
-              {currentTableau && !parseError && framework === 'nhg' && (
-                <ExpandableSection>
-                  <NhgPanel
-                    key={loadCountRef.current}
-                    tableauText={currentTableauText!}
-                    inputFilename={currentInputFilename}
-                    axisMode={axisMode}
-                    sortByHarmony={sortByHarmony}
-                  />
-                </ExpandableSection>
-              )}
-
-              {currentTableau && !parseError && framework === 'stochastic-ot' && (
-                <ExpandableSection>
-                  <GlaPanel
-                    key={loadCountRef.current}
-                    tableauText={currentTableauText!}
-                    inputFilename={currentInputFilename}
-                    axisMode={axisMode}
-                    sortByHarmony={sortByHarmony}
-                  />
-                </ExpandableSection>
-              )}
-
-              {currentTableau && !parseError && notImplementedName && (
-                <ExpandableSection>
-                  <section className="analysis-panel">
-                    <div className="panel-header">
-                      <h2>Analysis</h2>
-                      <span className="panel-number">04</span>
-                    </div>
-                    <div className="rcd-status failure">
-                      {notImplementedName} is not yet implemented.
-                    </div>
-                  </section>
-                </ExpandableSection>
-              )}
-            </div>
-          </main>
-          <Footer />
-        </div>
-      </>
+    <InputEncodingProvider value={input.encoding}>
+      <div className="desktop">
+        {internalError && (
+          <div className="status-message status-message--error" role="alert">
+            {internalError}{' '}
+            <button type="button" className="command-button" onClick={dismissInternalError}>
+              Dismiss
+            </button>
+          </div>
+        )}
+        <OutputFilesProvider
+          key={outputFolderName(input.name)}
+          folder={outputFolderName(input.name)}
+        >
+          <MainWindow
+            // A new file starts the main window afresh, as VB6 relabels everything for it.
+            key={input.name}
+            input={input}
+            recentFiles={recentFiles}
+            onOpenFile={(file) => void openFile(file)}
+            onOpenRecent={(file) => void adoptFile(file)}
+            onEditInput={(text) => adoptFile({ ...input, text })}
+          />
+        </OutputFilesProvider>
+        <Footer />
+      </div>
     </InputEncodingProvider>
+  )
+}
+
+function App() {
+  const [ready, setReady] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    initWasm().then(
+      () => setReady(true),
+      (err: unknown) => {
+        console.error('Failed to load WASM module:', err)
+        setError('Error loading WebAssembly module. Check console for details.')
+      },
+    )
+  }, [])
+
+  if (error || !ready) {
+    return (
+      <div className="desktop">
+        <div className={`status-message${error ? ' status-message--error' : ''}`}>
+          {error ?? 'Starting OTSoft…'}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <MsgBoxProvider>
+      <Desktop />
+    </MsgBoxProvider>
   )
 }
 

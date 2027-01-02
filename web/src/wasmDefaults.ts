@@ -6,78 +6,26 @@
  * (i.e. inside component bodies that render after WASM loads).
  */
 
-import { DEFAULT_SCHEDULE_TEMPLATE } from './constants.ts'
 import type { ClassicalAlgorithm } from './types.ts'
-import { DuplicateHandling, InitialRankings, wasmOptionDefaults } from './wasm.ts'
+import { DuplicateHandling, wasmOptionDefaults } from './wasm.ts'
 
 /** The defaults read from Rust include every readable field. */
 function required<T>(defaults: T): Required<T> {
   return defaults as Required<T>
 }
 
-// ─── MaxEnt ──────────────────────────────────────────────────────────────────
-
-export interface MaxEntDefaults {
-  iterations: number
-  weightMin: number
-  weightMax: number
-  usePrior: boolean
-  sigmaSquared: number
-  generateHistory: boolean
-  generateOutputProbHistory: boolean
-  sortByWeight: boolean
-  /** Contents of the VB6 decimal-places text box (Rust interprets it with `Val`). */
-  decimalPlaces: string
-}
-
-let _maxent: MaxEntDefaults | null = null
-export function maxentDefaults(): MaxEntDefaults {
-  if (!_maxent) {
-    const d = required(wasmOptionDefaults().maxent)
-    _maxent = {
-      iterations: d.iterations,
-      weightMin: d.weight_min,
-      weightMax: d.weight_max,
-      usePrior: d.use_prior,
-      sigmaSquared: d.sigma_squared,
-      generateHistory: d.generate_history,
-      generateOutputProbHistory: d.generate_output_prob_history,
-      sortByWeight: d.sort_by_weight,
-      decimalPlaces: String(d.decimal_places),
-    }
-  }
-  return _maxent
-}
-
 // ─── GLA ─────────────────────────────────────────────────────────────────────
 
+/**
+ * The Rust GLA defaults the VB6 `GLA` window starts from. The numeric text boxes start from the
+ * remembered settings instead (`forms/gla/settings.ts`), as in VB6.
+ */
 export interface GlaDefaults {
-  maxentMode: boolean
-  cycles: number
-  initialPlasticity: number
-  finalPlasticity: number
-  testTrials: number
-  negativeWeightsOk: boolean
-  gaussianPrior: boolean
-  initialRankings: InitialRankings
-  customRankMark: number
-  customRankFaith: number
-  magriUpdateRule: boolean
-  mergeDuplicates: boolean
-  exactProportions: boolean
-  aprioriText: string
+  /** The a priori text box's `.frm` text (20). */
   aprioriGap: number
-  generateHistory: boolean
-  generateFullHistory: boolean
-  generateCandidateProbHistory: boolean
   includeTableaux: boolean
-  // UI-only (no Rust equivalent)
-  showApriori: boolean
-  /** Contents of ModelParameters.txt (fully customized initial values, Gaussian prior). */
-  initialRankingsText: string
-  useCustomSchedule: boolean
-  customSchedule: string
-  multipleRunsCount: number
+  exactProportions: boolean
+  magriUpdateRule: boolean
 }
 
 let _gla: GlaDefaults | null = null
@@ -85,30 +33,10 @@ export function glaDefaults(): GlaDefaults {
   if (!_gla) {
     const d = required(wasmOptionDefaults().gla)
     _gla = {
-      maxentMode: d.maxent_mode,
-      cycles: d.cycles,
-      initialPlasticity: d.initial_plasticity,
-      finalPlasticity: d.final_plasticity,
-      testTrials: d.test_trials,
-      negativeWeightsOk: d.negative_weights_ok,
-      gaussianPrior: d.gaussian_prior,
-      initialRankings: d.initial_rankings,
-      customRankMark: d.custom_rank_mark,
-      customRankFaith: d.custom_rank_faith,
-      magriUpdateRule: d.magri_update_rule,
-      mergeDuplicates: d.duplicates === DuplicateHandling.Merge,
-      exactProportions: d.exact_proportions,
-      aprioriText: d.apriori_text,
       aprioriGap: d.apriori_gap,
-      generateHistory: d.generate_history,
-      generateFullHistory: d.generate_full_history,
-      generateCandidateProbHistory: d.generate_candidate_prob_history,
       includeTableaux: d.include_tableaux,
-      initialRankingsText: '',
-      showApriori: false,
-      useCustomSchedule: false,
-      customSchedule: DEFAULT_SCHEDULE_TEMPLATE,
-      multipleRunsCount: 10,
+      exactProportions: d.exact_proportions,
+      magriUpdateRule: d.magri_update_rule,
     }
   }
   return _gla
@@ -116,33 +44,19 @@ export function glaDefaults(): GlaDefaults {
 
 // ─── NHG ─────────────────────────────────────────────────────────────────────
 
+/**
+ * The Rust NHG defaults the VB6 `NoisyHarmonicGrammar` window's remembered check boxes and
+ * menu items start from (`forms/nhg/settings.ts`). The shared schedule text boxes start from
+ * the GLA settings, as in VB6.
+ */
 export interface NhgDefaults {
-  cycles: number
-  initialPlasticity: number
-  finalPlasticity: number
-  testTrials: number
   noiseByCell: boolean
   postMultNoise: boolean
   noiseForZeroCells: boolean
   lateNoise: boolean
   exponentialNhg: boolean
-  demiGaussians: boolean
   negativeWeightsOk: boolean
   resolveTiesBySkipping: boolean
-  exactProportions: boolean
-  generateHistory: boolean
-  generateFullHistory: boolean
-  includeTableaux: boolean
-  initialWeightsMode: InitialRankings
-  initialWeightMark: number
-  initialWeightFaith: number
-  aprioriText: string
-  aprioriGap: number
-  // UI-only (no Rust equivalent)
-  showApriori: boolean
-  initialWeightsText: string
-  useCustomSchedule: boolean
-  customSchedule: string
 }
 
 let _nhg: NhgDefaults | null = null
@@ -150,31 +64,13 @@ export function nhgDefaults(): NhgDefaults {
   if (!_nhg) {
     const d = required(wasmOptionDefaults().nhg)
     _nhg = {
-      cycles: d.cycles,
-      initialPlasticity: d.initial_plasticity,
-      finalPlasticity: d.final_plasticity,
-      testTrials: d.test_trials,
       noiseByCell: d.noise_by_cell,
       postMultNoise: d.post_mult_noise,
       noiseForZeroCells: d.noise_for_zero_cells,
       lateNoise: d.late_noise,
       exponentialNhg: d.exponential_nhg,
-      demiGaussians: d.demi_gaussians,
       negativeWeightsOk: d.negative_weights_ok,
       resolveTiesBySkipping: d.resolve_ties_by_skipping,
-      exactProportions: d.exact_proportions,
-      generateHistory: d.generate_history,
-      generateFullHistory: d.generate_full_history,
-      includeTableaux: d.include_tableaux,
-      initialWeightsMode: d.initial_weights_mode,
-      initialWeightMark: d.initial_weight_mark,
-      initialWeightFaith: d.initial_weight_faith,
-      aprioriText: d.apriori_text,
-      aprioriGap: d.apriori_gap,
-      showApriori: false,
-      initialWeightsText: '',
-      useCustomSchedule: false,
-      customSchedule: DEFAULT_SCHEDULE_TEMPLATE,
     }
   }
   return _nhg

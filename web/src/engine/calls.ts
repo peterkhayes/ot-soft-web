@@ -33,6 +33,8 @@ export interface ClassicalInput {
 export interface ClassicalRunResult {
   success: boolean
   strata: { constraints: ConstraintData[] }[]
+  /** Each constraint's 1-based stratum, in tableau order (0 if unranked). */
+  constraintStrata: number[]
   warnings: string[]
   /** FRed Hasse diagram (DOT), when requested and it could be drawn. */
   hasseDot?: string
@@ -82,7 +84,39 @@ export const calls = {
   encode_output: (text: string, encoding: InputEncoding, html: boolean): Uint8Array =>
     wasm.encode_output(text, encoding, html),
 
+  /** A ZIP archive of text files, each encoded as `encode_output` would download it. */
+  zip_text_files: (
+    files: { path: string; text: string; html: boolean }[],
+    encoding: InputEncoding,
+  ): Uint8Array => {
+    const zip = new wasm.ZipBuilder()
+    try {
+      for (const file of files) {
+        zip.add_file(file.path, wasm.encode_output(file.text, encoding, file.html))
+      }
+    } catch (err) {
+      zip.free()
+      throw err
+    }
+    return zip.finish()
+  },
+
   parse_tableau: (text: string): TableauData => parseTableauData(text),
+
+  /** VB6's duplicate-violations Yes/No/Cancel question, or null if there are no duplicates. */
+  duplicate_violations_prompt: (text: string): string | null =>
+    wasm.duplicate_violations_prompt(text) ?? null,
+
+  /** VB6's multiple-winners Yes/No caution before a Classical OT ranking, or null. */
+  multiple_winners_prompt: (text: string): string | null =>
+    wasm.multiple_winners_prompt(text) ?? null,
+
+  /** Blank `<name>APriori.txt` template. */
+  format_apriori_template: (text: string): string => wasm.format_apriori_template(text),
+
+  /** `<name>APriori.txt` from a ranking's 1-based strata, one per constraint. */
+  format_apriori_from_strata: (text: string, strata: number[]): string =>
+    wasm.format_apriori_from_strata(text, new Uint32Array(strata)),
 
   /** The tableau with candidates sorted by harmony under the RCD ranking (VB6 default display). */
   sorted_tableau_for_display: (text: string): TableauData =>
@@ -123,7 +157,15 @@ export const calls = {
           console.warn('Hasse diagram generation failed:', e)
         }
       }
-      return { success: result.success(), strata, warnings: result.warnings(), hasseDot, log }
+      const constraintStrata = constraints.map((_, i) => result.get_stratum(i) ?? 0)
+      return {
+        success: result.success(),
+        strata,
+        constraintStrata,
+        warnings: result.warnings(),
+        hasseDot,
+        log,
+      }
     } finally {
       result.free()
     }
