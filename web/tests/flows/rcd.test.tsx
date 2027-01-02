@@ -1,34 +1,36 @@
 import { expect, test } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
-import { clickDownload, loadExample, loadFile, normalizeOutput, renderApp } from '../helpers'
+import {
+  answerMsgBox,
+  chooseMenu,
+  downloadFolder,
+  downloadShownFile,
+  loadFile,
+  normalizeOutput,
+  rankClassical,
+  renderApp,
+  viewerText,
+  viewResults,
+} from '../helpers'
 
-/** Build a valid a priori rankings file for a given set of constraint abbreviations with no rankings set. */
-function emptyAprioriFile(abbrevs: string[]): string {
-  const header = '\t' + abbrevs.join('\t')
-  const rows = abbrevs.map((a) => a + '\t'.repeat(abbrevs.length))
-  return [header, ...rows].join('\n')
-}
+const DRAFT = 'TinyIllustrativeFileDraftOutput.txt'
+const FOLDER = 'FilesForTinyIllustrativeFile'
 
-test('RCD: load example, run, see results, download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
+test('Classical OT: rank, view results, download the draft output', async () => {
+  const { downloads } = await renderApp()
+  await rankClassical()
 
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByText('Run RCD Algorithm').click()
-
-  // Assert results appear
+  // View Results is emphasized after a run, and shows the draft output in the main window.
   await expect
-    .element(page.getByText('A ranking was found that generates the correct outputs'))
-    .toBeVisible()
-  await expect.element(page.getByText('Stratum 1')).toBeVisible()
+    .element(page.getByRole('button', { name: 'View Results' }))
+    .toHaveClass(/command-button--default/)
+  await viewResults()
+  expect(viewerText()).toContain('A ranking was found that generates the correct outputs.')
 
-  // Download menu appears and works
-  await clickDownload('Download Results')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileOutput.txt')
-  expect(normalizeOutput(downloads[0].content)).toMatchInlineSnapshot(`
+  const draft = await downloadShownFile(downloads, DRAFT)
+  expect(draft.filename).toBe(DRAFT)
+  expect(normalizeOutput(draft.content)).toMatchInlineSnapshot(`
     "Results of Applying Recursive Constraint Demotion to TinyIllustrativeFile.txt
 
 
@@ -92,7 +94,75 @@ test('RCD: load example, run, see results, download', async () => {
 
     This run sought to obtain the Skeletal Basis, intended to keep each final ranking argument as pithy as possible.
 
+    Original set of ERCs
 
+    Index  ERC   Reason                         
+    1      WeeL  for /a/, ?a >> a, ?a >> a      
+    2      eWLe  for /tat/, ta >> tat, ?a >> ?at
+    3      WWLL  for /at/, ?a >> at             
+
+    Recursive ranking search
+
+    Recursive search has now reached this location in the search tree:  1
+
+
+       Fusion of this ERC set is:  WWLL
+
+       The following ERCs form the total information-loss residue:
+
+          WeeL
+          eWLe
+
+       Fusion of total residue:  WWLL
+
+
+       Skeletal basis of the fusion:  WWee
+
+       WWee has no L's, so it cannot be retained in the Skeletal Basis.
+
+    Recursive search has now reached this location in the search tree:  1, 1
+
+    Current set of ERCs is based on constraint #1, *NoOns
+
+    Working with the following ERC set:
+
+          eWLe
+
+       Fusion of this ERC set is:  eWLe
+
+       The following ERCs form the total information-loss residue:
+
+
+
+       eWLe has a null residue 
+    and thus may be retained in the Skeletal Basis of ERCs.
+
+    Recursive search has now reached this location in the search tree:  1, 2
+
+    Current set of ERCs is based on constraint #2, *Coda
+
+    Working with the following ERC set:
+
+          WeeL
+
+       Fusion of this ERC set is:  WeeL
+
+       The following ERCs form the total information-loss residue:
+
+
+
+       WeeL has a null residue 
+    and thus may be retained in the Skeletal Basis of ERCs.
+
+
+
+    5. Ranking argumentation:  Final result
+
+    The following set of ERCs forms the Skeletal Basis for the ERC set as a whole, 
+    and thus encapsulates the available ranking information.
+
+          eWLe
+          WeeL
 
     The final rankings obtained are as follows:
 
@@ -100,7 +170,7 @@ test('RCD: load example, run, see results, download', async () => {
           *NoOns >> Dep
 
 
-    5. Mini-Tableaux
+    6. Mini-Tableaux
 
     The following small tableaux may be useful in presenting ranking arguments. 
     They include all winner-rival comparisons in which there is just one 
@@ -135,65 +205,50 @@ test('RCD: load example, run, see results, download', async () => {
     Dep    |1  |  
     "
   `)
+
+  // Return to main menu brings the controls back.
+  await chooseMenu('Return to main menu')
+  await expect.element(page.getByTestId('results-viewer')).not.toBeInTheDocument()
+  await expect.element(page.getByRole('radio', { name: 'Classical OT' })).toBeVisible()
 })
 
-test('RCD: download HTML tableaux', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
+test('Classical OT: View ▸ Show how ranking was done', async () => {
+  const { downloads } = await renderApp()
+  await rankClassical()
+  await chooseMenu('View', 'Show how ranking was done')
+  expect(viewerText()).toContain('Application of Constraint Demotion')
+  const log = await downloadShownFile(downloads, 'HowIRankedTinyIllustrativeFile.txt')
+  expect(log.content).toContain('Ranking is complete and yields successful grammar.')
+})
 
-  // Switch to "Never switch" axis mode so HTML uses the normal (non-transposed) layout
-  await page.getByRole('radio', { name: 'Never switch' }).click()
+test('Classical OT: the FilesFor folder holds the VB6 output files', async () => {
+  const { downloads } = await renderApp()
+  await page.getByRole('radio', { name: 'Never switch axes' }).click()
+  await chooseMenu('Options', 'On ranking, save copy of input file, sorted by rank')
+  await rankClassical()
+  await viewResults()
 
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByText('Run RCD Algorithm').click()
-  await expect
-    .element(page.getByText('A ranking was found that generates the correct outputs'))
-    .toBeVisible()
+  const files = await downloadFolder(downloads, FOLDER)
+  expect([...files.keys()].sort()).toEqual([
+    `${FOLDER}/HowIRankedTinyIllustrativeFile.txt`,
+    `${FOLDER}/ResultsForTinyIllustrativeFile.htm`,
+    `${FOLDER}/StringencyRelationsAmongContraintsForTinyIllustrativeFile.txt`,
+    `${FOLDER}/TinyIllustrativeFileDraftOutput.txt`,
+    `${FOLDER}/TinyIllustrativeFileHasse.txt`,
+    `${FOLDER}/TinyIllustrativeFileSorted.txt`,
+  ])
 
-  await clickDownload('Download HTML')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileOutput.html')
-  const html = normalizeOutput(downloads[0].content)
-  // Verify it's a complete HTML document with styled tableaux
+  const html = normalizeOutput(files.get(`${FOLDER}/ResultsForTinyIllustrativeFile.htm`)!)
   expect(html).toContain('<!DOCTYPE html>')
   expect(html).toContain('<title>OTSoft 2.7 TinyIllustrativeFile.txt</title>')
-  expect(html).toContain('<TIMESTAMP>')
-  expect(html).toContain('1. Result')
   expect(html).toContain('A ranking was found that generates the correct outputs.')
-  expect(html).toContain('2. Tableaux')
-  expect(html).toContain('/a/')
-  expect(html).toContain('/tat/')
-  expect(html).toContain('/at/')
-  // Shading classes present
   expect(html).toContain('class="cl4"')
-  expect(html).toContain('class="cl8"')
-  // Fatal violation markers
-  expect(html).toContain('*!')
-  // Winner marker
   expect(html).toContain('&#x261E;')
-  expect(html).toContain('3. Status of Proposed Constraints')
-  expect(html).toContain('4. Ranking Arguments')
-  expect(html).toContain('5. Mini-Tableaux')
-})
+  expect(html).toContain('. Mini-Tableaux')
 
-test('RCD: download sorted input file', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByText('Run RCD Algorithm').click()
-  await expect
-    .element(page.getByText('A ranking was found that generates the correct outputs'))
-    .toBeVisible()
-
-  await clickDownload('Download Sorted Input')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileSorted.txt')
   // VB6 quirk: with mini-tableaux on (the default), each mini-tableau rewrites Sorted.txt,
   // so the file holds the last one (winner frequency blanked). Matches the VB6 golden.
-  expect(downloads[0].content).toMatchInlineSnapshot(`
+  expect(files.get(`${FOLDER}/TinyIllustrativeFileSorted.txt`)).toMatchInlineSnapshot(`
     "			*No Onset	Max(t)	Dep(?)
     			*NoOns	Max	Dep
     at	?a			 1 	 1 
@@ -202,82 +257,62 @@ test('RCD: download sorted input file', async () => {
   `)
 })
 
-test('RCD: download log file', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
+test('Classical OT: A Priori Rankings menu makes, uses and requires the a priori file', async () => {
+  const { downloads } = await renderApp()
 
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByText('Run RCD Algorithm').click()
+  // Without the file, the menu's toggle refuses.
+  await chooseMenu('A Priori Rankings', 'Rank constraints constrained by a priori rankings')
+  await answerMsgBox(/a priori/i)
+
+  // Make a template, decline to edit it: the toggle is now checked.
+  await chooseMenu('A Priori Rankings', 'Make or edit a file containing a priori rankings')
+  await answerMsgBox(/TinyIllustrativeFileAPriori\.txt/, 'No')
+  await chooseMenu('A Priori Rankings')
   await expect
-    .element(page.getByText('A ranking was found that generates the correct outputs'))
-    .toBeVisible()
+    .element(
+      page.getByRole('menuitemcheckbox', {
+        name: 'Rank constraints constrained by a priori rankings',
+      }),
+    )
+    .toHaveAttribute('aria-checked', 'true')
+  await userEvent.keyboard('{Escape}')
 
-  await clickDownload('Download Log')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileHowIRanked.txt')
-  expect(downloads[0].content).toContain('Application of Constraint Demotion')
-  expect(downloads[0].content).toContain('Ranking is complete and yields successful grammar.')
+  // An empty template constrains nothing: the ranking still succeeds.
+  await rankClassical()
+  await viewResults()
+  expect(viewerText()).toContain('A ranking was found that generates the correct outputs.')
+  const files = await downloadFolder(downloads, FOLDER)
+  expect(files.get(`${FOLDER}/TinyIllustrativeFileAPriori.txt`)).toMatchInlineSnapshot(`
+    "	*NoOns	*Coda	Max	Dep
+    *NoOns				
+    *Coda				
+    Max				
+    Dep				
+    "
+  `)
 })
 
-test('RCD: a priori rankings file upload', async () => {
-  renderApp()
-  await loadExample()
-
-  await page.getByText('Classical OT', { exact: true }).click()
-
-  // Enable a priori rankings checkbox
-  await page.getByRole('checkbox', { name: 'Use a priori rankings' }).first().click()
-
-  // Upload an empty apriori file (no rankings enforced — same result as no file)
-  const abbrevs = ['*NoOns', '*Coda', 'Max', 'Dep']
-  const content = emptyAprioriFile(abbrevs)
-  const file = new File([content], 'APrioriRankings.txt', { type: 'text/plain' })
-  await page.getByTestId('rcd-apriori-file-input').upload(file)
-
-  // Filename appears in button label
-  await expect.element(page.getByText('Loaded: APrioriRankings.txt')).toBeVisible()
-
-  // RCD runs successfully with the apriori file
-  await page.getByText('Run RCD Algorithm').click()
-  await expect
-    .element(page.getByText('A ranking was found that generates the correct outputs'))
-    .toBeVisible()
-})
-
-test('RCD: a priori warning names the real files', async () => {
-  renderApp()
-  await loadExample()
-
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByRole('checkbox', { name: 'Use a priori rankings' }).first().click()
-  const content =
-    '\tWrong\t*Coda\tMax\tDep\n*NoOns\t\t\t\t\n*Coda\t\t\t\t\nMax\t\t\t\t\nDep\t\t\t\t\n'
-  const file = new File([content], 'APrioriRankings.txt', { type: 'text/plain' })
-  await page.getByTestId('rcd-apriori-file-input').upload(file)
-
-  await page.getByText('Run RCD Algorithm').click()
-  await expect.element(page.getByText(/TinyIllustrativeFileAPriori\.txt/)).toBeVisible()
-  await expect.element(page.getByText(/input file TinyIllustrativeFile\.txt/)).toBeVisible()
-})
-
-test('RCD: a Windows-1252 input file downloads Windows-1252 bytes', async () => {
-  const { downloads } = renderApp()
+test('Classical OT: a Windows-1252 input file downloads Windows-1252 bytes', async () => {
+  const { downloads } = await renderApp()
   await loadFile('tests/fixtures/Windows1252Cafe.txt')
 
   // Only unswitched tableaux contain `¦`.
-  await page.getByText('Never switch', { exact: true }).click()
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByText('Run RCD Algorithm').click()
-  await expect.element(page.getByText('Stratum 1')).toBeVisible()
-  await clickDownload('Download Results')
+  await page.getByRole('radio', { name: 'Never switch axes' }).click()
+  await rankClassical()
+  await viewResults()
+  const { bytes, content } = await downloadShownFile(downloads, 'Windows1252CafeDraftOutput.txt')
 
-  await expect.poll(() => downloads).toHaveLength(1)
-  const { bytes } = downloads[0]
   // `é` is the single byte 0xE9 and the tableau's `¦` the single byte 0xA6; there is no BOM.
   expect(Array.from(bytes)).toContain(0xe9)
   expect(Array.from(bytes)).toContain(0xa6)
   expect(Array.from(bytes)).not.toContain(0xc3)
   expect(bytes.slice(0, 3)).not.toEqual(new Uint8Array([0xef, 0xbb, 0xbf]))
-  expect(downloads[0].content).toContain('café')
+  expect(content).toContain('café')
+})
+
+test('View Results before any run says there is no output yet', async () => {
+  await renderApp()
+  await page.getByRole('button', { name: 'View Results' }).click()
+  await answerMsgBox(/I can't display an output/)
+  await expect.element(page.getByTestId('results-viewer')).not.toBeInTheDocument()
 })

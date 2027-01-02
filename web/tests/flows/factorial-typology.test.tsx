@@ -1,109 +1,34 @@
 import { expect, test } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
-import { clickDownload, loadExample, normalizeOutput, renderApp } from '../helpers'
+import {
+  answerMsgBox,
+  chooseMenu,
+  downloadFolder,
+  downloadShownFile,
+  normalizeOutput,
+  renderApp,
+  viewerText,
+  viewResults,
+  waitForDone,
+} from '../helpers'
 
-test('Factorial Typology: FTSum download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
+const FOLDER = 'FilesForTinyIllustrativeFile'
+const FT_BUTTON = 'Factorial typology for TinyIllustrativeFile.txt'
 
-  await page.getByText('Classical OT', { exact: true }).click()
+async function runFactorialTypology() {
+  await page.getByRole('button', { name: FT_BUTTON }).click()
+  await waitForDone()
+}
 
-  // Enable the FTSum checkbox before running
-  await page.getByText('Generate FTSum file').click()
-  await page.getByText('Run Factorial Typology').click()
-  await expect.element(page.getByText(/\d+ output patterns? found/)).toBeVisible()
+test('Factorial typology: run, view results, download the draft output and t-order', async () => {
+  const { downloads } = await renderApp()
+  await runFactorialTypology()
 
-  await clickDownload('Download FTSum')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileFTSum.txt')
-  expect(downloads[0].content).toMatchInlineSnapshot(`
-    "/a/	/tat/	/at/
-    ?a	ta	?a
-    ?a	tat	?at
-    a	ta	a
-    a	tat	at
-    "
-  `)
-})
-
-test('Factorial Typology: TOrder download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByText('Run Factorial Typology').click()
-  await expect.element(page.getByText(/\d+ output patterns? found/)).toBeVisible()
-
-  await clickDownload('Download TOrder')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileTOrder.txt')
-  expect(downloads[0].content).toMatchInlineSnapshot(`
-    "If this input	yields this output	then this input	yields this output
-    at	?a	a	?a
-    at	?a	tat	ta
-    at	?at	a	?a
-    at	?at	tat	tat
-    at	a	a	a
-    at	a	tat	ta
-    at	at	a	a
-    at	at	tat	tat
-
-    Nothing is implicated by these input-output pairs:
-    Input	Candidate
-    a	?a
-    a	a
-    tat	ta
-    tat	tat
-    "
-  `)
-})
-
-test('Factorial Typology: CompactSum download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Classical OT', { exact: true }).click()
-
-  // Enable the CompactSum checkbox before running
-  await page.getByText('Generate CompactSum file').click()
-  await page.getByText('Run Factorial Typology').click()
-  await expect.element(page.getByText(/\d+ output patterns? found/)).toBeVisible()
-
-  await clickDownload('Download CompactSum')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileCompactSum.txt')
-  expect(downloads[0].content).toMatchInlineSnapshot(`
-    "2	?a	ta	
-    3	?a	tat	?at	
-    2	a	ta	
-    3	a	tat	at	
-    "
-  `)
-})
-
-test('Factorial Typology: load example, run, see results, download', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByText('Run Factorial Typology').click()
-
-  // Assert results appear — ft-section-headers are <div>s not headings,
-  // so use { exact: true } to avoid partial matches with the summary text
-  await expect.element(page.getByText(/\d+ output patterns? found/)).toBeVisible()
-  await expect.element(page.getByText('Output Patterns', { exact: true })).toBeVisible()
-  await expect.element(page.getByText('List of Winners', { exact: true })).toBeVisible()
-
-  // Download menu appears and works
-  await clickDownload('Download Results')
-
-  await expect.poll(() => downloads).toHaveLength(1)
-  expect(downloads[0].filename).toBe('TinyIllustrativeFileFactorialTypology.txt')
-  expect(normalizeOutput(downloads[0].content)).toMatchInlineSnapshot(`
+  await viewResults()
+  expect(viewerText()).toContain('List of Winners')
+  const draft = await downloadShownFile(downloads, 'TinyIllustrativeFileDraftOutput.txt')
+  expect(normalizeOutput(draft.content)).toMatchInlineSnapshot(`
     "Results of Factorial Typology Search
 
     <TIMESTAMP>
@@ -183,21 +108,80 @@ test('Factorial Typology: load example, run, see results, download', async () =>
 
     "
   `)
+
+  const files = await downloadFolder(downloads, FOLDER)
+  // VB6 empties ResultsFor<name>.htm for a factorial typology, so it is not in the folder.
+  expect([...files.keys()].sort()).toEqual([
+    `${FOLDER}/TinyIllustrativeFileDraftOutput.txt`,
+    `${FOLDER}/TinyIllustrativeFileTOrder.txt`,
+  ])
+  expect(files.get(`${FOLDER}/TinyIllustrativeFileTOrder.txt`)).toMatchInlineSnapshot(`
+    "If this input	yields this output	then this input	yields this output
+    at	?a	a	?a
+    at	?a	tat	ta
+    at	?at	a	?a
+    at	?at	tat	tat
+    at	a	a	a
+    at	a	tat	ta
+    at	at	a	a
+    at	at	tat	tat
+
+    Nothing is implicated by these input-output pairs:
+    Input	Candidate
+    a	?a
+    a	a
+    tat	ta
+    tat	tat
+    "
+  `)
+
+  // View as web page finds no HTML file, as in VB6.
+  await chooseMenu('Return to main menu')
+  await chooseMenu('View', 'View result as web page')
+  await answerMsgBox(/ResultsForTinyIllustrativeFile\.htm/)
 })
 
-test('Factorial Typology: tableaux and ranking arguments in the complete listing', async () => {
-  const { downloads } = renderApp()
-  await loadExample()
+test('Factorial typology: the two summary files, viewed from the menu', async () => {
+  const { downloads } = await renderApp()
+  await chooseMenu('Factorial Typology', 'Generate compact factorial typology summary file')
+  await chooseMenu('Factorial Typology', 'Compact file collapsing neutralized outputs')
+  await runFactorialTypology()
 
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByText('Include tableaux in results').click()
-  await page.getByText('Run Factorial Typology').click()
-  await expect.element(page.getByText(/\d+ output patterns? found/)).toBeVisible()
+  await chooseMenu('Factorial Typology', 'View compact factorial typology summary file')
+  const ftSum = await downloadShownFile(downloads, 'TinyIllustrativeFileFTSum.txt')
+  expect(ftSum.content).toMatchInlineSnapshot(`
+    "/a/	/tat/	/at/
+    ?a	ta	?a
+    ?a	tat	?at
+    a	ta	a
+    a	tat	at
+    "
+  `)
 
-  await clickDownload('Download Results')
+  await chooseMenu('Factorial Typology', 'View compact file collapsing neutralized outputs')
+  const compact = await downloadShownFile(downloads, 'TinyIllustrativeFileCompactSum.txt')
+  expect(compact.content).toMatchInlineSnapshot(`
+    "2	?a	ta	
+    3	?a	tat	?at	
+    2	a	ta	
+    3	a	tat	at	
+    "
+  `)
+})
 
-  await expect.poll(() => downloads).toHaveLength(1)
-  const content = downloads[0].content
+test('Factorial typology: tableaux and ranking arguments in the complete listing', async () => {
+  await renderApp()
+  // Checking tableaux also checks rankings (VB6).
+  await chooseMenu('Factorial Typology', 'Include tableaux in results')
+  await chooseMenu('Factorial Typology')
+  await expect
+    .element(page.getByRole('menuitemcheckbox', { name: 'Include rankings in results' }))
+    .toHaveAttribute('aria-checked', 'true')
+  await userEvent.keyboard('{Escape}')
+  await runFactorialTypology()
+
+  await viewResults()
+  const content = viewerText()
   expect(content).toContain('Complete Listing of Output Patterns')
   expect(content.match(/Tableaux:/g)).toHaveLength(4)
   expect(

@@ -54,11 +54,11 @@ web-build: ## Build web frontend for production
 
 web-test: ## Run web frontend tests
 ifdef UPDATE
-	@cd web && npx vitest run -u
+	@cd web && npx vitest run $(FILTER) -u
 else ifdef VERBOSE
-	@cd web && VERBOSE_TESTS=1 npm test
+	@cd web && VERBOSE_TESTS=1 npx vitest run $(FILTER)
 else
-	@cd web && npm test
+	@cd web && npx vitest run $(FILTER)
 endif
 
 web-lint: ## Lint web frontend with ESLint

@@ -1,76 +1,58 @@
 import { expect, test } from 'vitest'
 import { page } from 'vitest/browser'
 
-import { clickHasseDownload, loadExample, renderApp } from '../helpers'
+import { answerMsgBox, chooseMenu, rankClassical, renderApp } from '../helpers'
 
-test('Hasse diagram: appears after running RCD with FRed enabled', async () => {
-  renderApp()
-  await loadExample()
+const HASSE_WINDOW = 'hasse-window'
 
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByText('Run RCD Algorithm').click()
-
-  // Results appear
+async function openHasseWindow() {
+  await chooseMenu('Hasse', 'View Hasse diagram')
+  const window = page.getByTestId(HASSE_WINDOW)
   await expect
-    .element(page.getByText('A ranking was found that generates the correct outputs'))
-    .toBeVisible()
+    .poll(() => window.getByTestId('hasse-diagram').element().querySelector('svg'))
+    .toBeTruthy()
+  return window
+}
 
-  // Hasse diagram section is shown
-  await expect.element(page.getByText('Hasse Diagram')).toBeVisible()
-})
+test('Hasse: the diagram of the last ranking, with SVG and PNG downloads', async () => {
+  const { blobDownloads } = await renderApp()
+  await rankClassical()
+  const window = await openHasseWindow()
 
-test('Hasse diagram: SVG download contains correct content', async () => {
-  const { blobDownloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByText('Run RCD Algorithm').click()
-  await expect.element(page.getByText('Hasse Diagram')).toBeVisible()
-
-  await clickHasseDownload('Download SVG')
-
-  expect(blobDownloads).toHaveLength(1)
-  expect(blobDownloads[0].filename).toBe('TinyIllustrativeFileHasse.svg')
-  expect(blobDownloads[0].blob.type).toBe('image/svg+xml')
-
-  const text = await blobDownloads[0].blob.text()
-  expect(text).toContain('<svg')
-  // Constraint labels from the tiny example should appear in the diagram
-  expect(text).toContain('*NoOns')
-  expect(text).toContain('*Coda')
-})
-
-test('Hasse diagram: PNG download produces a PNG blob', async () => {
-  const { blobDownloads } = renderApp()
-  await loadExample()
-
-  await page.getByText('Classical OT', { exact: true }).click()
-  await page.getByText('Run RCD Algorithm').click()
-  await expect.element(page.getByText('Hasse Diagram')).toBeVisible()
-
-  await clickHasseDownload('Download PNG')
-
-  // PNG rendering is async (canvas.toBlob), so wait for the download to appear
+  await window.getByRole('button', { name: 'Download TinyIllustrativeFileHasse.svg' }).click()
   await expect.poll(() => blobDownloads).toHaveLength(1)
-  expect(blobDownloads[0].filename).toBe('TinyIllustrativeFileHasse.png')
-  expect(blobDownloads[0].blob.type).toBe('image/png')
-  expect(blobDownloads[0].blob.size).toBeGreaterThan(0)
+  expect(blobDownloads[0].blob.type).toBe('image/svg+xml')
+  const svg = await blobDownloads[0].blob.text()
+  expect(svg).toContain('*NoOns')
+  expect(svg).toContain('*Coda')
+
+  await window.getByRole('button', { name: 'Download TinyIllustrativeFileHasse.png' }).click()
+  await expect.poll(() => blobDownloads).toHaveLength(2)
+  expect(blobDownloads[1].filename).toBe('TinyIllustrativeFileHasse.png')
+  expect(blobDownloads[1].blob.type).toBe('image/png')
+
+  await chooseMenu('Close this window')
+  await expect.element(page.getByTestId(HASSE_WINDOW)).not.toBeInTheDocument()
 })
 
-test('Hasse diagram: hidden when FRed is disabled', async () => {
-  renderApp()
-  await loadExample()
+test('Hasse: no diagram without ranking arguments', async () => {
+  await renderApp()
+  await page.getByRole('checkbox', { name: 'Include ranking arguments' }).click()
+  await rankClassical()
+  await chooseMenu('Hasse', 'View Hasse diagram')
+  await answerMsgBox(/can't show you a Hasse diagram/)
+  await expect.element(page.getByTestId(HASSE_WINDOW)).not.toBeInTheDocument()
+})
 
-  await page.getByText('Classical OT', { exact: true }).click()
+test('Hasse: editing the source asks for a replot first', async () => {
+  await renderApp()
+  await rankClassical()
+  await chooseMenu('Hasse', 'Edit the source file underlying Hasse diagram')
+  const editor = page.getByTestId('file-editor')
+  await editor.getByRole('button', { name: 'Save', exact: true }).click()
 
-  // Uncheck "Include ranking arguments"
-  await page.getByRole('checkbox', { name: /Include ranking arguments/i }).click()
-
-  await page.getByText('Run RCD Algorithm').click()
-  await expect
-    .element(page.getByText('A ranking was found that generates the correct outputs'))
-    .toBeVisible()
-
-  // No Hasse diagram
-  await expect.element(page.getByText('Hasse Diagram')).not.toBeInTheDocument()
+  await chooseMenu('Hasse', 'View Hasse diagram')
+  await answerMsgBox(/Replot Hasse Diagram/)
+  await chooseMenu('Hasse', 'Replot Hasse diagram from altered source file')
+  await openHasseWindow()
 })

@@ -56,3 +56,4 @@ Flags can be passed as `VAR=1`:
 | `FIX` | `lint`, `web-lint` | Auto-fix issues |
 | `UPDATE` | `web-test` | Update inline snapshots |
 | `CHECK` | `fmt`, `web-fmt` | Check only, no writes |
+| `FILTER` | `web-test` | Only test files matching this (e.g. `FILTER=main-window`) |

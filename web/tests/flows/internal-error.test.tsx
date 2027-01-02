@@ -9,7 +9,7 @@ import {
   parse_tableau,
   WasmError,
 } from '../../src/wasm'
-import { loadExample, renderApp } from '../helpers'
+import { rankClassical, renderApp } from '../helpers'
 
 /** Await `promise` and return the error it rejects with (fails the test if it resolves). */
 async function rejectionOf(promise: Promise<unknown>): Promise<WasmError> {
@@ -31,19 +31,16 @@ test('Rust OtError passes through with its code and message', async () => {
 })
 
 test('A Rust panic is reported as an internal error and the app keeps working', async () => {
-  renderApp()
-  await loadExample()
+  await renderApp()
 
   const err = await rejectionOf(debug_panic())
   expect(err.kind).toBe('internal')
   expect(err.message).toContain(INTERNAL_ERROR_PREFIX)
   expect(err.message).toContain('debug_panic')
 
-  // The banner shows the panic message, the worker is replaced, and the loaded tableau survives.
+  // The banner shows the panic message, the worker is replaced, and ranking still works.
   await expect.element(page.getByRole('alert')).toHaveTextContent('debug_panic')
-  await expect.element(page.getByText('Tableau Analysis')).toBeVisible()
-  await page.getByText('Run MaxEnt').click()
-  await expect.element(page.getByRole('heading', { name: 'Constraint Weights' })).toBeVisible()
+  await rankClassical()
 
   // Direct calls work on the fresh worker.
   expect((await parse_tableau(TINY_EXAMPLE)).constraints.length).toBeGreaterThan(0)
