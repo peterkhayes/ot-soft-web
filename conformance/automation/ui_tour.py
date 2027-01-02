@@ -8,7 +8,7 @@ MaxEnt and NHG windows (during and after a run), and the small dialogs. Each Msg
 screenshotted before it is answered.
 
 Writes to --out: `NN-<name>.png` (cropped to OTSoft's windows; a MsgBox is named from its text),
-`tour.json` (step, name, file per shot), `menus-<form>.txt` (each form's menu tree: checked,
+`tour.json` (step, name, file, caption per shot), `menus-<form>.txt` (each form's menu tree: checked,
 disabled) and `tour.md` (the steps, captions, MsgBox texts). The web tour (`make web-tour`) takes
 the same steps and shot names; `make ui-compare` pairs the two.
 
@@ -56,6 +56,8 @@ TOUR_SETTINGS = {
 PAD = 8
 # Words of a MsgBox's text in its shot name (web-tour.test.tsx MSGBOX_NAME_WORDS).
 MSGBOX_NAME_WORDS = 6
+# Characters of a MsgBox's text in its caption.
+MSGBOX_CAPTION_LENGTH = 100
 
 
 def plain(caption: str) -> str:
@@ -70,7 +72,7 @@ class Tour:
         self.input_path = os.path.abspath(os.path.join(repo_root, INPUT_FILE))
         self.app: Application | None = None
         self.log: list[str] = ["# VB6 OTSoft UI tour", ""]
-        # tour.json: {step, name, file} per shot, in order (paired with the web tour by name).
+        # tour.json: {step, name, file, caption} per shot, in order (paired with the web tour by name).
         self.shots: list[dict[str, str]] = []
         self.step_title = ""
 
@@ -208,7 +210,7 @@ class Tour:
         """Screenshot OTSoft's visible windows (and open menus), cropped to them."""
         name = unique_name(name, [s["name"] for s in self.shots])
         file = f"{len(self.shots) + 1:02d}-{name}.png"
-        self.shots.append({"step": self.step_title, "name": name, "file": file})
+        self.shots.append({"step": self.step_title, "name": name, "file": file, "caption": caption})
         rects = [x.rect for x in self.windows()]
         rects += [x.rect for x in w.top_level_windows() if x.cls == MENU_POPUP_CLASS]
         bbox = None
@@ -225,7 +227,8 @@ class Tour:
         answered = 0
         for dialog in self.dialogs():
             buttons = {plain(b.text): b for b in dialog.buttons()}
-            self.shot(msgbox_shot_name(dialog.body_text()), f"MsgBox {dialog.title!r}")
+            text = " ".join(dialog.body_text().split())
+            self.shot(msgbox_shot_name(text), f"MsgBox: {text[:MSGBOX_CAPTION_LENGTH]}")
             self.log.append("")
             self.log.append("  ```")
             self.log.extend(f"  {line}" for line in dialog.body_text().splitlines())
