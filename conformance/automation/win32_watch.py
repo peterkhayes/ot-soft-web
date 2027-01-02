@@ -59,6 +59,7 @@ WM_GETTEXT = 0x000D
 WM_GETTEXTLENGTH = 0x000E
 WM_COMMAND = 0x0111
 BN_CLICKED = 0
+BM_CLICK = 0x00F5
 SMTO_ABORTIFHUNG = 0x0002
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 STILL_ACTIVE = 259
@@ -303,19 +304,37 @@ def click_dialog_button(dialog_hwnd, button: ChildInfo):
     _user32.PostMessageW(dialog_hwnd, WM_COMMAND, wparam, button.hwnd)
 
 
+
+def post_click(hwnd):
+    """Post a click to a button (or option button) without waiting for its handler."""
+    _require_windows()
+    _user32.PostMessageW(hwnd, BM_CLICK, 0, 0)
+
+
+def post_menu_command(form_hwnd, item_id: int):
+    """Post a menu item's command to its form without waiting (the handler may show a MsgBox)."""
+    _require_windows()
+    _user32.PostMessageW(form_hwnd, WM_COMMAND, item_id & 0xFFFF, 0)
+
+
+def grab(path: str, bbox: tuple[int, int, int, int] | None = None) -> bool:
+    """Save a screenshot of a screen area (all screens if None). Returns False on failure."""
+    try:
+        from PIL import ImageGrab
+
+        ImageGrab.grab(bbox=bbox, all_screens=bbox is None).save(path)
+        return True
+    except Exception as e:
+        logger.warning("Screenshot failed: %s", e)
+        return False
+
+
 # ── Evidence ──────────────────────────────────────────────────────────────
 
 
 def screenshot(path: str) -> bool:
     """Save a screenshot of all screens. Returns False if it couldn't be taken."""
-    try:
-        from PIL import ImageGrab
-
-        ImageGrab.grab(all_screens=True).save(path)
-        return True
-    except Exception as e:  # no desktop, Pillow missing, locked session...
-        logger.warning("Screenshot failed: %s", e)
-        return False
+    return grab(path)
 
 
 def dump_windows(path: str, pid: int):

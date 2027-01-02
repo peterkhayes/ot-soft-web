@@ -1,0 +1,50 @@
+name: VB6 UI tour
+
+# Screenshots of VB6 OTSoft 2.7's windows, menus and MsgBoxes through the main flows
+# (conformance/automation/ui_tour.py), for comparing the web port's UI with the original.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OTSOFT_URL: https://brucehayes.org/otsoft/OTSoft2.7.exe
+  OTSOFT_SHA256: 32b57471fa82b8e044ad4e2437f909f8d429fa5a49ecd77e3a46ef54505c3de7
+  OTSOFT_DIR: C:\OTSoft
+  OUT_DIR: ${{ github.workspace }}\conformance\automation\runs\tour
+
+jobs:
+  tour:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          architecture: x86  # OTSoft is 32-bit; pywinauto wants matching bitness
+
+      - name: Install automation dependencies
+        run: pip install -r conformance/automation/requirements.txt
+
+      - name: Download OTSoft 2.7
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force $env:OTSOFT_DIR | Out-Null
+          $exe = Join-Path $env:OTSOFT_DIR "OTSoft2.7.exe"
+          Invoke-WebRequest $env:OTSOFT_URL -OutFile $exe
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:OTSOFT_SHA256) { throw "OTSoft2.7.exe hash mismatch: $hash" }
+
+      - name: Screenshot tour
+        shell: pwsh
+        run: python -u conformance/automation/ui_tour.py --otsoft-path "$env:OTSOFT_DIR\OTSoft2.7.exe" --out $env:OUT_DIR
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: vb6-ui-tour
+          path: conformance/automation/runs/tour
