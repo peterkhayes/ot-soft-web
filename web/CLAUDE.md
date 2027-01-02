@@ -6,7 +6,8 @@ React + TypeScript + Vite presentation layer. All computational logic lives in R
 
 The UI mirrors VB6 OTSoft form by form, so a VB6 user knows where to click: same windows, menus, menu items, captions (with `&` access keys), control types, initial states (checked / hidden / disabled), show-hide rules and MsgBox texts (verbatim). Styling is loose. Forms live in `src/forms/<form>/`, each header naming its VB6 form.
 
-- Hidden in VB6 → hidden (`visible: false`); disabled → disabled. Items with no browser meaning (Exit, MS Word/Paint, auxiliary-software settings, temp/debug files) are dropped, unless a natural replacement exists (manual → website; print → browser print).
+- Hidden in VB6 → hidden (`visible: false`); disabled → disabled.
+- VB6 items the web lacks: no meaning in a browser (Exit, MS Word/Paint, auxiliary-software settings, temp/debug files) → dropped, unless a natural replacement exists (manual → website; print → browser print); meaningful but not ported yet → `notYetAvailable(caption)` (greyed out, with a hover note). `tests/flows/menus.test.tsx` checks every window's menus against VB6's; its `DROPPED_*` lists give the reasons.
 - Files VB6 writes go into the in-memory `FilesFor<name>` folder (`useOutputFiles`), under VB6 names (`outputFileNames`). The internal viewer (`ResultsViewer`) downloads one file or the folder (zip). Files the user makes or edits (a priori, ModelParameters, schedules, MostRecent*) are written with `persist: true` and survive reloads; their existence is VB6 state.
 - Files VB6 opens in Notepad/Excel open in `FileEditorWindow`. VB6's settings file → `useLocalStorage`.
 - MsgBoxes: `useMsgBox()` (in-page modal). Secondary forms: `Window` (modal `<dialog>`).
@@ -53,8 +54,10 @@ web/
 │   └── hooks/              # useLocalStorage
 └── tests/
     ├── setup.ts, helpers.tsx   # renderApp, chooseMenu, answerMsgBox, rankClassical, viewResults, downloadFolder…
+    ├── menus.ts            # readMenus: a window's menu tree as text (VB6 tour format)
     ├── engine.test.ts
-    └── flows/              # One file per window/feature (rcd, factorial-typology, gla, nhg, maxent, hasse, dialogs, axis-mode, internal-error)
+    ├── flows/              # One file per window/feature (rcd, factorial-typology, gla, nhg, maxent, hasse, dialogs, axis-mode, internal-error, menus; vb6-menus/: VB6 menu dumps)
+    └── tour/               # `make web-tour`: screenshots for `make ui-compare` (not a test)
 ```
 
 ## Key Patterns

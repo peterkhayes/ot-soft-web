@@ -1,0 +1,29 @@
+&Initial rankings
+  Use default initial weights (all zero)  [checked]
+  Use results of previous run as initial weights
+  ----
+  Specify &separate initial weights for Markedness and Faithfulness
+  Edit file for fully customized initial weights
+&Learning schedule
+  &Use custom learning schedule from file
+  ----
+  &Edit file with custom learning schedule
+A Priori Rankings
+  Run GLA constrained by a priori rankings
+  ----
+  Make or edit a file containing a priori rankings
+&Options
+  Include tableaux in output file
+  Include pairwise ranking probabilities in output
+  ----
+  Print file with history of ranking values
+  Print file with history of all actions 
+  Present data to GLA in exact proportions
+  Test wug forms only
+  Use positive demi-Gaussians
+  Resolve ties by skipping trial
+&Help
+  View manual as Adobe &PDF file
+  View manual as Word file
+  About OTSoft
+E&xit

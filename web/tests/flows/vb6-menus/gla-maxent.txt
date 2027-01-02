@@ -1,0 +1,37 @@
+&Initial ranking values/weights
+  Use default initial values (all same)  [checked]
+  Use results of previous run as initial values
+  ----
+  Specify &separate initial values for Markedness and Faithfulness
+  Edit file for fully customized initial values
+&Learning schedule
+  Use the &Magri update rule (stochastic OT)
+  &Use custom learning schedule from file
+  ----
+  &Edit file with custom learning schedule
+&A Priori Rankings
+  Run GLA constrained by a priori rankings
+  ----
+  Make or edit a file containing a priori rankings
+&MaxEnt
+  Edit file with MaxEnt learning parameters
+  Run MaxEnt with Gaussian prior
+  Run the batch version of MaxEnt
+  Allow weights to be negative
+&Options
+  Include tableaux in output file
+  Include pairwise ranking probabilities in output
+  ----
+  Print file with history of weights/ranking values  [checked]
+  Print same but more annotations  [checked]
+  Print history of candidate probabilities (MaxEnt only)  [checked]
+  Present data to GLA in exact proportions
+  Multiple runs
+    10 runs
+    100 runs
+    1000 runs
+&Help
+  View manual as Adobe &PDF file
+  View manual as Word file
+  ----
+  About OTSoft

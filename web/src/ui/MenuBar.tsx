@@ -23,12 +23,27 @@ export interface MenuItem {
   visible?: boolean
   /** A submenu. */
   items?: MenuItem[]
+  /** Hover text. */
+  title?: string
 }
 
 /** A top-level menu: a dropdown, or (with `onClick` and no items) a command on the bar itself. */
 export type Menu = MenuItem
 
 export const SEPARATOR: MenuItem = { caption: '-' }
+
+/** Hover text of a VB6 menu item the port has not implemented yet. */
+export const NOT_YET_AVAILABLE = 'Not yet available in the web version'
+
+/**
+ * A VB6 menu item the port has not implemented yet: shown greyed out, with a hover note.
+ * (Items with no meaning in a browser are left out instead; see web/CLAUDE.md.)
+ */
+export const notYetAvailable = (caption: string): MenuItem => ({
+  caption,
+  enabled: false,
+  title: NOT_YET_AVAILABLE,
+})
 
 const isSeparator = (item: MenuItem) => item.caption === '-'
 const isVisible = (item: MenuItem) => item.visible !== false
@@ -162,6 +177,7 @@ export function MenuBar({ menus, label = 'Menu bar' }: MenuBarProps) {
               aria-haspopup={menu.items ? 'menu' : undefined}
               aria-expanded={menu.items ? open : undefined}
               aria-disabled={!isEnabled(menu) || undefined}
+              title={menu.title}
               tabIndex={index === 0 ? 0 : -1}
               onClick={() => (open ? close() : activateTop(index, false))}
               onPointerEnter={() => {
@@ -336,6 +352,7 @@ function MenuPopup({
               role={checkable ? 'menuitemcheckbox' : 'menuitem'}
               aria-checked={checkable ? item.checked : undefined}
               aria-disabled={!enabled || undefined}
+              title={item.title}
               aria-haspopup={item.items ? 'menu' : undefined}
               aria-expanded={item.items ? openSub === index : undefined}
               tabIndex={-1}

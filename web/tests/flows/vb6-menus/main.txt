@@ -1,0 +1,58 @@
+&File
+  &Open
+  Save &As
+  Save as .&txt file
+  Save as &Praat file
+  Save as &R file (logistic regression)
+  E&xit	Ctrl+X
+  ----
+  Open &recent
+    ----
+    ----
+    ----
+    ----
+    ----
+    ----
+&Edit
+  Edit the input file TinyIllustrativeFile.txt
+&View
+  &View result in OTSoft
+  View with your &word processor
+  View result as web & page
+  Prepare for &printing (MS Word)
+  ----
+  View &Hasse diagram of rankings
+  Show &how ranking was done
+&Print
+  Prepare for quality printing (Microsoft Word)
+  Draft print (Microsoft Word not needed)
+&Factorial Typology
+  Include &rankings in results
+  Include tableaux in results
+  Generate compact factorial typology summary file
+  Compact file collapsing neutralized outputs
+&A Priori Rankings
+  Rank constraints constrained by a priori rankings
+  ----
+  Make or edit a file containing a priori rankings
+  Use strata obtained in ranking to construct a priori ranking file
+&Hasse
+  View Hasse diagram
+  ----
+  Edit the source file underlying Hasse diagram
+  Replot Hasse diagram from altered source file
+&Options
+  On ranking, save copy of input file, &sorted by rank
+  Print constraint names in small caps
+  Delete temporary files on exit
+  Use the Low Faithfulness version of RCD
+  Use Biased Constraint Demotion
+  Sort candidates in tableaux by harmony  [checked]
+  Restore &default settings
+  Edit OTSoftAuxiliarySoftwareLocations.txt
+&HTML
+  &Options for HTML output
+Hel&p
+  View manual as Adobe PDF file
+  ----
+  &About OTSoft

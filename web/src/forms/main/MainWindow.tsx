@@ -18,7 +18,7 @@ import { useOutputFiles } from '../../session/outputFiles.tsx'
 import { captionText } from '../../ui/caption.tsx'
 import { CheckBox, CommandButton, Frame, OptionButton } from '../../ui/controls.tsx'
 import type { Menu } from '../../ui/MenuBar.tsx'
-import { SEPARATOR } from '../../ui/MenuBar.tsx'
+import { notYetAvailable, SEPARATOR } from '../../ui/MenuBar.tsx'
 import { useMsgBox } from '../../ui/msgBox.tsx'
 import { WindowFrame } from '../../ui/Window.tsx'
 import { AxisMode } from '../../wasm.ts'
@@ -354,9 +354,9 @@ export function MainWindow({
       caption: '&File',
       items: [
         { caption: '&Open', onClick: () => fileInputRef.current?.click() },
-        { caption: 'Save as .&txt file', enabled: false },
-        { caption: 'Save as &Praat file', enabled: false },
-        { caption: 'Save as &R file (logistic regression)', enabled: false },
+        notYetAvailable('Save as .&txt file'),
+        notYetAvailable('Save as &Praat file'),
+        notYetAvailable('Save as &R file (logistic regression)'),
         SEPARATOR,
         {
           caption: 'Open &recent',
@@ -518,7 +518,7 @@ export function MainWindow({
     },
     {
       caption: '&HTML',
-      items: [{ caption: '&Options for HTML output', enabled: false }],
+      items: [notYetAvailable('&Options for HTML output')],
     },
     {
       caption: 'Hel&p',

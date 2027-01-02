@@ -1,0 +1,6 @@
+Options
+  Include tableaux  [checked]
+  Generate file with history of weights  [checked]
+  Generate file with history of output probabilities  [checked]
+Help
+  View manual as pdf
