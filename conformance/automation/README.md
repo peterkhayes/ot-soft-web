@@ -120,6 +120,10 @@ These extend the schema in `conformance/CLAUDE.md`; unknown fields are rejected.
 
 `smoke_manifest.json` is a small `gla`/`nhg` manifest for checking the automation (use with `--manifest`).
 
+## UI tour
+
+`ui_tour.py` (workflow `vb6-ui-tour.yml`: `gh workflow run vb6-ui-tour.yml`) screenshots VB6 OTSoft's windows, menus and MsgBoxes through the main flows; `make web-tour` does the same in the web UI. `make ui-compare` (`ui_compare.py`) pairs the two by shot name into one self-contained HTML page, `runs/ui-compare.html` (VB6 tour: the latest successful run, or `VB6=<dir>`). After a VB6 tour, copy its `menus-*.txt` to `web/tests/flows/vb6-menus/` (menu check).
+
 ## Tests
 
 `make automation-test` runs unit tests for the pure parts (settings rendering, manifest validation, file collection, event handling).

@@ -1,5 +1,6 @@
-// Screenshot tour of the web UI, mirroring conformance/automation/ui_tour.py (the VB6 tour).
-// Not a test: skipped unless run with `make web-tour`. Writes tests/tour/__screenshots__/web/.
+// Screenshot tour of the web UI, mirroring conformance/automation/ui_tour.py (the VB6 tour):
+// same steps, same shot names, so `make ui-compare` can pair them. Not a test: skipped unless
+// run with `make web-tour`. Writes tests/tour/__screenshots__/web/: NN-<name>.png and tour.json.
 import { expect, test } from 'vitest'
 import { commands, page, userEvent } from 'vitest/browser'
 
@@ -13,72 +14,63 @@ import {
 } from '../helpers'
 
 const DIR = '__screenshots__/web'
-let count = 0
-const shot = async (name: string) => {
-  count += 1
-  await page.screenshot({ path: `${DIR}/${String(count).padStart(2, '0')}-${name}.png` })
+/** Words of a MsgBox's text in its shot name (ui_tour.py MSGBOX_NAME_WORDS). */
+const MSGBOX_NAME_WORDS = 6
+/** Characters of a MsgBox's text in its caption (ui_tour.py MSGBOX_CAPTION_LENGTH). */
+const MSGBOX_CAPTION_LENGTH = 100
+
+interface Shot {
+  step: string
+  name: string
+  file: string
+  caption?: string
 }
+const shots: Shot[] = []
+let currentStep = ''
+
+/** As ui_tour.py `slug`: lowercase, `&`s dropped, other non-alphanumerics → `-`. */
+const slug = (text: string) =>
+  text
+    .replace(/&/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const MAIN_MENUS = [
-  'File',
-  'Edit',
-  'View',
-  'Print',
-  'Factorial Typology',
-  'A Priori Rankings',
-  'Hasse',
-  'Options',
-  'HTML',
-  'Help',
-]
 
-async function shootMenus(prefix: string, captions: string[]) {
-  for (const caption of captions) {
-    await page.getByRole('menuitem', { name: caption, exact: true }).last().click()
-    await shot(`${prefix}-menu-${caption.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`)
+async function shot(name: string, caption?: string) {
+  const taken = shots.filter((s) => s.name === name || s.name.startsWith(`${name}~`)).length
+  const unique = taken ? `${name}~${taken + 1}` : name
+  const file = `${String(shots.length + 1).padStart(2, '0')}-${unique}.png`
+  shots.push({ step: currentStep, name: unique, file, caption })
+  await page.screenshot({ path: `${DIR}/${file}` })
+}
+
+/** Screenshot each dropdown of the menu bar in `container`. */
+async function shootMenus(prefix: string, container: Element) {
+  const bar = container.querySelector('[role="menubar"]')!
+  for (const top of Array.from(bar.querySelectorAll('[role="menuitem"][aria-haspopup]'))) {
+    await userEvent.click(top)
+    await shot(`${prefix}-menu-${slug(top.textContent ?? '')}`)
     await userEvent.keyboard('{Escape}')
   }
 }
 
-/** Write a form's menu tree in ui_tour.py's format (menus-<name>.txt). */
-async function dumpMenus(name: string, captions: string[]) {
-  const lines: string[] = []
-  const readPopup = async (popup: Element, depth: number) => {
-    for (const entry of Array.from(popup.children)) {
-      if (entry.getAttribute('role') === 'separator') {
-        lines.push('  '.repeat(depth) + '----')
-        continue
-      }
-      const item = entry.querySelector('[role^="menuitem"]')!
-      const caption = item.querySelector('.menu-item-caption')?.textContent ?? ''
-      const flags = [
-        item.getAttribute('aria-checked') === 'true' && 'checked',
-        item.getAttribute('aria-disabled') === 'true' && 'disabled',
-      ].filter(Boolean)
-      lines.push('  '.repeat(depth) + caption + (flags.length ? `  [${flags.join(', ')}]` : ''))
-      if (item.getAttribute('aria-haspopup')) {
-        await userEvent.hover(item)
-        await sleep(200)
-        const sub = entry.querySelector('[role="menu"]')
-        if (sub) await readPopup(sub, depth + 1)
-      }
-    }
-  }
-  for (const caption of captions) {
-    lines.push(caption)
-    await page.getByRole('menuitem', { name: caption, exact: true }).last().click()
-    const popups = document.querySelectorAll('[role="menu"]')
-    await readPopup(popups[popups.length - 1], 1)
-    await userEvent.keyboard('{Escape}')
-  }
-  await commands.writeFile(`tests/tour/${DIR}/menus-${name}.txt`, lines.join('\n') + '\n')
-}
+const mainWindow = () => document.querySelector('[role="menubar"]')!.parentElement!
 
-async function answerAny() {
+/** Screenshot the open MsgBox (named from its text, as in ui_tour.py) and answer it. */
+async function answerAny(prefer = ['OK', 'No', 'Yes', 'Cancel']) {
   const box = page.getByTestId('msgbox')
   if (!box.query()) return
-  await shot('msgbox')
-  for (const name of ['OK', 'No', 'Yes', 'Cancel']) {
+  const text = (box.element().querySelector('.msgbox-text')?.textContent ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  await shot(
+    `msgbox-${slug(text).split('-').slice(0, MSGBOX_NAME_WORDS).join('-')}`,
+    `MsgBox: ${text.slice(0, MSGBOX_CAPTION_LENGTH)}`,
+  )
+  for (const name of prefer) {
     const button = box.getByRole('button', { name, exact: true })
     if (button.query()) {
       await button.click()
@@ -91,21 +83,21 @@ async function returnToMain() {
   await page.getByRole('menuitem', { name: 'Return to main menu' }).click()
 }
 
-async function learner(
-  framework: string,
-  testId: string,
-  name: string,
-  menus: string[],
-  run: string,
-) {
+/** Run a step (ui_tour.py `step`); its title groups the shots in `make ui-compare`. */
+async function step(title: string, fn: () => Promise<void>) {
+  currentStep = title
+  await fn()
+  await answerAny()
+}
+
+async function learner(framework: string, testId: string, name: string, run: string) {
   await selectFramework(framework)
   await shot(`main-${name}-selected`)
   await clickRank()
   const form = page.getByTestId(testId)
   await expect.element(form).toBeVisible()
   await shot(`${name}-window`)
-  await dumpMenus(name, menus)
-  await shootMenus(name, menus)
+  await shootMenus(name, form.element())
   if (name === 'gla-sot') {
     await chooseMenu(
       'Initial ranking values/weights',
@@ -118,9 +110,14 @@ async function learner(
   }
   // The VB6 tour's settings (ui_tour.py TOUR_SETTINGS).
   await form.getByRole('textbox', { name: 'Number of times to go through forms' }).fill('1000000')
+  await runLearner(form, name, run)
+}
+
+/** Run, shoot mid-run, wait for the window to close, shoot the result (ui_tour.py `run_learner`). */
+async function runLearner(form: ReturnType<typeof page.getByTestId>, name: string, run: string) {
   await form.getByRole('button', { name: run, exact: true }).click()
   // Shoot as soon as the progress text shows (web NHG finishes in well under a second).
-  for (let i = 0; i < 200 && !form.element().textContent?.includes('Current '); i++) await sleep(5)
+  for (let i = 0; i < 200 && !/Current /.test(form.element().textContent ?? ''); i++) await sleep(5)
   await shot(`${name}-running`)
   await waitForDone()
   await answerAny()
@@ -130,99 +127,108 @@ async function learner(
   await returnToMain()
 }
 
-const GLA_MENUS = [
-  'Initial ranking values/weights',
-  'Learning schedule',
-  'A Priori Rankings',
-  'MaxEnt',
-  'Options',
-  'Help',
-]
-const NHG_MENUS = ['Initial rankings', 'Learning schedule', 'A Priori Rankings', 'Options', 'Help']
-
 test.skipIf(!import.meta.env.VITE_UI_TOUR)(
   'web UI tour',
   async () => {
     await page.viewport(1100, 820)
     await renderApp()
-    await shot('main-startup')
-    await dumpMenus('main', MAIN_MENUS)
-    await shootMenus('main', MAIN_MENUS)
 
-    for (const label of [
-      'Classical OT',
-      'Maximum Entropy',
-      'Noisy Harmonic Grammar',
-      'Stochastic OT',
-    ]) {
-      await page.getByRole('button', { name: `What is it? (${label})` }).click()
-      await answerAny()
-    }
+    await step('Main window', async () => {
+      await shot('main-startup')
+      await shootMenus('main', mainWindow())
+    })
 
-    await selectFramework('Classical OT')
-    await shot('main-classical-selected')
-    await clickRank()
-    await waitForDone()
-    await shot('main-after-rank')
-    await viewResults()
-    await shot('main-viewer')
-    await returnToMain()
-    await shot('main-returned')
+    await step('What is it? buttons', async () => {
+      for (const label of [
+        'Classical OT',
+        'Maximum Entropy',
+        'Noisy Harmonic Grammar',
+        'Stochastic OT',
+      ]) {
+        await page.getByRole('button', { name: `What is it? (${label})` }).click()
+        await answerAny()
+      }
+    })
 
-    await chooseMenu('View', 'Show how ranking was done')
-    await shot('main-how-ranked')
-    await returnToMain()
+    await step('Classical OT', async () => {
+      await selectFramework('Classical OT')
+      await shot('main-classical-selected')
+      await clickRank()
+      await waitForDone()
+      await shot('main-after-rank')
+      await viewResults()
+      await shot('main-viewer')
+      await shootMenus('main-viewer', mainWindow())
+      await returnToMain()
+      await shot('main-returned')
+    })
 
-    await chooseMenu('Hasse', 'View Hasse diagram')
-    await sleep(1500)
-    await shot('hasse')
-    await chooseMenu('Close this window')
+    await step('Show how ranking was done', async () => {
+      await chooseMenu('View', 'Show how ranking was done')
+      await shot('main-how-ranked')
+      await returnToMain()
+    })
 
-    await page
-      .getByRole('button', { name: 'Factorial typology for TinyIllustrativeFile.txt' })
-      .click()
-    await waitForDone()
-    await shot('ft-after')
-    await viewResults()
-    await shot('ft-viewer')
-    await returnToMain()
+    await step('Hasse diagram', async () => {
+      await chooseMenu('Hasse', 'View Hasse diagram')
+      await sleep(1500)
+      await shot('hasse')
+      await chooseMenu('Close this window')
+    })
 
-    await chooseMenu('Print', 'Draft print (Microsoft Word not needed)')
-    await shot('print')
-    await page.getByRole('button', { name: 'Exit this menu' }).click()
-    await chooseMenu('Help', 'About OTSoft')
-    await shot('about')
-    await page
-      .getByTestId('about-window')
-      .getByRole('button', { name: 'Close', exact: true })
-      .click()
+    await step('Factorial typology', async () => {
+      await page
+        .getByRole('button', { name: 'Factorial typology for TinyIllustrativeFile.txt' })
+        .click()
+      await waitForDone()
+      await shot('ft-after')
+      await viewResults()
+      await shot('ft-viewer')
+      await returnToMain()
+    })
 
-    await learner('Stochastic OT', 'gla-window', 'gla-sot', GLA_MENUS, 'Run')
-    await learner('Maximum Entropy', 'gla-window', 'gla-maxent', GLA_MENUS, 'Run')
+    await step('Print and About', async () => {
+      await chooseMenu('Print', 'Draft print (Microsoft Word not needed)')
+      await shot('print')
+      await page.getByRole('button', { name: 'Exit this menu' }).click()
+      await chooseMenu('Help', 'About OTSoft')
+      await shot('about')
+      await page
+        .getByTestId('about-window')
+        .getByRole('button', { name: 'Close', exact: true })
+        .click()
+    })
 
-    await clickRank()
-    await chooseMenu('MaxEnt', 'Run the batch version of MaxEnt')
-    const batch = page.getByTestId('batch-maxent-window')
-    await expect.element(batch).toBeVisible()
-    await shot('batch-maxent-window')
-    await dumpMenus('batch-maxent', ['Options', 'Help'])
-    await batch.getByRole('button', { name: 'Run maxent', exact: true }).click()
-    await sleep(1500)
-    await shot('batch-maxent-running')
-    await waitForDone()
-    await shot('main-after-batch-maxent')
-    await viewResults()
-    await shot('batch-maxent-viewer')
-    await returnToMain()
+    await step('Stochastic OT (GLA)', () =>
+      learner('Stochastic OT', 'gla-window', 'gla-sot', 'Run'),
+    )
+    await step('Online MaxEnt (GLA)', () =>
+      learner('Maximum Entropy', 'gla-window', 'gla-maxent', 'Run'),
+    )
 
-    await learner('Noisy Harmonic Grammar', 'nhg-window', 'nhg', NHG_MENUS, 'Run Noisy HG')
+    await step('Batch MaxEnt', async () => {
+      await clickRank()
+      await chooseMenu('MaxEnt', 'Run the batch version of MaxEnt')
+      const batch = page.getByTestId('batch-maxent-window')
+      await expect.element(batch).toBeVisible()
+      await shot('batch-maxent-window')
+      await shootMenus('batch-maxent', batch.element())
+      await runLearner(batch, 'batch-maxent', 'Run maxent')
+    })
 
-    // Last: a priori rankings stay in effect for the later runs.
-    await chooseMenu('A Priori Rankings', 'Make or edit a file containing a priori rankings')
-    await sleep(500)
-    await shot('msgbox')
-    await page.getByTestId('msgbox').getByRole('button', { name: 'No', exact: true }).click()
-    await shot('main-apriori-on')
+    await step('Noisy Harmonic Grammar', () =>
+      learner('Noisy Harmonic Grammar', 'nhg-window', 'nhg', 'Run Noisy HG'),
+    )
+
+    // Last here (VB6: after Factorial typology): a priori rankings stay in effect for later runs.
+    await step('A priori rankings', async () => {
+      await chooseMenu('A Priori Rankings', 'Make or edit a file containing a priori rankings')
+      await sleep(500)
+      await answerAny(['No'])
+      await shot('main-apriori-on')
+    })
+
+    await commands.writeFile(`tests/tour/${DIR}/tour.json`, JSON.stringify(shots, null, 2) + '\n')
   },
   1_800_000,
 )

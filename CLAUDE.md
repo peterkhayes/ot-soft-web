@@ -37,6 +37,7 @@ Always use `make` targets rather than invoking `cargo`, `npm`, or other tools di
 | `make fmt` | Format Rust code (rustfmt) |
 | `make web-test` | Run web tests (quiet by default) |
 | `make web-tour` | Screenshot tour of the web UI (VB6 counterpart: `vb6-ui-tour` workflow) |
+| `make ui-compare` | Side-by-side HTML page of the VB6 and web UI tours (`VB6=<dir>`; default: latest run) |
 | `make web-check` | TypeScript type-check |
 | `make web-lint` | ESLint the web frontend |
 | `make web-fmt` | Format web code (Prettier) |

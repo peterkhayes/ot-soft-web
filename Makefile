@@ -1,4 +1,4 @@
-.PHONY: corpus corpus-sweep conformance-sweep build test serve dev clean help web-install web-build web-test web-tour web-lint web-fmt web-check precommit lint fmt conformance-test watch automation-test gla-seed-recovery
+.PHONY: corpus corpus-sweep conformance-sweep build test serve dev clean help web-install web-build web-test web-tour ui-compare web-lint web-fmt web-check precommit lint fmt conformance-test watch automation-test gla-seed-recovery
 
 # Default target
 .DEFAULT_GOAL := help
@@ -52,8 +52,22 @@ web-install: ## Install web dependencies and Playwright browser (run once after 
 web-build: ## Build web frontend for production
 	@cd web && npm run build
 
-web-tour: ## Screenshot tour of the web UI (compare with the vb6-ui-tour workflow)
+web-tour: ## Screenshot tour of the web UI (VB6 counterpart: vb6-ui-tour workflow)
+	@rm -rf web/tests/tour/__screenshots__
 	@cd web && VITE_UI_TOUR=1 npx vitest run tests/tour
+
+UI_COMPARE_VB6 := conformance/automation/runs/vb6-ui-tour
+UI_COMPARE_OUT := conformance/automation/runs/ui-compare.html
+
+ui-compare: ## Side-by-side VB6/web UI page (VB6=<vb6-ui-tour artifact dir>; default: latest run)
+ifndef VB6
+	@rm -rf $(UI_COMPARE_VB6)
+	@gh run download -n vb6-ui-tour -D $(UI_COMPARE_VB6) \
+		$$(gh run list --workflow vb6-ui-tour.yml --status success --limit 1 --json databaseId -q '.[0].databaseId')
+endif
+	@$(MAKE) --no-print-directory web-tour
+	@python3 conformance/automation/ui_compare.py --vb6 $(or $(VB6),$(UI_COMPARE_VB6)) \
+		--web web/tests/tour/__screenshots__/web --out $(UI_COMPARE_OUT)
 
 web-test: ## Run web frontend tests
 ifdef UPDATE
