@@ -1,7 +1,8 @@
 //! Plain-text printing primitives shared by reports, ported from VB6
 //! `Module1.PrintPara` / `PrintLevel1Header` and `s.PrintTextTable`.
 
-use crate::vb6::num::{format_fixed, format_fixed_double};
+use crate::tableau::Tableau;
+use crate::vb6::num::{format_fixed, format_fixed_double, print_long};
 
 /// VB6 `PrintPara` for the text file: `PARA` splits the text into lines
 /// (blank segments are dropped), the last line is followed by a blank line.
@@ -115,6 +116,79 @@ pub(crate) fn nice_date_time(now: chrono::NaiveDateTime) -> String {
 /// [`nice_date_time`] of the current local time.
 pub(crate) fn nice_date_time_now() -> String {
     nice_date_time(chrono::Local::now().naive_local())
+}
+
+// ─── Learner progress boxes (`pctProgressWindow`) ───────────────────────────
+
+/// What a learner's progress box shows between `Cls` and the first report.
+pub(crate) const LEARNING: &str = "Learning...";
+/// `FillStringTo`/`RightJustifiedFill` width of the values in the progress boxes.
+pub(crate) const PROGRESS_VALUE_WIDTH: usize = 11;
+/// Gap between a value and the constraint name in the progress boxes.
+pub(crate) const PROGRESS_NAME_GAP: &str = "   ";
+/// GLA and NHG report test progress every this many test trials.
+const TEST_PROGRESS_INTERVAL: usize = 500;
+
+/// `Print "Completed learning cycle #"; CycleIndex&; "/"; Total`: numbers print with a sign
+/// slot and a trailing space (`Completed learning cycle # 0 / 1000000 `).
+pub(crate) fn learning_cycle_line(cycle: i64, total: i64) -> String {
+    format!(
+        "Completed learning cycle #{}/{}\n",
+        print_long(cycle),
+        print_long(total)
+    )
+}
+
+/// `Print FillStringTo(ThreeDecPlaces(value), 11); "   "; mConstraintName(...)` for each
+/// constraint (GLA and NHG progress boxes); `values` are already formatted.
+pub(crate) fn progress_value_lines(values: &[String], tableau: &Tableau) -> String {
+    values
+        .iter()
+        .zip(&tableau.constraints)
+        .map(|(value, constraint)| {
+            format!(
+                "{}{PROGRESS_NAME_GAP}{}\n",
+                fill_string_to(value, PROGRESS_VALUE_WIDTH),
+                constraint.full_name()
+            )
+        })
+        .collect()
+}
+
+/// Which test trial a testing loop last reported, given how many it has completed.
+#[derive(Clone, Copy)]
+pub(crate) enum TestProgressCadence {
+    /// GLA `GLATestGrammar`: `If TrialIndex = ProgressCounter` (trials 500, 1000, ...).
+    AtMultiples,
+    /// NHG `NHGTestGrammar`: `If TrialIndex > ProgressCounter` (trials 501, 1001, ...).
+    AfterMultiples,
+}
+
+/// The progress box while a grammar is tested: "Testing the grammar..." until the first
+/// report, then `Print "Completed"; TrialIndex; "test trials /"; CyclesToTest`. VB6 reports
+/// at the start of a trial; `completed` trials have finished.
+pub(crate) fn test_progress_text(
+    completed: usize,
+    total: usize,
+    cadence: TestProgressCadence,
+) -> String {
+    let reported = match cadence {
+        TestProgressCadence::AtMultiples => {
+            completed / TEST_PROGRESS_INTERVAL * TEST_PROGRESS_INTERVAL
+        }
+        TestProgressCadence::AfterMultiples if completed > TEST_PROGRESS_INTERVAL => {
+            (completed - 1) / TEST_PROGRESS_INTERVAL * TEST_PROGRESS_INTERVAL + 1
+        }
+        TestProgressCadence::AfterMultiples => 0,
+    };
+    if reported == 0 {
+        return "Testing the grammar...\n".to_string();
+    }
+    format!(
+        "Completed{}test trials /{}\n",
+        print_long(reported as i64),
+        print_long(total as i64)
+    )
 }
 
 #[derive(Clone, Copy)]

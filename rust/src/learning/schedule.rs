@@ -181,6 +181,13 @@ impl LearningSchedule {
         })
     }
 
+    /// The stage a runner at `stage_index` last trained in: runners advance only when the next
+    /// trial starts, so an index past the end means the last stage. `None` without stages.
+    pub fn current_stage(&self, stage_index: usize) -> Option<&LearningStage> {
+        self.stages
+            .get(stage_index.min(self.stages.len().saturating_sub(1)))
+    }
+
     /// Total number of training trials across all stages.
     pub fn total_cycles(&self) -> usize {
         self.stages.iter().map(|s| s.trials).sum()

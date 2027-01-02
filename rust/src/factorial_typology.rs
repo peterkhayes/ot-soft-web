@@ -610,6 +610,11 @@ impl FtRunner {
         }
     }
 
+    /// Empty: the main window shows its own progress text for factorial typology.
+    pub fn progress_text(&self) -> String {
+        String::new()
+    }
+
     /// Extract the final result. Only valid after `run_chunk` returns true.
     pub fn take_result(&mut self) -> FactorialTypologyResult {
         self.result
@@ -625,6 +630,9 @@ impl crate::learning::runner::ChunkedRunner for FtRunner {
     fn progress(&self) -> [f64; 2] {
         let p = FtRunner::progress(self);
         [p[0], p[1]]
+    }
+    fn progress_text(&self) -> String {
+        FtRunner::progress_text(self)
     }
 }
 

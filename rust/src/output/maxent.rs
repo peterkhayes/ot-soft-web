@@ -1,11 +1,15 @@
 //! MaxEnt text report. Mirrors VB6 `MyMaxEnt.frm` output
 //! (PrintAHeader, QuickiePrintout, PrintMaxentResults, PrintFinalDetails)
-//! plus the `PrintTableaux` routine of the same file.
+//! plus the `PrintTableaux` routine of the same file, and the progress box
+//! (`MaxEntReportProgress`).
 
-use super::text_print::{SectionCounter, centered_text_table, nice_date_time_now, para};
-use crate::maxent::{MaxEntResult, harmony};
+use super::text_print::{
+    LEARNING, PROGRESS_NAME_GAP, PROGRESS_VALUE_WIDTH, SectionCounter, centered_text_table,
+    nice_date_time_now, para,
+};
+use crate::maxent::{MaxEntProgress, MaxEntResult, harmony};
 use crate::tableau::{Constraint, InputForm, Tableau};
-use crate::vb6::num::{cstr_single, format_fixed, str_single};
+use crate::vb6::num::{cstr_single, format_fixed, print_long, str_single};
 use wasm_bindgen::prelude::*;
 
 /// Largest `txtDecimalPlaces` value `NDecimalPlaces` formats with `Format`.
@@ -250,4 +254,37 @@ impl MaxEntResult {
         out.push('\n');
         out
     }
+}
+
+/// VB6 `MaxEntReportProgress` (`MyMaxEnt.frm:1326`): the progress box as of the last report,
+/// or "Learning..." before the first (VB6 reports every `mReportInterval` iterations).
+pub(crate) fn progress_text(
+    progress: Option<&MaxEntProgress>,
+    decimal_places: i32,
+    tableau: &Tableau,
+) -> String {
+    let Some(progress) = progress else {
+        return format!("{LEARNING}\n");
+    };
+    let objective_label = if progress.using_prior {
+        "Objective function:  "
+    } else {
+        "Log probability of data:  "
+    };
+    let mut out = format!(
+        "Completed learning cycle #{}\n\n{objective_label}{}\n\nSlope of gradient:  {}\n\nCurrent weights:\n",
+        print_long(progress.iteration as i64),
+        nd(progress.objective, decimal_places),
+        str_single(progress.slope).trim(),
+    );
+    for (&weight, constraint) in progress.weights.iter().zip(&tableau.constraints) {
+        out.push_str(&format!(
+            "{}{PROGRESS_NAME_GAP}{}\n",
+            right_justified(&nd(weight, decimal_places), PROGRESS_VALUE_WIDTH),
+            constraint.abbrev()
+        ));
+    }
+    // Five more bare `Print`s.
+    out.push_str("\n\n\n\n\n");
+    out
 }

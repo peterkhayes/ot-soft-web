@@ -13,4 +13,7 @@ pub(crate) trait ChunkedRunner {
     fn run_chunk(&mut self, max_work: usize) -> Result<bool, OtError>;
     /// Progress as [completed, total].
     fn progress(&self) -> [f64; 2];
+    /// What VB6 shows in the learner's progress box for the current state (`pctProgressWindow`),
+    /// or an empty string for runners whose window shows its own text.
+    fn progress_text(&self) -> String;
 }

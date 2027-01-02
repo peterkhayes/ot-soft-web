@@ -989,6 +989,30 @@ impl GlaRunner {
         vec![completed, total]
     }
 
+    /// The progress box (VB6 `GLAReportProgress`, then `GLATestGrammar`'s test progress).
+    /// Online MaxEnt has no testing phase, so its box keeps the last learning report.
+    pub fn progress_text(&self) -> String {
+        match self.phase {
+            GlaPhase::Testing | GlaPhase::Done if !self.maxent_mode => {
+                crate::output::gla::testing_progress_text(
+                    self.test_trials_completed,
+                    self.test_trials,
+                )
+            }
+            _ => crate::output::gla::learning_progress_text(
+                &crate::output::gla::GlaProgress {
+                    cycle: self.trials_completed,
+                    reported_total: self.report_setup.reported_learning_trials,
+                    stage: self.schedule.current_stage(self.current_stage),
+                    custom_schedule: !self.schedule.is_default_built,
+                    maxent: self.maxent_mode,
+                    ranking_values: &self.ranking_values,
+                },
+                &self.tableau,
+            ),
+        }
+    }
+
     /// Extract the final GlaResult. Only valid after `run_chunk` returns true.
     /// Panics if called before completion.
     pub fn take_result(&mut self) -> GlaResult {
@@ -1395,6 +1419,10 @@ impl crate::learning::runner::ChunkedRunner for GlaRunner {
         let p = GlaRunner::progress(self);
         [p[0], p[1]]
     }
+
+    fn progress_text(&self) -> String {
+        GlaRunner::progress_text(self)
+    }
 }
 
 // ─── GlaMultipleRunsRunner ────────────────────────────────────────────────────
@@ -1468,6 +1496,12 @@ impl GlaMultipleRunsRunner {
         vec![self.runs_completed as f64, self.run_count as f64]
     }
 
+    /// Empty: each run is a batch run, so there is no per-run state to show (VB6 shows each
+    /// run's own `GLAReportProgress`); the window reports the run count itself.
+    pub fn progress_text(&self) -> String {
+        String::new()
+    }
+
     /// Extract the final collated output. Only valid after `run_chunk` returns true.
     pub fn take_result(&mut self) -> String {
         std::mem::take(&mut self.output)
@@ -1482,6 +1516,10 @@ impl crate::learning::runner::ChunkedRunner for GlaMultipleRunsRunner {
     fn progress(&self) -> [f64; 2] {
         let p = GlaMultipleRunsRunner::progress(self);
         [p[0], p[1]]
+    }
+
+    fn progress_text(&self) -> String {
+        GlaMultipleRunsRunner::progress_text(self)
     }
 }
 
@@ -2770,5 +2808,44 @@ mod tests {
         assert_eq!(run_opts.custom_rank_mark, 3.5);
         assert!(run_opts.magri_update_rule);
         assert!(!run_opts.generate_full_history);
+    }
+
+    /// The progress box at cycle 0 matches the shipped VB6 exe (tour screenshot 40), then shows
+    /// `GLATestGrammar`'s test progress.
+    #[test]
+    fn progress_text_reports_learning_then_testing() {
+        let text = load_tiny();
+        let opts = crate::GlaOptions {
+            cycles: 4,
+            initial_plasticity: 0.01,
+            final_plasticity: 0.0001,
+            test_trials: 1000,
+            ..Default::default()
+        };
+        let mut runner = super::GlaRunner::new(&text, &opts).unwrap();
+        assert_eq!(
+            runner.progress_text(),
+            "Completed learning cycle # 0 / 4 \n\
+             Plasticity is currently 0.0100.\n\
+             Noise is currently 2.0000.\n\
+             Current ranking values:\n\
+             100.000       *No Onset\n\
+             100.000       *Coda\n\
+             100.000       Max(t)\n\
+             100.000       Dep(?)\n"
+        );
+        runner.run_chunk(4).unwrap();
+        assert!(
+            runner
+                .progress_text()
+                .starts_with("Completed learning cycle # 4 / 4 \n")
+        );
+        runner.run_chunk(1).unwrap(); // Learning ends; testing starts.
+        assert_eq!(runner.progress_text(), "Testing the grammar...\n");
+        runner.run_chunk(500).unwrap();
+        assert_eq!(
+            runner.progress_text(),
+            "Completed 500 test trials / 1000 \n"
+        );
     }
 }

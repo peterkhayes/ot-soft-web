@@ -463,6 +463,8 @@ pub struct MaxEntRunner {
     current_iter: usize,
     /// `MsgBox` notices so far (repeats are listed once).
     warnings: Vec<String>,
+    /// What the progress box shows: the last `MaxEntReportProgress`.
+    last_report: Option<MaxEntProgress>,
 
     // ── History buffers ───────────────────────────────────────────────────────
     history_buf: Option<String>,
@@ -570,6 +572,7 @@ impl MaxEntRunner {
             weights,
             current_iter: 0,
             warnings: Vec::new(),
+            last_report: None,
             history_buf,
             output_prob_history_buf,
             result: None,
@@ -640,6 +643,27 @@ impl MaxEntRunner {
     }
 }
 
+/// The diagnostics of VB6 `MaxEntReportProgress` at its last report.
+pub(crate) struct MaxEntProgress {
+    /// `LearningStageIndex` of the report.
+    pub iteration: usize,
+    /// `mUsingPriorTerm`: the objective is labelled "Objective function" instead.
+    pub using_prior: bool,
+    /// `ObjectiveFunction()`: the log probability of the data, less the prior term.
+    pub objective: f32,
+    /// `Slope(mExpectedViolations, mObservedViolations)`.
+    pub slope: f32,
+    pub weights: Vec<f32>,
+}
+
+/// VB6 `Slope`: the summed squared differences of expected and observed violations, in
+/// `Single`s (`Single - Single` is a `Single`; `^` a `Double`).
+fn slope(expected: &[f32], observed: &[f32]) -> f32 {
+    expected.iter().zip(observed).fold(0.0f32, |sum, (&e, &o)| {
+        (f64::from(sum) + f64::from(e - o).powi(2)) as f32
+    })
+}
+
 /// `Chr$(9); Weight` for every constraint, as `Print #file, ...;` writes them.
 fn weight_history_cells(weights: &[f32]) -> String {
     weights
@@ -684,7 +708,14 @@ impl MaxEntRunner {
 
             // VB6 recomputes the log probability for its progress report; that can crash.
             if iter_num.is_multiple_of(PROGRESS_REPORT_INTERVAL) {
-                self.tableau.maxent_log_probability(&self.weights)?;
+                let log_probability = self.tableau.maxent_log_probability(&self.weights)?;
+                self.last_report = Some(MaxEntProgress {
+                    iteration: iter_num,
+                    using_prior: self.use_prior,
+                    objective: self.objective_function(log_probability.log_prob),
+                    slope: slope(&expected, &self.observed),
+                    weights: self.weights.clone(),
+                });
             }
 
             work_done += 1;
@@ -703,6 +734,15 @@ impl MaxEntRunner {
         vec![self.current_iter as f64, self.total_iterations as f64]
     }
 
+    /// The progress box (VB6 `MaxEntReportProgress`), as of the last report.
+    pub fn progress_text(&self) -> String {
+        crate::output::maxent::progress_text(
+            self.last_report.as_ref(),
+            self.decimal_places,
+            &self.tableau,
+        )
+    }
+
     /// Extract the final MaxEntResult. Only valid after `run_chunk` returns true.
     pub fn take_result(&mut self) -> MaxEntResult {
         self.result
@@ -719,9 +759,24 @@ impl crate::learning::runner::ChunkedRunner for MaxEntRunner {
         let p = MaxEntRunner::progress(self);
         [p[0], p[1]]
     }
+    fn progress_text(&self) -> String {
+        MaxEntRunner::progress_text(self)
+    }
 }
 
 impl MaxEntRunner {
+    /// VB6 `ObjectiveFunction`: the log probability, less the summed squared weights over
+    /// twice sigma squared when there is a prior (`Single / Single` stays a `Single`).
+    fn objective_function(&self, log_prob: f32) -> f32 {
+        if !self.use_prior {
+            return log_prob;
+        }
+        let squared_sum = self.weights.iter().fold(0.0f32, |sum, &w| {
+            (f64::from(sum) + f64::from(w).powi(2)) as f32
+        });
+        log_prob - squared_sum / self.sigma_squared / 2.0
+    }
+
     /// `QuickiePrintout`: recompute the predicted proportions, then the log probability.
     fn finalize(&mut self) -> Result<(), OtError> {
         let predicted = self.tableau.maxent_final_proportions(&self.weights)?;
@@ -1188,6 +1243,32 @@ mod tests {
         assert_eq!(
             crate::vb6::num::str_single(result.log_prob() as f32),
             "-2.772589"
+        );
+    }
+
+    /// The progress box shows "Learning..." until the first report (every 10000 iterations),
+    /// then that report (tour screenshot 58).
+    #[test]
+    fn progress_text_shows_the_last_report() {
+        let text = load_tiny_example();
+        let opts = crate::MaxEntOptions {
+            iterations: 20_001,
+            ..Default::default()
+        };
+        let mut runner = super::MaxEntRunner::new(&text, &opts).unwrap();
+        assert_eq!(runner.progress_text(), "Learning...\n");
+        runner.run_chunk(20_001).unwrap();
+        // The same digits as the screenshot's later report (the weights have converged).
+        assert_eq!(
+            runner.progress_text(),
+            "Completed learning cycle # 20000 \n\n\
+             Log probability of data:  0.000\n\n\
+             Slope of gradient:  8.874685E-31\n\n\
+             Current weights:\n     \
+             21.416   *NoOns\n     \
+             21.416   *Coda\n      \
+             0.000   Max\n      \
+             0.000   Dep\n\n\n\n\n\n"
         );
     }
 }

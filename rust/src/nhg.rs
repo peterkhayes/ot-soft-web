@@ -737,6 +737,9 @@ pub struct NhgRunner {
     /// VB6 `DummyCounter` of `NoisyHarmonicGrammarCore`: history is written when it passes
     /// `REPORTING_FREQUENCY`.
     history_counter: usize,
+    /// VB6 `TotalCycles`, the progress box's cycle: `REPORTING_FREQUENCY` more each time the
+    /// history counter wraps (every 201st trial), so it trails the trial count.
+    reported_cycles: usize,
     training_counts: Vec<Vec<usize>>,
     learning_start: chrono::DateTime<chrono::Utc>,
     learning_time_secs: f64,
@@ -914,6 +917,7 @@ impl NhgRunner {
             trials_completed: 0,
             stats: NhgStats::default(),
             history_counter: 0,
+            reported_cycles: 0,
             training_counts,
             learning_start: chrono::Utc::now(),
             learning_time_secs: 0.0,
@@ -951,6 +955,27 @@ impl NhgRunner {
         vec![completed, total]
     }
 
+    /// The progress box (VB6 `NoisyHarmonicGrammarReportProgress`, then `NHGTestGrammar`'s
+    /// test progress).
+    pub fn progress_text(&self) -> String {
+        match self.phase {
+            NhgPhase::Learning => crate::output::nhg::learning_progress_text(
+                &crate::output::nhg::NhgProgress {
+                    cycle: self.reported_cycles,
+                    reported_total: self.params.reported_learning_trials,
+                    stage: self.schedule.current_stage(self.current_stage),
+                    custom_schedule: !self.schedule.is_default_built,
+                    weights: &self.weights,
+                },
+                &self.tableau,
+            ),
+            NhgPhase::Testing | NhgPhase::Done => crate::output::nhg::testing_progress_text(
+                self.test_trials_completed,
+                self.test_trials,
+            ),
+        }
+    }
+
     /// Extract the final NhgResult. Only valid after `run_chunk` returns true.
     pub fn take_result(&mut self) -> NhgResult {
         self.result
@@ -966,6 +991,9 @@ impl crate::learning::runner::ChunkedRunner for NhgRunner {
     fn progress(&self) -> [f64; 2] {
         let p = NhgRunner::progress(self);
         [p[0], p[1]]
+    }
+    fn progress_text(&self) -> String {
+        NhgRunner::progress_text(self)
     }
 }
 
@@ -1091,6 +1119,7 @@ impl NhgRunner {
             return;
         }
         self.history_counter = 0;
+        self.reported_cycles += REPORTING_FREQUENCY;
         if let Some(buf) = self.history_buf.as_mut() {
             for &w in &self.weights {
                 buf.push_str(&print_single(w as f32));
@@ -1999,6 +2028,47 @@ mod tests {
             !result
                 .format_output(&tableau, "Two.txt")
                 .contains("A Priori Rankings")
+        );
+    }
+
+    /// The progress box: VB6 prints one cycle short of the total, and its cycle count
+    /// (`TotalCycles`) grows by 200 every 201 trials (tour screenshot 68: `# 236600 / 999999`).
+    #[test]
+    fn progress_text_reports_trailing_cycle_count() {
+        let text = load_tiny_example();
+        let opts = crate::NhgOptions {
+            cycles: 1000,
+            initial_plasticity: 0.01,
+            final_plasticity: 0.0001,
+            test_trials: 1000,
+            ..Default::default()
+        };
+        let mut runner = super::NhgRunner::new(&text, &opts).unwrap();
+        assert_eq!(
+            runner.progress_text(),
+            "Completed learning cycle # 0 / 999 \n\
+             Plasticity is currently 0.010.\n\
+             Current weights:\n\
+             0.000         *No Onset\n\
+             0.000         *Coda\n\
+             0.000         Max(t)\n\
+             0.000         Dep(?)\n"
+        );
+        runner.run_chunk(402);
+        assert!(
+            runner
+                .progress_text()
+                .starts_with("Completed learning cycle # 400 / 999 \n")
+        );
+        while runner.progress()[0] < 1500.0 {
+            runner.run_chunk(1);
+        }
+        // VB6 first reports at the start of trial 501.
+        assert_eq!(runner.progress_text(), "Testing the grammar...\n");
+        runner.run_chunk(1);
+        assert_eq!(
+            runner.progress_text(),
+            "Completed 501 test trials / 1000 \n"
         );
     }
 }

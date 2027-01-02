@@ -1,14 +1,16 @@
 //! GLA text reports, mirroring VB6 `boersma.frm`: the draft results file (`RunGLA`,
 //! `PrintAHeader`, `PrintGLAResults`, `GLATestGrammar`'s matchup, `PrepareApproximateTableaux`,
 //! `PrintPairwiseRankingProbabilities`, `PrintActiveConstraints`, `PrintFinalDetails`), the
-//! auxiliary files (`TabbedOutput.txt`, `MostRecentRankingValues.txt`) and the `CollateRuns.txt`
-//! records of `MultipleRuns`. Section order and wording follow VB6 exactly, including its quirks.
+//! auxiliary files (`TabbedOutput.txt`, `MostRecentRankingValues.txt`), the `CollateRuns.txt`
+//! records of `MultipleRuns`, and the progress box (`GLAReportProgress`). Section order and
+//! wording follow VB6 exactly, including its quirks.
 
 use super::duplicate_violations::duplicate_violations_section;
 use super::hasse::lookup_gla_probability_481;
 use super::text_print::{
-    SectionCounter, centered_text_table, fill_string_to, four_dec_places, int8, nice_date_time,
-    para, text_table, three_dec_places, three_dec_places_double,
+    SectionCounter, TestProgressCadence, centered_text_table, fill_string_to, four_dec_places,
+    int8, learning_cycle_line, nice_date_time, para, progress_value_lines, test_progress_text,
+    text_table, three_dec_places, three_dec_places_double,
 };
 use super::vb6_tableaux::{
     ApproximateCandidate, AxisPicker, TableauStyle, TableauxForm, TableauxInput, TableauxOptions,
@@ -16,6 +18,7 @@ use super::vb6_tableaux::{
 };
 use crate::gla::GlaResult;
 use crate::learning::likelihood::ZERO_PROBABILITY_CAUTION;
+use crate::learning::schedule::LearningStage;
 use crate::tableau::Tableau;
 use crate::vb6::num::{print_double, print_long, print_single, str_long, str_single};
 use crate::vb6::sort::descending_slot_order;
@@ -678,6 +681,79 @@ pub(crate) fn append_collate_run(
             ));
         }
     }
+}
+
+/// A learning run's state, as `GLAReportProgress` prints it.
+pub(crate) struct GlaProgress<'a> {
+    /// `mLearningTrial`: learning trials completed.
+    pub cycle: usize,
+    /// `mReportedNumberOfDataPresentations`.
+    pub reported_total: usize,
+    /// The current stage's plasticity and noise (VB6 shows zeros without one).
+    pub stage: Option<&'a LearningStage>,
+    pub custom_schedule: bool,
+    pub maxent: bool,
+    pub ranking_values: &'a [f64],
+}
+
+/// VB6 `GLAReportProgress` (`boersma.frm:3000`): the learning progress box. Constraints stay
+/// in input order (VB6 jumps over its sort, `GoTo NoSortPoint`).
+pub(crate) fn learning_progress_text(progress: &GlaProgress, tableau: &Tableau) -> String {
+    let (plast_mark, plast_faith, noise_mark, noise_faith) =
+        progress.stage.map_or((0.0, 0.0, 0.0, 0.0), |s| {
+            (s.plast_mark, s.plast_faith, s.noise_mark, s.noise_faith)
+        });
+    let mut out = learning_cycle_line(progress.cycle as i64, progress.reported_total as i64);
+    if progress.custom_schedule {
+        out.push('\n');
+        out.push_str(&format!(
+            "Plasticity for faithfulness is currently:  {}\n",
+            four_dec_places(plast_faith)
+        ));
+        out.push_str(&format!(
+            "Plasticity for markedness is currently:    {}\n",
+            four_dec_places(plast_mark)
+        ));
+        if !progress.maxent {
+            out.push_str(&format!(
+                "Noise for faithfulness is currently:       {}\n",
+                four_dec_places(noise_faith)
+            ));
+            out.push_str(&format!(
+                "Noise for markedness is currently:         {}\n",
+                four_dec_places(noise_mark)
+            ));
+        }
+        out.push('\n');
+    } else {
+        out.push_str(&format!(
+            "Plasticity is currently {}.\n",
+            four_dec_places(plast_faith)
+        ));
+        if !progress.maxent {
+            out.push_str(&format!(
+                "Noise is currently {}.\n",
+                four_dec_places(noise_faith)
+            ));
+        }
+    }
+    out.push_str(if progress.maxent {
+        "Current weights:\n"
+    } else {
+        "Current ranking values:\n"
+    });
+    let values: Vec<String> = progress
+        .ranking_values
+        .iter()
+        .map(|&v| three_dec_places_double(v))
+        .collect();
+    out.push_str(&progress_value_lines(&values, tableau));
+    out
+}
+
+/// The progress box while `GLATestGrammar` tests a Stochastic OT grammar.
+pub(crate) fn testing_progress_text(completed: usize, total: usize) -> String {
+    test_progress_text(completed, total, TestProgressCadence::AtMultiples)
 }
 
 #[cfg(test)]

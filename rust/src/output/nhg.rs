@@ -1,18 +1,21 @@
 //! NHG text report. Mirrors the draft output of VB6 `NoisyHarmonicGrammar.frm`
 //! (`PrintAHeader`, `PrintNHGResults`, `NHGTestGrammar`, `PrintFinalDetails`) and the two
-//! auxiliary files it writes (`TabbedOutput.txt`, `MostRecentWeights.txt`).
+//! auxiliary files it writes (`TabbedOutput.txt`, `MostRecentWeights.txt`), and the progress box
+//! (`NoisyHarmonicGrammarReportProgress`).
 //!
 //! `PrepareApproximateTableaux` is printed between the matchup and the final details when the
 //! user ticks "include tableaux"; the shared printer is `vb6_tableaux.rs`.
 
 use super::text_print::{
-    SectionCounter, fill_string_to, format_a_priori_rankings, int8, nice_date_time, para,
+    SectionCounter, TestProgressCadence, fill_string_to, format_a_priori_rankings, int8,
+    learning_cycle_line, nice_date_time, para, progress_value_lines, test_progress_text,
     three_dec_places,
 };
 use super::vb6_tableaux::{
     ApproximateCandidate, AxisPicker, TableauStyle, TableauxForm, TableauxInput, TableauxOptions,
     approximate_form, print_tableaux, pseudostrata,
 };
+use crate::learning::schedule::LearningStage;
 use crate::nhg::{NhgResult, input_proportions};
 use crate::tableau::Tableau;
 use crate::vb6::num::{print_double, print_long, print_single, str_double, str_single};
@@ -526,6 +529,58 @@ impl NhgResult {
     pub fn most_recent_weights(&self, tableau: &Tableau) -> String {
         self.format_most_recent_weights(tableau)
     }
+}
+
+/// A learning run's state, as `NoisyHarmonicGrammarReportProgress` prints it.
+pub(crate) struct NhgProgress<'a> {
+    /// `TotalCycles`: advanced by the reporting frequency each time the "every so often"
+    /// block runs, so it trails the trial count.
+    pub cycle: usize,
+    /// `mReportedNumberOfDataPresentations` (VB6 prints one less).
+    pub reported_total: usize,
+    /// The current stage (VB6 shows zero plasticity without one).
+    pub stage: Option<&'a LearningStage>,
+    pub custom_schedule: bool,
+    pub weights: &'a [f64],
+}
+
+/// VB6 `NoisyHarmonicGrammarReportProgress` (`NoisyHarmonicGrammar.frm:2774`): the learning
+/// progress box. Quirks kept: the total is one short, and the plasticity has three decimals.
+pub(crate) fn learning_progress_text(progress: &NhgProgress, tableau: &Tableau) -> String {
+    // `PlastMark As Single`.
+    let (plast_mark, plast_faith) = progress
+        .stage
+        .map_or((0.0, 0.0), |s| (s.plast_mark as f32, s.plast_faith as f32));
+    let mut out = learning_cycle_line(progress.cycle as i64, progress.reported_total as i64 - 1);
+    if progress.custom_schedule {
+        out.push('\n');
+        out.push_str(&format!(
+            "Plasticity for faithfulness is currently:  {}\n",
+            three_dec_places(plast_faith)
+        ));
+        out.push_str(&format!(
+            "Plasticity for markedness is currently:    {}\n",
+            three_dec_places(plast_mark)
+        ));
+    } else {
+        out.push_str(&format!(
+            "Plasticity is currently {}.\n",
+            three_dec_places(plast_faith)
+        ));
+    }
+    out.push_str("Current weights:\n");
+    let values: Vec<String> = progress
+        .weights
+        .iter()
+        .map(|&w| three_dec_places(w as f32))
+        .collect();
+    out.push_str(&progress_value_lines(&values, tableau));
+    out
+}
+
+/// The progress box while `NHGTestGrammar` tests the grammar.
+pub(crate) fn testing_progress_text(completed: usize, total: usize) -> String {
+    test_progress_text(completed, total, TestProgressCadence::AfterMultiples)
 }
 
 #[cfg(test)]
