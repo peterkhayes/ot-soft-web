@@ -7,8 +7,10 @@ menus, the classical ranking, factorial typology, the GLA (Stochastic OT and Max
 MaxEnt and NHG windows (during and after a run), and the small dialogs. Each MsgBox is
 screenshotted before it is answered.
 
-Writes to --out: `NN-<step>.png` (cropped to OTSoft's windows), `menus-<form>.txt` (each
-form's menu tree: checked, disabled), and `tour.md` (the steps, captions, MsgBox texts).
+Writes to --out: `NN-<name>.png` (cropped to OTSoft's windows; a MsgBox is named from its text),
+`tour.json` (step, name, file per shot), `menus-<form>.txt` (each form's menu tree: checked,
+disabled) and `tour.md` (the steps, captions, MsgBox texts). The web tour (`make web-tour`) takes
+the same steps and shot names; `make ui-compare` pairs the two.
 
 Unlike run_tests.py this is not a test: a failing step is logged and the tour goes on.
 Clicks and menu commands are posted, so a MsgBox opened by a handler never blocks the script.
@@ -18,6 +20,7 @@ Usage:
 """
 
 import argparse
+import json
 import logging
 import os
 import re
@@ -51,6 +54,8 @@ TOUR_SETTINGS = {
     "Number of times to test grammar": "100000",
 }
 PAD = 8
+# Words of a MsgBox's text in its shot name (web-tour.test.tsx MSGBOX_NAME_WORDS).
+MSGBOX_NAME_WORDS = 6
 
 
 def plain(caption: str) -> str:
@@ -64,8 +69,10 @@ class Tour:
         self.out_dir = out_dir
         self.input_path = os.path.abspath(os.path.join(repo_root, INPUT_FILE))
         self.app: Application | None = None
-        self.count = 0
         self.log: list[str] = ["# VB6 OTSoft UI tour", ""]
+        # tour.json: {step, name, file} per shot, in order (paired with the web tour by name).
+        self.shots: list[dict[str, str]] = []
+        self.step_title = ""
 
     # ── Windows ───────────────────────────────────────────────────────
 
@@ -199,8 +206,9 @@ class Tour:
 
     def shot(self, name: str, caption: str):
         """Screenshot OTSoft's visible windows (and open menus), cropped to them."""
-        self.count += 1
-        file = f"{self.count:02d}-{name}.png"
+        name = unique_name(name, [s["name"] for s in self.shots])
+        file = f"{len(self.shots) + 1:02d}-{name}.png"
+        self.shots.append({"step": self.step_title, "name": name, "file": file})
         rects = [x.rect for x in self.windows()]
         rects += [x.rect for x in w.top_level_windows() if x.cls == MENU_POPUP_CLASS]
         bbox = None
@@ -217,7 +225,7 @@ class Tour:
         answered = 0
         for dialog in self.dialogs():
             buttons = {plain(b.text): b for b in dialog.buttons()}
-            self.shot("msgbox", f"MsgBox {dialog.title!r}")
+            self.shot(msgbox_shot_name(dialog.body_text()), f"MsgBox {dialog.title!r}")
             self.log.append("")
             self.log.append("  ```")
             self.log.extend(f"  {line}" for line in dialog.body_text().splitlines())
@@ -234,6 +242,7 @@ class Tour:
         return answered
 
     def section(self, title: str):
+        self.step_title = title
         self.log += ["", f"## {title}", ""]
         logger.info("== %s", title)
 
@@ -309,6 +318,7 @@ class Tour:
         self.answer_dialogs()
         self.shot("main-viewer", "View Results (internal viewer)")
         self.dump_menus(r"^OTSoft", "main-viewer")
+        self.shoot_menus(r"^OTSoft", "main-viewer")
         self.choose(r"^OTSoft", "Return to main menu")
         time.sleep(0.5)
         self.shot("main-returned", "After Return to main menu")
@@ -457,6 +467,8 @@ class Tour:
             w.kill_tree(self.pid)
         with open(os.path.join(self.out_dir, "tour.md"), "w", encoding="utf-8") as f:
             f.write("\n".join(self.log) + "\n")
+        with open(os.path.join(self.out_dir, "tour.json"), "w", encoding="utf-8") as f:
+            json.dump(self.shots, f, indent=2)
 
 
 def area(rect) -> int:
@@ -465,6 +477,17 @@ def area(rect) -> int:
 
 def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", plain(text)).strip("-")
+
+
+def msgbox_shot_name(text: str) -> str:
+    """A MsgBox's shot name, from its first words (the same in VB6 and the web: texts are verbatim)."""
+    return "msgbox-" + "-".join(slug(text).split("-")[:MSGBOX_NAME_WORDS])
+
+
+def unique_name(name: str, taken: list[str]) -> str:
+    """`name`, or `name~N` for its Nth use (web-tour.test.tsx `shot`)."""
+    count = sum(1 for t in taken if t == name or t.startswith(f"{name}~"))
+    return f"{name}~{count + 1}" if count else name
 
 
 def main() -> int:
