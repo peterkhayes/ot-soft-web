@@ -8,6 +8,7 @@ Policy (Dec 2026): reproduce VB6 bugs that don't crash; turn crashing paths into
 
 ### Stochastic / MaxEnt
 - [Stochastic OT: accuracy discrepancy with VB6 (root cause found)](tasks/stochastic-ot-accuracy.md)
+- [VB6-style UI: follow-ups](tasks/vb6-ui-followups.md)
 
 ## Testing and data
 
